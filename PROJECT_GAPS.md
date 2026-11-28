@@ -72,7 +72,7 @@ _চেক করা হয়েছে: ২৭ নভেম্বর ২০২�
 | # | সমস্যা | বিস্তারিত |
 |---|-----|---------|
 | ২৬ | **অনুবাদ (de/fr/es)** | `supportedLocales`-এ English, German, French, Spanish আছে (`lib/app/app.dart:124`), কিন্তু সব লেখা সরাসরি ইংরেজিতে কোডে বসানো। ARB/l10n ফাইল নেই। **বাংলাও নেই** |
-| ২৭ | **Crashlytics / Analytics / Remote Config / App Check** | কোনো প্যাকেজই যোগ করা হয়নি। প্ল্যান ডকের §১৪-তে এগুলোর কথা আছে |
+| ২৭ | **Analytics / Remote Config / App Check** | Crashlytics যোগ হয়ে গেছে ✅ (release build-এ Flutter আর native crash পাঠায়, `lib/core/services/crash_reporting.dart`)। বাকি তিনটা এখনো যোগ হয়নি |
 | ২৮ | **লগইনের অপশন** | শুধু Google sign-in। Email, phone বা Apple sign-in নেই |
 | ২৯ | **ভিডিও** | Chat আর snaps-এ শুধু ছবি, ভয়েস আর টেক্সট |
 | ৩০ | ডেমো মোডে chat head আর মূল অ্যাপের ডেটা মেলে না | শুধু ডেমো মোডের সমস্যা, Firebase মোডে হবে না |
