@@ -72,6 +72,7 @@ dependencies:
   flutter_timezone: ^5.1.1
   connectivity_plus: ^7.3.1
   firebase_crashlytics: ^6.1.0
+  firebase_app_check: ^0.5.2
 
 dev_dependencies:
   flutter_test:
