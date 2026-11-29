@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:closer_app/core/data/firebase/send_queue.dart';
@@ -35,26 +36,89 @@ void main() {
 
     final items = await q.items();
     expect(items.map((e) => e.itemId), ['a', 'b']);
-    expect(File(items.first.file).existsSync(), isTrue);
-    expect(items.first.request.imagePath, items.first.file);
+    expect(File(items.first.file!).existsSync(), isTrue);
+    expect(items.first.request!.imagePath, items.first.file);
   });
 
   test('survives an app restart with every field intact', () async {
     await (await newQueue()).add(itemId: 'a', pairId: 'p', uid: 'me', request: note('hello'));
 
     final e = (await (await newQueue()).items()).single;
+    expect(e.kind, QueuedKind.item);
     expect(e.pairId, 'p');
     expect(e.uid, 'me');
-    expect(e.request.type, ItemType.note);
-    expect(e.request.text, 'hello');
-    expect(e.request.noteStyle?.bg, 'pink');
-    expect(e.request.secret, isTrue);
-    expect(e.request.saveToMemories, isTrue);
+    expect(e.request!.type, ItemType.note);
+    expect(e.request!.text, 'hello');
+    expect(e.request!.noteStyle?.bg, 'pink');
+    expect(e.request!.secret, isTrue);
+    expect(e.request!.saveToMemories, isTrue);
   });
 
-  test('counts only the signed-in user and updates on change', () async {
+  test('loads entries saved before chat and taps were queued as items', () async {
+    final copy = await image.copy('${tmp.path}/old.png');
+    SharedPreferences.setMockInitialValues({
+      'send_queue_v1': [
+        jsonEncode({
+          'itemId': 'old',
+          'pairId': 'p',
+          'uid': 'me',
+          'file': copy.path,
+          'queuedAt': 0,
+          'type': 'photo',
+          'caption': 'hi',
+          'saveToMemories': true,
+          'secret': false,
+        }),
+      ],
+    });
+    final e = (await (await newQueue()).items()).single;
+    expect(e.kind, QueuedKind.item);
+    expect(e.request!.type, ItemType.photo);
+    expect(e.request!.caption, 'hi');
+  });
+
+  test('queues a chat voice message with its own audio copy', () async {
+    final audio = await File('${tmp.path}/rec.m4a').writeAsBytes([9, 9]);
+    await (await newQueue()).addChat(
+      messageId: 'm1',
+      pairId: 'p',
+      uid: 'me',
+      draft: ChatDraft(
+        type: MessageType.voice,
+        localPath: audio.path,
+        durationMs: 4200,
+        replyTo: const ReplyRef(id: 'r', senderId: 'them', preview: 'hey'),
+        ttl: ChatTtl.week,
+      ),
+    );
+    await audio.delete();
+
+    final e = (await (await newQueue()).items()).single;
+    final d = e.chatDraft;
+    expect(e.kind, QueuedKind.chat);
+    expect(e.itemId, 'm1');
+    expect(e.file, endsWith('m1.m4a'));
+    expect(File(e.file!).existsSync(), isTrue);
+    expect(d.type, MessageType.voice);
+    expect(d.localPath, e.file);
+    expect(d.durationMs, 4200);
+    expect(d.replyTo?.preview, 'hey');
+    expect(d.ttl, ChatTtl.week);
+    expect(d.isImage, isFalse);
+  });
+
+  test('queues a tap without a file', () async {
+    await (await newQueue()).addTap(tapId: 't1', pairId: 'p', uid: 'me', tapKind: 'love');
+    final e = (await (await newQueue()).items()).single;
+    expect(e.kind, QueuedKind.tap);
+    expect(e.tapKind, 'love');
+    expect(e.file, isNull);
+  });
+
+  test('counts every kind for the signed-in user and updates on change', () async {
     final q = await newQueue();
     await q.add(itemId: 'a', pairId: 'p', uid: 'me', request: note('x'));
+    await q.addTap(tapId: 't', pairId: 'p', uid: 'me', tapKind: 'heart');
     await q.add(itemId: 'b', pairId: 'p', uid: 'someone-else', request: note('y'));
 
     final counts = <int>[];
@@ -64,16 +128,18 @@ void main() {
     await pumpEventQueue();
     await sub.cancel();
 
-    expect(counts, [1, 0]);
+    expect(counts, [2, 1]);
     expect(await q.watchCount(null).first, 0);
   });
 
-  test('remove deletes the image copy', () async {
+  test('remove deletes the file copy, and works for taps without one', () async {
     final q = await newQueue();
     final e = await q.add(itemId: 'a', pairId: 'p', uid: 'me', request: note('x'));
+    await q.addTap(tapId: 't', pairId: 'p', uid: 'me', tapKind: 'heart');
     await q.remove('a');
+    await q.remove('t');
     expect(await q.items(), isEmpty);
-    expect(File(e.file).existsSync(), isFalse);
+    expect(File(e.file!).existsSync(), isFalse);
   });
 
   test('skips an unreadable saved entry instead of failing', () async {

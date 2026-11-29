@@ -514,9 +514,20 @@ class FirebaseBackend implements CloserBackend {
     for (final e in await _queue.items()) {
       if (e.uid != uid) continue;
       try {
-        await _deliver(e.pairId, e.itemId, e.request);
+        switch (e.kind) {
+          case QueuedKind.item:
+            await _deliver(e.pairId, e.itemId, e.request!);
+          case QueuedKind.chat:
+            await _deliverChat(e.pairId, e.itemId, e.chatDraft);
+          case QueuedKind.tap:
+            // sendTap goes to the caller's current pair: skip a stale one.
+            if (await _requirePairId() != e.pairId) {
+              throw const CloserException('Paired with someone else since.');
+            }
+            await _call('sendTap', {'kind': e.tapKind});
+        }
         await _queue.remove(e.itemId);
-        debugPrint('Offline queue: sent ${e.itemId}');
+        debugPrint('Offline queue: sent ${e.kind.name} ${e.itemId}');
       } on Object catch (err) {
         if (await _isNetworkError(err)) {
           debugPrint('Offline queue: still offline ($err), retrying in a minute');
@@ -623,7 +634,22 @@ class FirebaseBackend implements CloserBackend {
 
   @override
   Future<void> sendTap({String kind = 'heart'}) async {
-    await _call('sendTap', {'kind': kind});
+    final uid = _uid;
+    Future<Never> queue() async {
+      final pairId = await _requirePairId();
+      final tapId = _db.collection('pairs/$pairId/taps').doc().id;
+      await _queue.addTap(tapId: tapId, pairId: pairId, uid: uid, tapKind: kind);
+      _scheduleRetry();
+      throw const SendQueuedException();
+    }
+
+    if (!await _online()) await queue();
+    try {
+      await _call('sendTap', {'kind': kind});
+    } on Object catch (e) {
+      if (await _isNetworkError(e)) await queue();
+      rethrow;
+    }
   }
 
   @override
@@ -1054,6 +1080,16 @@ class FirebaseBackend implements CloserBackend {
   Future<String> uploadPhoto(String localPath) async {
     final pairId = await _requirePairId();
     final id = _db.collection('pairs/$pairId/capsules').doc().id;
+    try {
+      return await _uploadPhotoAs(pairId, id, localPath);
+    } on FirebaseException catch (e) {
+      throw CloserException('Upload failed (${e.code}). Check your connection.');
+    }
+  }
+
+  /// Compresses and uploads to `pairs/{pairId}/media/{uid}/{id}.jpg`. A fixed
+  /// [id] makes a retry overwrite the same file. Throws [FirebaseException].
+  Future<String> _uploadPhotoAs(String pairId, String id, String localPath) async {
     final tmp = '${(await getTemporaryDirectory()).path}/upload_$id.jpg';
     final out = await FlutterImageCompress.compressAndGetFile(
       localPath,
@@ -1063,11 +1099,7 @@ class FirebaseBackend implements CloserBackend {
       quality: 85,
     );
     final path = 'pairs/$pairId/media/$_uid/$id.jpg';
-    try {
-      await _storage.ref(path).putFile(File(out?.path ?? localPath), SettableMetadata(contentType: 'image/jpeg'));
-    } on FirebaseException catch (e) {
-      throw CloserException('Upload failed (${e.code}). Check your connection.');
-    }
+    await _storage.ref(path).putFile(File(out?.path ?? localPath), SettableMetadata(contentType: 'image/jpeg'));
     return path;
   }
 
@@ -1238,10 +1270,44 @@ class FirebaseBackend implements CloserBackend {
   Future<void> sendMessage(ChatDraft draft) async {
     checkMessage(draft);
     final pairId = await _requirePairId();
-    final ref = _db.collection('pairs/$pairId/messages').doc();
-    String? media;
-    final path = draft.localPath;
-    if (path != null) media = draft.isImage ? await uploadPhoto(path) : await uploadAudio(path);
+    final messageId = _db.collection('pairs/$pairId/messages').doc().id;
+    if (draft.localPath == null) {
+      // Text and events: Firestore keeps the write offline by itself.
+      _writeMessage(pairId, messageId, draft, null);
+      return;
+    }
+    // Photos, snaps and voice need an upload first: queue them offline.
+    final uid = _uid;
+    Future<Never> queue() async {
+      await _queue.addChat(messageId: messageId, pairId: pairId, uid: uid, draft: draft);
+      _scheduleRetry();
+      throw const SendQueuedException();
+    }
+
+    if (!await _online()) await queue();
+    try {
+      await _deliverChat(pairId, messageId, draft);
+    } on Object catch (e) {
+      if (await _isNetworkError(e)) await queue();
+      if (e is FirebaseException && e.plugin == 'firebase_storage') {
+        throw CloserException('Upload failed (${e.code}). Please try again.');
+      }
+      rethrow;
+    }
+  }
+
+  /// Uploads the draft's photo or audio under [messageId], then writes the
+  /// message. Safe to repeat: same upload path, same message id.
+  Future<void> _deliverChat(String pairId, String messageId, ChatDraft draft) async {
+    final path = draft.localPath!;
+    final media = draft.isImage
+        ? await _uploadPhotoAs(pairId, messageId, path)
+        : await _uploadAudioAs(pairId, messageId, path);
+    _writeMessage(pairId, messageId, draft, media);
+  }
+
+  void _writeMessage(String pairId, String messageId, ChatDraft draft, String? media) {
+    final ref = _db.doc('pairs/$pairId/messages/$messageId');
     final batch = _db.batch()
       ..set(ref, {
         'senderId': _uid,
@@ -1376,12 +1442,18 @@ class FirebaseBackend implements CloserBackend {
   Future<String> uploadAudio(String localPath) async {
     final pairId = await _requirePairId();
     final id = _db.collection('pairs/$pairId/messages').doc().id;
-    final path = 'pairs/$pairId/audio/$_uid/$id.m4a';
     try {
-      await _storage.ref(path).putFile(File(localPath), SettableMetadata(contentType: 'audio/mp4'));
+      return await _uploadAudioAs(pairId, id, localPath);
     } on FirebaseException catch (e) {
       throw CloserException('Upload failed (${e.code}). Check your connection.');
     }
+  }
+
+  /// Uploads to `pairs/{pairId}/audio/{uid}/{id}.m4a`. Throws
+  /// [FirebaseException].
+  Future<String> _uploadAudioAs(String pairId, String id, String localPath) async {
+    final path = 'pairs/$pairId/audio/$_uid/$id.m4a';
+    await _storage.ref(path).putFile(File(localPath), SettableMetadata(contentType: 'audio/mp4'));
     return path;
   }
 
