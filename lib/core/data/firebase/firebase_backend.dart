@@ -66,6 +66,9 @@ class FirebaseBackend implements CloserBackend {
   /// Cached current pair id (from the signed-in user's doc).
   String? _pairId;
 
+  /// In-flight [_ensureUserDoc], so sign-in and the user stream don't race.
+  Future<void>? _userDocTask;
+
   /// Date key of the latest daily question seen by [watchTodayQuestion].
   String? _latestQuestionDate;
   String? _fcmToken;
@@ -111,9 +114,16 @@ class FirebaseBackend implements CloserBackend {
     if (user == null) return;
     _userSub = _db
         .doc('users/${user.uid}')
-        .snapshots()
+        // Metadata changes too, to see the server confirm a missing doc.
+        .snapshots(includeMetadataChanges: true)
         .listen(
           (snap) {
+            // Sign-in made offline couldn't create the profile; do it now.
+            if (!snap.exists && !snap.metadata.isFromCache) {
+              unawaited(
+                _ensureUserDoc(user).catchError((Object e) => debugPrint('FirebaseBackend user doc: $e')),
+              );
+            }
             final first = _pairId == null;
             _pairId = snap.data()?['pairId'] as String?;
             // Sends queued in an earlier session go out once we know the pair.
@@ -191,9 +201,24 @@ class FirebaseBackend implements CloserBackend {
     await _ensureUserDoc(user, displayName: name);
   }
 
-  Future<void> _ensureUserDoc(User user, {String? displayName, String? photoUrl}) async {
+  Future<void> _ensureUserDoc(User user, {String? displayName, String? photoUrl}) =>
+      _userDocTask ??= _ensureUserDocOnce(
+        user,
+        displayName: displayName,
+        photoUrl: photoUrl,
+      ).whenComplete(() => _userDocTask = null);
+
+  Future<void> _ensureUserDocOnce(User user, {String? displayName, String? photoUrl}) async {
     final ref = _db.doc('users/${user.uid}');
-    final snap = await ref.get();
+    final DocumentSnapshot<Map<String, dynamic>> snap;
+    try {
+      snap = await ref.get();
+    } on FirebaseException catch (e) {
+      // Firestore not reachable yet: stay signed in. The user stream in
+      // _onAuthChanged creates the doc once the server confirms it's missing.
+      if (e.code == 'unavailable') return;
+      rethrow;
+    }
     final timezone = await deviceTimezone();
     if (snap.exists) {
       await ref.update({'timezone': timezone});
