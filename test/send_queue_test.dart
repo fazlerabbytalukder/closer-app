@@ -142,6 +142,68 @@ void main() {
     expect(File(e.file!).existsSync(), isFalse);
   });
 
+  test('fail drops the send and remembers why, per user', () async {
+    final q = await newQueue();
+    final note1 = await q.add(itemId: 'a', pairId: 'p', uid: 'me', request: note('x'));
+    final tap = await q.addTap(tapId: 't', pairId: 'p', uid: 'me', tapKind: 'heart');
+    final theirs = await q.addTap(tapId: 'o', pairId: 'p', uid: 'someone-else', tapKind: 'love');
+
+    await q.fail(note1, 'You’ve used today’s free sends.');
+    await q.fail(tap, 'You’re not connected to anyone yet.');
+    await q.fail(theirs, 'Nope.');
+
+    expect(await q.items(), isEmpty);
+    expect(File(note1.file!).existsSync(), isFalse);
+    final mine = await q.watchFailed('me').first;
+    expect(mine.map((f) => f.what), ['note', 'heart tap']);
+    expect(mine.first.reason, 'You’ve used today’s free sends.');
+    expect((await q.watchFailed('someone-else').first).single.what, 'tap');
+    expect(await q.watchFailed(null).first, isEmpty);
+  });
+
+  test('dismissing clears only that user, survives restart, and updates live', () async {
+    final q = await newQueue();
+    await q.fail(await q.addTap(tapId: 't', pairId: 'p', uid: 'me', tapKind: 'heart'), 'x');
+    await q.fail(await q.addTap(tapId: 'o', pairId: 'p', uid: 'other', tapKind: 'heart'), 'y');
+
+    final seen = <int>[];
+    final sub = q.watchFailed('me').listen((l) => seen.add(l.length));
+    await pumpEventQueue();
+    await q.dismissFailed('me');
+    await pumpEventQueue();
+    await sub.cancel();
+
+    expect(seen, [1, 0]);
+    final again = await newQueue();
+    expect(await again.watchFailed('me').first, isEmpty);
+    expect((await again.watchFailed('other').first).length, 1);
+  });
+
+  test('names each kind for the user', () async {
+    final q = await newQueue();
+    final audio = await File('${tmp.path}/v.m4a').writeAsBytes([1]);
+    expect((await q.add(itemId: 'a', pairId: 'p', uid: 'me', request: note('x'))).what, 'note');
+    expect(
+      (await q.addChat(
+        messageId: 'v',
+        pairId: 'p',
+        uid: 'me',
+        draft: ChatDraft(type: MessageType.voice, localPath: audio.path),
+      )).what,
+      'voice message',
+    );
+    expect(
+      (await q.addChat(
+        messageId: 's',
+        pairId: 'p',
+        uid: 'me',
+        draft: ChatDraft(type: MessageType.snap, localPath: image.path, viewLimit: 1),
+      )).what,
+      'snap',
+    );
+    expect((await q.addTap(tapId: 't', pairId: 'p', uid: 'me', tapKind: 'heart')).what, 'heart tap');
+  });
+
   test('skips an unreadable saved entry instead of failing', () async {
     SharedPreferences.setMockInitialValues({
       'send_queue_v1': ['not json'],

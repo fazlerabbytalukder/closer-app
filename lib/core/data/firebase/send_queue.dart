@@ -90,6 +90,17 @@ class QueuedSend {
   /// For [QueuedKind.tap].
   String get tapKind => data['tapKind'] as String? ?? 'heart';
 
+  /// What this is, in words for the user ("note", "voice message", ...).
+  String get what => switch (kind) {
+    QueuedKind.item => request?.type.name ?? 'message',
+    QueuedKind.chat => switch (data['type']) {
+      'voice' => 'voice message',
+      'snap' => 'snap',
+      _ => 'photo',
+    },
+    QueuedKind.tap => tapKind == 'heart' ? 'heart tap' : 'tap',
+  };
+
   Map<String, dynamic> toJson() => {
     'itemId': itemId,
     'pairId': pairId,
@@ -117,10 +128,15 @@ class SendQueue {
       _dir = dir ?? getApplicationSupportDirectory;
 
   static const _key = 'send_queue_v1';
+  static const _failedKey = 'send_queue_failed_v1';
+
+  /// Keep only the latest few "couldn't send" notes.
+  static const _maxFailed = 20;
 
   final SharedPreferences? _prefsOverride;
   final Future<Directory> Function() _dir;
   final _changes = StreamController<int>.broadcast();
+  final _failedChanges = StreamController<void>.broadcast();
   List<QueuedSend>? _items;
 
   Future<SharedPreferences> get _prefs {
@@ -258,6 +274,69 @@ class SendQueue {
     );
     await _append(entry);
     return entry;
+  }
+
+  // ------------------------------------------------- couldn't-send notes
+  // Stored as {uid, failure} so each signed-in user sees only their own.
+
+  Future<List<Map<String, dynamic>>> _loadFailed() async {
+    final raw = (await _prefs).getStringList(_failedKey) ?? const [];
+    final out = <Map<String, dynamic>>[];
+    for (final s in raw) {
+      try {
+        out.add((jsonDecode(s) as Map).cast<String, dynamic>());
+      } on Object catch (_) {}
+    }
+    return out;
+  }
+
+  Future<void> _saveFailed(List<Map<String, dynamic>> list) async {
+    await (await _prefs).setStringList(_failedKey, [for (final f in list) jsonEncode(f)]);
+    _failedChanges.add(null);
+  }
+
+  /// Drops [entry] for good and remembers why, so the user can be told.
+  Future<void> fail(QueuedSend entry, String reason) async {
+    final list = await _loadFailed();
+    list.add({
+      'uid': entry.uid,
+      'failure': FailedSend(id: entry.itemId, what: entry.what, reason: reason, at: DateTime.now()).toJson(),
+    });
+    await _saveFailed(list.length > _maxFailed ? list.sublist(list.length - _maxFailed) : list);
+    await remove(entry.itemId);
+  }
+
+  /// [uid]'s couldn't-send notes, oldest first: now, then on every change.
+  Stream<List<FailedSend>> watchFailed(String? uid) {
+    Future<List<FailedSend>> current() async => uid == null
+        ? const []
+        : [
+            for (final f in await _loadFailed())
+              if (f['uid'] == uid) FailedSend.fromJson((f['failure'] as Map).cast<String, dynamic>()),
+          ];
+    StreamSubscription<void>? changes;
+    late final StreamController<List<FailedSend>> out;
+    out = StreamController<List<FailedSend>>(
+      onListen: () async {
+        changes = _failedChanges.stream.listen((_) async {
+          final l = await current();
+          if (!out.isClosed) out.add(l);
+        });
+        final l = await current();
+        if (!out.isClosed) out.add(l);
+      },
+      onCancel: () => changes?.cancel(),
+    );
+    return out.stream;
+  }
+
+  /// Clears [uid]'s couldn't-send notes (the user dismissed them).
+  Future<void> dismissFailed(String uid) async {
+    final list = await _loadFailed();
+    await _saveFailed([
+      for (final f in list)
+        if (f['uid'] != uid) f,
+    ]);
   }
 
   /// Drops [itemId] (sent, or failed for good) and deletes its file copy.

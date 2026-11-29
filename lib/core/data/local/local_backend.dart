@@ -501,6 +501,12 @@ class LocalBackend implements CloserBackend {
   Stream<int> watchQueuedSends() => Stream.value(0); // everything is on-device
 
   @override
+  Stream<List<FailedSend>> watchFailedSends() => Stream.value(const []);
+
+  @override
+  Future<void> dismissFailedSends() async {}
+
+  @override
   Stream<int> watchSendsToday() => _watch(() {
     final uid = currentUid;
     if (uid == null) return 0;

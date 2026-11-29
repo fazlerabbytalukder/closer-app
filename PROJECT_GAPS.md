@@ -63,7 +63,7 @@ _চেক করা হয়েছে: ২৭ নভেম্বর ২০২�
 | ২২ | **Rewarded ad-এর সার্ভার যাচাই** | ইউজার সত্যিই বিজ্ঞাপন দেখেছে কিনা সার্ভার যাচাই করে না, তাই যে কেউ বোনাস পেতে পারে (`TODO(prod)` SSV) | `functions/src/items.ts:379` |
 | ২৩ | Monetization **বন্ধ** | দুইটা flag আর তিন জায়গায় বদলাতে হবে | `lib/core/config.dart` (`monetizationEnabled`), `functions/src/common.ts` (`MONETIZATION_ENABLED`), `firestore.rules` (`monetizationEnabled()`) |
 | ২৪ | ~~**টাইমজোন** অনুমান করা হত~~ ✅ | এখন `flutter_timezone` দিয়ে ফোনের আসল IANA zone (যেমন `Europe/Berlin`) পাঠানো হয়, লগইনে আর FCM token রেজিস্ট্রেশনে আপডেট হয় | `lib/core/services/device_timezone.dart` |
-| ২৫ | ~~**অফলাইনে পাঠানো**~~ ✅ | নেট না থাকলে ছবি/note/doodle/location, chat-এর ছবি/snap/ভয়েস আর heart tap ফোনে জমা থাকে, Home-এ "N waiting to send" দেখায়, নেট ফিরলে, অ্যাপ খুললে বা প্রতি মিনিটে নিজে থেকে পাঠায়। চ্যাটের লেখা Firestore নিজেই অফলাইনে রাখে | `lib/core/data/firebase/send_queue.dart` |
+| ২৫ | ~~**অফলাইনে পাঠানো**~~ ✅ | নেট না থাকলে ছবি/note/doodle/location, chat-এর ছবি/snap/ভয়েস আর heart tap ফোনে জমা থাকে, Home-এ "N waiting to send" দেখায়, নেট ফিরলে, অ্যাপ খুললে বা প্রতি মিনিটে নিজে থেকে পাঠায়। চ্যাটের লেখা Firestore নিজেই অফলাইনে রাখে। স্থায়ীভাবে পাঠানো না গেলে (সীমা শেষ, pair নেই) Home-এ কারণসহ "couldn't be sent" দেখায়, OK চাপলে সরে যায় | `lib/core/data/firebase/send_queue.dart` |
 
 ---
 

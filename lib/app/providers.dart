@@ -111,6 +111,9 @@ final latestTapProvider = StreamProvider<Tap?>((ref) {
 /// Sends saved offline, waiting for a connection.
 final queuedSendsProvider = StreamProvider<int>((ref) => ref.watch(backendProvider).watchQueuedSends());
 
+/// Offline sends that couldn't go out once back online (until dismissed).
+final failedSendsProvider = StreamProvider<List<FailedSend>>((ref) => ref.watch(backendProvider).watchFailedSends());
+
 final missMetersProvider = StreamProvider<List<MissMeter>>((ref) {
   final id = ref.watch(pairIdProvider);
   if (id == null) return Stream.value(const []);

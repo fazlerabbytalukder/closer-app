@@ -469,26 +469,44 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
-  Stream<int> watchQueuedSends() {
-    // Follows the latest signed-in user (asyncExpand would wait forever for
-    // the previous user's never-ending count stream).
+  Stream<int> watchQueuedSends() => _forCurrentUser(_queue.watchCount);
+
+  @override
+  Stream<List<FailedSend>> watchFailedSends() => _forCurrentUser(_queue.watchFailed);
+
+  @override
+  Future<void> dismissFailedSends() async {
+    final uid = currentUid;
+    if (uid != null) await _queue.dismissFailed(uid);
+  }
+
+  /// [watch] for whoever is signed in, switching on sign-in/out (asyncExpand
+  /// would wait forever for the previous user's never-ending stream).
+  Stream<T> _forCurrentUser<T>(Stream<T> Function(String? uid) watch) {
     StreamSubscription<User?>? auth;
-    StreamSubscription<int>? count;
-    late final StreamController<int> out;
-    out = StreamController<int>(
+    StreamSubscription<T>? inner;
+    late final StreamController<T> out;
+    out = StreamController<T>(
       onListen: () {
         auth = _auth.authStateChanges().listen((u) {
-          unawaited(count?.cancel());
-          count = _queue.watchCount(u?.uid).listen(out.add, onError: out.addError);
+          unawaited(inner?.cancel());
+          inner = watch(u?.uid).listen(out.add, onError: out.addError);
         }, onError: out.addError);
       },
       onCancel: () async {
-        await count?.cancel();
+        await inner?.cancel();
         await auth?.cancel();
       },
     );
     return out.stream;
   }
+
+  /// A short reason for a send that can't ever go out.
+  static String _failureReason(Object err) => switch (err) {
+    LimitReachedException(:final message) => message,
+    CloserException(:final message) => message,
+    _ => 'Something went wrong.',
+  };
 
   /// Sends the queued items in order. Stops at the first network failure (and
   /// tries again later); drops items that fail for good (limit, unpaired).
@@ -535,8 +553,9 @@ class FirebaseBackend implements CloserBackend {
           return;
         }
         // Limit reached, unpaired, image rejected: it can't ever go out.
+        // Drop it and tell the user why (Home shows it until dismissed).
         debugPrint('Offline queue: dropping ${e.itemId}: $err');
-        await _queue.remove(e.itemId);
+        await _queue.fail(e, _failureReason(err));
       }
     }
   }

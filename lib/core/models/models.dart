@@ -1337,6 +1337,31 @@ class SendQueuedException extends CloserException {
   const SendQueuedException([super.message = 'No connection. It’ll send by itself when you’re back online 📶']);
 }
 
+/// A send that waited offline and then couldn't go out (daily limit
+/// reached, unpaired, ...). Shown on Home until dismissed.
+@immutable
+class FailedSend {
+  const FailedSend({required this.id, required this.what, required this.reason, required this.at});
+
+  factory FailedSend.fromJson(Map<String, dynamic> j) => FailedSend(
+    id: j['id'] as String? ?? '',
+    what: j['what'] as String? ?? 'message',
+    reason: j['reason'] as String? ?? '',
+    at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int? ?? 0),
+  );
+
+  final String id;
+
+  /// What it was, for the user: "photo", "note", "voice message", "heart tap".
+  final String what;
+
+  /// Why it couldn't go out, as the server or app explained it.
+  final String reason;
+  final DateTime at;
+
+  Map<String, dynamic> toJson() => {'id': id, 'what': what, 'reason': reason, 'at': at.millisecondsSinceEpoch};
+}
+
 // ------------------------------------------------------------ love capsules
 
 /// What a [Capsule] is: one of the "100 reasons", a letter from the future,

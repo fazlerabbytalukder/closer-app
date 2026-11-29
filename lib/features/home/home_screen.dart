@@ -52,6 +52,7 @@ class HomeScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const _FailedBanner(),
                   const _QueuedBanner(),
                   _ProgressCard(me: me, pair: pair, name: name),
                   _Rituals(me: me, pair: pair, name: name),
@@ -101,6 +102,51 @@ class _QueuedBanner extends ConsumerWidget {
                   '$n waiting to send · they’ll go out when you’re back online',
                   style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Your note couldn't be sent · You've used today's free sends." for sends
+/// that waited offline and then couldn't go out. OK dismisses it.
+class _FailedBanner extends ConsumerWidget {
+  const _FailedBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final failed = ref.watch(failedSendsProvider).value ?? const <FailedSend>[];
+    if (failed.isEmpty) return const SizedBox.shrink();
+    final latest = failed.last;
+    final title = failed.length == 1
+        ? 'Your ${latest.what} couldn’t be sent'
+        : '${failed.length} sends couldn’t go out';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: Brand.pinkTint, borderRadius: BorderRadius.circular(18)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          child: Row(
+            children: [
+              const Icon(Icons.error_outline_rounded, color: Color(0xFFD6246E)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    if (latest.reason.isNotEmpty)
+                      Text(latest.reason, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
+                  ],
+                ),
+              ),
+              TextButton(
+                onPressed: () => unawaited(ref.read(backendProvider).dismissFailedSends()),
+                child: const Text('OK'),
               ),
             ],
           ),

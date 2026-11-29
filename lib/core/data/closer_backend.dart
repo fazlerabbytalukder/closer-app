@@ -84,6 +84,10 @@ abstract class CloserBackend {
 
   /// Sends waiting for a connection (see [SendQueuedException]).
   Stream<int> watchQueuedSends();
+
+  /// Queued sends that couldn't go out once back online, until dismissed.
+  Stream<List<FailedSend>> watchFailedSends();
+  Future<void> dismissFailedSends();
   Stream<List<Item>> watchItems(String pairId, {int limit = 200});
   Stream<int> watchSendsToday();
 
