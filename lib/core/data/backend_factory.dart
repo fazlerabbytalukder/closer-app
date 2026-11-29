@@ -2,6 +2,7 @@ import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/data/firebase/fcm_background.dart';
 import 'package:closer_app/core/data/firebase/firebase_backend.dart';
 import 'package:closer_app/core/data/local/local_backend.dart';
+import 'package:closer_app/core/services/crash_reporting.dart';
 
 /// The real Firebase project is the default. `--dart-define=CLOSER_BACKEND=local`
 /// runs the on-device demo instead; `--dart-define=CLOSER_EMULATOR_HOST=<host>`
@@ -16,6 +17,7 @@ Future<CloserBackend> createBackend() async {
   if (backendKind != 'local') {
     backend = FirebaseBackend();
     await backend.init();
+    await initCrashReporting();
     await initFirebaseMessaging();
   } else {
     backend = LocalBackend();
