@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
@@ -7,6 +9,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -36,11 +43,25 @@ android {
         versionName = flutter.versionName
     }
 
+    // Debug and release are both signed with the shared team keystore from
+    // android/key.properties, so every build has the SHA-1 registered in
+    // Firebase and Google sign-in works on any machine and device.
+    val teamSigning = if (keystoreProperties.isEmpty) null else signingConfigs.create("team") {
+        keyAlias = keystoreProperties.getProperty("keyAlias")
+        keyPassword = keystoreProperties.getProperty("keyPassword")
+        storeFile = file(keystoreProperties.getProperty("storeFile"))
+        storePassword = keystoreProperties.getProperty("storePassword")
+    }
+    if (teamSigning == null) {
+        logger.warn("android/key.properties not found: signing with the local debug key, Google sign-in may fail.")
+    }
+
     buildTypes {
+        debug {
+            signingConfig = teamSigning ?: signingConfigs.getByName("debug")
+        }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = teamSigning ?: signingConfigs.getByName("debug")
         }
     }
 }
