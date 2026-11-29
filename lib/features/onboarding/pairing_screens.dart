@@ -228,11 +228,13 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
   }
 
   Future<void> _load() async {
+    if (_error != null) setState(() => _error = null);
     final mode = ref.read(meProvider).value?.pendingMode ?? PairMode.couple;
     try {
       final inv = await ref.read(backendProvider).createInvite(mode);
       if (mounted) setState(() => _invite = inv);
     } on Object catch (e) {
+      debugPrint('createInvite failed: $e');
       if (mounted) setState(() => _error = e);
     }
   }
@@ -262,9 +264,16 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                 style: context.tt.bodyLarge?.copyWith(color: context.cc.muted),
               ),
               const SizedBox(height: Space.xl),
-              if (_error != null)
-                Text('$_error', style: TextStyle(color: context.cs.error))
-              else if (inv == null)
+              if (_error case final error?) ...[
+                Text(
+                  'Couldn’t make your invite code',
+                  style: context.tt.titleMedium?.copyWith(color: context.cs.error),
+                ),
+                const SizedBox(height: Space.xs),
+                Text(describeError(error), style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
+                const SizedBox(height: Space.l),
+                CloserButton(label: 'Try again', icon: Icons.refresh_rounded, onPressed: _load),
+              ] else if (inv == null)
                 const Center(child: CircularProgressIndicator())
               else ...[
                 CloserCard(
@@ -308,14 +317,16 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                 ),
               ],
               const Spacer(),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                  const SizedBox(width: Space.s),
-                  Text('Waiting for them to join…', style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
-                ],
-              ),
+              // Only once there is a code to wait on.
+              if (inv != null)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    const SizedBox(width: Space.s),
+                    Text('Waiting for them to join…', style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
+                  ],
+                ),
               if (simulated) ...[
                 const SizedBox(height: Space.s),
                 Text(

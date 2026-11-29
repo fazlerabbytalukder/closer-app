@@ -14,6 +14,7 @@ import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:closer_app/core/data/firebase/send_queue.dart';
+import 'package:closer_app/core/data/firebase/server_errors.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/device_timezone.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -1665,7 +1666,7 @@ class FirebaseBackend implements CloserBackend {
   Exception _mapError(FirebaseFunctionsException e) {
     final details = _deep(e.details);
     final map = details is Map<String, dynamic> ? details : const <String, dynamic>{};
-    final message = e.message ?? 'Something went wrong.';
+    final message = friendlyServerMessage(e.code, e.message);
     final limit = map['limit'] as String?;
     if (e.code == 'resource-exhausted' && limit != null) {
       return _paywallLimits.contains(limit) ? LimitReachedException(limit, message) : CloserException(message);

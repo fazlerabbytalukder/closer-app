@@ -3,6 +3,14 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Text for an error shown on screen: our own friendly messages as they are,
+/// anything unexpected (a crash, a plugin error) as a plain sentence.
+String describeError(Object error) => switch (error) {
+  LimitReachedException(:final message) => message,
+  CloserException(:final message) => message,
+  _ => 'Something went wrong. Please try again.',
+};
+
 /// Runs a user action: shows friendly errors as a toast and opens the paywall
 /// when a free limit is hit. Returns true on success.
 Future<bool> runAction(BuildContext context, Future<void> Function() action) async {
