@@ -9,6 +9,7 @@ import 'package:closer_app/core/services/live_sync.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/tap_guard.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -162,6 +163,8 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messengerKey,
       routerConfig: router,
+      // Ignore taps while a page, dialog or sheet opens or closes.
+      builder: (context, child) => TapGuard(child: child ?? const SizedBox.shrink()),
       theme: AppTheme.build(Brightness.light, mode),
       darkTheme: AppTheme.build(Brightness.dark, mode),
       themeMode: themeMode,

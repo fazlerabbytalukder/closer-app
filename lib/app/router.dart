@@ -1,6 +1,7 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/app/shell.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/ui/tap_guard.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:closer_app/features/home/home_screen.dart';
 import 'package:closer_app/features/insights/insights_screen.dart';
@@ -68,8 +69,12 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(splashGateProvider, bump)
     ..onDispose(refresh.dispose);
 
+  final pushGuard = DuplicatePushGuard();
   final router = GoRouter(
     navigatorKey: _rootKey,
+    onEnter: pushGuard.call,
+    // Each navigator gets its own observer (see tap_guard.dart).
+    observers: [TapGuardObserver()],
     initialLocation: '/splash',
     refreshListenable: refresh,
     redirect: (context, state) {
@@ -133,15 +138,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => AppShell(shell: shell),
         branches: [
           StatefulShellBranch(
+            observers: [TapGuardObserver()],
             routes: [GoRoute(path: '/home', builder: (_, _) => const HomeScreen())],
           ),
           StatefulShellBranch(
+            observers: [TapGuardObserver()],
             routes: [GoRoute(path: '/together', builder: (_, _) => const TogetherScreen())],
           ),
           StatefulShellBranch(
+            observers: [TapGuardObserver()],
             routes: [GoRoute(path: '/memories', builder: (_, _) => const MemoriesScreen())],
           ),
           StatefulShellBranch(
+            observers: [TapGuardObserver()],
             routes: [GoRoute(path: '/me', builder: (_, _) => const MeScreen())],
           ),
         ],
@@ -256,7 +265,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/help', parentNavigatorKey: _rootKey, builder: (_, _) => const HelpScreen()),
     ],
   );
-  ref.onDispose(router.dispose);
+  ref
+    ..onDispose(TapGuardBlock.watchRouteChanges(router.routeInformationProvider))
+    ..onDispose(pushGuard.dispose)
+    ..onDispose(router.dispose);
   return router;
 });
 
