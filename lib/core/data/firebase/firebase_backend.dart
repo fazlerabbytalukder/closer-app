@@ -70,6 +70,10 @@ class FirebaseBackend implements CloserBackend {
   /// In-flight [_ensureUserDoc], so sign-in and the user stream don't race.
   Future<void>? _userDocTask;
 
+  /// True while [deleteAccount] runs. The server deletes the profile but the
+  /// local ID token stays valid for a while, so nothing may write it back.
+  bool _deletingAccount = false;
+
   /// Date key of the latest daily question seen by [watchTodayQuestion].
   String? _latestQuestionDate;
   String? _fcmToken;
@@ -112,7 +116,7 @@ class FirebaseBackend implements CloserBackend {
     unawaited(_userSub?.cancel());
     _userSub = null;
     _pairId = null;
-    if (user == null) return;
+    if (user == null || _deletingAccount) return;
     _userSub = _db
         .doc('users/${user.uid}')
         // Metadata changes too, to see the server confirm a missing doc.
@@ -202,12 +206,14 @@ class FirebaseBackend implements CloserBackend {
     await _ensureUserDoc(user, displayName: name);
   }
 
-  Future<void> _ensureUserDoc(User user, {String? displayName, String? photoUrl}) =>
-      _userDocTask ??= _ensureUserDocOnce(
-        user,
-        displayName: displayName,
-        photoUrl: photoUrl,
-      ).whenComplete(() => _userDocTask = null);
+  Future<void> _ensureUserDoc(User user, {String? displayName, String? photoUrl}) async {
+    if (_deletingAccount) return;
+    await (_userDocTask ??= _ensureUserDocOnce(
+      user,
+      displayName: displayName,
+      photoUrl: photoUrl,
+    ).whenComplete(() => _userDocTask = null));
+  }
 
   Future<void> _ensureUserDocOnce(User user, {String? displayName, String? photoUrl}) async {
     final ref = _db.doc('users/${user.uid}');
@@ -343,10 +349,29 @@ class FirebaseBackend implements CloserBackend {
 
   @override
   Future<void> deleteAccount() async {
-    await _call('deleteAccount', {});
+    // Stop watching the profile first: once the server deletes it, the user
+    // stream would see it missing and recreate it for the still signed-in
+    // user (the ID token stays valid for up to an hour).
+    _deletingAccount = true;
+    await _userSub?.cancel();
+    _userSub = null;
+    try {
+      await _call('deleteAccount', {});
+    } on Object {
+      _deletingAccount = false;
+      _onAuthChanged(_auth.currentUser);
+      rethrow;
+    }
     _pairId = null;
-    // The Auth user is deleted server-side; clear local session state.
-    await signOut();
+    // The server already removed devices/{uid}: don't call registerFcmToken
+    // from signOut, it would write the doc back.
+    _fcmToken = null;
+    try {
+      // The Auth user is deleted server-side; clear local session state.
+      await signOut();
+    } finally {
+      _deletingAccount = false;
+    }
   }
 
   @override
