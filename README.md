@@ -11,7 +11,7 @@ flutter run --dart-define-from-file=app_check.env.json   # real Firebase backend
 flutter run --dart-define=CLOSER_BACKEND=local           # demo mode, fully on device
 ```
 
-`app_check.env.json` holds the team's App Check debug token (see [App Check](#app-check)). It is git-ignored: get it from a teammate privately. VS Code picks it up from `.vscode/launch.json`. In Android Studio add `--dart-define-from-file=app_check.env.json` under Run > Edit Configurations > Additional run args.
+`app_check.env.json` holds your personal App Check debug token (see [App Check](#app-check)). It is git-ignored. Create it once per computer with `dart run tool/app_check_token.dart` and register the token it prints. VS Code picks it up from `.vscode/launch.json`. In Android Studio add `--dart-define-from-file=app_check.env.json` under Run > Edit Configurations > Additional run args.
 
 **Demo mode** needs no cloud setup. Data is stored on the device, and a simulated partner ("Sam" in couple mode, "Alex" in best-friends mode) joins your invite after a few seconds. They also:
 - send notes back and tap your heart,
@@ -58,9 +58,14 @@ Done so far (project `duosy-f5bc2`, still on the Spark plan): Google sign-in ena
 
 ## App Check
 
-App Check proves requests come from the real app. Release builds use Play Integrity (registered for `com.duosy.app`). Debug builds use the debug provider with the shared token in `app_check.env.json`, registered in Firebase Console > App Check > Apps > Manage debug tokens as `team-shared`.
+App Check proves requests come from the real app. Release builds use Play Integrity (registered for `com.duosy.app`). Debug builds use the debug provider with the token in `app_check.env.json`. Each developer has their own token:
 
-- Never commit `app_check.env.json` or paste the token in public: anyone with it can pass App Check. If it leaks, delete it in the Console and make a new one (`uuidgen`).
+1. `dart run tool/app_check_token.dart` creates `app_check.env.json` and prints the token.
+2. Firebase Console > App Check > Apps > closer_app (android) > ⋮ > Manage debug tokens > Add debug token: name it after yourself and the computer, paste the token, Save.
+3. Run with `--dart-define-from-file=app_check.env.json` (VS Code and the Android Studio note above).
+
+- Never commit `app_check.env.json` or share the token: anyone with it can pass App Check. If it leaks, delete that one token in the Console and run the script again after deleting the file. Other people's tokens keep working.
+- When someone leaves the project, delete their token in the Console.
 - A debug build run without the file still works while enforcement is off, but its requests show up as unverified.
 - Enforcement is **off** for Firestore, Storage, Auth and Functions (`ENFORCE_APP_CHECK` in `functions/src/common.ts`). Turn it on after the Play Store release, once Console > App Check > APIs shows nearly all requests as verified; from then on, builds without a valid token are rejected.
 
