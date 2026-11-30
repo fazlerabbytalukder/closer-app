@@ -65,6 +65,12 @@ android {
             signingConfig = teamSigning ?: signingConfigs.getByName("debug")
         }
     }
+
+    // Lint's release check crashes while analysing the firebase_core plugin
+    // (a bug in lint itself), which fails `flutter build apk --release`.
+    lint {
+        checkReleaseBuilds = false
+    }
 }
 
 kotlin {
