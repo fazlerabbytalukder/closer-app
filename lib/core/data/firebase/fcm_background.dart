@@ -64,6 +64,23 @@ const _replyPayload = 'closer://reply';
 
 StreamSubscription<RemoteMessage>? _foregroundSub;
 
+/// A server notification that arrived while the app was open. Android shows
+/// nothing for it then, so the app shows it as an in-app banner instead.
+class ForegroundNotice {
+  const ForegroundNotice({required this.title, this.body, this.route});
+
+  final String title;
+  final String? body;
+
+  /// Where tapping "Open" goes (the message's `route` data field), if any.
+  final String? route;
+}
+
+final _foregroundNotices = StreamController<ForegroundNotice>.broadcast();
+
+/// Notification messages received while the app is in the foreground.
+Stream<ForegroundNotice> get foregroundNotices => _foregroundNotices.stream;
+
 /// Registers the FCM handlers. Call from `main()` before `runApp()`:
 ///
 /// This does NOT initialise Firebase itself: FirebaseBackend.init() calls
@@ -103,8 +120,19 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
       case 'unpaired':
         await _handleUnpaired();
       default:
-        // Notification messages are shown by Android in the background.
-        break;
+        // Notification messages are shown by Android in the background. In
+        // the foreground Android shows nothing, so hand them to the app.
+        final title = message.notification?.title;
+        if (foreground && data['silent'] != '1' && title != null && title.isNotEmpty) {
+          final route = data['route'];
+          _foregroundNotices.add(
+            ForegroundNotice(
+              title: title,
+              body: message.notification?.body,
+              route: route is String && route.startsWith('/') ? route : null,
+            ),
+          );
+        }
     }
   } on Object catch (e, st) {
     debugPrint('Duosy FCM: failed to handle message: $e\n$st');

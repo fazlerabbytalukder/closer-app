@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/app/router.dart';
+import 'package:closer_app/core/data/firebase/fcm_background.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/live_sync.dart';
 import 'package:closer_app/core/services/notifications.dart';
@@ -10,6 +11,7 @@ import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CloserApp extends ConsumerStatefulWidget {
@@ -21,6 +23,7 @@ class CloserApp extends ConsumerStatefulWidget {
 
 class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserver {
   final _subs = <StreamSubscription<Object?>>[];
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   String? _deviceRegisteredFor;
 
   @override
@@ -45,6 +48,32 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
         }),
       );
     }, fireImmediately: true);
+  }
+
+  /// Shows a push that arrived while the app is open (reveals, letters, game
+  /// turns...) as a banner, unless the user is already on its screen.
+  void _showNotice(ForegroundNotice n, GoRouter router) {
+    final messenger = _messengerKey.currentState;
+    if (messenger == null) return;
+    final route = n.route;
+    if (route != null && router.routerDelegate.currentConfiguration.uri.path == route) return;
+    final body = n.body;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 5),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(n.title, style: const TextStyle(fontWeight: FontWeight.w800)),
+              if (body != null && body.isNotEmpty) Text(body),
+            ],
+          ),
+          action: route == null ? null : SnackBarAction(label: 'Open', onPressed: () => router.push(route)),
+        ),
+      );
   }
 
   /// Widget taps, notification taps and invite App Links all route through
@@ -81,6 +110,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       } on Object {
         // Firebase not initialised (tests).
       }
+      _subs.add(foregroundNotices.listen((n) => _showNotice(n, router)));
     }
 
     try {
@@ -130,6 +160,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     return MaterialApp.router(
       title: 'Duosy',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: _messengerKey,
       routerConfig: router,
       theme: AppTheme.build(Brightness.light, mode),
       darkTheme: AppTheme.build(Brightness.dark, mode),
