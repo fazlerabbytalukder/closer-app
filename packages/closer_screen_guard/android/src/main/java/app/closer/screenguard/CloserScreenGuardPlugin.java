@@ -156,7 +156,11 @@ public class CloserScreenGuardPlugin
             @SuppressWarnings("unchecked")
             int state = activity.getWindowManager().addScreenRecordingCallback(
                     activity.getMainExecutor(), (Consumer<Integer>) screenRecording);
-            setRecording(state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE);
+            boolean on = state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE;
+            // No recording now, even if this window never saw the last one
+            // stop (it ended while the app was away): the next one is new.
+            if (!on) recordingClaimed = false;
+            setRecording(on);
         }
     }
 
