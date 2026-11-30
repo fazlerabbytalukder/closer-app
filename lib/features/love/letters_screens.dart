@@ -45,13 +45,17 @@ class LettersScreen extends ConsumerWidget {
           const PlainPageHeader(title: 'Letters from the future', boxed: true),
           Expanded(
             child: letters.isEmpty
-                ? EmptyState(
-                    emoji: '💌',
-                    title: 'Write to the future',
-                    body:
-                        'Seal a letter, a photo or a promise for $name. It opens on the day you choose: an anniversary, a trip, or just a random Tuesday.',
-                    action: 'Write a letter',
-                    onAction: () => context.push('/letters/write'),
+                ? ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
+                    children: [
+                      _PinkNoticeCard(
+                        title: 'Write to the future',
+                        body:
+                            'Seal a letter, a photo or a promise for $name. It opens on the day you choose: an anniversary, a trip, or just a random Tuesday.',
+                        action: 'Write a letter',
+                        onAction: () => context.push('/letters/write'),
+                      ),
+                    ],
                   )
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
@@ -721,8 +725,23 @@ class _LetterScreenState extends ConsumerState<LetterScreen> {
         .firstOrNull;
     if (c == null) {
       return Scaffold(
-        appBar: AppBar(),
-        body: const EmptyState(emoji: '📭', title: 'This letter is gone'),
+        body: Column(
+          children: [
+            const PlainPageHeader(title: 'Letter', boxed: true),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(24, 14, 24, 16),
+                children: const [
+                  _PinkNoticeCard(
+                    title: 'This letter is gone',
+                    body: 'It was deleted, so there is nothing to open here.',
+                  ),
+                ],
+              ),
+            ),
+            const PeekingMascots(),
+          ],
+        ),
       );
     }
     final mine = c.authorId == me;
@@ -992,6 +1011,84 @@ class _Sealed extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Big pink card with the envelope (heart on the flap), a title, a line of
+/// text and an optional violet pill. Same look as the sealed letter card;
+/// used for the empty list and a deleted letter.
+class _PinkNoticeCard extends StatelessWidget {
+  const _PinkNoticeCard({required this.title, required this.body, this.action, this.onAction});
+
+  final String title;
+  final String body;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: _cardPink,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: dark
+            ? null
+            : const [BoxShadow(color: Color(0x40FF6FAE), blurRadius: 26, offset: Offset(0, 14), spreadRadius: -8)],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            left: -40,
+            top: -40,
+            child: Container(
+              width: 120,
+              height: 120,
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), shape: BoxShape.circle),
+            ),
+          ),
+          Positioned(
+            right: -30,
+            bottom: -50,
+            child: Container(
+              width: 130,
+              height: 130,
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), shape: BoxShape.circle),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(26, 30, 26, 26),
+            child: Column(
+              children: [
+                const _EnvelopeArt(color: Color(0xFF7B3FE4))
+                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .moveY(begin: 0, end: -5, duration: 1600.ms, curve: Curves.easeInOut),
+                const SizedBox(height: 18),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: context.tt.headlineSmall?.copyWith(fontSize: 25, color: Brand.ink, height: 1.15),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  body,
+                  textAlign: TextAlign.center,
+                  style: context.tt.bodyMedium?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700, height: 1.4),
+                ),
+                if (action != null) ...[
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: 180,
+                    child: PillButton(label: action!, icon: Icons.edit_outlined, height: 48, onPressed: onAction),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(duration: 400.ms).scaleXY(begin: 0.96, end: 1, curve: Curves.easeOut);
   }
 }
 
