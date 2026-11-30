@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Release builds shrink resources and drop anything they can't see used.
+  The notification icon is only referenced by name from Dart
+  (AndroidInitializationSettings('ic_stat_closer')), so keep it explicitly:
+  without it notifications fail with "ic_stat_closer could not be found".
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_closer" />
