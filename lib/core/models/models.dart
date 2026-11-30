@@ -2104,6 +2104,7 @@ class ChatMessage {
     this.ttl,
     this.savedBy,
     this.savedFrom,
+    this.unsavedAt,
     this.pending = false,
   });
 
@@ -2123,6 +2124,9 @@ class ChatMessage {
     ttl: ChatTtl.tryParse(j['ttl']),
     savedBy: j['saved'] == true ? j['savedBy'] as String? ?? '' : null,
     savedFrom: ChatTtl.tryParse(j['savedFrom']),
+    // Just unsaved, server time not back yet (or offline): count from now,
+    // so an old message doesn't vanish meanwhile.
+    unsavedAt: _date(j['unsavedAt']) ?? (j.containsKey('unsavedAt') ? DateTime.now() : null),
     // Server timestamps are null until written; show those as "now".
     createdAt: _date(j['createdAt']) ?? DateTime.now(),
     pending: pending,
@@ -2173,6 +2177,10 @@ class ChatMessage {
   /// The disappearing setting it had before it was saved; unsaving puts it
   /// back.
   final ChatTtl? savedFrom;
+
+  /// When it was last unsaved: its disappearing time counts from here, so
+  /// an old message doesn't vanish the moment it's unsaved.
+  final DateTime? unsavedAt;
   final DateTime createdAt;
 
   /// Not yet confirmed by the server (sent offline).
@@ -2181,23 +2189,26 @@ class ChatMessage {
   bool get isDeleted => deletedAt != null;
   bool get isSaved => savedBy != null;
 
-  /// Text, photos, voice and snaps can be saved (events and deleted
-  /// messages have nothing to keep). A saved snap skips the schedule but
-  /// keeps the view limit its sender chose.
-  bool get canSave => !isDeleted && !pending && type != MessageType.event;
+  /// Text, photos, voice and snaps can be saved (events, deleted messages
+  /// and used-up snaps have nothing to keep). A saved snap skips the
+  /// schedule and keeps its photo: it opens any time without using a view.
+  bool get canSave => !isDeleted && !pending && type != MessageType.event && !snapUsedUp;
   bool get isSnap => type == MessageType.snap;
   bool get isEvent => type == MessageType.event;
 
   /// When a timed message disappears (null: kept, or "after viewing").
+  /// Counted from the later of sending and the last unsave.
   DateTime? get expiresAt => switch (ttl?.duration) {
-    final d? => createdAt.add(d),
+    final d? => (unsavedAt != null && unsavedAt!.isAfter(createdAt) ? unsavedAt! : createdAt).add(d),
     null => null,
   };
 
   bool isExpired(DateTime now) => expiresAt?.isBefore(now) ?? false;
 
-  /// Snap opened as many times as allowed (or its file is gone).
-  bool get snapUsedUp => isSnap && (views >= viewLimit || mediaPath == null);
+  /// Snap opened as many times as allowed (or its file is gone). A saved
+  /// snap keeps its photo, so views don't use it up (an older app may
+  /// still count them).
+  bool get snapUsedUp => isSnap && (mediaPath == null || (!isSaved && views >= viewLimit));
   int get snapViewsLeft => isSnap ? (viewLimit - views).clamp(0, maxSnapViews) : 0;
 
   /// One-line summary for replies and notifications.
@@ -2230,6 +2241,7 @@ class ChatMessage {
     'event': event?.name,
     'ttl': ttl?.name,
     if (savedBy != null) ...{'saved': true, 'savedBy': savedBy, 'savedFrom': savedFrom?.name ?? ChatTtl.never.name},
+    if (unsavedAt != null) 'unsavedAt': _ms(unsavedAt),
     'createdAt': _ms(createdAt),
   };
 }

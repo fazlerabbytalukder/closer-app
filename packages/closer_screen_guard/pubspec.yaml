@@ -1,0 +1,22 @@
+name: closer_screen_guard
+description: >-
+  Android side of the chat's screen guard (lib/core/services/screen_guard.dart):
+  reports screenshots and screen recordings, and blocks them on a snap. A
+  plugin so every activity gets it: the app and the chat head.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.7
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: app.closer.screenguard
+        pluginClass: CloserScreenGuardPlugin

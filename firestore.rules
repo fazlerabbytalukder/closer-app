@@ -538,6 +538,8 @@ service cloud.firestore {
           // never disappears: its ttl becomes "never" and the old one is kept.
           || (resource.data.type in ['text', 'photo', 'voice', 'snap']
             && resource.data.get('deletedAt', null) == null
+            // A used-up snap has no photo left to keep.
+            && (resource.data.type != 'snap' || resource.data.get('mediaPath', null) != null)
             && resource.data.get('saved', false) == false
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['ttl', 'saved', 'savedBy', 'savedFrom'])
@@ -545,20 +547,36 @@ service cloud.firestore {
             && request.resource.data.saved == true
             && request.resource.data.savedBy == request.auth.uid
             && request.resource.data.savedFrom == resource.data.get('ttl', 'never'))
-          // ...or unsaves it: the old disappearing setting comes back.
+          // ...or unsaves it: the old disappearing setting comes back, and
+          // its time counts again from now (unsavedAt).
           || (resource.data.get('saved', false) == true
             && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['ttl', 'saved', 'savedBy', 'savedFrom'])
+                 .hasOnly(['ttl', 'saved', 'savedBy', 'savedFrom', 'unsavedAt'])
             && request.resource.data.ttl == resource.data.savedFrom
+            // Older app versions don't send unsavedAt.
+            && (!('unsavedAt' in request.resource.data.diff(resource.data).affectedKeys())
+                || request.resource.data.unsavedAt == request.time)
             && !('saved' in request.resource.data)
             && !('savedBy' in request.resource.data)
             && !('savedFrom' in request.resource.data))
-          // The sender deletes it for both (content cleared, row kept).
+          // The sender deletes it for both (content cleared, row kept). A
+          // saved one is unsaved too, back on its old setting.
           || (resource.data.senderId == request.auth.uid
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'mediaPath', 'deletedAt'])
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['text', 'mediaPath', 'deletedAt', 'ttl', 'saved', 'savedBy', 'savedFrom'])
             && request.resource.data.text == ''
             && request.resource.data.mediaPath == null
-            && request.resource.data.deletedAt == request.time)
+            && request.resource.data.deletedAt == request.time
+            // Either nothing else changes (older app versions, unsaved
+            // messages)...
+            && (!request.resource.data.diff(resource.data).affectedKeys()
+                   .hasAny(['ttl', 'saved', 'savedBy', 'savedFrom'])
+                // ...or a saved one goes back on its old setting.
+                || (resource.data.get('saved', false) == true
+                    && request.resource.data.get('ttl', null) == resource.data.savedFrom
+                    && !('saved' in request.resource.data)
+                    && !('savedBy' in request.resource.data)
+                    && !('savedFrom' in request.resource.data))))
         );
         // "After viewing" messages: the reader deletes them on leaving the
         // chat. Timed ones are deleted by the chatCleanup function.

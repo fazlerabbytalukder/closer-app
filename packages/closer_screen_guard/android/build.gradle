@@ -1,0 +1,31 @@
+group = 'app.closer.screenguard'
+version = '0.1.0'
+
+rootProject.allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+apply plugin: 'com.android.library'
+
+android {
+    namespace = 'app.closer.screenguard'
+
+    compileSdk = flutter.compileSdkVersion
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+
+    defaultConfig {
+        minSdk = 24
+    }
+}
+
+dependencies {
+    // Already on the app's classpath through Flutter's embedding.
+    implementation 'androidx.lifecycle:lifecycle-common:2.7.0'
+}

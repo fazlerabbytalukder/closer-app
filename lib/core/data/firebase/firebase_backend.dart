@@ -1384,12 +1384,21 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
-  Future<void> deleteMessage(String messageId) async {
+  Future<void> deleteMessage(ChatMessage message) async {
     final pairId = await _requirePairId();
-    await _db.doc('pairs/$pairId/messages/$messageId').update({
+    // A plain update (not a transaction) so it still works offline.
+    await _db.doc('pairs/$pairId/messages/${message.id}').update({
       'text': '',
       'mediaPath': null,
       'deletedAt': FieldValue.serverTimestamp(),
+      // A deleted message has nothing to keep: it goes back on its old
+      // schedule instead of sitting there forever.
+      if (message.isSaved) ...{
+        'ttl': message.savedFrom?.name ?? ChatTtl.never.name,
+        'saved': FieldValue.delete(),
+        'savedBy': FieldValue.delete(),
+        'savedFrom': FieldValue.delete(),
+      },
     });
   }
 
@@ -1408,6 +1417,8 @@ class FirebaseBackend implements CloserBackend {
             }
           : {
               'ttl': message.savedFrom?.name ?? ChatTtl.never.name,
+              // The disappearing time starts again from now.
+              'unsavedAt': FieldValue.serverTimestamp(),
               'saved': FieldValue.delete(),
               'savedBy': FieldValue.delete(),
               'savedFrom': FieldValue.delete(),
@@ -1424,6 +1435,8 @@ class FirebaseBackend implements CloserBackend {
       final m = ChatMessage.fromJson(snap.id, snap.data() ?? const {});
       if (!m.isSnap || m.senderId == _uid) return;
       if (m.snapUsedUp) throw const CloserException('This snap has already been opened');
+      // A saved snap opens any time; its views (and photo) stay as they are.
+      if (m.isSaved) return;
       tx.update(ref, {'views': m.views + 1});
     });
   }

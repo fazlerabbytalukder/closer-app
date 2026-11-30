@@ -69,6 +69,8 @@ dependencies:
   material_ui: ^1.10.0
   closer_bubbles:
     path: packages/closer_bubbles
+  closer_screen_guard:
+    path: packages/closer_screen_guard
   flutter_timezone: ^5.1.1
   connectivity_plus: ^7.3.1
   firebase_crashlytics: ^6.1.0

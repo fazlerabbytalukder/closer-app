@@ -120,6 +120,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  closer_screen_guard:
+    dependency: "direct main"
+    description:
+      path: "packages/closer_screen_guard"
+      relative: true
+    source: path
+    version: "0.1.0"
   cloud_firestore:
     dependency: "direct main"
     description:

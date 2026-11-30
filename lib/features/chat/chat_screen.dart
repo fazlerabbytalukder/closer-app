@@ -94,8 +94,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   /// Tells the partner when a screen recording starts (one line per recording).
-  void _onRecording(bool on) {
-    if (!on || !ScreenGuard.claimRecordingReport()) return;
+  Future<void> _onRecording(bool on) async {
+    // The line is posted even if the chat closed meanwhile (_backend is kept).
+    if (!on || !await ScreenGuard.claimRecordingReport()) return;
     final snap = SnapViewer.showing;
     final about = snap == null ? null : ReplyRef(id: snap.id, senderId: snap.senderId, preview: snap.preview);
     unawaited(
@@ -384,10 +385,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (!ok || !mounted) return;
     showToast(
       context,
-      saving ? 'Saved. This message won’t disappear' : 'Unsaved. It disappears with the chat setting',
+      saving ? 'Saved. This message won’t disappear' : 'Unsaved. ${_afterUnsave(m)}',
       icon: saving ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
     );
   }
+
+  /// What happens to a saved message once it's unsaved: its old setting's
+  /// time starts again from the unsave.
+  static String _afterUnsave(ChatMessage m) => switch (m.savedFrom) {
+    final t? when t.duration != null => 'It disappears in ${t.label}',
+    ChatTtl.viewed => 'It disappears once it’s been seen',
+    _ => 'It stays until you delete it',
+  };
 
   Future<void> _actions(ChatMessage m, String? me) async {
     if (m.isDeleted || m.isEvent) return;
@@ -430,7 +439,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               ListTile(
                 leading: Icon(m.isSaved ? Icons.bookmark_remove_outlined : Icons.bookmark_add_outlined),
                 title: Text(m.isSaved ? 'Unsave' : 'Save in chat'),
-                subtitle: Text(m.isSaved ? 'It disappears with the chat setting' : 'Never disappears'),
+                subtitle: Text(m.isSaved ? _afterUnsave(m) : 'Never disappears'),
                 onTap: () => Navigator.pop(ctx, 'keep'),
               ),
             if (m.type == MessageType.text)
@@ -471,7 +480,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     } else if (action == 'keep') {
       await _toggleSave(m);
     } else if (action == 'delete') {
-      await runAction(context, () => backend.deleteMessage(m.id));
+      await runAction(context, () => backend.deleteMessage(m));
     }
   }
 
@@ -922,6 +931,7 @@ class _SnapTile extends StatelessWidget {
     if (mine) {
       title = 'Snap';
       sub = switch (m.views) {
+        _ when m.isSaved && !gone => m.views == 0 ? 'Saved · not opened yet' : 'Saved · opened',
         0 => m.pending ? 'Sending…' : 'Delivered · opens ${m.viewLimit == 1 ? 'once' : 'twice'}',
         _ when gone => 'Opened',
         _ => 'Opened once · 1 view left',
@@ -931,7 +941,9 @@ class _SnapTile extends StatelessWidget {
       sub = 'Opened';
     } else {
       title = 'Tap to view';
-      sub = m.snapViewsLeft == 1 ? '1 view left' : '${m.snapViewsLeft} views left';
+      sub = m.isSaved
+          ? 'Saved · opens any time'
+          : (m.snapViewsLeft == 1 ? '1 view left' : '${m.snapViewsLeft} views left');
     }
     final active = !mine && !gone;
     return InkWell(

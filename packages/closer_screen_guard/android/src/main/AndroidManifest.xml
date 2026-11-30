@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 14+: be told about screenshots of the app. -->
+    <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE" />
+    <!-- Android 15+: be told when a screen recording shows the app. -->
+    <uses-permission android:name="android.permission.DETECT_SCREEN_RECORDING" />
+</manifest>

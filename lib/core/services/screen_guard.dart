@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-/// Chat privacy, backed by `MainActivity.kt` / `AppDelegate.swift`:
+/// Chat privacy, backed by `packages/closer_screen_guard` on Android (the
+/// app and the chat head) and `AppDelegate.swift` on iOS:
 ///
 /// * [screenshots] fires when the user takes a screenshot of the app
 ///   (Android 14+ and iOS; older Android can't tell).
@@ -46,8 +47,17 @@ abstract final class ScreenGuard {
 
   /// True for the first caller during a recording, false after that until
   /// the recording stops: one chat line per recording, even if the chat is
-  /// closed and opened again while it runs.
-  static bool claimRecordingReport() {
+  /// closed and opened again while it runs. On Android the claim is held
+  /// natively, so the app and an open chat head don't both post a line.
+  static Future<bool> claimRecordingReport() async {
+    try {
+      final claimed = await _channel.invokeMethod<bool>('claimRecordingReport');
+      if (claimed != null) return claimed;
+    } on MissingPluginException {
+      // iOS (one window) and tests: claimed here instead.
+    } on PlatformException catch (e) {
+      debugPrint('ScreenGuard.claimRecordingReport: $e');
+    }
     if (_recordingReported) return false;
     _recordingReported = true;
     return true;

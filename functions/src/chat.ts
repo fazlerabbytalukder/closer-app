@@ -9,7 +9,7 @@
  * activity, and send the evening goodnight reminder.
  */
 import {onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritten} from "firebase-functions/v2/firestore";
-import {Timestamp} from "firebase-admin/firestore";
+import {FieldValue, QueryDocumentSnapshot, Timestamp} from "firebase-admin/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {db, REGION, PairDoc, getUser, firstName, notify, notifyChat, localDateKey, localHour, logger} from "./common";
@@ -73,13 +73,15 @@ export const onMessageCreated = onDocumentCreated(
 
 /**
  * A snap that has been opened as many times as allowed: delete the photo
- * and clear its ref, so it can't be opened again.
+ * and clear its ref, so it can't be opened again. A saved snap keeps its
+ * photo.
  */
 export const onSnapOpened = onDocumentUpdated(
   {document: "pairs/{pairId}/messages/{messageId}", region: REGION},
   async (event) => {
     const after = event.data?.after.data();
     if (!after || after.type !== "snap" || !after.mediaPath) return;
+    if (after.saved === true) return;
     if (Number(after.views ?? 0) < Number(after.viewLimit ?? 1)) return;
     try {
       await getStorage().bucket().file(String(after.mediaPath)).delete({ignoreNotFound: true});
@@ -90,13 +92,33 @@ export const onSnapOpened = onDocumentUpdated(
   },
 );
 
+/**
+ * A saved message deleted by its sender (older app versions don't unsave
+ * it themselves): put it back on its old disappearing setting, so the
+ * "Message deleted" line doesn't stay forever.
+ */
+export const onSavedMessageDeleted = onDocumentUpdated(
+  {document: "pairs/{pairId}/messages/{messageId}", region: REGION},
+  async (event) => {
+    const after = event.data?.after.data();
+    if (!after || after.saved !== true || after.deletedAt == null) return;
+    await event.data!.after.ref.update({
+      ttl: typeof after.savedFrom === "string" ? after.savedFrom : "never",
+      saved: FieldValue.delete(),
+      savedBy: FieldValue.delete(),
+      savedFrom: FieldValue.delete(),
+    });
+  },
+);
+
 /** Disappearing messages: days each timed setting keeps a message. */
 const TTL_DAYS: Record<string, number> = {day: 1, week: 7, month: 30, year: 365};
 
 /**
  * Hourly: deletes chat messages past their disappearing time. Their photos
  * and voice files go with them (onMessageDeleted). "After viewing"
- * messages are deleted by the app when the reader leaves the chat.
+ * messages are deleted by the app when the reader leaves the chat. A
+ * message that was unsaved counts its time from the unsave (unsavedAt).
  */
 export const chatCleanup = onSchedule(
   {schedule: "every 60 minutes", region: REGION, timeoutSeconds: 540, memory: "256MiB"},
@@ -104,17 +126,28 @@ export const chatCleanup = onSchedule(
     let deleted = 0;
     for (const [ttl, days] of Object.entries(TTL_DAYS)) {
       const cutoff = Timestamp.fromMillis(Date.now() - days * 86_400_000);
+      let last: QueryDocumentSnapshot | undefined;
       for (;;) {
-        const q = await db.collectionGroup("messages")
+        let query = db.collectionGroup("messages")
           .where("ttl", "==", ttl)
           .where("createdAt", "<", cutoff)
-          .limit(400)
-          .get();
+          .orderBy("createdAt")
+          .limit(400);
+        if (last) query = query.startAfter(last);
+        const q = await query.get();
         if (q.empty) break;
-        const batch = db.batch();
-        q.docs.forEach((d) => batch.delete(d.ref));
-        await batch.commit();
-        deleted += q.size;
+        last = q.docs[q.docs.length - 1];
+        // Unsaved recently: its clock restarted, so it isn't due yet.
+        const due = q.docs.filter((d) => {
+          const unsavedAt = d.get("unsavedAt");
+          return !(unsavedAt instanceof Timestamp) || unsavedAt.toMillis() < cutoff.toMillis();
+        });
+        if (due.length > 0) {
+          const batch = db.batch();
+          due.forEach((d) => batch.delete(d.ref));
+          await batch.commit();
+          deleted += due.length;
+        }
         if (q.size < 400) break;
       }
     }

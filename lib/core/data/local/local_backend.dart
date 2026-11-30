@@ -1317,14 +1317,25 @@ class LocalBackend implements CloserBackend {
   }
 
   @override
-  Future<void> deleteMessage(String messageId) async {
-    final raw = _sub('messages', _pairId)[messageId] as Map<String, dynamic>?;
+  Future<void> deleteMessage(ChatMessage message) async => deleteMessageFor(_pairId, _me, message.id);
+
+  void deleteMessageFor(String pairId, String uid, String messageId) {
+    final raw = _sub('messages', pairId)[messageId] as Map<String, dynamic>?;
     if (raw == null) return;
-    if (raw['senderId'] != _me) throw const CloserException('You can only delete your own messages');
+    if (raw['senderId'] != uid) throw const CloserException('You can only delete your own messages');
+    final m = ChatMessage.fromJson(messageId, raw);
     raw
       ..['text'] = ''
       ..['mediaPath'] = null
       ..['deletedAt'] = _now;
+    // A deleted message has nothing to keep: back on its old schedule.
+    if (m.isSaved) {
+      raw
+        ..['ttl'] = m.savedFrom?.name ?? ChatTtl.never.name
+        ..remove('saved')
+        ..remove('savedBy')
+        ..remove('savedFrom');
+    }
     _commit();
   }
 
@@ -1348,6 +1359,7 @@ class LocalBackend implements CloserBackend {
     } else {
       raw
         ..['ttl'] = m.savedFrom?.name ?? ChatTtl.never.name
+        ..['unsavedAt'] = _now
         ..remove('saved')
         ..remove('savedBy')
         ..remove('savedFrom');
@@ -1358,13 +1370,15 @@ class LocalBackend implements CloserBackend {
   @override
   Future<void> openSnap(String messageId) async => openSnapFor(_pairId, _me, messageId);
 
-  /// Counts one opening; deletes the photo once it's used up.
+  /// Counts one opening; deletes the photo once it's used up. A saved snap
+  /// opens any time and keeps its photo.
   void openSnapFor(String pairId, String uid, String messageId) {
     final raw = _sub('messages', pairId)[messageId] as Map<String, dynamic>?;
     if (raw == null) return;
     final m = ChatMessage.fromJson(messageId, raw);
     if (!m.isSnap || m.senderId == uid) return;
     if (m.snapUsedUp) throw const CloserException('This snap has already been opened');
+    if (m.isSaved) return;
     raw['views'] = m.views + 1;
     if (m.views + 1 >= m.viewLimit) {
       final file = m.mediaPath == null ? null : File(m.mediaPath!);

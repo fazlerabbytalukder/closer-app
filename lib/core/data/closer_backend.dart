@@ -204,8 +204,9 @@ abstract class CloserBackend {
   Future<void> sendMessage(ChatDraft draft);
   Future<void> reactToMessage(String messageId, String? emoji);
 
-  /// Sender only: replaces the message with "Deleted message".
-  Future<void> deleteMessage(String messageId);
+  /// Sender only: replaces the message with "Deleted message". A saved one
+  /// is unsaved too, so it goes on its old disappearing schedule.
+  Future<void> deleteMessage(ChatMessage message);
 
   /// Either member: a saved message never disappears (its disappearing
   /// setting becomes "never"); unsaving puts the old setting back, so it
