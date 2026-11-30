@@ -6,6 +6,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/voice.dart';
@@ -506,7 +507,7 @@ class _EntryCard extends StatelessWidget {
               const Spacer(),
               if (e.sentAt != null)
                 Text(
-                  DateFormat('HH:mm').format(e.sentAt!),
+                  clockTime(e.sentAt!),
                   style: context.tt.labelSmall?.copyWith(color: _soft, fontWeight: FontWeight.w700),
                 ),
               if (e.kiss) ...[

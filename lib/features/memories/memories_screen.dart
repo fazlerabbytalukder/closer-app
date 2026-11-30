@@ -4,6 +4,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/reactions.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -264,7 +265,7 @@ class ItemViewerScreen extends ConsumerWidget {
                           onPressed: () => launchUrl(geo.mapsUri, mode: LaunchMode.externalApplication),
                         ),
                       Text(
-                        DateFormat('EEEE d MMMM yyyy, HH:mm').format(item.createdAt),
+                        dateAndTime('EEEE d MMMM yyyy', item.createdAt),
                         style: context.tt.bodySmall?.copyWith(color: Colors.white70),
                       ),
                     ],

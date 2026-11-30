@@ -7,6 +7,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/screen_guard.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/voice.dart';
@@ -803,11 +804,6 @@ class _DaySeparator extends StatelessWidget {
   }
 }
 
-/// A message's time the way the phone shows its clock: "5:48 PM", or
-/// "17:48" when the phone is set to 24-hour time.
-String _clock(BuildContext context, DateTime at) =>
-    (MediaQuery.alwaysUse24HourFormatOf(context) ? DateFormat.Hm() : DateFormat.jm()).format(at);
-
 /// "📸 Sam took a screenshot" — centred, like a day separator.
 class _EventLine extends StatelessWidget {
   const _EventLine({required this.message, required this.mine, required this.name});
@@ -841,7 +837,7 @@ class _EventLine extends StatelessWidget {
       // Sent by a newer version of the app.
       null => '✨ Update the app to see this',
     };
-    final time = _clock(context, message.createdAt);
+    final time = clockTime(message.createdAt);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.xs),
       child: Center(
@@ -1058,7 +1054,7 @@ class _BubbleState extends State<_Bubble> {
         : (mine ? Brand.royal : context.cc.card);
     // Figma: fully rounded bubbles, no tail.
     final radius = BorderRadius.circular(22);
-    final time = _clock(context, m.createdAt);
+    final time = clockTime(m.createdAt);
 
     Widget content;
     if (m.isDeleted) {

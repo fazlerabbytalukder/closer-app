@@ -7,10 +7,10 @@ import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Settings + preview for the "Always with me" home-screen widget: a memory
@@ -66,7 +66,7 @@ class AlwaysWithMeScreen extends ConsumerWidget {
                 Text(
                   lastMet == null
                       ? 'Tell Duosy when you last saw $name and the widget counts the time for you.'
-                      : 'Last met ${DateFormat('EEEE d MMMM, HH:mm').format(lastMet)}',
+                      : 'Last met ${dateAndTime('EEEE d MMMM', lastMet)}',
                   style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
                 ),
                 const SizedBox(height: Space.m),

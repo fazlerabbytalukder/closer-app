@@ -4,6 +4,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
@@ -654,7 +655,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            'Opens ${DateFormat('EEEE d MMMM yyyy, HH:mm').format(_unlockAt!)}',
+                            'Opens ${dateAndTime('EEEE d MMMM yyyy', _unlockAt!)}',
                             style: context.tt.labelLarge?.copyWith(
                               color: dark ? Colors.white : SoftTone.violet.icon,
                               fontWeight: FontWeight.w800,
@@ -963,7 +964,7 @@ class _Sealed extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Sealed until ${DateFormat('EEEE d MMMM yyyy, HH:mm').format(capsule.unlockAt)}',
+                  'Sealed until ${dateAndTime('EEEE d MMMM yyyy', capsule.unlockAt)}',
                   textAlign: TextAlign.center,
                   style: context.tt.bodySmall?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
                 ),

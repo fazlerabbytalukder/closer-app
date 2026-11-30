@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -19,7 +20,7 @@ String opensIn(DateTime at, DateTime now) {
   final today = DateTime(now.year, now.month, now.day);
   final day = DateTime(at.year, at.month, at.day);
   final days = day.difference(today).inDays;
-  final time = DateFormat('HH:mm').format(at);
+  final time = clockTime(at);
   if (days == 0) return 'Opens today at $time';
   if (days == 1) return 'Opens tomorrow at $time';
   if (days < 7) return 'Opens ${DateFormat('EEEE').format(at)} at $time';

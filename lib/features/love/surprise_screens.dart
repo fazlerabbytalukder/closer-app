@@ -4,13 +4,13 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef _TypeInfo = ({SurpriseType type, String emoji, String title, String subtitle});
@@ -121,7 +121,7 @@ class SurprisesScreen extends ConsumerWidget {
               label: c.openedAt != null
                   ? '$name unwrapped it 💗'
                   : c.isUnlocked(now)
-                      ? 'Delivered ${DateFormat('d MMM, HH:mm').format(c.unlockAt)}'
+                      ? 'Delivered ${dateAndTime('d MMM', c.unlockAt)}'
                       : 'Arrives as a surprise ${opensIn(c.unlockAt, now).replaceFirst('Opens ', '')}',
             ),
           const SizedBox(height: Space.l),

@@ -1,6 +1,7 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/plant_art.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -456,7 +457,7 @@ class FakeHomeScreen extends StatelessWidget {
             child: Row(
               children: [
                 Text(
-                  DateFormat('H:mm').format(now),
+                  DateFormat(phoneUses24h ? 'H:mm' : 'h:mm').format(now),
                   style: const TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 12),
                 ),
                 const SizedBox(width: 18),
