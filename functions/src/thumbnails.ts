@@ -10,7 +10,7 @@
 import {randomUUID} from "node:crypto";
 import sharp from "sharp";
 import {onObjectFinalized} from "firebase-functions/v2/storage";
-import {bucket, logger, REGION} from "./common";
+import {bucket, logger, STORAGE_REGION} from "./common";
 
 export const THUMB_SIZE = 600;
 const RAW_RE = /^pairs\/([^/]+)\/raw\/([^/]+)\.jpg$/;
@@ -68,12 +68,11 @@ export async function ensureThumbnail(
 }
 
 /**
- * Storage trigger. NOTE: the function region must be compatible with the
- * default bucket's location (create the bucket in europe-west1 or the EU
- * multi-region).
+ * Storage trigger. Runs in the default bucket's region (us-east1), since a
+ * storage trigger must live in the same region as its bucket.
  */
 export const makeThumbnail = onObjectFinalized(
-  {region: REGION, memory: "1GiB", timeoutSeconds: 120},
+  {region: STORAGE_REGION, memory: "1GiB", timeoutSeconds: 120},
   async (event) => {
     const obj = event.data;
     const m = RAW_RE.exec(obj.name ?? "");

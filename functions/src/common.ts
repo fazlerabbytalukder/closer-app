@@ -20,6 +20,9 @@ export {FieldValue, Timestamp, logger};
 /** All functions live next to the eur3 Firestore database. */
 export const REGION = "europe-west1";
 
+/** Storage triggers must run in the default bucket's region (us-east1). */
+export const STORAGE_REGION = "us-east1";
+
 setGlobalOptions({region: REGION, maxInstances: 20});
 
 /**
