@@ -2,9 +2,9 @@
 //
 //   dart run tool/app_check_token.dart
 //
-// Run it once per computer, then register the printed token in Firebase
-// Console > App Check > Apps > Manage debug tokens. The file is git-ignored:
-// never commit or share it.
+// Optional: the team token is already committed. Run this for a personal
+// token instead (delete app_check.env.json first), then register it in
+// Firebase Console > App Check > Apps > Manage debug tokens.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
