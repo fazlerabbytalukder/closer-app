@@ -7,11 +7,13 @@ The full product plan is in `Duosy — Design & Development Plan (Flutter, Andro
 ## Run it
 
 ```
-flutter run                                         # demo mode, fully on device
-flutter run --dart-define=CLOSER_BACKEND=firebase   # Firebase backend (needs setup below)
+flutter run --dart-define-from-file=app_check.env.json   # real Firebase backend (the default)
+flutter run --dart-define=CLOSER_BACKEND=local           # demo mode, fully on device
 ```
 
-**Demo mode** (the default) needs no cloud setup. Data is stored on the device, and a simulated partner ("Sam" in couple mode, "Alex" in best-friends mode) joins your invite after a few seconds. They also:
+`app_check.env.json` holds the team's App Check debug token (see [App Check](#app-check)). It is git-ignored: get it from a teammate privately. VS Code picks it up from `.vscode/launch.json`. In Android Studio add `--dart-define-from-file=app_check.env.json` under Run > Edit Configurations > Additional run args.
+
+**Demo mode** needs no cloud setup. Data is stored on the device, and a simulated partner ("Sam" in couple mode, "Alex" in best-friends mode) joins your invite after a few seconds. They also:
 - send notes back and tap your heart,
 - answer the daily question and take their turn in games.
 
@@ -53,6 +55,14 @@ Done so far (project `duosy-f5bc2`, still on the Spark plan): Google sign-in ena
    firebase deploy --only firestore:rules,firestore:indexes,storage,functions,hosting
    ```
 8. Put the Play signing SHA-256 into `web/.well-known/assetlinks.json` (invite links and the web pages use `https://duosy-f5bc2.web.app`).
+
+## App Check
+
+App Check proves requests come from the real app. Release builds use Play Integrity (registered for `com.duosy.app`). Debug builds use the debug provider with the shared token in `app_check.env.json`, registered in Firebase Console > App Check > Apps > Manage debug tokens as `team-shared`.
+
+- Never commit `app_check.env.json` or paste the token in public: anyone with it can pass App Check. If it leaks, delete it in the Console and make a new one (`uuidgen`).
+- A debug build run without the file still works while enforcement is off, but its requests show up as unverified.
+- Enforcement is **off** for Firestore, Storage, Auth and Functions (`ENFORCE_APP_CHECK` in `functions/src/common.ts`). Turn it on after the Play Store release, once Console > App Check > APIs shows nearly all requests as verified; from then on, builds without a valid token are rejected.
 
 ## Local backend (Firebase Emulator Suite)
 
@@ -117,7 +127,7 @@ Then wire RevenueCat and AdMob.
 
 - **RevenueCat** (`purchases_flutter`) and **AdMob** (`google_mobile_ads` + UMP consent). Both need real API keys and ad unit ids. The paywall and ad slots exist behind `lib/core/services/ads.dart` and `paywall_screen.dart`.
 - **German, French and Spanish translations.** Strings are currently English and inline. The Material localization delegates are already set up.
-- **Analytics, Remote Config and App Check.** Crashlytics is on: release builds report Flutter and native crashes (`crash_reporting.dart`); debug and emulator runs don't.
+- **Analytics and Remote Config.** App Check is set up but not enforced yet (see [App Check](#app-check)). Crashlytics is on: release builds report Flutter and native crashes (`crash_reporting.dart`); debug and emulator runs don't.
 
 ## Tests
 

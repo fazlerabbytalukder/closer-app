@@ -49,3 +49,6 @@ app.*.map.json
 
 # Firebase emulator data (--export-on-exit)
 .emulator-data/
+
+# App Check debug token (never commit: it bypasses App Check)
+app_check.env.json
