@@ -2211,7 +2211,7 @@ class ChatMessage {
       ChatEvent.recording => '🔴 Recorded the screen',
       ChatEvent.saved => '⬇️ Saved a photo',
       ChatEvent.ttl => '⏱️ Changed disappearing messages',
-      null => '',
+      null => '✨ Update the app to see this',
     },
     MessageType.text => text.length > 80 ? '${text.substring(0, 79)}…' : text,
   };

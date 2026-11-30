@@ -55,9 +55,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   DateTime _lastScreenshot = DateTime(0);
   StreamSubscription<bool>? _recordings;
 
-  /// A recording is running and the partner has been told (once per recording).
-  bool _recordingTold = false;
-
   /// The pair's disappearing setting, kept from the last build.
   ChatTtl _ttl = ChatTtl.fallback;
 
@@ -97,12 +94,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   /// Tells the partner when a screen recording starts (one line per recording).
   void _onRecording(bool on) {
-    if (!on) {
-      _recordingTold = false;
-      return;
-    }
-    if (_recordingTold) return;
-    _recordingTold = true;
+    if (!on || !ScreenGuard.claimRecordingReport()) return;
     final snap = SnapViewer.showing;
     final about = snap == null ? null : ReplyRef(id: snap.id, senderId: snap.senderId, preview: snap.preview);
     unawaited(
@@ -841,7 +833,8 @@ class _EventLine extends StatelessWidget {
       ChatEvent.saved when about != null => '⬇️ $who saved $owner photo',
       ChatEvent.saved => '⬇️ $who saved a photo',
       ChatEvent.ttl => '⏱️ $who ${ChatTtl.parse(message.text).sentence}',
-      null => '',
+      // Sent by a newer version of the app.
+      null => '✨ Update the app to see this',
     };
     final time = DateFormat('HH:mm').format(message.createdAt);
     return Padding(

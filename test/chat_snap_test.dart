@@ -39,6 +39,12 @@ void main() {
     expect(back.event, ChatEvent.screenshot);
   });
 
+  test('an event from a newer app version asks for an update', () {
+    final m = ChatMessage.fromJson('e', const {'senderId': 'u', 'type': 'event', 'event': 'somethingNew'});
+    expect(m.event, isNull);
+    expect(m.preview, contains('Update the app'));
+  });
+
   test('snap drafts must open once or twice', () {
     expect(
       () => checkMessage(const ChatDraft(type: MessageType.snap, localPath: 'a.jpg')),

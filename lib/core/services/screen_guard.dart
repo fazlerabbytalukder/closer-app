@@ -16,6 +16,7 @@ abstract final class ScreenGuard {
   static final _shots = StreamController<void>.broadcast();
   static final _recording = StreamController<bool>.broadcast();
   static var _listening = false;
+  static var _recordingReported = false;
   static var _secureCount = 0;
 
   static void _listen() {
@@ -26,7 +27,9 @@ abstract final class ScreenGuard {
         case 'screenshot':
           _shots.add(null);
         case 'recording':
-          _recording.add(call.arguments == true);
+          final on = call.arguments == true;
+          if (!on) _recordingReported = false;
+          _recording.add(on);
       }
     });
   }
@@ -39,6 +42,15 @@ abstract final class ScreenGuard {
   static Stream<bool> get recording {
     _listen();
     return _recording.stream;
+  }
+
+  /// True for the first caller during a recording, false after that until
+  /// the recording stops: one chat line per recording, even if the chat is
+  /// closed and opened again while it runs.
+  static bool claimRecordingReport() {
+    if (_recordingReported) return false;
+    _recordingReported = true;
+    return true;
   }
 
   static Future<bool> isRecording() async {
