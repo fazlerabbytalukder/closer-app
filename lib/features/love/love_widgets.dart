@@ -5,6 +5,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -199,7 +200,7 @@ class CapsuleBody extends ConsumerWidget {
     return content.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(Space.m),
-        child: Center(child: CircularProgressIndicator()),
+        child: Shimmer(child: SkeletonBox(height: 120, radius: 20)),
       ),
       error: (e, _) => Padding(
         padding: const EdgeInsets.all(Space.m),

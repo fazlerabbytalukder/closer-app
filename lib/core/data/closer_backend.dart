@@ -223,9 +223,16 @@ abstract class CloserBackend {
   /// Disappearing messages for new messages; posts a line in the chat.
   Future<void> setChatTtl(ChatTtl ttl);
 
-  /// "After viewing" messages: call when leaving the chat. Deletes the
-  /// partner's "after viewing" messages sent before now (you've seen them).
+  /// "After viewing" messages: call when leaving the chat (closed or app
+  /// in the background) and when opening it. Deletes the "after viewing"
+  /// messages both of you have seen (yours once your partner read them),
+  /// unless your partner has the chat open right now: then they clear them
+  /// when they leave. Saved messages are never touched.
   Future<void> clearViewedMessages();
+
+  /// Marks the chat as on your screen (call about every minute while it
+  /// is) or not, so "after viewing" messages aren't deleted under you.
+  Future<void> setChatOpen({required bool open});
 
   /// uid → read / typing state.
   Stream<Map<String, ChatState>> watchChatState(String pairId);
@@ -366,7 +373,10 @@ void checkMessage(ChatDraft d) {
     case MessageType.snap:
       if (d.localPath == null) throw const CloserException('Take a snap first');
       if (d.viewLimit < 1 || d.viewLimit > ChatMessage.maxSnapViews) {
-        throw const CloserException('A snap opens once or twice');
+        throw const CloserException('It can be opened 1 to 3 times');
+      }
+      if (d.durationMs > ChatMessage.maxVideoSeconds * 1000 + 1500) {
+        throw const CloserException('Video snaps can be up to ${ChatMessage.maxVideoSeconds} seconds');
       }
     case MessageType.event:
       if (d.event == null) throw const CloserException('Unknown event');

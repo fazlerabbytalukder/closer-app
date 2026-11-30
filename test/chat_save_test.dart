@@ -137,13 +137,23 @@ void main() {
     test('a saved "after viewing" message survives leaving the chat', () async {
       final kept = backend.writeMessage('p', 'a', const ChatDraft(text: 'keep me', ttl: ChatTtl.viewed));
       final gone = backend.writeMessage('p', 'a', const ChatDraft(text: 'bye', ttl: ChatTtl.viewed));
+      // Leaving the chat marks what's on screen read, then clears.
       backend
         ..setMessageSavedFor('p', 'b', kept.id, saved: true)
+        ..markChatReadFor('p', 'b')
         ..clearViewedFor('p', 'b');
 
       final ids = (await backend.watchMessages('p').first).map((m) => m.id);
       expect(ids, contains(kept.id));
       expect(ids, isNot(contains(gone.id)));
+    });
+
+    test('an "after viewing" message nobody has read yet is kept', () async {
+      final unread = backend.writeMessage('p', 'a', const ChatDraft(text: 'later', ttl: ChatTtl.viewed));
+      backend.clearViewedFor('p', 'b');
+
+      final ids = (await backend.watchMessages('p').first).map((m) => m.id);
+      expect(ids, contains(unread.id));
     });
 
     test('a saved snap skips the schedule but keeps its view limit', () async {

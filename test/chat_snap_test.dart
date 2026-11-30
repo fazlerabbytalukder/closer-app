@@ -45,16 +45,49 @@ void main() {
     expect(m.preview, contains('Update the app'));
   });
 
-  test('snap drafts must open once or twice', () {
+  test('snap drafts open 1 to 3 times', () {
     expect(
       () => checkMessage(const ChatDraft(type: MessageType.snap, localPath: 'a.jpg')),
       throwsA(isA<CloserException>()),
     );
     expect(
-      () => checkMessage(const ChatDraft(type: MessageType.snap, localPath: 'a.jpg', viewLimit: 3)),
+      () => checkMessage(const ChatDraft(type: MessageType.snap, localPath: 'a.jpg', viewLimit: 4)),
       throwsA(isA<CloserException>()),
     );
     checkMessage(const ChatDraft(type: MessageType.snap, localPath: 'a.jpg', viewLimit: 1));
+    checkMessage(const ChatDraft(type: MessageType.snap, localPath: 'a.jpg', viewLimit: 3));
+  });
+
+  test('video snaps carry their length and upload as mp4', () {
+    const video = ChatDraft(type: MessageType.snap, localPath: 'a.mp4', viewLimit: 1, durationMs: 8000);
+    checkMessage(video);
+    expect(video.isVideo, isTrue);
+    expect(video.isImage, isFalse);
+    const photo = ChatDraft(type: MessageType.snap, localPath: 'a.jpg', viewLimit: 2);
+    expect(photo.isImage, isTrue);
+    expect(
+      () => checkMessage(const ChatDraft(type: MessageType.snap, localPath: 'a.mp4', viewLimit: 1, durationMs: 60000)),
+      throwsA(isA<CloserException>()),
+    );
+    final m = ChatMessage(
+      id: 'v',
+      senderId: 'u',
+      createdAt: DateTime(2026),
+      type: MessageType.snap,
+      viewLimit: 3,
+      views: 1,
+      mediaPath: 'x.jpg',
+    );
+    expect(m.isVideoSnap, isFalse);
+    expect(m.preview, '📷 Photo');
+    expect(m.snapViewsLeft, 2);
+  });
+
+  test('chat state knows when the partner has the chat open', () {
+    final now = DateTime(2026, 11, 1, 12);
+    expect(ChatState(openUntil: now.add(const Duration(seconds: 30))).isInChat(now), isTrue);
+    expect(ChatState(openUntil: now.subtract(const Duration(seconds: 1))).isInChat(now), isFalse);
+    expect(const ChatState().isInChat(now), isFalse);
   });
 
   group('disappearing messages', () {

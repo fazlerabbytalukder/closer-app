@@ -4,6 +4,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,10 +123,7 @@ class InsightsScreen extends ConsumerWidget {
     final d = ref.watch(_insightsProvider);
     final name = ref.watch(partnerNameProvider);
     if (d == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      );
+      return Scaffold(appBar: AppBar(), body: const SkeletonPage());
     }
     final now = DateTime.now();
     final since = d.pair.anniversary ?? d.pair.pairedAt;

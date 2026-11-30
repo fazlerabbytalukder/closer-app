@@ -6,6 +6,7 @@ import 'package:closer_app/core/models/streak_rules.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/plant_art.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,10 +44,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
     final name = ref.watch(partnerNameProvider);
     final plus = ref.watch(isPlusProvider);
     if (pair == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      );
+      return Scaffold(appBar: AppBar(), body: const SkeletonPage());
     }
     final s = pair.streak;
     final plant = pair.plant;

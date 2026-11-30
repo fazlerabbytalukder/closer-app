@@ -2,6 +2,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/me/settings_screens.dart';
 import 'package:closer_app/features/onboarding/onboarding_screens.dart';
@@ -42,7 +43,7 @@ class MeScreen extends ConsumerWidget {
     if (me == null) {
       return const Scaffold(
         backgroundColor: Colors.transparent,
-        body: Center(child: CircularProgressIndicator()),
+        body: SafeArea(child: SkeletonPage()),
       );
     }
     final top = MediaQuery.paddingOf(context).top;

@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "53294620585-rl5ip74e1ut2onncm552it2vvgb6hias.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.duosy.app",
+            "certificate_hash": "91ec3b6d8ba75257bd7a405ddb57eca4591538e0"
+          }
+        },
+        {
           "client_id": "53294620585-s4qo7njs01fe1tbdmq5sit0jbdo9d6qc.apps.googleusercontent.com",
           "client_type": 3
         }

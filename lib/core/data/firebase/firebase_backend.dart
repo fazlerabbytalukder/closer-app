@@ -1347,6 +1347,8 @@ class FirebaseBackend implements CloserBackend {
     final path = draft.localPath!;
     final media = draft.isImage
         ? await _uploadPhotoAs(pairId, messageId, path)
+        : draft.isVideo
+        ? await _uploadVideoAs(pairId, messageId, path)
         : await _uploadAudioAs(pairId, messageId, path);
     _writeMessage(pairId, messageId, draft, media);
   }
@@ -1475,17 +1477,45 @@ class FirebaseBackend implements CloserBackend {
     final pairId = _pairId;
     if (uid == null || pairId == null) return;
     final now = DateTime.now();
+    final states = await _db.collection('pairs/$pairId/chatState').get();
+    ChatState? partner;
+    ChatState? mine;
+    for (final d in states.docs) {
+      if (d.id == uid) {
+        mine = ChatState.fromJson(d.data());
+      } else {
+        partner = ChatState.fromJson(d.data());
+      }
+    }
+    final myRead = mine?.readAt;
+    // They're looking at the chat: don't pull messages from under them.
+    // They clear everything you've both seen when they leave.
+    if (partner?.isInChat(now) ?? false) return;
+    final partnerRead = partner?.readAt;
     final q = await _db.collection('pairs/$pairId/messages').where('ttl', isEqualTo: ChatTtl.viewed.name).get();
     final batch = _db.batch();
     var n = 0;
     for (final d in q.docs) {
       if (d.metadata.hasPendingWrites) continue;
       final m = ChatMessage.fromJson(d.id, d.data());
-      if (m.senderId == uid || m.createdAt.isAfter(now)) continue;
+      if (m.isSaved || m.createdAt.isAfter(now)) continue;
+      // Each side's messages go once the other one has read them.
+      final readBy = m.senderId == uid ? partnerRead : myRead;
+      if (readBy == null || readBy.isBefore(m.createdAt)) continue;
       batch.delete(d.reference);
       if (++n == 450) break;
     }
     if (n > 0) await batch.commit();
+  }
+
+  @override
+  Future<void> setChatOpen({required bool open}) async {
+    final uid = currentUid;
+    final pairId = _pairId;
+    if (uid == null || pairId == null) return;
+    await _db.doc('pairs/$pairId/chatState/$uid').set({
+      'openUntil': open ? Timestamp.fromDate(DateTime.now().add(const Duration(seconds: 90))) : null,
+    }, SetOptions(merge: true));
   }
 
   @override
@@ -1534,6 +1564,14 @@ class FirebaseBackend implements CloserBackend {
   Future<String> _uploadAudioAs(String pairId, String id, String localPath) async {
     final path = 'pairs/$pairId/audio/$_uid/$id.m4a';
     await _storage.ref(path).putFile(File(localPath), SettableMetadata(contentType: 'audio/mp4'));
+    return path;
+  }
+
+  /// Video snaps: `pairs/{pairId}/media/{uid}/{id}.mp4` (see storage.rules).
+  /// Throws [FirebaseException].
+  Future<String> _uploadVideoAs(String pairId, String id, String localPath) async {
+    final path = 'pairs/$pairId/media/$_uid/$id.mp4';
+    await _storage.ref(path).putFile(File(localPath), SettableMetadata(contentType: 'video/mp4'));
     return path;
   }
 

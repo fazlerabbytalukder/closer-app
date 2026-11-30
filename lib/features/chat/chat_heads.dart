@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:closer_bubbles/closer_bubbles.dart';
 import 'package:flutter/foundation.dart';
@@ -86,7 +87,7 @@ class BubbleChatApp extends ConsumerWidget {
       home: paired
           ? const ChatScreen(inBubble: true)
           : me.isLoading
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          ? const Scaffold(body: SafeArea(child: ChatSkeleton()))
           : const Scaffold(
               body: Center(
                 child: Padding(

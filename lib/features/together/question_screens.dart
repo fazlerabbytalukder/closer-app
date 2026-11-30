@@ -6,6 +6,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/send/send_screen.dart' show captureToFile;
 import 'package:flutter_animate/flutter_animate.dart';
@@ -58,10 +59,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     final partner = ref.watch(partnerProvider).value;
     final name = ref.watch(partnerNameProvider);
     if (q == null || me == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      );
+      return Scaffold(appBar: AppBar(), body: const SkeletonPage());
     }
     final answered = q.myAnswer != null;
     final partnerUid = q.answeredBy.firstWhere((u) => u != me.uid, orElse: () => '');

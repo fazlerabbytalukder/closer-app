@@ -487,6 +487,9 @@ service cloud.firestore {
           return d.mediaPath == null
             || (d.type in ['photo', 'snap'] && d.mediaPath is string
                 && d.mediaPath.matches('^pairs/' + pairId + '/media/' + request.auth.uid + '/[A-Za-z0-9_-]+[.]jpg$'))
+            // Video snaps.
+            || (d.type == 'snap' && d.mediaPath is string
+                && d.mediaPath.matches('^pairs/' + pairId + '/media/' + request.auth.uid + '/[A-Za-z0-9_-]+[.]mp4$'))
             || (d.type == 'voice' && d.mediaPath is string
                 && d.mediaPath.matches('^pairs/' + pairId + '/audio/' + request.auth.uid + '/[A-Za-z0-9_-]+[.]m4a$'));
         }
@@ -498,9 +501,10 @@ service cloud.firestore {
             && d.text is string && d.text.size() <= 2000
             && (d.type != 'text' || d.text.size() > 0)
             && (d.type in ['text', 'event'] || d.mediaPath != null)
-            // Snaps open once or twice; nothing else has a view limit.
+            // Snaps and view-limited photos open 1 to 3 times; nothing else
+            // has a view limit.
             && (d.type == 'snap'
-                  ? (d.viewLimit in [1, 2] && d.views == 0)
+                  ? (d.viewLimit in [1, 2, 3] && d.views == 0)
                   : (d.get('viewLimit', 0) == 0 && d.get('views', 0) == 0))
             // Events ("took a screenshot", "recorded the screen", "saved a photo", a new
             // disappearing setting) carry no content.
@@ -578,20 +582,22 @@ service cloud.firestore {
                     && !('savedBy' in request.resource.data)
                     && !('savedFrom' in request.resource.data))))
         );
-        // "After viewing" messages: the reader deletes them on leaving the
-        // chat. Timed ones are deleted by the chatCleanup function.
+        // "After viewing" messages: either member deletes them on leaving
+        // the chat once both have seen them (saved ones have ttl 'never').
+        // Timed ones are deleted by the chatCleanup function.
         allow delete: if isMember(pairId)
-          && resource.data.get('ttl', null) == 'viewed'
-          && resource.data.senderId != request.auth.uid;
+          && resource.data.get('ttl', null) == 'viewed';
       }
 
       // Last read time and "typing…" — each member writes their own.
       match /chatState/{uid} {
         allow read: if isMember(pairId);
         allow write: if isSelf(uid) && isActiveMember(pairId)
-          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil'])
+          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil'])
           && (!('readAt' in request.resource.data) || request.resource.data.readAt == null
               || request.resource.data.readAt is timestamp)
+          && (!('openUntil' in request.resource.data) || request.resource.data.openUntil == null
+              || request.resource.data.openUntil is timestamp)
           && (!('typingUntil' in request.resource.data) || request.resource.data.typingUntil == null
               || request.resource.data.typingUntil is timestamp);
       }

@@ -241,7 +241,7 @@ class SendQueue {
       pairId: pairId,
       uid: uid,
       kind: QueuedKind.chat,
-      file: source == null ? null : await _copy(source, messageId, fallbackExt: draft.isImage ? '.jpg' : '.m4a'),
+      file: source == null ? null : await _copy(source, messageId, fallbackExt: draft.isImage ? '.jpg' : (draft.isVideo ? '.mp4' : '.m4a')),
       data: {
         'type': draft.type.name,
         'text': draft.text,

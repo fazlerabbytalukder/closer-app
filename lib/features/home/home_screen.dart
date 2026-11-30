@@ -8,6 +8,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/theme/gloss.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -30,7 +31,7 @@ class HomeScreen extends ConsumerWidget {
     if (me == null || pair == null) {
       return const Scaffold(
         backgroundColor: Colors.transparent,
-        body: Center(child: CircularProgressIndicator()),
+        body: SafeArea(child: SkeletonPage()),
       );
     }
     final partnerUid = pair.partnerOf(me.uid);

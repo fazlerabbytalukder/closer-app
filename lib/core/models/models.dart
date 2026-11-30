@@ -2137,8 +2137,11 @@ class ChatMessage {
   /// Longest voice message (5 minutes).
   static const maxVoiceMs = 5 * 60 * 1000;
 
-  /// A snap opens at most this many times.
-  static const maxSnapViews = 2;
+  /// A snap or view-limited photo opens at most this many times.
+  static const maxSnapViews = 3;
+
+  /// Longest video snap.
+  static const maxVideoSeconds = 15;
 
   /// How long a snap stays on screen each time it's opened.
   static const snapSeconds = 10;
@@ -2157,7 +2160,7 @@ class ChatMessage {
   final Map<String, String> reactions;
   final DateTime? deletedAt;
 
-  /// Snaps: how many times the partner may open it (1 or 2).
+  /// Snaps: how many times the partner may open it (1 to 3).
   final int viewLimit;
 
   /// Snaps: how many times the partner has opened it.
@@ -2194,6 +2197,10 @@ class ChatMessage {
   /// schedule and keeps its photo: it opens any time without using a view.
   bool get canSave => !isDeleted && !pending && type != MessageType.event && !snapUsedUp;
   bool get isSnap => type == MessageType.snap;
+
+  /// A video snap (the ghost button). Other snaps are view-limited photos
+  /// (picked with the photo button). Video snaps carry their length.
+  bool get isVideoSnap => isSnap && durationMs > 0;
   bool get isEvent => type == MessageType.event;
 
   /// When a timed message disappears (null: kept, or "after viewing").
@@ -2216,7 +2223,7 @@ class ChatMessage {
     _ when isDeleted => 'Deleted message',
     MessageType.photo => text.isEmpty ? '📷 Photo' : '📷 $text',
     MessageType.voice => '🎤 Voice message',
-    MessageType.snap => '👻 Snap',
+    MessageType.snap => isVideoSnap ? '👻 Snap' : '📷 Photo',
     MessageType.event => switch (event) {
       ChatEvent.screenshot => '📸 Took a screenshot',
       ChatEvent.recording => '🔴 Recorded the screen',
@@ -2267,7 +2274,7 @@ class ChatDraft {
   final int durationMs;
   final ReplyRef? replyTo;
 
-  /// Snaps: 1 or 2 views.
+  /// Snaps: 1 to 3 views.
   final int viewLimit;
 
   /// Events only.
@@ -2287,25 +2294,40 @@ class ChatDraft {
     ttl: t,
   );
 
-  /// Photos and snaps both upload as a jpg.
-  bool get isImage => type == MessageType.photo || type == MessageType.snap;
+  /// Photos and photo snaps upload as a jpg.
+  bool get isImage => type == MessageType.photo || (type == MessageType.snap && !isVideo);
+
+  /// Video snaps (with their length in [durationMs]) upload as an mp4.
+  bool get isVideo => type == MessageType.snap && durationMs > 0;
 }
 
 /// Per-member chat state: last read time and "typing…".
 /// `pairs/{pairId}/chatState/{uid}`.
 @immutable
 class ChatState {
-  const ChatState({this.readAt, this.typingUntil});
+  const ChatState({this.readAt, this.typingUntil, this.openUntil});
 
-  factory ChatState.fromJson(Map<String, dynamic> j) =>
-      ChatState(readAt: _date(j['readAt']), typingUntil: _date(j['typingUntil']));
+  factory ChatState.fromJson(Map<String, dynamic> j) => ChatState(
+    readAt: _date(j['readAt']),
+    typingUntil: _date(j['typingUntil']),
+    openUntil: _date(j['openUntil']),
+  );
 
   final DateTime? readAt;
   final DateTime? typingUntil;
 
-  bool isTyping(DateTime now) => typingUntil != null && typingUntil!.isAfter(now);
+  /// Set while the chat is on their screen (refreshed every minute), so
+  /// "after viewing" messages aren't deleted under them.
+  final DateTime? openUntil;
 
-  Map<String, dynamic> toJson() => {'readAt': _ms(readAt), 'typingUntil': _ms(typingUntil)};
+  bool isTyping(DateTime now) => typingUntil != null && typingUntil!.isAfter(now);
+  bool isInChat(DateTime now) => openUntil != null && openUntil!.isAfter(now);
+
+  Map<String, dynamic> toJson() => {
+    'readAt': _ms(readAt),
+    'typingUntil': _ms(typingUntil),
+    'openUntil': _ms(openUntil),
+  };
 }
 
 // ---------------------------------------------------------- goodnight ritual

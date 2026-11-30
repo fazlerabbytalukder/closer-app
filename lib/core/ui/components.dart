@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/theme/gloss.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -114,7 +115,9 @@ class AppImage extends StatelessWidget {
       return CachedNetworkImage(
         imageUrl: s,
         fit: fit,
-        placeholder: (_, _) => placeholder,
+        // Sized like the plain placeholder (fills what it's given), just
+        // shimmering while it loads.
+        placeholder: (_, _) => Shimmer(child: placeholder),
         errorWidget: (_, _, _) => placeholder,
       );
     }
@@ -401,6 +404,8 @@ void showToast(BuildContext context, String message, {IconData? icon}) {
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        persist: false,
+        duration: const Duration(seconds: 3),
         content: Row(
           children: [
             if (icon != null) ...[Icon(icon, color: Colors.white, size: 20), const SizedBox(width: 10)],

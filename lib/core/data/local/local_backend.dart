@@ -1402,18 +1402,28 @@ class LocalBackend implements CloserBackend {
     writeMessage(_pairId, _me, ChatDraft(type: MessageType.event, event: ChatEvent.ttl, text: ttl.name, ttl: ttl));
   }
 
+  /// The simulated partner never has the chat open, so nothing to track.
+  @override
+  Future<void> setChatOpen({required bool open}) async {}
+
   @override
   Future<void> clearViewedMessages() async {
     if (myPairId == null || currentUid == null) return;
     clearViewedFor(_pairId, _me);
   }
 
-  /// [uid] left the chat: their partner's "after viewing" messages go.
+  /// [uid] left (or opened) the chat: their partner's "after viewing"
+  /// messages they've read go. Saved ones are never touched.
   void clearViewedFor(String pairId, String uid) {
     final messages = _sub('messages', pairId);
+    final state = _sub('chatState', pairId)[uid];
+    final readAt = state is Map ? ChatState.fromJson(Map<String, dynamic>.from(state)).readAt : null;
+    if (readAt == null) return;
     final gone = [
       for (final e in messages.entries)
-        if ((e.value as Map)['ttl'] == ChatTtl.viewed.name && (e.value as Map)['senderId'] != uid) e.key,
+        if (ChatMessage.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)) case final m
+            when m.ttl == ChatTtl.viewed && m.senderId != uid && !m.isSaved && !m.createdAt.isAfter(readAt))
+          e.key,
     ];
     if (gone.isEmpty) return;
     for (final id in gone) {

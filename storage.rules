@@ -43,8 +43,11 @@ service firebase.storage {
       allow read: if isMember(pairId);
       allow create: if isActiveMember(pairId)
         && request.auth.uid == uid
-        && isImageUnder10MB()
-        && fileName.matches('[A-Za-z0-9_-]{6,40}[.]jpg');
+        && ((isImageUnder10MB() && fileName.matches('[A-Za-z0-9_-]{6,40}[.]jpg'))
+            // Video snaps (up to 15 seconds).
+            || (request.resource.size < 50 * 1024 * 1024
+                && request.resource.contentType.matches('video/.*')
+                && fileName.matches('[A-Za-z0-9_-]{6,40}[.]mp4')));
       allow delete: if isMember(pairId) && request.auth.uid == uid;
       allow update: if false;
     }

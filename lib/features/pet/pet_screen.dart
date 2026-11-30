@@ -6,6 +6,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/plant_art.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -101,10 +102,7 @@ class _PetScreenState extends ConsumerState<PetScreen> {
     final name = ref.watch(partnerNameProvider);
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     if (pair == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      );
+      return Scaffold(appBar: AppBar(), body: const SkeletonPage());
     }
     final pet = pair.pet;
     final home = pair.home;

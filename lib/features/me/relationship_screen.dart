@@ -6,6 +6,7 @@ import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -115,7 +116,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
     if (pair == null || me == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Relationship')),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const SkeletonPage(),
       );
     }
     final realName = (partner?.displayName.isNotEmpty ?? false) ? partner!.displayName : 'your person';

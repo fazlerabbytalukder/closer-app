@@ -4,6 +4,10 @@
   The notification icon is only referenced by name from Dart
   (AndroidInitializationSettings('ic_stat_closer')), so keep it explicitly:
   without it notifications fail with "ic_stat_closer could not be found".
+
+  default_web_client_id (generated from google-services.json) is looked up
+  by name by google_sign_in; if it is stripped, release Google sign-in fails
+  with clientConfigurationError.
 -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_closer" />
+    tools:keep="@drawable/ic_stat_closer,@string/default_web_client_id" />

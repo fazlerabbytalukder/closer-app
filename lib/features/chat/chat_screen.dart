@@ -9,6 +9,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/voice.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
@@ -46,12 +47,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   final _focus = FocusNode();
   final _recorder = VoiceRecorder();
   ReplyRef? _replyTo;
-  bool _canPopOut = false;
   bool _recording = false;
   bool _sending = false;
   DateTime _lastTypingSent = DateTime(0);
   Timer? _typingIdle;
   Timer? _readDebounce;
+
+  /// Keeps "I'm in the chat" fresh, so "after viewing" messages aren't
+  /// deleted while it's on screen.
+  Timer? _openBeat;
+
+  /// Photos, snaps and voice messages still uploading, shown at the
+  /// bottom of the chat with a spinner until they're sent.
+  final List<_Outgoing> _outgoing = [];
+  var _outgoingSeq = 0;
   StreamSubscription<void>? _screenshots;
   DateTime _lastScreenshot = DateTime(0);
   StreamSubscription<bool>? _recordings;
@@ -73,10 +82,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _recordings = ScreenGuard.recording.listen(_onRecording);
     // Opened the chat while already recording.
     unawaited(ScreenGuard.isRecording().then((on) => mounted && on ? _onRecording(true) : null));
-    if (!widget.inBubble && Platform.isAndroid) {
-      unawaited(ChatBubbles.isSupported().then((v) => mounted ? setState(() => _canPopOut = v) : null));
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) => _markRead());
+    _enter();
+  }
+
+  /// Chat on screen: mark it open, then clear what you'd both already seen
+  /// (a leave that never ran, e.g. the app was killed) before reading.
+  void _enter() {
+    _setOpen(true);
+    _openBeat?.cancel();
+    _openBeat = Timer.periodic(const Duration(seconds: 60), (_) => _setOpen(true));
+    unawaited(
+      _backend
+          .clearViewedMessages()
+          .catchError((Object e) => debugPrint('clearViewed: $e'))
+          .whenComplete(() => mounted ? _markRead() : null),
+    );
+  }
+
+  void _setOpen(bool open) {
+    unawaited(_backend.setChatOpen(open: open).catchError((Object e) => debugPrint('setChatOpen: $e')));
   }
 
   /// Tells the partner (one line per burst of screenshots).
@@ -107,14 +131,55 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   /// Leaving the chat (closed or app sent to the background): "after
-  /// viewing" messages you've seen disappear.
+  /// viewing" messages you've both seen disappear. Nothing is deleted
+  /// while the chat is on screen.
   void _leave() {
-    unawaited(_backend.clearViewedMessages().catchError((Object e) => debugPrint('clearViewed: $e')));
+    _openBeat?.cancel();
+    _openBeat = null;
+    _readDebounce?.cancel();
+    unawaited(() async {
+      try {
+        // Everything on screen up to now counts as seen.
+        await _backend.markChatRead();
+        await _backend.setChatOpen(open: false);
+        await _backend.clearViewedMessages();
+      } on Object catch (e) {
+        debugPrint('leave chat: $e');
+      }
+    }());
   }
+
+  bool _away = false;
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) _leave();
+    if (_inPicker) return;
+    if (state == AppLifecycleState.paused && !_away) {
+      _away = true;
+      _leave();
+      _showChatHead();
+    } else if (state == AppLifecycleState.resumed && _away) {
+      _away = false;
+      _enter();
+    }
+  }
+
+  /// Leaving the app from the chat turns the chat head on by itself
+  /// (Settings → Notifications → Chat heads turns it off).
+  void _showChatHead() {
+    if (widget.inBubble || !Platform.isAndroid) return;
+    final prefs = ref.read(prefsProvider);
+    if (!ChatHeads.enabled(prefs)) return;
+    final partner = ref.read(partnerProvider).value;
+    final name = ref.read(partnerNameProvider);
+    unawaited(() async {
+      try {
+        if (!await ChatBubbles.areAllowed()) return;
+        await ChatHeads.notify(prefs, name: partner?.displayName ?? name, photo: partner?.photoUrl);
+      } on Object catch (e) {
+        debugPrint('chat head: $e');
+      }
+    }());
   }
 
   Future<void> _pickTtl() async {
@@ -159,7 +224,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void dispose() {
     ChatScreen.isOpen = false;
     WidgetsBinding.instance.removeObserver(this);
-    _leave();
+    if (!_away) _leave();
     unawaited(_screenshots?.cancel());
     unawaited(_recordings?.cancel());
     _typingIdle?.cancel();
@@ -174,11 +239,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   void _markRead() {
+    // Messages arriving while the app is in the background aren't seen:
+    // marking them read would let "after viewing" ones be deleted unseen.
+    if (_away) return;
     _readDebounce?.cancel();
     _readDebounce = Timer(const Duration(milliseconds: 400), () {
+      if (_away || !mounted) return;
       unawaited(_backend.markChatRead().catchError((Object _) {}));
     });
   }
+
+  /// Runs the camera / gallery picker. It's another app on top, but you
+  /// haven't left the chat: no cleanup and no chat head meanwhile.
+  Future<T> _picking<T>(Future<T> Function() pick) async {
+    _inPicker = true;
+    try {
+      return await pick();
+    } finally {
+      _inPicker = false;
+    }
+  }
+
+  bool _inPicker = false;
 
   void _onTextChanged() {
     setState(() {});
@@ -196,6 +278,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   Future<void> _send(ChatDraft draft) async {
+    if (draft.localPath != null) return await _sendMedia(draft);
     setState(() => _sending = true);
     final ok = await runAction(context, () => ref.read(backendProvider).sendMessage(draft.withTtl(_ttl)));
     if (!mounted) return;
@@ -205,6 +288,36 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     });
     if (ok) {
       hapticSoft();
+      _typingIdle?.cancel();
+      _lastTypingSent = DateTime(0);
+    }
+  }
+
+  /// Photos, snaps and voice: shows the message straight away with a
+  /// spinner while it uploads, and keeps the composer free meanwhile.
+  Future<void> _sendMedia(ChatDraft draft) async {
+    final out = _Outgoing(key: 'out${_outgoingSeq++}', draft: draft);
+    setState(() {
+      _outgoing.add(out);
+      _replyTo = null;
+    });
+    hapticSoft();
+    var ok = false;
+    try {
+      await ref.read(backendProvider).sendMessage(draft.withTtl(_ttl));
+      ok = true;
+    } on SendQueuedException catch (e) {
+      // Saved offline: it goes out by itself later.
+      if (mounted) showToast(context, e.message, icon: Icons.wifi_off_rounded);
+    } on CloserException catch (e) {
+      if (mounted) showToast(context, e.message, icon: Icons.info_outline_rounded);
+    } on Object catch (e) {
+      debugPrint('send media: $e');
+      if (mounted) showToast(context, 'Couldn’t send it. Please try again.', icon: Icons.error_outline_rounded);
+    }
+    if (!mounted) return;
+    setState(() => _outgoing.remove(out));
+    if (ok) {
       _typingIdle?.cancel();
       _lastTypingSent = DateTime(0);
     }
@@ -228,29 +341,50 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       children: _sourceOptions(),
     );
     if (source == null) return;
-    final x = await ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 90);
+    final x = await _picking(
+      () => ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 90),
+    );
     if (x == null || !mounted) return;
-    final caption = _text.text.trim();
-    _text.clear();
-    await _send(ChatDraft(type: MessageType.photo, localPath: x.path, text: caption, replyTo: _replyTo));
+    // No limit: a normal photo. 1 to 3: it locks after that many views.
+    final views = await showPhotoViewsSheet(context, x.path, _partnerName);
+    if (views == null || !mounted) return;
+    if (views == 0) {
+      final caption = _text.text.trim();
+      _text.clear();
+      await _send(ChatDraft(type: MessageType.photo, localPath: x.path, text: caption, replyTo: _replyTo));
+    } else {
+      await _send(ChatDraft(type: MessageType.snap, localPath: x.path, viewLimit: views, replyTo: _replyTo));
+    }
   }
 
+  /// Snaps are camera videos only, like Snapchat.
   Future<void> _pickSnap() async {
-    final source = await showSoftSheet<ImageSource>(
-      context,
-      header: SoftSheetHeader(
-        icon: CustomPaint(size: const Size(22, 24), painter: _GhostPainter(SoftTone.violet.icon)),
-        title: 'Disappearing snap',
-        subtitle: 'Opens once or twice, then it’s gone.',
-      ),
-      children: _sourceOptions(),
-    );
-    if (source == null) return;
-    final x = await ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 90);
+    final XFile? x;
+    try {
+      x = await _picking(
+        () => ImagePicker().pickVideo(
+          source: ImageSource.camera,
+          maxDuration: const Duration(seconds: ChatMessage.maxVideoSeconds),
+        ),
+      );
+    } on Object catch (e) {
+      debugPrint('Snap camera: $e');
+      if (mounted) showToast(context, 'Allow the camera to send a snap', icon: Icons.videocam_off_rounded);
+      return;
+    }
     if (x == null || !mounted) return;
-    final views = await showSnapSendSheet(context, x.path, ref.read(partnerNameProvider));
-    if (views == null || !mounted) return;
-    await _send(ChatDraft(type: MessageType.snap, localPath: x.path, viewLimit: views, replyTo: _replyTo));
+    final choice = await showSnapSendSheet(context, x.path, _partnerName);
+    if (choice == null || !mounted) return;
+    await _send(
+      ChatDraft(
+        type: MessageType.snap,
+        localPath: x.path,
+        viewLimit: choice.views,
+        // Clamp: the camera can run a few ms past the limit.
+        durationMs: choice.durationMs.clamp(1, ChatMessage.maxVideoSeconds * 1000),
+        replyTo: _replyTo,
+      ),
+    );
   }
 
   /// Camera / Gallery choices shared by the photo and snap sheets.
@@ -281,11 +415,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         1 => 'Opened once',
         _ => 'Opened ${m.views} times',
       };
-      showToast(context, seen, icon: Icons.visibility_rounded);
+      showToast(context, '$seen of ${m.viewLimit}', icon: Icons.visibility_rounded);
       return;
     }
     if (m.snapUsedUp) {
-      showToast(context, 'This snap is gone 👻');
+      showToast(context, m.isVideoSnap ? 'This snap is gone 👻' : 'You’ve seen this photo. It’s locked 🔒');
       return;
     }
     hapticSoft();
@@ -308,30 +442,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             .catchError((Object e) => debugPrint('saved event: $e')),
       );
     }
-  }
-
-  /// Turns the chat into a floating chat head.
-  Future<void> _popOut(String name, String? photo) async {
-    final prefs = ref.read(prefsProvider);
-    await prefs.setBool(ChatHeads.prefKey, true);
-    if (!await ChatBubbles.areAllowed()) {
-      if (!mounted) return;
-      final go = await showSoftDialog(
-        context,
-        icon: const Icon(Icons.bubble_chart_outlined),
-        title: 'Turn on chat heads',
-        body:
-            'Allow Duosy to show bubbles so your chat floats over other apps. '
-            'In the settings, choose “All conversations can bubble”.',
-        ok: 'Open settings',
-      );
-      if (go ?? false) await ChatBubbles.openSettings();
-      return;
-    }
-    await ChatHeads.notify(prefs, name: name, photo: photo);
-    if (!mounted) return;
-    hapticSoft();
-    showToast(context, 'Chat head is on — it floats over your other apps 💬', icon: Icons.bubble_chart_rounded);
   }
 
   Future<void> _startRecording() async {
@@ -496,10 +606,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final ttl = _ttl = ref.watch(pairProvider).value?.chatTtl ?? ChatTtl.fallback;
     // Timed messages vanish on time, before the hourly cleanup deletes them.
+    final loaded = ref.watch(messagesProvider);
+    final loading = !loaded.hasValue && !loaded.hasError;
     final messages = [
-      for (final m in ref.watch(messagesProvider).value ?? const <ChatMessage>[])
+      for (final m in loaded.value ?? const <ChatMessage>[])
         if (!m.isExpired(DateTime.now())) m,
     ];
+    final outgoing = _outgoing.reversed.toList();
     final partnerState = partnerUid == null ? null : states[partnerUid];
     final typing = partnerState?.isTyping(DateTime.now()) ?? false;
     final partnerRead = partnerState?.readAt;
@@ -585,13 +698,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                         tooltip: 'Open in Duosy',
                         onTap: () => launchUrl(Uri.parse('closer://chat'), mode: LaunchMode.externalApplication),
                       ),
-                    ] else if (_canPopOut) ...[
-                      const SizedBox(width: 6),
-                      _RoundIconButton(
-                        icon: Icons.bubble_chart_outlined,
-                        tooltip: 'Pop out as a chat head',
-                        onTap: () => _popOut(name, partner?.photoUrl),
-                      ),
                     ],
                   ],
                 ),
@@ -599,7 +705,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             ),
           ),
           Expanded(
-            child: messages.isEmpty
+            child: loading
+                ? const ChatSkeleton()
+                : messages.isEmpty && outgoing.isEmpty
                 ? EmptyState(
                     emoji: '💬',
                     title: 'Just the two of you',
@@ -608,12 +716,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                 : ListView.builder(
                     reverse: true,
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    itemCount: messages.length + (typing ? 1 : 0) + 1,
+                    itemCount: messages.length + outgoing.length + (typing ? 1 : 0) + 1,
                     itemBuilder: (context, i) {
-                      if (typing && i == 0) return const _TypingBubble();
+                      // Newest end: uploads in progress, then "typing…".
+                      if (i < outgoing.length) {
+                        final o = outgoing[i];
+                        return _OutgoingBubble(key: ValueKey(o.key), draft: o.draft);
+                      }
+                      final extra = outgoing.length + (typing ? 1 : 0);
+                      if (typing && i == outgoing.length) return const _TypingBubble();
                       // Oldest end of the list: what the disappearing setting is.
-                      if (i == messages.length + (typing ? 1 : 0)) return _TtlBanner(ttl: ttl, onTap: _pickTtl);
-                      final idx = messages.length - 1 - (i - (typing ? 1 : 0));
+                      if (i == messages.length + extra) return _TtlBanner(ttl: ttl, onTap: _pickTtl);
+                      final idx = messages.length - 1 - (i - extra);
                       final m = messages[idx];
                       final prev = idx > 0 ? messages[idx - 1] : null;
                       final next = idx < messages.length - 1 ? messages[idx + 1] : null;
@@ -926,26 +1040,30 @@ class _SnapTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = message;
     final gone = m.snapUsedUp;
+    final video = m.isVideoSnap;
+    final kind = video ? 'Snap' : 'Photo';
+    final left = m.snapViewsLeft;
+    final leftText = left == 1 ? '1 view left' : '$left views left';
     final String title;
     final String sub;
     if (mine) {
-      title = 'Snap';
+      title = kind;
       sub = switch (m.views) {
         _ when m.isSaved && !gone => m.views == 0 ? 'Saved · not opened yet' : 'Saved · opened',
-        0 => m.pending ? 'Sending…' : 'Delivered · opens ${m.viewLimit == 1 ? 'once' : 'twice'}',
-        _ when gone => 'Opened',
-        _ => 'Opened once · 1 view left',
+        0 when m.pending => 'Sending…',
+        0 => 'Delivered · opens ${m.viewLimit == 1 ? 'once' : (m.viewLimit == 2 ? 'twice' : '${m.viewLimit} times')}',
+        _ when gone => video ? 'Opened' : 'Seen ${m.viewLimit}/${m.viewLimit} · locked',
+        _ => 'Seen ${m.views}/${m.viewLimit} · $leftText',
       };
     } else if (gone) {
-      title = 'Snap';
-      sub = 'Opened';
+      title = kind;
+      sub = video ? 'Opened' : 'Seen · locked';
     } else {
-      title = 'Tap to view';
-      sub = m.isSaved
-          ? 'Saved · opens any time'
-          : (m.snapViewsLeft == 1 ? '1 view left' : '${m.snapViewsLeft} views left');
+      title = video ? 'Tap to view' : 'Tap to view photo';
+      sub = m.isSaved ? 'Saved · opens any time' : '${m.views}/${m.viewLimit} seen · $leftText';
     }
     final active = !mine && !gone;
+    final icon = gone ? (video ? '✓' : '🔒') : (video ? '👻' : '📷');
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -961,7 +1079,7 @@ class _SnapTile extends StatelessWidget {
               color: active ? context.cc.accent : fg.withValues(alpha: 0.12),
               border: gone ? Border.all(color: fg.withValues(alpha: 0.4), width: 1.5) : null,
             ),
-            child: Text(gone ? '✓' : '👻', style: TextStyle(fontSize: 16, color: fg)),
+            child: Text(icon, style: TextStyle(fontSize: 16, color: fg)),
           ),
           const SizedBox(width: 10),
           Column(
@@ -979,6 +1097,101 @@ class _SnapTile extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// A photo, snap or voice message on its way up.
+class _Outgoing {
+  _Outgoing({required this.key, required this.draft});
+
+  final String key;
+  final ChatDraft draft;
+}
+
+/// The sender's bubble for an upload in progress: the photo (dimmed) or a
+/// voice / snap row, with a spinner and "Sending…".
+class _OutgoingBubble extends StatelessWidget {
+  const _OutgoingBubble({required this.draft, super.key});
+
+  final ChatDraft draft;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = draft;
+    const spinner = SizedBox(
+      width: 18,
+      height: 18,
+      child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+    );
+    final Widget content;
+    if (d.isImage && d.localPath != null) {
+      content = ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 240, maxHeight: 300),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Image.file(File(d.localPath!), fit: BoxFit.cover),
+              const Positioned.fill(child: ColoredBox(color: Color(0x66000000))),
+              const Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(
+                    width: 30,
+                    height: 30,
+                    child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Sending…',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              if (d.type == MessageType.snap)
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(999)),
+                    child: Text(
+                      '🔒 ${d.viewLimit}×',
+                      style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    } else {
+      final voice = d.type == MessageType.voice;
+      final secs = (d.durationMs / 1000).round();
+      content = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          spinner,
+          const SizedBox(width: 10),
+          Text(
+            voice ? '🎤 Voice · ${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}' : '👻 Snap',
+            style: context.tt.bodyLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(width: 8),
+          Text('Sending…', style: context.tt.bodySmall?.copyWith(color: Colors.white70)),
+        ],
+      );
+    }
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        margin: const EdgeInsets.only(top: 2, bottom: 10),
+        padding: d.isImage ? const EdgeInsets.all(4) : const EdgeInsets.fromLTRB(16, 13, 16, 13),
+        decoration: BoxDecoration(color: Brand.royal.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(22)),
+        child: content,
+      ),
+    ).animate().fadeIn(duration: 180.ms).slideY(begin: 0.15, end: 0, duration: 180.ms);
   }
 }
 

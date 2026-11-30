@@ -3,6 +3,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/send/send_screen.dart' show captureToFile;
 import 'package:confetti/confetti.dart';
@@ -323,10 +324,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     final me = ref.watch(authUidProvider).value;
     final name = ref.watch(partnerNameProvider);
     if (g == null) {
-      return Scaffold(
-        appBar: AppBar(),
-        body: const Center(child: CircularProgressIndicator()),
-      );
+      return Scaffold(appBar: AppBar(), body: const SkeletonPage());
     }
     final myTurn = _isMyTurn(g, me);
     final dark = Theme.of(context).brightness == Brightness.dark;

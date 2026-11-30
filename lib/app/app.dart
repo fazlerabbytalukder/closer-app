@@ -64,6 +64,9 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       ..showSnackBar(
         SnackBar(
           duration: const Duration(seconds: 5),
+          // With an action a SnackBar persists by default: never let a
+          // notice ("📸 took a screenshot"...) stick on screen.
+          persist: false,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
