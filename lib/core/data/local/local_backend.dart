@@ -1637,7 +1637,7 @@ class LocalBackend implements CloserBackend {
   }
 
   @override
-  Future<void> registerDevice() async {}
+  Future<void> registerDevice({bool askPermission = true}) async {}
 
   // ----------------------------------------------------- streak + plant
   /// Marks [uid] active today; when both members are active the streak

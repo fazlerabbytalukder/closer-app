@@ -1612,12 +1612,17 @@ class FirebaseBackend implements CloserBackend {
   // ------------------------------------------------------------------- FCM
 
   @override
-  Future<void> registerDevice() async {
+  Future<void> registerDevice({bool askPermission = true}) async {
     if (currentUid == null) return;
     // FCM has no emulator: the demo project can't get a push token.
     if (useFirebaseEmulator) return;
     final messaging = FirebaseMessaging.instance;
-    await messaging.requestPermission();
+    if (askPermission) {
+      await messaging.requestPermission();
+    } else {
+      final status = (await messaging.getNotificationSettings()).authorizationStatus;
+      if (status != AuthorizationStatus.authorized && status != AuthorizationStatus.provisional) return;
+    }
     // Classic registration tokens: the functions send with sendEachForMulticast.
     // ignore: deprecated_member_use
     final token = await messaging.getToken();

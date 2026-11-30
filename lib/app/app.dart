@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/app/router.dart';
+import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/live_sync.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
@@ -20,12 +21,30 @@ class CloserApp extends ConsumerStatefulWidget {
 
 class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserver {
   final _subs = <StreamSubscription<Object?>>[];
+  String? _deviceRegisteredFor;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     unawaited(_wireLinks());
+    // Re-register the push token on every launch and sign-in, so a new phone,
+    // a reinstall or a rotated token keeps receiving notifications. Waits for
+    // the user doc (meProvider) so the timezone write never creates it early.
+    ref.listenManual<AsyncValue<AppUser?>>(meProvider, (_, next) {
+      final uid = next.value?.uid;
+      if (uid == null) {
+        _deviceRegisteredFor = null;
+        return;
+      }
+      if (uid == _deviceRegisteredFor) return;
+      _deviceRegisteredFor = uid;
+      unawaited(
+        ref.read(backendProvider).registerDevice(askPermission: false).catchError((Object e) {
+          debugPrint('registerDevice on launch failed: $e');
+        }),
+      );
+    }, fireImmediately: true);
   }
 
   /// Widget taps, notification taps and invite App Links all route through

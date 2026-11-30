@@ -268,8 +268,9 @@ abstract class CloserBackend {
   /// written by the RevenueCat webhook.
   Future<void> debugSetPremium({required bool active});
 
-  /// FCM / device registration (no-op locally).
-  Future<void> registerDevice();
+  /// FCM / device registration (no-op locally). With [askPermission] false it
+  /// never prompts and only registers when notifications are already allowed.
+  Future<void> registerDevice({bool askPermission = true});
 }
 
 /// Checks a capsule before it is written (both backends; Firestore rules
