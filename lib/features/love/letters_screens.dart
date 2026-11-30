@@ -481,7 +481,9 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
     setState(() => _busy = false);
     if (ok) {
       hapticMedium();
-      showToast(context, 'Sealed 💌 ${opensIn(at, DateTime.now()).toLowerCase()}');
+      // "Opens tomorrow at 8:00 AM" → "opens tomorrow at 8:00 AM".
+      final opens = opensIn(at, DateTime.now());
+      showToast(context, 'Sealed 💌 ${opens[0].toLowerCase()}${opens.substring(1)}');
       context.pop();
     }
   }

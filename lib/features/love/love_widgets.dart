@@ -12,7 +12,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// "Opens in 3 days", "Opens tomorrow at 08:00", "Opens in 25 min".
+/// "Opens in 3 days", "Opens tomorrow at 8:00 AM", "Opens in 25 min".
 String opensIn(DateTime at, DateTime now) {
   final d = at.difference(now);
   if (d.isNegative || d.inSeconds <= 0) return 'Ready to open';
