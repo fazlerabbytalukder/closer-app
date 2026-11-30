@@ -1053,7 +1053,7 @@ class _BubbleState extends State<_Bubble> {
           onDark: onBrand,
           seed: m.id.hashCode,
         ),
-        MessageType.snap => _SnapTile(message: m, mine: onBrand, fg: fg, onTap: widget.onOpenSnap),
+        MessageType.snap => _SnapTile(message: m, mine: mine, fg: fg, onTap: widget.onOpenSnap),
         MessageType.event => const SizedBox.shrink(),
         MessageType.photo => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
