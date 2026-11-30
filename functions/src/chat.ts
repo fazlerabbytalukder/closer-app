@@ -29,6 +29,9 @@ function preview(d: FirebaseFirestore.DocumentData): string {
     case "event": {
       const snap = String(d.replyTo?.preview ?? "").startsWith("👻");
       if (d.event === "saved") return "⬇️ Saved your photo";
+      if (d.event === "recording") {
+        return d.replyTo ? `🔴 Recorded the screen on your ${snap ? "snap" : "photo"}` : "🔴 Recorded the chat screen";
+      }
       if (d.event === "ttl") return "⏱️ Changed disappearing messages";
       return d.replyTo ? `📸 Took a screenshot of your ${snap ? "snap" : "photo"}` : "📸 Took a screenshot of the chat";
     }

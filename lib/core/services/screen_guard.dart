@@ -7,22 +7,47 @@ import 'package:flutter/services.dart';
 ///
 /// * [screenshots] fires when the user takes a screenshot of the app
 ///   (Android 14+ and iOS; older Android can't tell).
+/// * [recording] fires when screen recording starts (true) or stops
+///   (Android 15+ and iOS); [isRecording] is the state right now.
 /// * [secure] blocks screenshots and screen recording (Android only — iOS
 ///   doesn't allow it, so there we rely on the screenshot notice).
 abstract final class ScreenGuard {
   static const _channel = MethodChannel('app.closer/screen_guard');
   static final _shots = StreamController<void>.broadcast();
+  static final _recording = StreamController<bool>.broadcast();
   static var _listening = false;
   static var _secureCount = 0;
 
+  static void _listen() {
+    if (_listening) return;
+    _listening = true;
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'screenshot':
+          _shots.add(null);
+        case 'recording':
+          _recording.add(call.arguments == true);
+      }
+    });
+  }
+
   static Stream<void> get screenshots {
-    if (!_listening) {
-      _listening = true;
-      _channel.setMethodCallHandler((call) async {
-        if (call.method == 'screenshot') _shots.add(null);
-      });
-    }
+    _listen();
     return _shots.stream;
+  }
+
+  static Stream<bool> get recording {
+    _listen();
+    return _recording.stream;
+  }
+
+  static Future<bool> isRecording() async {
+    try {
+      return await _channel.invokeMethod<bool>('isRecording') ?? false;
+    } on Object catch (e) {
+      debugPrint('ScreenGuard.isRecording: $e');
+      return false;
+    }
   }
 
   /// Blocks screenshots until the matching [release]. Nested calls are

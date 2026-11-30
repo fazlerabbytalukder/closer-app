@@ -53,6 +53,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   Timer? _readDebounce;
   StreamSubscription<void>? _screenshots;
   DateTime _lastScreenshot = DateTime(0);
+  StreamSubscription<bool>? _recordings;
+
+  /// A recording is running and the partner has been told (once per recording).
+  bool _recordingTold = false;
 
   /// The pair's disappearing setting, kept from the last build.
   ChatTtl _ttl = ChatTtl.fallback;
@@ -68,6 +72,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     WidgetsBinding.instance.addObserver(this);
     _text.addListener(_onTextChanged);
     _screenshots = ScreenGuard.screenshots.listen((_) => _onScreenshot());
+    _recordings = ScreenGuard.recording.listen(_onRecording);
+    // Opened the chat while already recording.
+    unawaited(ScreenGuard.isRecording().then((on) => mounted && on ? _onRecording(true) : null));
     if (!widget.inBubble && Platform.isAndroid) {
       unawaited(ChatBubbles.isSupported().then((v) => mounted ? setState(() => _canPopOut = v) : null));
     }
@@ -85,6 +92,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       _backend
           .sendChatEvent(ChatEvent.screenshot, about: about, ttl: _ttl)
           .catchError((Object e) => debugPrint('screenshot event: $e')),
+    );
+  }
+
+  /// Tells the partner when a screen recording starts (one line per recording).
+  void _onRecording(bool on) {
+    if (!on) {
+      _recordingTold = false;
+      return;
+    }
+    if (_recordingTold) return;
+    _recordingTold = true;
+    final snap = SnapViewer.showing;
+    final about = snap == null ? null : ReplyRef(id: snap.id, senderId: snap.senderId, preview: snap.preview);
+    unawaited(
+      _backend
+          .sendChatEvent(ChatEvent.recording, about: about, ttl: _ttl)
+          .catchError((Object e) => debugPrint('recording event: $e')),
     );
   }
 
@@ -143,6 +167,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     WidgetsBinding.instance.removeObserver(this);
     _leave();
     unawaited(_screenshots?.cancel());
+    unawaited(_recordings?.cancel());
     _typingIdle?.cancel();
     _readDebounce?.cancel();
     if (_lastTypingSent.isAfter(DateTime.now().subtract(const Duration(seconds: 6)))) {
@@ -811,6 +836,8 @@ class _EventLine extends StatelessWidget {
     final text = switch (message.event) {
       ChatEvent.screenshot when about != null => '📸 $who took a screenshot of $owner $what',
       ChatEvent.screenshot => '📸 $who took a screenshot of the chat',
+      ChatEvent.recording when about != null => '🔴 $who recorded the screen on $owner $what',
+      ChatEvent.recording => '🔴 $who started recording the chat screen',
       ChatEvent.saved when about != null => '⬇️ $who saved $owner photo',
       ChatEvent.saved => '⬇️ $who saved a photo',
       ChatEvent.ttl => '⏱️ $who ${ChatTtl.parse(message.text).sentence}',

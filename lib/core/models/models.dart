@@ -2051,6 +2051,9 @@ enum ChatEvent {
   /// Someone took a screenshot while the chat or a snap was open.
   screenshot,
 
+  /// Someone started recording the screen while the chat was open.
+  recording,
+
   /// Someone saved a chat photo to their phone.
   saved,
 
@@ -2205,6 +2208,7 @@ class ChatMessage {
     MessageType.snap => '👻 Snap',
     MessageType.event => switch (event) {
       ChatEvent.screenshot => '📸 Took a screenshot',
+      ChatEvent.recording => '🔴 Recorded the screen',
       ChatEvent.saved => '⬇️ Saved a photo',
       ChatEvent.ttl => '⏱️ Changed disappearing messages',
       null => '',
