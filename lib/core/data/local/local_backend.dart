@@ -1329,6 +1329,33 @@ class LocalBackend implements CloserBackend {
   }
 
   @override
+  Future<void> setMessageSaved(ChatMessage message, {required bool saved}) async =>
+      setMessageSavedFor(_pairId, _me, message.id, saved: saved);
+
+  /// Same rules as Firebase: a saved message's disappearing setting becomes
+  /// "never" until it is unsaved.
+  void setMessageSavedFor(String pairId, String uid, String messageId, {required bool saved}) {
+    final raw = _sub('messages', pairId)[messageId] as Map<String, dynamic>?;
+    if (raw == null) return;
+    final m = ChatMessage.fromJson(messageId, raw);
+    if (!m.canSave || m.isSaved == saved) return;
+    if (saved) {
+      raw
+        ..['savedFrom'] = m.ttl?.name ?? ChatTtl.never.name
+        ..['ttl'] = ChatTtl.never.name
+        ..['saved'] = true
+        ..['savedBy'] = uid;
+    } else {
+      raw
+        ..['ttl'] = m.savedFrom?.name ?? ChatTtl.never.name
+        ..remove('saved')
+        ..remove('savedBy')
+        ..remove('savedFrom');
+    }
+    _commit();
+  }
+
+  @override
   Future<void> openSnap(String messageId) async => openSnapFor(_pairId, _me, messageId);
 
   /// Counts one opening; deletes the photo once it's used up.

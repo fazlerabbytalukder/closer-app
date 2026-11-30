@@ -1394,6 +1394,28 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
+  Future<void> setMessageSaved(ChatMessage message, {required bool saved}) async {
+    if (!message.canSave || message.isSaved == saved) return;
+    final pairId = await _requirePairId();
+    final ref = _db.doc('pairs/$pairId/messages/${message.id}');
+    await ref.update(
+      saved
+          ? {
+              'ttl': ChatTtl.never.name,
+              'saved': true,
+              'savedBy': _uid,
+              'savedFrom': message.ttl?.name ?? ChatTtl.never.name,
+            }
+          : {
+              'ttl': message.savedFrom?.name ?? ChatTtl.never.name,
+              'saved': FieldValue.delete(),
+              'savedBy': FieldValue.delete(),
+              'savedFrom': FieldValue.delete(),
+            },
+    );
+  }
+
+  @override
   Future<void> openSnap(String messageId) async {
     final pairId = await _requirePairId();
     final ref = _db.doc('pairs/$pairId/messages/$messageId');

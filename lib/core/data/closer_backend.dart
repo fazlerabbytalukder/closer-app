@@ -207,6 +207,11 @@ abstract class CloserBackend {
   /// Sender only: replaces the message with "Deleted message".
   Future<void> deleteMessage(String messageId);
 
+  /// Either member: a saved message never disappears (its disappearing
+  /// setting becomes "never"); unsaving puts the old setting back, so it
+  /// goes on that schedule again. Only [ChatMessage.canSave] messages.
+  Future<void> setMessageSaved(ChatMessage message, {required bool saved});
+
   /// Partner only: counts one opening of a snap. When it's used up the
   /// photo is deleted (by a function on Firebase).
   Future<void> openSnap(String messageId);

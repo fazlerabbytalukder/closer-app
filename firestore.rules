@@ -534,6 +534,25 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
             && request.resource.data.views == resource.data.get('views', 0) + 1
             && request.resource.data.views <= resource.data.viewLimit)
+          // Either member saves a text, photo or voice message so it never
+          // disappears: its ttl becomes "never" and the old one is kept.
+          || (resource.data.type in ['text', 'photo', 'voice']
+            && resource.data.get('deletedAt', null) == null
+            && resource.data.get('saved', false) == false
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['ttl', 'saved', 'savedBy', 'savedFrom'])
+            && request.resource.data.ttl == 'never'
+            && request.resource.data.saved == true
+            && request.resource.data.savedBy == request.auth.uid
+            && request.resource.data.savedFrom == resource.data.get('ttl', 'never'))
+          // ...or unsaves it: the old disappearing setting comes back.
+          || (resource.data.get('saved', false) == true
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['ttl', 'saved', 'savedBy', 'savedFrom'])
+            && request.resource.data.ttl == resource.data.savedFrom
+            && !('saved' in request.resource.data)
+            && !('savedBy' in request.resource.data)
+            && !('savedFrom' in request.resource.data))
           // The sender deletes it for both (content cleared, row kept).
           || (resource.data.senderId == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'mediaPath', 'deletedAt'])

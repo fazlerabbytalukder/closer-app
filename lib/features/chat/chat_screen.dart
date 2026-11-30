@@ -356,6 +356,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _focus.requestFocus();
   }
 
+  /// Swipe right (or the menu): keep a message forever, or let it go on the
+  /// chat's disappearing schedule again.
+  Future<void> _toggleSave(ChatMessage m) async {
+    if (!m.canSave) return;
+    final saving = !m.isSaved;
+    hapticMedium();
+    final ok = await runAction(context, () => ref.read(backendProvider).setMessageSaved(m, saved: saving));
+    if (!ok || !mounted) return;
+    showToast(
+      context,
+      saving ? 'Saved. This message won’t disappear' : 'Unsaved. It disappears with the chat setting',
+      icon: saving ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+    );
+  }
+
   Future<void> _actions(ChatMessage m, String? me) async {
     if (m.isDeleted || m.isEvent) return;
     hapticMedium();
@@ -393,6 +408,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               title: const Text('Reply'),
               onTap: () => Navigator.pop(ctx, 'reply'),
             ),
+            if (m.canSave)
+              ListTile(
+                leading: Icon(m.isSaved ? Icons.bookmark_remove_outlined : Icons.bookmark_add_outlined),
+                title: Text(m.isSaved ? 'Unsave' : 'Save in chat'),
+                subtitle: Text(m.isSaved ? 'It disappears with the chat setting' : 'Never disappears'),
+                onTap: () => Navigator.pop(ctx, 'keep'),
+              ),
             if (m.type == MessageType.text)
               ListTile(
                 leading: const Icon(Icons.copy_rounded),
@@ -428,6 +450,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       if (mounted) showToast(context, 'Copied');
     } else if (action == 'save') {
       await _savePhoto(m, me);
+    } else if (action == 'keep') {
+      await _toggleSave(m);
     } else if (action == 'delete') {
       await runAction(context, () => backend.deleteMessage(m.id));
     }
@@ -589,6 +613,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               seen: seen,
                               onLongPress: () => _actions(m, me),
                               onSwipeReply: () => _reply(m),
+                              onSwipeSave: m.canSave ? () => _toggleSave(m) : null,
                               onOpenSnap: () => _openSnap(m, me, name),
                             ),
                         ],
@@ -964,6 +989,7 @@ class _Bubble extends StatefulWidget {
     required this.seen,
     required this.onLongPress,
     required this.onSwipeReply,
+    required this.onSwipeSave,
     required this.onOpenSnap,
   });
 
@@ -974,7 +1000,12 @@ class _Bubble extends StatefulWidget {
   final bool tail;
   final bool seen;
   final VoidCallback onLongPress;
+
+  /// Swipe left.
   final VoidCallback onSwipeReply;
+
+  /// Swipe right: save / unsave. Null when the message can't be saved.
+  final VoidCallback? onSwipeSave;
   final VoidCallback onOpenSnap;
 
   @override
@@ -984,12 +1015,22 @@ class _Bubble extends StatefulWidget {
 class _BubbleState extends State<_Bubble> {
   double _drag = 0;
 
+  /// How far a swipe must go to count.
+  static const _trigger = 50.0;
+  static const _maxDrag = 70.0;
+
   @override
   Widget build(BuildContext context) {
     final m = widget.message;
     final mine = widget.mine;
-    final fg = mine ? Colors.white : context.cs.onSurface;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // Saved messages get a warm amber bubble (both sides) so they stand out.
+    final saved = m.isSaved && !m.isDeleted;
+    final onBrand = mine && !saved;
+    final fg = onBrand ? Colors.white : context.cs.onSurface;
+    final bubbleColor = saved
+        ? (dark ? const Color(0xFF4A3712) : const Color(0xFFFFE6B3))
+        : (mine ? Brand.royal : context.cc.card);
     // Figma: fully rounded bubbles, no tail.
     final radius = BorderRadius.circular(22);
     final time = DateFormat('HH:mm').format(m.createdAt);
@@ -1009,10 +1050,10 @@ class _BubbleState extends State<_Bubble> {
         MessageType.voice => VoicePlayer(
           mediaPath: m.mediaPath,
           durationMs: m.durationMs,
-          onDark: mine,
+          onDark: onBrand,
           seed: m.id.hashCode,
         ),
-        MessageType.snap => _SnapTile(message: m, mine: mine, fg: fg, onTap: widget.onOpenSnap),
+        MessageType.snap => _SnapTile(message: m, mine: onBrand, fg: fg, onTap: widget.onOpenSnap),
         MessageType.event => const SizedBox.shrink(),
         MessageType.photo => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1043,7 +1084,8 @@ class _BubbleState extends State<_Bubble> {
           : const EdgeInsets.fromLTRB(16, 11, 16, 11),
       decoration: BoxDecoration(
         borderRadius: radius,
-        color: mine ? Brand.royal : context.cc.card,
+        color: bubbleColor,
+        border: saved ? Border.all(color: Brand.amber, width: 1.5) : null,
         boxShadow: dark
             ? null
             : [
@@ -1069,9 +1111,9 @@ class _BubbleState extends State<_Bubble> {
               ),
               padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
               decoration: BoxDecoration(
-                color: (mine ? Colors.white : context.cc.accent).withValues(alpha: 0.15),
+                color: (onBrand ? Colors.white : context.cc.accent).withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
-                border: Border(left: BorderSide(color: mine ? Colors.white : context.cc.accent, width: 3)),
+                border: Border(left: BorderSide(color: onBrand ? Colors.white : context.cc.accent, width: 3)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1079,7 +1121,7 @@ class _BubbleState extends State<_Bubble> {
                   Text(
                     r.senderId == widget.me ? 'You' : widget.name,
                     style: context.tt.labelSmall?.copyWith(
-                      color: mine ? Colors.white : context.cc.accent,
+                      color: onBrand ? Colors.white : context.cc.accent,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1097,79 +1139,130 @@ class _BubbleState extends State<_Bubble> {
       ),
     );
 
+    final canSave = widget.onSwipeSave != null;
+    final swipeHint = _drag == 0
+        ? null
+        : Positioned.fill(
+            child: Align(
+              // The icon sits on the side the bubble moves away from.
+              alignment: _drag > 0 ? Alignment.centerLeft : Alignment.centerRight,
+              child: Opacity(
+                opacity: (_drag.abs() / _trigger).clamp(0.0, 1.0),
+                child: Icon(
+                  _drag > 0
+                      ? (saved ? Icons.bookmark_remove_rounded : Icons.bookmark_add_rounded)
+                      : Icons.reply_rounded,
+                  color: _drag > 0 ? Brand.amber : context.cc.muted,
+                ),
+              ),
+            ),
+          );
+
     return GestureDetector(
       onLongPress: widget.onLongPress,
-      onHorizontalDragUpdate: m.isDeleted ? null : (d) => setState(() => _drag = (_drag + d.delta.dx).clamp(0, 70)),
+      onHorizontalDragUpdate: m.isDeleted
+          ? null
+          : (d) => setState(() => _drag = (_drag + d.delta.dx).clamp(-_maxDrag, canSave ? _maxDrag : 0)),
       onHorizontalDragEnd: m.isDeleted
           ? null
           : (_) {
-              if (_drag > 50) widget.onSwipeReply();
+              if (_drag > _trigger) {
+                widget.onSwipeSave?.call();
+              } else if (_drag < -_trigger) {
+                widget.onSwipeReply();
+              }
               setState(() => _drag = 0);
             },
-      child: AnimatedContainer(
-        duration: _drag == 0 ? 200.ms : Duration.zero,
-        transform: Matrix4.translationValues(_drag, 0, 0),
-        padding: EdgeInsets.only(top: 2, bottom: widget.tail ? 10 : 2),
-        child: Column(
-          crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
+      child: Stack(
+        // Keep the bubble's own width rules (mine on the right).
+        fit: StackFit.passthrough,
+        children: [
+          ?swipeHint,
+          AnimatedContainer(
+            duration: _drag == 0 ? 200.ms : Duration.zero,
+            transform: Matrix4.translationValues(_drag, 0, 0),
+            padding: EdgeInsets.only(top: 2, bottom: widget.tail ? 10 : 2),
+            child: Column(
+              crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
-                Padding(
-                  padding: EdgeInsets.only(bottom: m.reactions.isEmpty ? 0 : 14),
-                  child: bubble,
-                ),
-                if (m.reactions.isNotEmpty)
-                  Positioned(
-                    bottom: 0,
-                    right: mine ? null : -4,
-                    left: mine ? -4 : null,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: context.cc.card,
-                        borderRadius: BorderRadius.circular(999),
-                        boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 4, offset: Offset(0, 1))],
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.only(bottom: m.reactions.isEmpty ? 0 : 14),
+                      child: bubble,
+                    ),
+                    if (m.reactions.isNotEmpty)
+                      Positioned(
+                        bottom: 0,
+                        right: mine ? null : -4,
+                        left: mine ? -4 : null,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: context.cc.card,
+                            borderRadius: BorderRadius.circular(999),
+                            boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 4, offset: Offset(0, 1))],
+                          ),
+                          child: Text(m.reactions.values.toSet().join(), style: const TextStyle(fontSize: 13)),
+                        ).animate().scale(duration: 250.ms, curve: Curves.easeOutBack),
                       ),
-                      child: Text(m.reactions.values.toSet().join(), style: const TextStyle(fontSize: 13)),
-                    ).animate().scale(duration: 250.ms, curve: Curves.easeOutBack),
+                  ],
+                ),
+                if (saved)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3, left: 6, right: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.bookmark_rounded, size: 12, color: Brand.amber),
+                        const SizedBox(width: 3),
+                        Text(
+                          'Saved',
+                          style: context.tt.labelSmall?.copyWith(
+                            color: dark ? Brand.amber : const Color(0xFFB26A00),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (widget.tail)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          time,
+                          style: context.tt.labelSmall?.copyWith(
+                            color: context.cs.onSurface.withValues(alpha: 0.7),
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (mine && m.pending) ...[
+                          const SizedBox(width: 3),
+                          Icon(Icons.schedule_rounded, size: 11, color: context.cc.muted),
+                        ] else if (mine && widget.seen) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            'Seen',
+                            style: context.tt.labelSmall?.copyWith(
+                              color: const Color(0xFFC2185B),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
               ],
             ),
-            if (widget.tail)
-              Padding(
-                padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      time,
-                      style: context.tt.labelSmall?.copyWith(
-                        color: context.cs.onSurface.withValues(alpha: 0.7),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    if (mine && m.pending) ...[
-                      const SizedBox(width: 3),
-                      Icon(Icons.schedule_rounded, size: 11, color: context.cc.muted),
-                    ] else if (mine && widget.seen) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        'Seen',
-                        style: context.tt.labelSmall?.copyWith(
-                          color: const Color(0xFFC2185B),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

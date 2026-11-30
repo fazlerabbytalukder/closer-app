@@ -2099,6 +2099,8 @@ class ChatMessage {
     this.views = 0,
     this.event,
     this.ttl,
+    this.savedBy,
+    this.savedFrom,
     this.pending = false,
   });
 
@@ -2116,6 +2118,8 @@ class ChatMessage {
     views: (j['views'] as num?)?.toInt() ?? 0,
     event: ChatEvent.parse(j['event']),
     ttl: ChatTtl.tryParse(j['ttl']),
+    savedBy: j['saved'] == true ? j['savedBy'] as String? ?? '' : null,
+    savedFrom: ChatTtl.tryParse(j['savedFrom']),
     // Server timestamps are null until written; show those as "now".
     createdAt: _date(j['createdAt']) ?? DateTime.now(),
     pending: pending,
@@ -2156,13 +2160,28 @@ class ChatMessage {
   final ChatEvent? event;
 
   /// Disappearing setting it was sent with (null: older message, kept).
+  /// A saved message has [ChatTtl.never] while saved.
   final ChatTtl? ttl;
+
+  /// Who saved it (swipe right): saved messages never disappear. Null when
+  /// not saved.
+  final String? savedBy;
+
+  /// The disappearing setting it had before it was saved; unsaving puts it
+  /// back.
+  final ChatTtl? savedFrom;
   final DateTime createdAt;
 
   /// Not yet confirmed by the server (sent offline).
   final bool pending;
 
   bool get isDeleted => deletedAt != null;
+  bool get isSaved => savedBy != null;
+
+  /// Text, photos and voice can be saved. Snaps keep their view limit and
+  /// schedule, and events and deleted messages have nothing to keep.
+  bool get canSave =>
+      !isDeleted && !pending && (type == MessageType.text || type == MessageType.photo || type == MessageType.voice);
   bool get isSnap => type == MessageType.snap;
   bool get isEvent => type == MessageType.event;
 
@@ -2206,6 +2225,7 @@ class ChatMessage {
     'views': views,
     'event': event?.name,
     'ttl': ttl?.name,
+    if (savedBy != null) ...{'saved': true, 'savedBy': savedBy, 'savedFrom': savedFrom?.name ?? ChatTtl.never.name},
     'createdAt': _ms(createdAt),
   };
 }
