@@ -158,6 +158,22 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
+/// Asks, then signs out: widgets go blank and onboarding starts over. Used
+/// by the Me screen and Privacy & data.
+Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
+  final yes = await confirm(
+    context,
+    title: 'Sign out?',
+    body: 'Your widgets will show “Open Duosy to connect” until you sign in again.',
+    ok: 'Sign out',
+  );
+  if (!yes || !context.mounted) return;
+  final backend = ref.read(backendProvider);
+  await WidgetBridge.clear();
+  await ref.read(onboardingFlagsProvider.notifier).clear();
+  await backend.signOut();
+}
+
 /// Privacy & data: export, unpair, delete account, sign out (F13, plan 12).
 class PrivacyScreen extends ConsumerWidget {
   const PrivacyScreen({super.key});
@@ -228,18 +244,7 @@ class PrivacyScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.logout_rounded),
             title: const Text('Sign out'),
-            onTap: () async {
-              final yes = await confirm(
-                context,
-                title: 'Sign out?',
-                body: 'Your widgets will show “Open Duosy to connect” until you sign in again.',
-                ok: 'Sign out',
-              );
-              if (!yes || !context.mounted) return;
-              await WidgetBridge.clear();
-              await ref.read(onboardingFlagsProvider.notifier).clear();
-              await backend.signOut();
-            },
+            onTap: () => confirmSignOut(context, ref),
           ),
           ListTile(
             leading: Icon(Icons.delete_forever_rounded, color: context.cs.error),

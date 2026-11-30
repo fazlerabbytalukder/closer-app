@@ -3,6 +3,7 @@ import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/features/me/settings_screens.dart';
 import 'package:closer_app/features/onboarding/onboarding_screens.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -191,6 +192,19 @@ class MeScreen extends ConsumerWidget {
                       tone: _Tone.yellow,
                       title: 'Help & feedback',
                       onTap: () => context.push('/help'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: Space.m),
+                // On its own card, away from the settings rows.
+                _Group(
+                  children: [
+                    _Row(
+                      icon: Icons.logout_rounded,
+                      tone: _Tone.pink,
+                      title: 'Sign out',
+                      chevron: false,
+                      onTap: () => confirmSignOut(context, ref),
                     ),
                   ],
                 ),
@@ -411,12 +425,15 @@ class _Group extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({required this.icon, required this.tone, required this.title, required this.onTap});
+  const _Row({required this.icon, required this.tone, required this.title, required this.onTap, this.chevron = true});
 
   final IconData icon;
   final _Tone tone;
   final String title;
   final VoidCallback onTap;
+
+  /// Off for actions (Sign out) that don't open a page.
+  final bool chevron;
 
   @override
   Widget build(BuildContext context) {
@@ -440,7 +457,7 @@ class _Row extends StatelessWidget {
             Expanded(
               child: Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             ),
-            const Icon(Icons.chevron_right_rounded),
+            if (chevron) const Icon(Icons.chevron_right_rounded),
           ],
         ),
       ),
