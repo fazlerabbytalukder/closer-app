@@ -1,6 +1,16 @@
 {
   "indexes": [
     {
+      "collectionGroup": "goodnights",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "__name__",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "usage",
       "queryScope": "COLLECTION",
       "fields": [
