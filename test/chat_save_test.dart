@@ -42,7 +42,7 @@ void main() {
       expect(ChatMessage.fromJson('m', plain.toJson()).isSaved, isFalse);
     });
 
-    test('only text, photo and voice messages can be saved', () {
+    test('text, photo, voice and snap messages can be saved; events and deleted ones cannot', () {
       ChatMessage of(MessageType t, {DateTime? deletedAt, bool pending = false}) => ChatMessage(
         id: 'm',
         senderId: 'a',
@@ -57,7 +57,7 @@ void main() {
       expect(of(MessageType.text).canSave, isTrue);
       expect(of(MessageType.photo).canSave, isTrue);
       expect(of(MessageType.voice).canSave, isTrue);
-      expect(of(MessageType.snap).canSave, isFalse);
+      expect(of(MessageType.snap).canSave, isTrue);
       expect(of(MessageType.event).canSave, isFalse);
       expect(of(MessageType.text, deletedAt: sent).canSave, isFalse);
       expect(of(MessageType.text, pending: true).canSave, isFalse);
@@ -101,15 +101,19 @@ void main() {
       expect(ids, isNot(contains(gone.id)));
     });
 
-    test('snaps cannot be saved', () async {
+    test('a saved snap skips the schedule but keeps its view limit', () async {
       final m = backend.writeMessage(
         'p',
         'a',
-        const ChatDraft(type: MessageType.snap, localPath: 'x.jpg', viewLimit: 1, ttl: ChatTtl.day),
+        const ChatDraft(type: MessageType.snap, localPath: 'x.jpg', viewLimit: 2, ttl: ChatTtl.day),
         mediaPath: 'x.jpg',
       );
       backend.setMessageSavedFor('p', 'b', m.id, saved: true);
-      expect((await read(m.id)).isSaved, isFalse);
+      final saved = await read(m.id);
+      expect(saved.isSaved, isTrue);
+      expect(saved.ttl, ChatTtl.never);
+      expect(saved.viewLimit, 2);
+      expect(saved.snapViewsLeft, 2);
     });
   });
 }

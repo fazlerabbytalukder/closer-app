@@ -534,9 +534,9 @@ service cloud.firestore {
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
             && request.resource.data.views == resource.data.get('views', 0) + 1
             && request.resource.data.views <= resource.data.viewLimit)
-          // Either member saves a text, photo or voice message so it never
-          // disappears: its ttl becomes "never" and the old one is kept.
-          || (resource.data.type in ['text', 'photo', 'voice']
+          // Either member saves a text, photo, voice or snap message so it
+          // never disappears: its ttl becomes "never" and the old one is kept.
+          || (resource.data.type in ['text', 'photo', 'voice', 'snap']
             && resource.data.get('deletedAt', null) == null
             && resource.data.get('saved', false) == false
             && request.resource.data.diff(resource.data).affectedKeys()

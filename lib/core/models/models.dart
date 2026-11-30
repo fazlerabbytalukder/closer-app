@@ -2178,10 +2178,10 @@ class ChatMessage {
   bool get isDeleted => deletedAt != null;
   bool get isSaved => savedBy != null;
 
-  /// Text, photos and voice can be saved. Snaps keep their view limit and
-  /// schedule, and events and deleted messages have nothing to keep.
-  bool get canSave =>
-      !isDeleted && !pending && (type == MessageType.text || type == MessageType.photo || type == MessageType.voice);
+  /// Text, photos, voice and snaps can be saved (events and deleted
+  /// messages have nothing to keep). A saved snap skips the schedule but
+  /// keeps the view limit its sender chose.
+  bool get canSave => !isDeleted && !pending && type != MessageType.event;
   bool get isSnap => type == MessageType.snap;
   bool get isEvent => type == MessageType.event;
 
