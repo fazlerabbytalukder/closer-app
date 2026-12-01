@@ -34,6 +34,7 @@ function preview(d: FirebaseFirestore.DocumentData): string {
         return d.replyTo ? `🔴 Recorded the screen on your ${snap ? "snap" : "photo"}` : "🔴 Recorded the chat screen";
       }
       if (d.event === "ttl") return "⏱️ Changed disappearing messages";
+      if (d.event === "ttlRequest") return "⏱️ Asked you to change disappearing messages";
       return d.replyTo ? `📸 Took a screenshot of your ${snap ? "snap" : "photo"}` : "📸 Took a screenshot of the chat";
     }
     default: {

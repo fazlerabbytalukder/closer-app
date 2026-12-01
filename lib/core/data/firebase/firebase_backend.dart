@@ -1541,6 +1541,14 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
+  Future<void> requestChatTtl(ChatTtl ttl) async {
+    final pairId = await _requirePairId();
+    final pair = Pair.fromJson(pairId, (await _db.doc('pairs/$pairId').get()).data() ?? const {});
+    // Sent with the current setting, so it goes the same way as other lines.
+    await sendChatEvent(ChatEvent.ttlRequest, ttl: pair.chatTtl, text: ttl.name);
+  }
+
+  @override
   Future<void> clearViewedMessages() async {
     final uid = currentUid;
     final pairId = _pairId;

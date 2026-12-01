@@ -211,27 +211,42 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
             ? (pair?.chatTtlBy == null
                   ? 'For new messages, for both of you. Once you set it, only you can change it.'
                   : 'For new messages, for both of you. You set this, so only you can change it.')
-            : '$name set this, so only $name can change it. Ask $name if you want it changed.',
+            : '$name set this, so only $name can change it. Pick one to ask $name for it.',
       ),
       children: [
         for (final t in ChatTtl.values)
-          if (canChange || t == current)
-            Builder(
-              builder: (ctx) => SoftOptionTile(
-                icon: t == ChatTtl.never
-                    ? Icons.timer_off_outlined
-                    : (t == ChatTtl.viewed ? Icons.visibility_outlined : Icons.timer_outlined),
-                tone: toneFor(t),
-                title: t == ChatTtl.fallback ? '${t.label} (default)' : t.label,
-                subtitle: t.description,
-                selected: t == current,
-                onTap: () => Navigator.pop(ctx, canChange ? t : null),
-              ),
+          Builder(
+            builder: (ctx) => SoftOptionTile(
+              icon: t == ChatTtl.never
+                  ? Icons.timer_off_outlined
+                  : (t == ChatTtl.viewed ? Icons.visibility_outlined : Icons.timer_outlined),
+              tone: toneFor(t),
+              title: t == ChatTtl.fallback ? '${t.label} (default)' : t.label,
+              subtitle: !canChange && t != current ? 'Ask $name for this' : t.description,
+              selected: t == current,
+              onTap: () => Navigator.pop(ctx, t),
             ),
+          ),
       ],
     );
     if (picked == null || picked == current || !mounted) return;
+    if (!canChange) {
+      // Not theirs to change: send the owner a request they can accept.
+      final ok = await runAction(context, () => _backend.requestChatTtl(picked));
+      if (ok && mounted) {
+        hapticSoft();
+        showToast(context, 'Asked $name. It changes when $name accepts.', icon: Icons.send_rounded);
+      }
+      return;
+    }
     final ok = await runAction(context, () => _backend.setChatTtl(picked));
+    if (ok && mounted) hapticSoft();
+  }
+
+  /// The owner accepts the partner's request from the chat.
+  Future<void> _acceptTtl(ChatTtl wanted) async {
+    if (wanted == _ttl) return;
+    final ok = await runAction(context, () => _backend.setChatTtl(wanted));
     if (ok && mounted) hapticSoft();
   }
 
@@ -620,7 +635,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final name = ref.watch(partnerNameProvider);
     final states = ref.watch(chatStateProvider).value ?? const <String, ChatState>{};
     final now = ref.watch(clockProvider).value ?? DateTime.now();
-    final ttl = _ttl = ref.watch(pairProvider).value?.chatTtl ?? ChatTtl.fallback;
+    final pair = ref.watch(pairProvider).value;
+    final ttl = _ttl = pair?.chatTtl ?? ChatTtl.fallback;
     // Timed messages vanish on time, before the hourly cleanup deletes them.
     final loaded = ref.watch(messagesProvider);
     final loading = !loaded.hasValue && !loaded.hasError;
@@ -758,7 +774,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           if (newDay) _DaySeparator(day: m.createdAt, now: now),
-                          if (m.isEvent)
+                          if (m.isEvent && m.event == ChatEvent.ttlRequest)
+                            _TtlRequestCard(
+                              message: m,
+                              mine: m.senderId == me,
+                              name: name,
+                              current: ttl,
+                              canAccept: pair?.canChangeChatTtl(me) ?? false,
+                              onAccept: () => _acceptTtl(ChatTtl.parse(m.text)),
+                            )
+                          else if (m.isEvent)
                             _EventLine(message: m, mine: m.senderId == me, name: name)
                           else
                             _Bubble(
@@ -973,6 +998,8 @@ class _EventLine extends StatelessWidget {
       ChatEvent.saved when about != null => '⬇️ $who saved $owner photo',
       ChatEvent.saved => '⬇️ $who saved a photo',
       ChatEvent.ttl => '⏱️ $who ${ChatTtl.parse(message.text).sentence}',
+      // Shown as a card instead (_TtlRequestCard); here only as a fallback.
+      ChatEvent.ttlRequest => '⏱️ $who asked to ${ChatTtl.parse(message.text).wish}',
       // Sent by a newer version of the app.
       null => '✨ Update the app to see this',
     };
@@ -987,6 +1014,77 @@ class _EventLine extends StatelessWidget {
             '$text · $time',
             textAlign: TextAlign.center,
             style: context.tt.labelSmall?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    ).animate().fadeIn(duration: 250.ms);
+  }
+}
+
+/// The partner asked the owner to change the disappearing setting. The
+/// owner gets an Accept button; once the setting matches, both see it's done.
+class _TtlRequestCard extends StatelessWidget {
+  const _TtlRequestCard({
+    required this.message,
+    required this.mine,
+    required this.name,
+    required this.current,
+    required this.canAccept,
+    required this.onAccept,
+  });
+
+  final ChatMessage message;
+  final bool mine;
+  final String name;
+  final ChatTtl current;
+  final bool canAccept;
+  final VoidCallback onAccept;
+
+  @override
+  Widget build(BuildContext context) {
+    final wanted = ChatTtl.parse(message.text);
+    final done = current == wanted;
+    final text = mine ? '⏱️ You asked $name to ${wanted.wish}' : '⏱️ $name asked you to ${wanted.wish}';
+    final Widget status;
+    if (done) {
+      status = Text(
+        '✓ Changed',
+        style: context.tt.labelMedium?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w800),
+      );
+    } else if (!mine && canAccept) {
+      status = FilledButton(
+        onPressed: onAccept,
+        style: FilledButton.styleFrom(
+          backgroundColor: Brand.royal,
+          visualDensity: VisualDensity.compact,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+        ),
+        child: const Text('Accept'),
+      );
+    } else {
+      status = Text(
+        mine ? 'Waiting for $name' : 'Not changed',
+        style: context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: Space.xs),
+      child: Center(
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 320),
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: BoxDecoration(color: context.cc.accentTint, borderRadius: BorderRadius.circular(20)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$text · ${clockTime(message.createdAt)}',
+                textAlign: TextAlign.center,
+                style: context.tt.labelSmall?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              status,
+            ],
           ),
         ),
       ),

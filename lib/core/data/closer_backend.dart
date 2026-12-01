@@ -223,6 +223,10 @@ abstract class CloserBackend {
   /// Disappearing messages for new messages; posts a line in the chat.
   Future<void> setChatTtl(ChatTtl ttl);
 
+  /// Not the owner of the setting: asks the partner (who set it) to change
+  /// it to [ttl]. Posts a request card in the chat they can accept.
+  Future<void> requestChatTtl(ChatTtl ttl);
+
   /// "After viewing" messages: call when leaving the chat (closed or app
   /// in the background) and when opening it. Deletes the "after viewing"
   /// messages both of you have seen (yours once your partner read them),
@@ -380,7 +384,9 @@ void checkMessage(ChatDraft d) {
       }
     case MessageType.event:
       if (d.event == null) throw const CloserException('Unknown event');
-      if (d.event == ChatEvent.ttl && ChatTtl.tryParse(d.text) == null) throw const CloserException('Unknown setting');
+      if ((d.event == ChatEvent.ttl || d.event == ChatEvent.ttlRequest) && ChatTtl.tryParse(d.text) == null) {
+        throw const CloserException('Unknown setting');
+      }
     case MessageType.voice:
       if (d.localPath == null || d.durationMs < 500) throw const CloserException('That voice message was too short');
       if (d.durationMs > ChatMessage.maxVoiceMs) throw const CloserException('Voice messages can be up to 5 minutes');

@@ -2051,6 +2051,13 @@ enum ChatTtl {
     _ => 'Messages are deleted $label after they’re sent',
   };
 
+  /// For a request: "make messages disappear after 7 days".
+  String get wish => switch (this) {
+    viewed => 'make messages disappear after they’re seen',
+    never => 'turn off disappearing messages',
+    _ => 'make messages disappear after $label',
+  };
+
   /// "messages disappear after 7 days" / "turned off disappearing messages".
   String get sentence => switch (this) {
     viewed => 'set messages to disappear after they’re seen',
@@ -2071,7 +2078,11 @@ enum ChatEvent {
   saved,
 
   /// Someone changed disappearing messages (the new [ChatTtl] is the text).
-  ttl;
+  ttl,
+
+  /// The partner asks whoever owns the disappearing setting to change it
+  /// (the wanted [ChatTtl] is the text). The owner can accept it in the chat.
+  ttlRequest;
 
   static ChatEvent? parse(Object? v) => ChatEvent.values.where((e) => e.name == v).firstOrNull;
 }
@@ -2242,6 +2253,7 @@ class ChatMessage {
       ChatEvent.recording => '🔴 Recorded the screen',
       ChatEvent.saved => '⬇️ Saved a photo',
       ChatEvent.ttl => '⏱️ Changed disappearing messages',
+      ChatEvent.ttlRequest => '⏱️ Asked to change disappearing messages',
       null => '✨ Update the app to see this',
     },
     MessageType.text => text.length > 80 ? '${text.substring(0, 79)}…' : text,

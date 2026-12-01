@@ -99,6 +99,16 @@ void main() {
       expect(Pair.fromJson('p', const {'chatTtl': 'week'}).chatTtl, ChatTtl.week);
     });
 
+    test('a request to change the setting carries a valid setting', () {
+      checkMessage(const ChatDraft(type: MessageType.event, event: ChatEvent.ttlRequest, text: 'week'));
+      expect(
+        () => checkMessage(const ChatDraft(type: MessageType.event, event: ChatEvent.ttlRequest, text: 'soon')),
+        throwsA(isA<CloserException>()),
+      );
+      expect(ChatTtl.week.wish, 'make messages disappear after 7 days');
+      expect(ChatTtl.never.wish, 'turn off disappearing messages');
+    });
+
     test('only whoever set the setting can change it', () {
       final unset = Pair.fromJson('p', const {});
       expect(unset.canChangeChatTtl('a'), isTrue);
