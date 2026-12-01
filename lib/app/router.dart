@@ -90,10 +90,15 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // Branded splash stays up for a beat on cold start.
       if (!ref.read(splashGateProvider) && loc == '/splash') return null;
-      if (auth.isLoading || (auth.value != null && me.isLoading && !me.hasValue)) {
+      final uid = auth.value;
+      // Signed in but the profile isn't loaded for this account yet. While
+      // sign-in was still being checked the profile was "nobody" (null), and
+      // a reloading provider keeps that old value: without this check a
+      // signed-in user briefly saw the sign-in screen on every launch.
+      final profilePending = uid != null && me.value?.uid != uid && me.isLoading;
+      if (auth.isLoading || profilePending) {
         return loc == '/splash' ? null : '/splash';
       }
-      final uid = auth.value;
       final user = me.value;
       if (uid == null || user == null) {
         // First run: intro pages before sign-in.
