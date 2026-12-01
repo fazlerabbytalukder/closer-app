@@ -37,7 +37,9 @@ class ChatScreen extends ConsumerStatefulWidget {
   final bool inBubble;
 
   /// True while the chat is on screen (no in-app notifications then).
-  static bool isOpen = false;
+  /// Counted, so a second copy closing doesn't hide the one still open.
+  static bool get isOpen => _openCount > 0;
+  static var _openCount = 0;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -76,7 +78,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void initState() {
     super.initState();
     _backend = ref.read(backendProvider);
-    ChatScreen.isOpen = true;
+    ChatScreen._openCount++;
     WidgetsBinding.instance.addObserver(this);
     _text.addListener(_onTextChanged);
     _screenshots = ScreenGuard.screenshots.listen((_) => _onScreenshot());
@@ -224,7 +226,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   @override
   void dispose() {
-    ChatScreen.isOpen = false;
+    ChatScreen._openCount--;
     WidgetsBinding.instance.removeObserver(this);
     if (!_away) _leave();
     unawaited(_screenshots?.cancel());

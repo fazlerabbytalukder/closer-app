@@ -12,6 +12,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/tap_guard.dart';
+import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -60,6 +61,9 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     if (messenger == null) return;
     final route = n.route;
     if (route != null && router.routerDelegate.currentConfiguration.uri.path == route) return;
+    // The chat is usually pushed on top, so the path above doesn't show it:
+    // never banner a chat message over the chat itself.
+    if (route == '/chat' && ChatScreen.isOpen) return;
     showToastCard(
       messenger,
       title: n.title,
@@ -78,7 +82,11 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     final router = ref.read(routerProvider);
     void open(String route) {
       // Let the redirect settle first on cold start.
-      Future<void>.delayed(const Duration(milliseconds: 400), () => router.push(route));
+      Future<void>.delayed(const Duration(milliseconds: 400), () {
+        // Already in the chat: don't stack a second copy on top of it.
+        if (route == '/chat' && ChatScreen.isOpen) return;
+        unawaited(router.push(route));
+      });
     }
 
     final widgetUri = await WidgetBridge.initialLaunchUri();
