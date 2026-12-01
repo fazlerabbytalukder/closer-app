@@ -116,7 +116,17 @@ class FirebaseBackend implements CloserBackend {
     unawaited(_userSub?.cancel());
     _userSub = null;
     _pairId = null;
+    final check = _sessionOk(user);
     if (user == null || _deletingAccount) return;
+    // Don't read (or recreate) the profile of an account that may be gone.
+    unawaited(
+      check.then((ok) {
+        if (ok && _auth.currentUser?.uid == user.uid && _userSub == null) _watchUser(user);
+      }),
+    );
+  }
+
+  void _watchUser(User user) {
     _userSub = _db
         .doc('users/${user.uid}')
         // Metadata changes too, to see the server confirm a missing doc.
@@ -124,9 +134,14 @@ class FirebaseBackend implements CloserBackend {
         .listen(
           (snap) {
             // Sign-in made offline couldn't create the profile; do it now.
+            // But the profile also disappears when the account is deleted
+            // (another phone, an admin): check the account first, or this
+            // would bring a deleted user's profile back.
             if (!snap.exists && !snap.metadata.isFromCache) {
               unawaited(
-                _ensureUserDoc(user).catchError((Object e) => debugPrint('FirebaseBackend user doc: $e')),
+                _stillValid(user)
+                    .then((ok) => ok ? _ensureUserDoc(user) : null)
+                    .catchError((Object e) => debugPrint('FirebaseBackend user doc: $e')),
               );
             }
             final first = _pairId == null;
@@ -143,7 +158,51 @@ class FirebaseBackend implements CloserBackend {
   // ------------------------------------------------------------------ auth
 
   @override
-  Stream<String?> authState() => _auth.authStateChanges().map((u) => u?.uid);
+  Stream<String?> authState() => _auth.authStateChanges().asyncMap((u) async {
+    if (u == null) return null;
+    return await _sessionOk(u) ? u.uid : null;
+  });
+
+  /// The session restored from the phone on launch is checked once (see
+  /// [_stillValid]); later sign-ins come straight from the server.
+  // Starts once from the first auth event (see _sessionOk), never reset.
+  // ignore: use_late_for_private_fields_and_variables
+  Future<bool>? _savedSession;
+  String? _savedSessionUid;
+  bool _startupSeen = false;
+
+  /// Called for every auth event by both listeners. The first event ever
+  /// seen is the saved session: start its check (null: nothing saved).
+  Future<bool> _sessionOk(User? u) {
+    if (!_startupSeen) {
+      _startupSeen = true;
+      if (u != null) {
+        _savedSessionUid = u.uid;
+        _savedSession = _stillValid(u);
+      }
+    }
+    if (u == null) return Future.value(false);
+    return u.uid == _savedSessionUid ? _savedSession! : Future.value(true);
+  }
+
+  /// The account saved on the phone may have been deleted (on another phone,
+  /// or by an admin). Without this check the app would open on cached data
+  /// (Home) and only then fall back to sign-in. Offline or slow: trust it.
+  Future<bool> _stillValid(User user) async {
+    try {
+      await user.reload().timeout(const Duration(seconds: 4));
+      return true;
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found' || e.code == 'user-disabled' || e.code == 'user-token-expired') {
+        debugPrint('Saved session is no longer valid (${e.code}): signing out');
+        await signOut().catchError((Object _) {});
+        return false;
+      }
+      return true;
+    } on Object {
+      return true;
+    }
+  }
 
   @override
   String? get currentUid => _auth.currentUser?.uid;
