@@ -35,6 +35,7 @@ function preview(d: FirebaseFirestore.DocumentData): string {
       }
       if (d.event === "ttl") return "⏱️ Changed disappearing messages";
       if (d.event === "ttlRequest") return "⏱️ Asked you to change disappearing messages";
+      if (d.event === "ttlDecline") return "⏱️ Kept disappearing messages as they are";
       return d.replyTo ? `📸 Took a screenshot of your ${snap ? "snap" : "photo"}` : "📸 Took a screenshot of the chat";
     }
     default: {

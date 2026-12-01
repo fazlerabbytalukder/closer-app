@@ -243,15 +243,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (ok && mounted) hapticSoft();
   }
 
-  /// What the setting was changed to first after the request at [idx]
-  /// (null: not changed since). Settles the request for good, so a later
-  /// change doesn't reopen it.
-  static ChatTtl? _answerTo(List<ChatMessage> messages, int idx) {
+  /// How the request at [idx] ended: the first change, a "no" to it, or a
+  /// newer request after it settles it for good, so later changes don't
+  /// reopen it.
+  static _RequestOutcome _outcomeOf(List<ChatMessage> messages, int idx) {
+    final request = messages[idx];
     for (var i = idx + 1; i < messages.length; i++) {
       final m = messages[i];
-      if (m.isEvent && m.event == ChatEvent.ttl) return ChatTtl.tryParse(m.text);
+      if (!m.isEvent) continue;
+      if (m.event == ChatEvent.ttl) {
+        return (changedTo: ChatTtl.tryParse(m.text), declined: false, replaced: false);
+      }
+      if (m.event == ChatEvent.ttlDecline && m.replyTo?.id == request.id) {
+        return (changedTo: null, declined: true, replaced: false);
+      }
+      if (m.event == ChatEvent.ttlRequest) {
+        return (changedTo: null, declined: false, replaced: true);
+      }
     }
-    return null;
+    return (changedTo: null, declined: false, replaced: false);
+  }
+
+  /// The owner says no to the partner's request.
+  Future<void> _declineTtl(ChatMessage request) async {
+    final ok = await runAction(context, () => _backend.declineChatTtl(request));
+    if (ok && mounted) hapticSoft();
   }
 
   /// The owner accepts the partner's request from the chat.
@@ -791,10 +807,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               mine: m.senderId == me,
                               name: name,
                               current: ttl,
-                              answer: _answerTo(messages, idx),
+                              outcome: _outcomeOf(messages, idx),
                               canAccept: pair?.canChangeChatTtl(me) ?? false,
                               onAccept: () => _acceptTtl(ChatTtl.parse(m.text)),
+                              onDecline: () => _declineTtl(m),
                             )
+                          // The "no" shows on the request card itself.
+                          else if (m.isEvent && m.event == ChatEvent.ttlDecline)
+                            const SizedBox.shrink()
                           else if (m.isEvent)
                             _EventLine(message: m, mine: m.senderId == me, name: name)
                           else
@@ -1012,6 +1032,7 @@ class _EventLine extends StatelessWidget {
       ChatEvent.ttl => '⏱️ $who ${ChatTtl.parse(message.text).sentence}',
       // Shown as a card instead (_TtlRequestCard); here only as a fallback.
       ChatEvent.ttlRequest => '⏱️ $who asked to ${ChatTtl.parse(message.text).wish}',
+      ChatEvent.ttlDecline => '⏱️ $who kept disappearing messages as they are',
       // Sent by a newer version of the app.
       null => '✨ Update the app to see this',
     };
@@ -1033,64 +1054,84 @@ class _EventLine extends StatelessWidget {
   }
 }
 
+/// How a request to change the setting ended (all false/null: still open).
+typedef _RequestOutcome = ({ChatTtl? changedTo, bool declined, bool replaced});
+
 /// The partner asked the owner to change the disappearing setting. The
-/// owner gets an Accept button; once the setting matches, both see it's done.
+/// owner gets Accept / Decline on the latest open request; once it's settled
+/// both see how it ended.
 class _TtlRequestCard extends StatelessWidget {
   const _TtlRequestCard({
     required this.message,
     required this.mine,
     required this.name,
     required this.current,
-    required this.answer,
+    required this.outcome,
     required this.canAccept,
     required this.onAccept,
+    required this.onDecline,
   });
 
   final ChatMessage message;
   final bool mine;
   final String name;
   final ChatTtl current;
-
-  /// The first change after this request (null: none yet).
-  final ChatTtl? answer;
+  final _RequestOutcome outcome;
   final bool canAccept;
   final VoidCallback onAccept;
+  final VoidCallback onDecline;
 
   @override
   Widget build(BuildContext context) {
     final wanted = ChatTtl.parse(message.text);
-    // Settled by the first change after it; until then, by the setting now
-    // (the change line may already have disappeared).
-    final settled = answer;
-    final done = settled == null ? current == wanted : settled == wanted;
-    final declined = settled != null && settled != wanted;
+    final changedTo = outcome.changedTo;
+    // Open until something after it settles it; an open one whose setting
+    // already matches (the change line may have disappeared) counts as done.
+    final open = changedTo == null && !outcome.declined && !outcome.replaced;
+    final done = changedTo == wanted || (open && current == wanted);
     final text = mine ? '⏱️ You asked $name to ${wanted.wish}' : '⏱️ $name asked you to ${wanted.wish}';
+    final muted = context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700);
     final Widget status;
     if (done) {
       status = Text(
         '✓ Changed',
         style: context.tt.labelMedium?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w800),
       );
-    } else if (declined) {
+    } else if (outcome.declined) {
+      status = Text(mine ? '$name kept it as it is' : 'You kept it as it is', style: muted);
+    } else if (changedTo != null) {
       status = Text(
-        mine ? '$name chose ${settled.label} instead' : 'You chose ${settled.label} instead',
-        style: context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
+        mine ? '$name chose ${changedTo.label} instead' : 'You chose ${changedTo.label} instead',
+        style: muted,
       );
+    } else if (outcome.replaced) {
+      status = Text('Replaced by a newer request', style: muted);
     } else if (!mine && canAccept) {
-      status = FilledButton(
-        onPressed: onAccept,
-        style: FilledButton.styleFrom(
-          backgroundColor: Brand.royal,
-          visualDensity: VisualDensity.compact,
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-        ),
-        child: const Text('Accept'),
+      status = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          OutlinedButton(
+            onPressed: onDecline,
+            style: OutlinedButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+            ),
+            child: const Text('Decline'),
+          ),
+          const SizedBox(width: 10),
+          FilledButton(
+            onPressed: onAccept,
+            style: FilledButton.styleFrom(
+              backgroundColor: Brand.royal,
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+            ),
+            child: const Text('Accept'),
+          ),
+        ],
       );
     } else {
-      status = Text(
-        mine ? 'Waiting for $name' : 'Not changed',
-        style: context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
-      );
+      status = Text(mine ? 'Waiting for $name' : 'Not changed', style: muted);
     }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: Space.xs),

@@ -107,6 +107,11 @@ void main() {
       );
       expect(ChatTtl.week.wish, 'make messages disappear after 7 days');
       expect(ChatTtl.never.wish, 'turn off disappearing messages');
+      checkMessage(const ChatDraft(type: MessageType.event, event: ChatEvent.ttlDecline, text: 'week'));
+      expect(
+        () => checkMessage(const ChatDraft(type: MessageType.event, event: ChatEvent.ttlDecline)),
+        throwsA(isA<CloserException>()),
+      );
     });
 
     test('only whoever set the setting can change it', () {

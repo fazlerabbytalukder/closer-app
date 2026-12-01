@@ -227,6 +227,9 @@ abstract class CloserBackend {
   /// it to [ttl]. Posts a request card in the chat they can accept.
   Future<void> requestChatTtl(ChatTtl ttl);
 
+  /// The owner says no to the partner's [request] (a [ChatEvent.ttlRequest]).
+  Future<void> declineChatTtl(ChatMessage request);
+
   /// "After viewing" messages: call when leaving the chat (closed or app
   /// in the background) and when opening it. Deletes the "after viewing"
   /// messages both of you have seen (yours once your partner read them),
@@ -384,7 +387,8 @@ void checkMessage(ChatDraft d) {
       }
     case MessageType.event:
       if (d.event == null) throw const CloserException('Unknown event');
-      if ((d.event == ChatEvent.ttl || d.event == ChatEvent.ttlRequest) && ChatTtl.tryParse(d.text) == null) {
+      if ((d.event == ChatEvent.ttl || d.event == ChatEvent.ttlRequest || d.event == ChatEvent.ttlDecline) &&
+          ChatTtl.tryParse(d.text) == null) {
         throw const CloserException('Unknown setting');
       }
     case MessageType.voice:

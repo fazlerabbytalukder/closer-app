@@ -1416,6 +1416,22 @@ class LocalBackend implements CloserBackend {
     );
   }
 
+  @override
+  Future<void> declineChatTtl(ChatMessage request) async {
+    final current = ChatTtl.parse(pairDoc(_pairId)?['chatTtl']);
+    writeMessage(
+      _pairId,
+      _me,
+      ChatDraft(
+        type: MessageType.event,
+        event: ChatEvent.ttlDecline,
+        text: request.text,
+        replyTo: ReplyRef(id: request.id, senderId: request.senderId, preview: request.preview),
+        ttl: current,
+      ),
+    );
+  }
+
   /// The simulated partner never has the chat open, so nothing to track.
   @override
   Future<void> setChatOpen({required bool open}) async {}

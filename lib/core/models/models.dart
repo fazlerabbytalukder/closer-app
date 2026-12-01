@@ -2082,7 +2082,11 @@ enum ChatEvent {
 
   /// The partner asks whoever owns the disappearing setting to change it
   /// (the wanted [ChatTtl] is the text). The owner can accept it in the chat.
-  ttlRequest;
+  ttlRequest,
+
+  /// The owner said no to a [ttlRequest] (replyTo points at it; the text is
+  /// the setting that was asked for).
+  ttlDecline;
 
   static ChatEvent? parse(Object? v) => ChatEvent.values.where((e) => e.name == v).firstOrNull;
 }
@@ -2254,6 +2258,7 @@ class ChatMessage {
       ChatEvent.saved => '⬇️ Saved a photo',
       ChatEvent.ttl => '⏱️ Changed disappearing messages',
       ChatEvent.ttlRequest => '⏱️ Asked to change disappearing messages',
+      ChatEvent.ttlDecline => '⏱️ Kept disappearing messages as they are',
       null => '✨ Update the app to see this',
     },
     MessageType.text => text.length > 80 ? '${text.substring(0, 79)}…' : text,

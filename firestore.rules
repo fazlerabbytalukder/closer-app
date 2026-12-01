@@ -516,7 +516,7 @@ service cloud.firestore {
             && (d.type == 'event'
                   ? (d.mediaPath == null
                      && ((d.event in ['screenshot', 'recording', 'saved'] && d.text == '')
-                         || (d.event in ['ttl', 'ttlRequest']
+                         || (d.event in ['ttl', 'ttlRequest', 'ttlDecline']
                              && d.text in ['viewed', 'day', 'week', 'month', 'year', 'never'])))
                   : d.get('event', null) == null)
             // Disappearing messages (missing on older app versions: kept).

@@ -306,13 +306,19 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
           await backend.openSnap(widget.message.id);
         } on Object {
           unawaited(video.dispose());
-          if (!mounted) return;
+          if (!mounted) {
+            // Closed while loading: nothing was shown, drop the temp copy.
+            unawaited(file.delete().then((_) {}, onError: (Object _) {}));
+            return;
+          }
           rethrow;
         }
         video.addListener(_onVideo);
         setState(() => _video = video);
         await video.play();
       } else {
+        // Closed before it loaded: they never saw it, so don't use a view.
+        if (!mounted) return;
         await backend.openSnap(widget.message.id);
         if (mounted) setState(() => _bytes = bytes);
       }
