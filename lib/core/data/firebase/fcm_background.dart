@@ -116,7 +116,18 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
       case 'tap':
         await _handleTap(data, notify: notify);
       case 'chat':
-        if (notify) await _handleChat(data);
+        if (notify) {
+          await _handleChat(data);
+        } else if (foreground && data['silent'] != '1') {
+          // App open: no chat head or notification, so show it in the app
+          // (a new message, "took a screenshot"...). Hidden on the chat
+          // screen itself, where the line is already visible.
+          final title = '${data['title'] ?? ''}';
+          final body = '${data['body'] ?? ''}';
+          if (title.isNotEmpty || body.isNotEmpty) {
+            _foregroundNotices.add(ForegroundNotice(title: title.isEmpty ? 'Chat' : title, body: body, route: '/chat'));
+          }
+        }
       case 'unpaired':
         await _handleUnpaired();
       default:
