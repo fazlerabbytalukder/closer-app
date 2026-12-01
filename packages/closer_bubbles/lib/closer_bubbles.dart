@@ -19,6 +19,11 @@ abstract final class ChatBubbles {
   /// The app's bubble settings page.
   static Future<void> openSettings() => _call<void>('openSettings');
 
+  /// Opens the app's own notification settings page, where the user can
+  /// turn notifications on after denying the permission dialog. False if no
+  /// settings page could be opened.
+  static Future<bool> openNotificationSettings() => _call<bool>('openNotificationSettings').then((v) => v ?? false);
+
   /// Posts or updates the partner's chat notification with a bubble.
   /// [message] null = no new message ("pop out" the chat). Returns false
   /// if nothing was posted (unsupported, duplicate [messageId], blocked).

@@ -129,9 +129,27 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: const Text('Android permission'),
             trailing: const Icon(Icons.open_in_new_rounded, size: 18),
             onTap: () async {
+              final asked = Stopwatch()..start();
               final granted = await NotificationService.instance.requestPermission();
+              if (!context.mounted) return;
+              if (granted) {
+                showToast(context, 'Notifications are on');
+                return;
+              }
+              // An answer this fast means Android didn't show the dialog at
+              // all (it stops asking after two "Don't allow"s, or they were
+              // turned off in settings): open the settings page instead.
+              // A slower "no" was the user's own answer in the dialog.
+              if (asked.elapsedMilliseconds > 700) {
+                showToast(context, 'Notifications are off. You can turn them on here any time.');
+                return;
+              }
+              final opened = await ChatBubbles.openNotificationSettings();
               if (context.mounted) {
-                showToast(context, granted ? 'Notifications are on' : 'Enable notifications in Android settings');
+                showToast(
+                  context,
+                  opened ? 'Turn on “Allow notifications” for Duosy' : 'Enable notifications in Android settings',
+                );
               }
             },
           ),
@@ -382,10 +400,7 @@ class WidgetHelpScreen extends StatelessWidget {
         'i Manager → App manager → Autostart → Duosy: On',
       ],
     ),
-    (
-      'Huawei / Honor (EMUI, MagicOS)',
-      ['Settings → Battery → App launch → Duosy → Manage manually, enable all three'],
-    ),
+    ('Huawei / Honor (EMUI, MagicOS)', ['Settings → Battery → App launch → Duosy → Manage manually, enable all three']),
     ('Google Pixel & others', ['Settings → Apps → Duosy → App battery usage → Unrestricted']),
   ];
 

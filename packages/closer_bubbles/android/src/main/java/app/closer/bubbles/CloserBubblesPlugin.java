@@ -41,6 +41,14 @@ public class CloserBubblesPlugin implements FlutterPlugin, MethodChannel.MethodC
                     Bubbles.openSettings(context);
                     result.success(null);
                     break;
+                case "openNotificationSettings":
+                    try {
+                        Bubbles.openNotificationSettings(context);
+                        result.success(true);
+                    } catch (RuntimeException e) {
+                        result.success(false);
+                    }
+                    break;
                 case "show": {
                     if (!Bubbles.isSupported()) {
                         result.success(false);

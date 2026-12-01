@@ -3,6 +3,7 @@ package app.closer.bubbles;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -67,6 +68,27 @@ final class Bubbles {
         NotificationChannel conversation = nm.getNotificationChannel(CHANNEL, SHORTCUT);
         if (conversation != null) return conversation.canBubble();
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S;
+    }
+
+    /**
+     * The app's notification settings (Android 8+). Falls back to the app info
+     * page, which every phone has, if that screen is missing (some OEMs).
+     */
+    static void openNotificationSettings(Context c) {
+        Intent details = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, c.getPackageName())
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                c.startActivity(i);
+                return;
+            } catch (ActivityNotFoundException e) {
+                // Fall through to the app info page.
+            }
+        }
+        c.startActivity(details);
     }
 
     static void openSettings(Context c) {
