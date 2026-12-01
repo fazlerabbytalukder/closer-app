@@ -37,8 +37,9 @@ class ChatScreen extends ConsumerStatefulWidget {
   final bool inBubble;
 
   /// True while the chat is on screen (no in-app notifications then).
-  /// Counted, so a second copy closing doesn't hide the one still open.
-  static bool get isOpen => _openCount > 0;
+  /// Counted, so a second copy closing doesn't hide the one still open, and
+  /// false while the app is in the background, where the chat isn't seen.
+  static bool get isOpen => _openCount > 0 && WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused;
   static var _openCount = 0;
 
   @override
