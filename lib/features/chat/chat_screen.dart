@@ -243,6 +243,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (ok && mounted) hapticSoft();
   }
 
+  /// What the setting was changed to first after the request at [idx]
+  /// (null: not changed since). Settles the request for good, so a later
+  /// change doesn't reopen it.
+  static ChatTtl? _answerTo(List<ChatMessage> messages, int idx) {
+    for (var i = idx + 1; i < messages.length; i++) {
+      final m = messages[i];
+      if (m.isEvent && m.event == ChatEvent.ttl) return ChatTtl.tryParse(m.text);
+    }
+    return null;
+  }
+
   /// The owner accepts the partner's request from the chat.
   Future<void> _acceptTtl(ChatTtl wanted) async {
     if (wanted == _ttl) return;
@@ -780,6 +791,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               mine: m.senderId == me,
                               name: name,
                               current: ttl,
+                              answer: _answerTo(messages, idx),
                               canAccept: pair?.canChangeChatTtl(me) ?? false,
                               onAccept: () => _acceptTtl(ChatTtl.parse(m.text)),
                             )
@@ -1029,6 +1041,7 @@ class _TtlRequestCard extends StatelessWidget {
     required this.mine,
     required this.name,
     required this.current,
+    required this.answer,
     required this.canAccept,
     required this.onAccept,
   });
@@ -1037,19 +1050,31 @@ class _TtlRequestCard extends StatelessWidget {
   final bool mine;
   final String name;
   final ChatTtl current;
+
+  /// The first change after this request (null: none yet).
+  final ChatTtl? answer;
   final bool canAccept;
   final VoidCallback onAccept;
 
   @override
   Widget build(BuildContext context) {
     final wanted = ChatTtl.parse(message.text);
-    final done = current == wanted;
+    // Settled by the first change after it; until then, by the setting now
+    // (the change line may already have disappeared).
+    final settled = answer;
+    final done = settled == null ? current == wanted : settled == wanted;
+    final declined = settled != null && settled != wanted;
     final text = mine ? '⏱️ You asked $name to ${wanted.wish}' : '⏱️ $name asked you to ${wanted.wish}';
     final Widget status;
     if (done) {
       status = Text(
         '✓ Changed',
         style: context.tt.labelMedium?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w800),
+      );
+    } else if (declined) {
+      status = Text(
+        mine ? '$name chose ${settled.label} instead' : 'You chose ${settled.label} instead',
+        style: context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
       );
     } else if (!mine && canAccept) {
       status = FilledButton(
