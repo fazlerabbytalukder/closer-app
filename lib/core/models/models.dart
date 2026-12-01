@@ -545,6 +545,7 @@ class Pair {
     this.pet,
     this.home = const PetHome(),
     this.chatTtl = ChatTtl.fallback,
+    this.chatTtlBy,
   });
 
   factory Pair.fromJson(String id, Map<String, dynamic> j) => Pair(
@@ -568,6 +569,7 @@ class Pair {
     pet: j['pet'] == null ? null : Pet.fromJson(_map(j['pet'])),
     home: PetHome.fromJson(_map(j['home'])),
     chatTtl: ChatTtl.parse(j['chatTtl']),
+    chatTtlBy: j['chatTtlBy'] as String?,
   );
 
   final String id;
@@ -610,6 +612,13 @@ class Pair {
   /// Disappearing messages for new chat messages (default: 24 hours).
   final ChatTtl chatTtl;
 
+  /// Who last set [chatTtl]. Only they can change it again; the partner
+  /// sees it and has to ask them. Null: never set, so either can.
+  final String? chatTtlBy;
+
+  /// Whether [uid] may change the disappearing setting.
+  bool canChangeChatTtl(String? uid) => uid != null && (chatTtlBy == null || chatTtlBy == uid);
+
   /// Love points earned so far, from the server-written stats, the best
   /// streak and the plant (so they can't be made up on the device).
   int get lovePointsEarned =>
@@ -651,6 +660,7 @@ class Pair {
     'pet': pet?.toJson(),
     'home': home.toJson(),
     'chatTtl': chatTtl.name,
+    'chatTtlBy': chatTtlBy,
   };
 }
 
@@ -1999,6 +2009,9 @@ enum ChatTtl {
 
   /// New pairs (and pairs that never chose) delete chats after a day.
   static const fallback = ChatTtl.day;
+
+  /// Shown when the partner set it and you try to change it.
+  static const lockedMessage = 'Only the person who set this can change it. Ask them to change it.';
 
   static ChatTtl parse(Object? v) => values.firstWhere((t) => t.name == v, orElse: () => fallback);
 

@@ -1526,7 +1526,17 @@ class FirebaseBackend implements CloserBackend {
   @override
   Future<void> setChatTtl(ChatTtl ttl) async {
     final pairId = await _requirePairId();
-    await _db.doc('pairs/$pairId').update({'chatTtl': ttl.name});
+    final ref = _db.doc('pairs/$pairId');
+    final pair = Pair.fromJson(pairId, (await ref.get()).data() ?? const {});
+    // Whoever set it last owns it; the partner has to ask them.
+    if (!pair.canChangeChatTtl(_uid)) throw const CloserException(ChatTtl.lockedMessage);
+    try {
+      await ref.update({'chatTtl': ttl.name, 'chatTtlBy': _uid});
+    } on Object catch (e) {
+      // Both set it at the same moment and the partner got there first.
+      if (_isPermissionDenied(e)) throw const CloserException(ChatTtl.lockedMessage);
+      rethrow;
+    }
     await sendChatEvent(ChatEvent.ttl, ttl: ttl, text: ttl.name);
   }
 

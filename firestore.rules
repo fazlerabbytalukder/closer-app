@@ -197,7 +197,12 @@ service cloud.firestore {
         && resource.data.status == 'active'
         && changedOnly(['widgetTheme', 'questionPack', 'timezone',
                         'mode', 'anniversary', 'relationLabels', 'nicknames',
-                        'lastMetAt', 'dateGoal', 'pet', 'home', 'chatTtl'])
+                        'lastMetAt', 'dateGoal', 'pet', 'home', 'chatTtl', 'chatTtlBy'])
+        // Disappearing messages: whoever set it last owns it (chatTtlBy);
+        // only they (or anyone, before it's ever been set) can change it.
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['chatTtl', 'chatTtlBy'])
+            || (resource.data.get('chatTtlBy', null) in [null, request.auth.uid]
+                && request.resource.data.get('chatTtlBy', null) == request.auth.uid))
         && ownEntryOnly('widgetTheme')
         && validTheme()
         && validLabels()

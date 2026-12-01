@@ -99,6 +99,16 @@ void main() {
       expect(Pair.fromJson('p', const {'chatTtl': 'week'}).chatTtl, ChatTtl.week);
     });
 
+    test('only whoever set the setting can change it', () {
+      final unset = Pair.fromJson('p', const {});
+      expect(unset.canChangeChatTtl('a'), isTrue);
+      expect(unset.canChangeChatTtl('b'), isTrue);
+      final setByA = Pair.fromJson('p', const {'chatTtl': 'viewed', 'chatTtlBy': 'a'});
+      expect(setByA.canChangeChatTtl('a'), isTrue);
+      expect(setByA.canChangeChatTtl('b'), isFalse);
+      expect(setByA.canChangeChatTtl(null), isFalse);
+    });
+
     test('timed messages expire after their duration', () {
       expect(msg(ChatTtl.day).isExpired(sent.add(const Duration(hours: 23))), isFalse);
       expect(msg(ChatTtl.day).isExpired(sent.add(const Duration(hours: 25))), isTrue);

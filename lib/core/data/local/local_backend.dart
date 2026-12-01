@@ -1398,7 +1398,11 @@ class LocalBackend implements CloserBackend {
   Future<void> setChatTtl(ChatTtl ttl) async {
     final pair = pairDoc(_pairId);
     if (pair == null) return;
+    if (!Pair.fromJson(_pairId, Map<String, dynamic>.from(pair)).canChangeChatTtl(_me)) {
+      throw const CloserException(ChatTtl.lockedMessage);
+    }
     pair['chatTtl'] = ttl.name;
+    pair['chatTtlBy'] = _me;
     writeMessage(_pairId, _me, ChatDraft(type: MessageType.event, event: ChatEvent.ttl, text: ttl.name, ttl: ttl));
   }
 

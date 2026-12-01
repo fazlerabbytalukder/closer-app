@@ -189,6 +189,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   Future<void> _pickTtl() async {
     final current = _ttl;
+    final pair = ref.read(pairProvider).value;
+    final me = ref.read(authUidProvider).value;
+    // Whoever set it last owns it: the partner only sees it.
+    final canChange = pair?.canChangeChatTtl(me) ?? false;
+    final name = _partnerName;
     // One colour per option, as in the Figma rows.
     SoftTone toneFor(ChatTtl t) => switch (t) {
       ChatTtl.viewed => SoftTone.blue,
@@ -198,26 +203,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     };
     final picked = await showSoftSheet<ChatTtl>(
       context,
-      header: const SoftSheetHeader(
-        icon: Icon(Icons.timer_outlined),
+      header: SoftSheetHeader(
+        icon: Icon(canChange ? Icons.timer_outlined : Icons.lock_outline_rounded),
         tone: SoftTone.pink,
         title: 'Disappearing messages',
-        subtitle: 'For new messages, for both of you. Either of you can change it.',
+        subtitle: canChange
+            ? (pair?.chatTtlBy == null
+                  ? 'For new messages, for both of you. Once you set it, only you can change it.'
+                  : 'For new messages, for both of you. You set this, so only you can change it.')
+            : '$name set this, so only $name can change it. Ask $name if you want it changed.',
       ),
       children: [
         for (final t in ChatTtl.values)
-          Builder(
-            builder: (ctx) => SoftOptionTile(
-              icon: t == ChatTtl.never
-                  ? Icons.timer_off_outlined
-                  : (t == ChatTtl.viewed ? Icons.visibility_outlined : Icons.timer_outlined),
-              tone: toneFor(t),
-              title: t == ChatTtl.fallback ? '${t.label} (default)' : t.label,
-              subtitle: t.description,
-              selected: t == current,
-              onTap: () => Navigator.pop(ctx, t),
+          if (canChange || t == current)
+            Builder(
+              builder: (ctx) => SoftOptionTile(
+                icon: t == ChatTtl.never
+                    ? Icons.timer_off_outlined
+                    : (t == ChatTtl.viewed ? Icons.visibility_outlined : Icons.timer_outlined),
+                tone: toneFor(t),
+                title: t == ChatTtl.fallback ? '${t.label} (default)' : t.label,
+                subtitle: t.description,
+                selected: t == current,
+                onTap: () => Navigator.pop(ctx, canChange ? t : null),
+              ),
             ),
-          ),
       ],
     );
     if (picked == null || picked == current || !mounted) return;
