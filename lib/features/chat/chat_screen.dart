@@ -497,6 +497,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       context,
       saving ? 'Saved. This message won’t disappear' : 'Unsaved. ${_afterUnsave(m)}',
       icon: saving ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+      tone: SoftTone.yellow,
     );
   }
 

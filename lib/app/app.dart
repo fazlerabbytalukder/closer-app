@@ -9,6 +9,8 @@ import 'package:closer_app/core/services/live_sync.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/tap_guard.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,26 +60,16 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     if (messenger == null) return;
     final route = n.route;
     if (route != null && router.routerDelegate.currentConfiguration.uri.path == route) return;
-    final body = n.body;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 5),
-          // With an action a SnackBar persists by default: never let a
-          // notice ("📸 took a screenshot"...) stick on screen.
-          persist: false,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(n.title, style: const TextStyle(fontWeight: FontWeight.w800)),
-              if (body != null && body.isNotEmpty) Text(body),
-            ],
-          ),
-          action: route == null ? null : SnackBarAction(label: 'Open', onPressed: () => router.push(route)),
-        ),
-      );
+    showToastCard(
+      messenger,
+      title: n.title,
+      message: n.body ?? '',
+      icon: Icons.notifications_active_rounded,
+      tone: SoftTone.pink,
+      duration: const Duration(seconds: 5),
+      actionLabel: route == null ? null : 'Open',
+      onAction: route == null ? null : () => router.push(route),
+    );
   }
 
   /// Widget taps, notification taps and invite App Links all route through

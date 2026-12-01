@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/theme/gloss.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -399,21 +400,140 @@ class RoundIconButton extends StatelessWidget {
   }
 }
 
-void showToast(BuildContext context, String message, {IconData? icon}) {
-  ScaffoldMessenger.of(context)
+/// Shows a short message as a floating app-styled card: a white rounded
+/// card with the app's tinted icon tile (dark surface in dark mode).
+/// Without [icon] it shows a heart, since most toasts are good news.
+void showToast(BuildContext context, String message, {IconData? icon, SoftTone? tone}) {
+  showToastCard(
+    ScaffoldMessenger.of(context),
+    message: message,
+    icon: icon ?? Icons.favorite_rounded,
+    tone: tone ?? (icon == null ? SoftTone.pink : SoftTone.violet),
+  );
+}
+
+/// Same card through a messenger (for code without a BuildContext, such as
+/// push notices), optionally with a [title] and one action button.
+void showToastCard(
+  ScaffoldMessengerState messenger, {
+  required String message,
+  String? title,
+  IconData icon = Icons.favorite_rounded,
+  SoftTone tone = SoftTone.violet,
+  String? actionLabel,
+  VoidCallback? onAction,
+  Duration duration = const Duration(seconds: 3),
+}) {
+  messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
+        // A notice must never stick on screen, even with a button.
         persist: false,
-        duration: const Duration(seconds: 3),
-        content: Row(
-          children: [
-            if (icon != null) ...[Icon(icon, color: Colors.white, size: 20), const SizedBox(width: 10)],
-            Expanded(child: Text(message)),
-          ],
+        duration: duration,
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        padding: EdgeInsets.zero,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
+        content: ToastCard(
+          message: message,
+          title: title,
+          icon: icon,
+          tone: tone,
+          actionLabel: actionLabel,
+          onAction: onAction == null
+              ? null
+              : () {
+                  messenger.hideCurrentSnackBar();
+                  onAction();
+                },
         ),
       ),
     );
+}
+
+/// The card [showToast] shows.
+class ToastCard extends StatelessWidget {
+  const ToastCard({
+    required this.message,
+    required this.icon,
+    required this.tone,
+    super.key,
+    this.title,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final String message;
+  final String? title;
+  final IconData icon;
+  final SoftTone tone;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = context.cs.onSurface;
+    final title = this.title;
+    final action = actionLabel;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: dark ? Brand.darkSurfaceHigh : context.cc.card,
+        borderRadius: BorderRadius.circular(Radii.card),
+        border: Border.all(color: dark ? Colors.white.withValues(alpha: 0.08) : Brand.grey200),
+        boxShadow: dark ? null : Shadows.card,
+      ),
+      child: Row(
+        children: [
+          IconTile(icon: icon, tone: tone, filled: true),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title != null && title.isNotEmpty)
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.titleSmall?.copyWith(color: ink, fontWeight: FontWeight.w800),
+                  ),
+                Text(
+                  message,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style:
+                      (title == null
+                              ? context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700)
+                              : context.tt.bodySmall)
+                          ?.copyWith(color: title == null ? ink : context.cc.muted, height: 1.3),
+                ),
+              ],
+            ),
+          ),
+          if (action != null && onAction != null) ...[
+            const SizedBox(width: 8),
+            FilledButton(
+              onPressed: onAction,
+              style: FilledButton.styleFrom(
+                backgroundColor: tone.fill(context),
+                foregroundColor: tone.icon,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                minimumSize: const Size(0, 36),
+                shape: const StadiumBorder(),
+                textStyle: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              child: Text(action),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 void hapticSoft() => HapticFeedback.lightImpact();

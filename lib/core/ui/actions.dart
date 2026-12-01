@@ -1,5 +1,6 @@
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,15 +20,20 @@ Future<bool> runAction(BuildContext context, Future<void> Function() action) asy
     return true;
   } on LimitReachedException catch (e) {
     if (context.mounted) {
-      showToast(context, e.message, icon: Icons.workspace_premium_rounded);
+      showToast(context, e.message, icon: Icons.workspace_premium_rounded, tone: SoftTone.yellow);
       await context.push('/paywall?from=${e.limit}');
     }
   } on CloserException catch (e) {
-    if (context.mounted) showToast(context, e.message, icon: Icons.info_outline_rounded);
+    if (context.mounted) showToast(context, e.message, icon: Icons.info_outline_rounded, tone: SoftTone.blue);
   } on Object catch (e) {
     debugPrint('Action failed: $e');
     if (context.mounted) {
-      showToast(context, 'Something went wrong. Please try again.', icon: Icons.error_outline_rounded);
+      showToast(
+        context,
+        'Something went wrong. Please try again.',
+        icon: Icons.error_outline_rounded,
+        tone: SoftTone.red,
+      );
     }
   }
   return false;
