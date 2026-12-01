@@ -558,10 +558,14 @@ class PlainPageHeader extends StatelessWidget {
     this.actions = const [],
     this.boxed = false,
     this.titleSize = 26,
+    this.titleIcon,
   });
 
   final String title;
   final List<Widget> actions;
+
+  /// Small tinted tile shown before the title (Figma "secret note screen").
+  final Widget? titleIcon;
 
   /// Title font size (long titles use a smaller one, as in the Figma).
   final double titleSize;
@@ -628,6 +632,7 @@ class PlainPageHeader extends StatelessWidget {
             onTap: () => Navigator.of(context).maybePop(),
           ),
           const SizedBox(width: 12),
+          if (titleIcon != null) ...[titleIcon!, const SizedBox(width: 10)],
           Expanded(
             child: Text(
               title,

@@ -7,6 +7,7 @@ import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -14,14 +15,53 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-typedef _TypeInfo = ({SurpriseType type, String emoji, String title, String subtitle});
+typedef _TypeInfo = ({
+  SurpriseType type,
+  String emoji,
+  IconData icon,
+  SoftTone tone,
+  String title,
+  String subtitle,
+});
 
 const _types = <_TypeInfo>[
-  (type: SurpriseType.note, emoji: '🤫', title: 'Secret note', subtitle: 'A few words, wrapped up'),
-  (type: SurpriseType.photo, emoji: '📸', title: 'Surprise photo', subtitle: 'A picture they’ll unwrap'),
-  (type: SurpriseType.compliment, emoji: '🌟', title: 'Compliment', subtitle: 'Make their day'),
-  (type: SurpriseType.gift, emoji: '🎁', title: 'Virtual gift', subtitle: 'Flowers, cake, a teddy…'),
+  (
+    type: SurpriseType.note,
+    emoji: '🤫',
+    icon: Icons.sticky_note_2_outlined,
+    tone: SoftTone.pink,
+    title: 'Secret note',
+    subtitle: 'A few words, wrapped up',
+  ),
+  (
+    type: SurpriseType.photo,
+    emoji: '📸',
+    icon: Icons.photo_camera_outlined,
+    tone: SoftTone.violet,
+    title: 'Surprise photo',
+    subtitle: 'A picture they’ll unwrap',
+  ),
+  (
+    type: SurpriseType.compliment,
+    emoji: '🌟',
+    icon: Icons.star_border_rounded,
+    tone: SoftTone.yellow,
+    title: 'Compliment',
+    subtitle: 'Make their day',
+  ),
+  (
+    type: SurpriseType.gift,
+    emoji: '🎁',
+    icon: Icons.card_giftcard_rounded,
+    tone: SoftTone.mint,
+    title: 'Virtual gift',
+    subtitle: 'Flowers, cake, a teddy…',
+  ),
 ];
+
+/// Pink of the "sent you a surprise" card and its gift icon.
+const _cardPink = Color(0xFFFF9CCB);
+const _giftPink = Color(0xFFD6246E);
 
 _TypeInfo _info(SurpriseType? t) => _types.firstWhere((i) => i.type == t, orElse: () => _types.first);
 
@@ -32,7 +72,16 @@ class SurprisesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(capsulesProvider).hasValue) return const SkeletonScaffold(title: 'Surprise me');
+    if (!ref.watch(capsulesProvider).hasValue) {
+      return const Scaffold(
+        body: Column(
+          children: [
+            PlainPageHeader(title: 'Surprise me', titleSize: 24),
+            Expanded(child: SkeletonList()),
+          ],
+        ),
+      );
+    }
     final me = ref.watch(authUidProvider).value;
     final name = ref.watch(partnerNameProvider);
     final now = ref.watch(clockProvider).value ?? DateTime.now();
@@ -44,89 +93,229 @@ class SurprisesScreen extends ConsumerWidget {
     final sent = all.where((c) => c.authorId == me).toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Surprise me')),
-      body: ListView(
-        padding: const EdgeInsets.all(Space.m),
+      body: Column(
         children: [
-          Text('Surprise $name', style: context.tt.titleLarge),
-          const SizedBox(height: Space.s),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: Space.s,
-            crossAxisSpacing: Space.s,
-            childAspectRatio: 1.35,
-            children: [
-              for (final t in _types)
-                CloserCard(
-                  onTap: () => context.push('/surprises/new?type=${t.type.name}'),
-                  padding: const EdgeInsets.all(Space.s + 4),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+          const PlainPageHeader(title: 'Surprise me', titleSize: 24),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+              children: [
+                PageSectionTitle('Surprise $name', top: 10),
+                GridView.builder(
+                  shrinkWrap: true,
+                  padding: EdgeInsets.zero,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _types.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    // Figma: 168 × 150 tiles; taller when the text is scaled up.
+                    mainAxisExtent: 150 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4),
+                  ),
+                  itemBuilder: (context, i) => _TypeTile(
+                    info: _types[i],
+                    onTap: () => context.push('/surprises/new?type=${_types[i].type.name}'),
+                  ),
+                ),
+                if (toUnwrap.isNotEmpty || coming > 0) const PageSectionTitle('For you', top: 22),
+                for (final c in toUnwrap)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _SurpriseForYouCard(name: name, onTap: () => unwrapSurprise(context, ref, c)),
+                  ),
+                if (coming > 0)
+                  _SoftRow(
+                    icon: Icons.hourglass_top_rounded,
+                    tone: SoftTone.violet,
+                    tinted: true,
+                    child: Text(
+                      coming == 1 ? 'Something is on its way to you…' : '$coming surprises are on their way…',
+                      style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                if (opened.isNotEmpty) const PageSectionTitle('Unwrapped', top: 22),
+                for (final c in opened) _OpenedTile(capsule: c, label: 'From $name'),
+                if (sent.isNotEmpty) const PageSectionTitle('Sent by you', top: 22),
+                for (final c in sent)
+                  _OpenedTile(
+                    capsule: c,
+                    label: c.openedAt != null
+                        ? '$name unwrapped it 💗'
+                        : c.isUnlocked(now)
+                            ? 'Delivered ${dateAndTime('d MMM', c.unlockAt)}'
+                            : 'Arrives as a surprise ${opensIn(c.unlockAt, now).replaceFirst('Opens ', '')}',
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pastel tile for one kind of surprise (Figma "surprise-1-color-tiles"):
+/// white icon square on top, bold title and a muted line at the bottom.
+class _TypeTile extends StatelessWidget {
+  const _TypeTile({required this.info, required this.onTap});
+
+  final _TypeInfo info;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(24);
+    return Semantics(
+      button: true,
+      label: '${info.title}. ${info.subtitle}',
+      excludeSemantics: true,
+      child: Material(
+        color: info.tone.fill(context),
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(info.icon, size: 21, color: info.tone.icon),
+                ),
+                const Spacer(),
+                Text(
+                  info.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 15),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  info.subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontSize: 12.5, height: 1.3),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pink "Sam sent you a surprise!" card with a white gift square and the
+/// mascot sitting in the corner.
+class _SurpriseForYouCard extends StatelessWidget {
+  const _SurpriseForYouCard({required this.name, required this.onTap});
+
+  final String name;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final radius = BorderRadius.circular(26);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: dark
+            ? null
+            : const [BoxShadow(color: Color(0x55FF5C9E), blurRadius: 26, offset: Offset(0, 14), spreadRadius: -12)],
+      ),
+      child: Material(
+        color: _cardPink,
+        borderRadius: radius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 112),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: 4,
+                  bottom: -10,
+                  child: Image.asset('assets/together/streak_mascot.png', width: 82, height: 91)
+                      .animate(onPlay: (c) => c.repeat(reverse: true))
+                      .moveY(begin: 0, end: -4, duration: 1600.ms, curve: Curves.easeInOut),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 96, 18),
+                  child: Row(
                     children: [
-                      Text(t.emoji, style: const TextStyle(fontSize: 30)),
-                      const Spacer(),
-                      Text(t.title, style: context.tt.titleSmall),
-                      Text(t.subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
+                      Container(
+                        width: 56,
+                        height: 56,
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17)),
+                        child: const Icon(Icons.card_giftcard_rounded, size: 28, color: _giftPink),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '$name sent you a surprise!',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.tt.titleLarge?.copyWith(color: Brand.ink, fontSize: 18.5, height: 1.2),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Tap to unwrap',
+                              style: context.tt.labelLarge?.copyWith(color: Brand.ink, fontWeight: FontWeight.w800),
+                            ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
-          if (toUnwrap.isNotEmpty || coming > 0) const SectionHeader('For you'),
-          for (final c in toUnwrap)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.s),
-              child: CloserCard(
-                onTap: () => unwrapSurprise(context, ref, c),
-                gradient: const LinearGradient(colors: [Color(0xFFFFE6EF), Color(0xFFFFF3D6)]),
-                child: Row(
-                  children: [
-                    const GiftBox(size: 44),
-                    const SizedBox(width: Space.m),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('$name sent you a surprise!', style: context.tt.titleMedium?.copyWith(color: Brand.ink)),
-                          Text('Tap to unwrap', style: context.tt.bodyMedium?.copyWith(color: Brand.grey700)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          if (coming > 0)
-            CloserCard(
-              color: context.cc.secondaryTint,
-              child: Row(
-                children: [
-                  const Text('👀', style: TextStyle(fontSize: 28)),
-                  const SizedBox(width: Space.m),
-                  Expanded(
-                    child: Text(
-                      coming == 1 ? 'Something is on its way to you…' : '$coming surprises are on their way…',
-                      style: context.tt.titleSmall,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          if (opened.isNotEmpty) const SectionHeader('Unwrapped'),
-          for (final c in opened) _OpenedTile(capsule: c, label: 'From $name'),
-          if (sent.isNotEmpty) const SectionHeader('Sent by you'),
-          for (final c in sent)
-            _OpenedTile(
-              capsule: c,
-              label: c.openedAt != null
-                  ? '$name unwrapped it 💗'
-                  : c.isUnlocked(now)
-                      ? 'Delivered ${dateAndTime('d MMM', c.unlockAt)}'
-                      : 'Arrives as a surprise ${opensIn(c.unlockAt, now).replaceFirst('Opens ', '')}',
-            ),
-          const SizedBox(height: Space.l),
+        ),
+      ),
+    ).animate().fadeIn(duration: 350.ms).scaleXY(begin: 0.97, end: 1, curve: Curves.easeOut);
+  }
+}
+
+/// White (or tinted) rounded row with an icon square in front.
+class _SoftRow extends StatelessWidget {
+  const _SoftRow({required this.icon, required this.tone, required this.child, this.tinted = false});
+
+  final IconData icon;
+  final SoftTone tone;
+  final Widget child;
+  final bool tinted;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: tinted ? tone.fill(context) : context.cc.card,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: dark || tinted ? null : softCardShadow,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconTile(icon: icon, tone: tone, size: 42, filled: !tinted),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Padding(padding: const EdgeInsets.only(top: 2), child: child),
+          ),
         ],
       ),
     );
@@ -142,26 +331,16 @@ class _OpenedTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = _info(capsule.surpriseType);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s),
-      child: CloserCard(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(t.emoji, style: const TextStyle(fontSize: 26)),
-            const SizedBox(width: Space.m),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
-                  const SizedBox(height: 4),
-                  CapsuleBody(capsule: capsule, textStyle: context.tt.bodyLarge),
-                ],
-              ),
-            ),
-          ],
-        ),
+    return _SoftRow(
+      icon: t.icon,
+      tone: t.tone,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          CapsuleBody(capsule: capsule, textStyle: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+        ],
       ),
     );
   }
@@ -344,23 +523,42 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
   Widget build(BuildContext context) {
     final name = ref.watch(partnerNameProvider);
     final t = _info(widget.type);
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
-      appBar: AppBar(title: Text('${t.emoji} ${t.title}')),
-      body: ListView(
-        padding: const EdgeInsets.all(Space.m),
+      body: Stack(
+        children: [
+          // Figma: the mascot sits in the bottom-right corner of the page.
+          if (!keyboardOpen)
+            Positioned(
+              right: 22,
+              bottom: 0,
+              child: IgnorePointer(
+                child: Image.asset('assets/together/streak_mascot.png', width: 96, height: 106)
+                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .moveY(begin: 0, end: -5, duration: 1800.ms, curve: Curves.easeInOut),
+              ),
+            ),
+          Column(
+            children: [
+              PlainPageHeader(
+                title: t.title,
+                titleSize: 24,
+                titleIcon: IconTile(icon: t.icon, tone: t.tone, size: 36, filled: true),
+              ),
+              Expanded(child: _form(context, name)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _form(BuildContext context, String name) {
+    return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
         children: [
           ...switch (widget.type) {
-            SurpriseType.note => [
-                TextField(
-                  controller: _text,
-                  minLines: 4,
-                  maxLines: 10,
-                  maxLength: 500,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(hintText: 'A secret note for $name…'),
-                ),
-              ],
+            SurpriseType.note => [_NoteCard(controller: _text, hint: 'A secret note for $name…')],
             SurpriseType.photo => [
                 PhotoField(path: _photo, onChanged: (p) => setState(() => _photo = p), label: 'Pick a photo'),
                 const SizedBox(height: Space.s),
@@ -441,29 +639,196 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
                 ),
               ],
           },
-          const SectionHeader('When?'),
-          SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('Right now'), icon: Icon(Icons.bolt_rounded)),
-              ButtonSegment(value: true, label: Text('Surprise them'), icon: Icon(Icons.casino_rounded)),
+          const PageSectionTitle('When?', top: 22),
+          Row(
+            children: [
+              Expanded(
+                child: _WhenOption(
+                  icon: Icons.bolt_rounded,
+                  tone: SoftTone.violet,
+                  label: 'Right now',
+                  selected: !_later,
+                  onTap: () => setState(() => _later = false),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _WhenOption(
+                  icon: Icons.casino_outlined,
+                  tone: SoftTone.yellow,
+                  label: 'Surprise them',
+                  selected: _later,
+                  onTap: () => setState(() => _later = true),
+                ),
+              ),
             ],
-            selected: {_later},
-            onSelectionChanged: (v) => setState(() => _later = v.first),
           ),
-          const SizedBox(height: Space.xs),
-          Text(
-            _later ? 'It arrives at a random moment in the next 24 hours. $name won’t know when.' : '$name gets it straight away.',
-            style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              _later ? 'It arrives at a random moment in the next 24 hours. $name won’t know when.' : '$name gets it straight away.',
+              style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontSize: 12.5),
+            ),
           ),
-          const SizedBox(height: Space.l),
-          CloserButton(
+          const SizedBox(height: 22),
+          PillButton(
             label: _later ? 'Schedule the surprise' : 'Send the surprise',
             icon: Icons.card_giftcard_rounded,
-            kind: CloserButtonKind.accent,
+            color: _giftPink,
+            height: 54,
             loading: _busy,
             onPressed: _send,
           ),
         ],
+    );
+  }
+}
+
+/// Figma "secret note screen": a white card tilted a touch, holding a cream
+/// writing area, with the count under it on the right.
+class _NoteCard extends StatefulWidget {
+  const _NoteCard({required this.controller, required this.hint});
+
+  final TextEditingController controller;
+  final String hint;
+
+  @override
+  State<_NoteCard> createState() => _NoteCardState();
+}
+
+class _NoteCardState extends State<_NoteCard> {
+  static const _max = 500;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final paper = dark ? SoftTone.yellow.fill(context) : const Color(0xFFFFF6E2);
+    final ink = dark ? Colors.white : const Color(0xFF4A3B22);
+    return Transform.rotate(
+      angle: -1.6 * math.pi / 180,
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(9, 9, 9, 8),
+        decoration: BoxDecoration(
+          color: context.cc.card,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: dark ? null : softCardShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(color: paper, borderRadius: BorderRadius.circular(18)),
+              child: TextField(
+                controller: widget.controller,
+                minLines: 5,
+                maxLines: 10,
+                maxLength: _max,
+                autofocus: true,
+                onChanged: (_) => setState(() {}),
+                textCapitalization: TextCapitalization.sentences,
+                style: context.tt.bodyLarge?.copyWith(color: ink, fontWeight: FontWeight.w600, height: 1.4),
+                cursorColor: context.cs.primary,
+                decoration: InputDecoration(
+                  hintText: widget.hint,
+                  hintStyle: context.tt.bodyLarge?.copyWith(
+                    color: ink.withValues(alpha: 0.75),
+                    fontWeight: FontWeight.w600,
+                  ),
+                  filled: false,
+                  counterText: '',
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: Text(
+                '${widget.controller.text.characters.length}/$_max',
+                style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "When?" choice card: icon square on top, bold label under it; the
+/// selected one is lavender with a violet ring and a check.
+class _WhenOption extends StatelessWidget {
+  const _WhenOption({
+    required this.icon,
+    required this.tone,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final SoftTone tone;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final radius = BorderRadius.circular(22);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        constraints: const BoxConstraints(minHeight: 100),
+        decoration: BoxDecoration(
+          color: selected ? SoftTone.violet.fill(context) : context.cc.card,
+          borderRadius: radius,
+          border: Border.all(color: selected ? context.cs.primary : Colors.transparent, width: 1.8),
+          boxShadow: dark || selected ? null : softCardShadow,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: selected ? context.cc.card : tone.fill(context),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      selected ? Icons.check_rounded : icon,
+                      size: 20,
+                      color: selected ? context.cs.primary : tone.icon,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 14.5),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
