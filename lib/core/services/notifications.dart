@@ -117,6 +117,17 @@ class NotificationService {
     return await android?.requestNotificationsPermission() ?? false;
   }
 
+  /// Removes the partner's chat notification (it shows the message text).
+  /// Called when the chat is opened: it's been read, and "after viewing"
+  /// messages shouldn't linger in the shade once they're deleted.
+  Future<void> cancelChat() async {
+    try {
+      await _plugin.cancel(id: 1007);
+    } on Object catch (e) {
+      debugPrint('cancelChat: $e');
+    }
+  }
+
   Future<bool> areEnabled() async {
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     return await android?.areNotificationsEnabled() ?? false;

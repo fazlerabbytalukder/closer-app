@@ -152,9 +152,67 @@ export const chatCleanup = onSchedule(
         if (q.size < 400) break;
       }
     }
+    deleted += await cleanupSeenMessages();
     if (deleted > 0) logger.info("chatCleanup", {deleted});
   },
 );
+
+/**
+ * Backup for "after viewing" chats. The app deletes seen messages when a
+ * member leaves the chat; if it never gets the chance (a crash, no
+ * connection, the app uninstalled), they would stay on the server. Here
+ * the same rule applies: the recipient has read it, nobody has the chat
+ * open, and it isn't saved (saved ones have ttl "never", so they never
+ * match).
+ */
+async function cleanupSeenMessages(): Promise<number> {
+  // A minute of slack so a message being read right now isn't raced.
+  const cutoff = Timestamp.fromMillis(Date.now() - 60_000);
+  const now = Date.now();
+  const states = new Map<string, Map<string, {readAt: number; openUntil: number}>>();
+  const millis = (v: unknown) => (v instanceof Timestamp ? v.toMillis() : 0);
+  let deleted = 0;
+  let last: QueryDocumentSnapshot | undefined;
+  for (;;) {
+    let query = db.collectionGroup("messages")
+      .where("ttl", "==", "viewed")
+      .where("createdAt", "<", cutoff)
+      .orderBy("createdAt")
+      .limit(400);
+    if (last) query = query.startAfter(last);
+    const q = await query.get();
+    if (q.empty) break;
+    last = q.docs[q.docs.length - 1];
+    const due: QueryDocumentSnapshot[] = [];
+    for (const d of q.docs) {
+      const pairRef = d.ref.parent.parent;
+      if (!pairRef || d.get("saved") === true) continue;
+      let byUid = states.get(pairRef.id);
+      if (!byUid) {
+        byUid = new Map();
+        const snap = await pairRef.collection("chatState").get();
+        for (const s of snap.docs) {
+          byUid.set(s.id, {readAt: millis(s.get("readAt")), openUntil: millis(s.get("openUntil"))});
+        }
+        states.set(pairRef.id, byUid);
+      }
+      // Someone is looking at the chat: their app clears it when they leave.
+      if ([...byUid.values()].some((s) => s.openUntil > now)) continue;
+      const sender = String(d.get("senderId") ?? "");
+      const recipient = [...byUid.entries()].find(([uid]) => uid !== sender)?.[1];
+      if (!recipient || recipient.readAt < millis(d.get("createdAt"))) continue;
+      due.push(d);
+    }
+    if (due.length > 0) {
+      const batch = db.batch();
+      due.forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+      deleted += due.length;
+    }
+    if (q.size < 400) break;
+  }
+  return deleted;
+}
 
 /** A deleted chat message takes its photo / voice file with it. */
 export const onMessageDeleted = onDocumentDeleted(

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/screen_guard.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -89,6 +90,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// (a leave that never ran, e.g. the app was killed) before reading.
   void _enter() {
     _setOpen(true);
+    unawaited(NotificationService.instance.cancelChat());
     _openBeat?.cancel();
     _openBeat = Timer.periodic(const Duration(seconds: 60), (_) => _setOpen(true));
     unawaited(
