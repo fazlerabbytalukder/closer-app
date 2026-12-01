@@ -3,6 +3,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/features/plan/calendar_screens.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -117,6 +118,7 @@ class DatePlannerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(eventsProvider).hasValue) return const SkeletonScaffold(title: 'Date night');
     final events = ref.watch(eventsProvider).value ?? const <Countdown>[];
     final pair = ref.watch(pairProvider).value;
     final me = ref.watch(authUidProvider).value;

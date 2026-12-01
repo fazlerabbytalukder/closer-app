@@ -5,6 +5,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -37,6 +38,11 @@ class _MissMeterScreenState extends ConsumerState<MissMeterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(missMetersProvider).hasValue) {
+      return const Scaffold(
+        body: Column(children: [PlainPageHeader(title: 'Miss-o-meter', boxed: true), Expanded(child: SkeletonList(cards: 3))]),
+      );
+    }
     final me = ref.watch(authUidProvider).value;
     final name = ref.watch(partnerNameProvider);
     final today = ref.watch(todayMissMeterProvider);

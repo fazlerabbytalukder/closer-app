@@ -7,6 +7,7 @@ import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/reactions.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,6 +25,9 @@ class MemoriesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final itemsAsync = ref.watch(itemsProvider);
+    if (!itemsAsync.hasValue) {
+      return const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: SkeletonGrid()));
+    }
     final plus = ref.watch(isPlusProvider);
     final items = (itemsAsync.value ?? const <Item>[]).where((i) => i.saveToMemories).toList();
     final cutoff = DateTime.now().subtract(const Duration(days: FreeLimits.memoriesDays));

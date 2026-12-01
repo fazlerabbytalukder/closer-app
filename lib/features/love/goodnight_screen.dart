@@ -8,6 +8,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/voice.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
@@ -34,6 +35,12 @@ class GoodnightScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(goodnightsProvider).hasValue) {
+      return Scaffold(
+        backgroundColor: _night.last,
+        body: SafeArea(child: Theme(data: ThemeData(brightness: Brightness.dark), child: const SkeletonList(cards: 3))),
+      );
+    }
     final me = ref.watch(authUidProvider).value;
     final partnerUid = ref.watch(partnerUidProvider);
     final name = ref.watch(partnerNameProvider);

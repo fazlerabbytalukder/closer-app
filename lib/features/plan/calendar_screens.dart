@@ -5,6 +5,7 @@ import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -42,6 +43,9 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(eventsProvider).hasValue || !ref.watch(countdownsProvider).hasValue) {
+      return const SkeletonScaffold(title: 'Our calendar');
+    }
     final events = ref.watch(eventsProvider).value ?? const <Countdown>[];
     final countdowns = ref.watch(countdownsProvider).value ?? const <Countdown>[];
     final now = DateTime.now();

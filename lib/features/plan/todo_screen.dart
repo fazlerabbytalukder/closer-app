@@ -3,6 +3,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -111,6 +112,9 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(todoListsProvider).hasValue || !ref.watch(todosProvider).hasValue) {
+      return const SkeletonScaffold(title: 'Our to-dos');
+    }
     final me = ref.watch(authUidProvider).value;
     final lists = ref.watch(todoListsProvider).value ?? const <TodoList>[];
     final all = ref.watch(todosProvider).value ?? const <Todo>[];

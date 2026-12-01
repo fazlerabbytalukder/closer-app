@@ -3,6 +3,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -48,6 +49,9 @@ class TimelineScreen extends ConsumerWidget {
     final stored = moments.where((m) => !m.auto).length;
     final pair = ref.watch(pairProvider).value;
     final title = pair?.mode == PairMode.friends ? 'Our friendship timeline' : 'Our love timeline';
+    if (!ref.watch(timelineProvider).hasValue || !ref.watch(itemsProvider).hasValue) {
+      return SkeletonScaffold(title: title);
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(title)),

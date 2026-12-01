@@ -161,3 +161,80 @@ class ChatSkeleton extends StatelessWidget {
     );
   }
 }
+
+/// A list of cards (no page header): for list screens that keep their own
+/// header or app bar while the data loads.
+class SkeletonList extends StatelessWidget {
+  const SkeletonList({
+    this.cards = 5,
+    this.padding = const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, Space.l),
+    super.key,
+  });
+
+  final int cards;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer(
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: padding,
+        children: [
+          for (var i = 0; i < cards; i++) ...[
+            if (i > 0) const SizedBox(height: Space.m),
+            _SkeletonCard(lines: i.isEven ? 2 : 3),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A photo grid placeholder (memories): a month label and square tiles.
+class SkeletonGrid extends StatelessWidget {
+  const SkeletonGrid({this.columns = 3, this.rows = 4, super.key});
+
+  final int columns;
+  final int rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return Shimmer(
+      child: ListView(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(Space.m, Space.l, Space.m, Space.l),
+        children: [
+          const Align(alignment: Alignment.centerLeft, child: SkeletonBox(width: 120, height: 26, radius: 999)),
+          const SizedBox(height: Space.m),
+          GridView.count(
+            crossAxisCount: columns,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            children: [for (var i = 0; i < columns * rows; i++) const SkeletonBox(radius: 16)],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A plain app-bar screen while its data loads, so it never flashes
+/// "nothing here yet" first. Screens with their own header put a
+/// [SkeletonList] under that header instead.
+class SkeletonScaffold extends StatelessWidget {
+  const SkeletonScaffold({required this.title, this.cards = 5, super.key});
+
+  final String title;
+  final int cards;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: SkeletonList(cards: cards),
+    );
+  }
+}

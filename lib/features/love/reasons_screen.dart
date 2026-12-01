@@ -5,6 +5,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -26,6 +27,14 @@ class ReasonsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(capsulesProvider).hasValue) {
+      return Scaffold(
+        body: Column(children: [PlainPageHeader(
+          title: ref.watch(pairModeProvider) == PairMode.couple ? '100 reasons I love you' : '100 reasons you’re special',
+          titleSize: 22,
+        ), const Expanded(child: SkeletonList())]),
+      );
+    }
     final name = ref.watch(partnerNameProvider);
     final mode = ref.watch(pairModeProvider);
     return DefaultTabController(

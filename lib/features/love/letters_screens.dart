@@ -6,6 +6,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -20,6 +21,11 @@ class LettersScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(capsulesProvider).hasValue) {
+      return const Scaffold(
+        body: Column(children: [PlainPageHeader(title: 'Letters from the future', boxed: true), Expanded(child: SkeletonList())]),
+      );
+    }
     final me = ref.watch(authUidProvider).value;
     final name = ref.watch(partnerNameProvider);
     final now = ref.watch(clockProvider).value ?? DateTime.now();
@@ -717,6 +723,11 @@ class _LetterScreenState extends ConsumerState<LetterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(capsulesProvider).hasValue) {
+      return const Scaffold(
+        body: Column(children: [PlainPageHeader(title: 'Letter', boxed: true), Expanded(child: SkeletonList(cards: 2))]),
+      );
+    }
     final me = ref.watch(authUidProvider).value;
     final name = ref.watch(partnerNameProvider);
     final now = ref.watch(clockProvider).value ?? DateTime.now();
