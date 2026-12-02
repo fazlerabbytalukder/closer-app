@@ -25,6 +25,15 @@ enum AudioOutput {
 
   final int route;
 
+  /// How loud the partner plays here, as Agora's playback volume (100 is
+  /// as received, up to 400 with clipping protection). A voice call on the
+  /// loudspeaker uses the quiet call volume, so it's boosted there; at the
+  /// ear or in headphones the normal level is already loud enough.
+  int get playbackVolume => this == speaker ? speakerBoost : 100;
+
+  /// Playback volume on the loudspeaker.
+  static const speakerBoost = 250;
+
   /// From Agora's onAudioRoutingChanged.
   static AudioOutput fromRouting(int routing) => switch (routing) {
     0 || 2 => headphones,
@@ -139,6 +148,9 @@ class CallAudio {
             _wantedOutput = null;
           }
           output.value = o;
+          // Louder on the loudspeaker, normal at the ear / in headphones,
+          // whoever moved the sound (the user, or a headset being plugged).
+          unawaited(_syncPlaybackVolume(o));
         },
         onUserOffline: (_, _, reason) {
           CallLog.step('partner left the audio (${reason.name})');
@@ -247,6 +259,24 @@ class CallAudio {
       if (o != null) await engine.setRouteInCommunicationMode(o.route);
     } on Object catch (e) {
       CallLog.problem('mute/output', e);
+    }
+    // Right away for the chosen output; the routing callback confirms it.
+    await _syncPlaybackVolume(_wantedOutput ?? output.value);
+  }
+
+  int? _playbackVolume;
+
+  /// Sets the partner's playback volume for where the sound plays now.
+  Future<void> _syncPlaybackVolume(AudioOutput o) async {
+    final engine = _engine;
+    final volume = o.playbackVolume;
+    if (engine == null || volume == _playbackVolume) return;
+    _playbackVolume = volume;
+    try {
+      await engine.adjustPlaybackSignalVolume(volume);
+    } on Object catch (e) {
+      _playbackVolume = null;
+      CallLog.problem('playback volume', e);
     }
   }
 

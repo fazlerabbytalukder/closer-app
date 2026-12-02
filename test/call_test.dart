@@ -100,4 +100,12 @@ void main() {
     expect(AudioOutput.speaker.route, 3);
     expect(AudioOutput.bluetooth.route, 5);
   });
+
+  test('the loudspeaker plays louder; ear and headsets stay normal', () {
+    expect(AudioOutput.speaker.playbackVolume, greaterThan(100));
+    expect(AudioOutput.speaker.playbackVolume, lessThanOrEqualTo(400));
+    expect(AudioOutput.phone.playbackVolume, 100);
+    expect(AudioOutput.headphones.playbackVolume, 100);
+    expect(AudioOutput.bluetooth.playbackVolume, 100);
+  });
 }
