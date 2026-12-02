@@ -92,6 +92,9 @@ abstract class CloserBackend {
   /// Drops a waiting chat send (the user changed their mind).
   Future<void> discardQueuedChat(String id);
 
+  /// "Tap to retry" on a kept failed send: it goes out with the next flush.
+  Future<void> retryQueuedChat(String id);
+
   /// Queued sends that couldn't go out once back online, until dismissed.
   Stream<List<FailedSend>> watchFailedSends();
   Future<void> dismissFailedSends();

@@ -1409,7 +1409,15 @@ class SendCancelledException extends CloserException {
 
 /// A chat photo, snap or voice message waiting on the phone for a
 /// connection (`draft` points at the queue's copy of the file).
-typedef QueuedChat = ({String id, ChatDraft draft, DateTime queuedAt});
+/// `error` is set when it couldn't go out (it waits for "Tap to retry"
+/// instead of going by itself).
+typedef QueuedChat = ({String id, ChatDraft draft, DateTime queuedAt, String? error});
+
+/// A chat send that failed and was kept on the phone (the chat shows it
+/// with "Tap to retry", even after the app restarts).
+class SendFailedKeptException extends CloserException {
+  const SendFailedKeptException(super.message);
+}
 
 /// A send was saved on the phone because there was no connection; it goes
 /// out by itself once the phone is back online.

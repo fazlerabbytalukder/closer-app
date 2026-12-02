@@ -392,10 +392,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       children: _sourceOptions(),
     );
     if (source == null) return;
-    final x = await _picking(
-      () => ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 90),
-    );
-    if (x == null || !mounted) return;
+    // From the gallery, several at once (up to 10).
+    final List<XFile> picked;
+    if (source == ImageSource.gallery) {
+      picked = await _picking(
+        () => ImagePicker().pickMultiImage(maxWidth: 2000, maxHeight: 2000, imageQuality: 90, limit: 10),
+      );
+    } else {
+      final one = await _picking(
+        () => ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 90),
+      );
+      picked = [?one];
+    }
+    if (picked.isEmpty || !mounted) return;
+    if (picked.length > 1) return _sendPhotos(picked);
+    final x = picked.single;
     // No limit: a normal photo. 1 to 3: it locks after that many views.
     final views = await showPhotoViewsSheet(context, x.path, _partnerName);
     if (views == null || !mounted) return;
@@ -405,6 +416,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       await _send(ChatDraft(type: MessageType.photo, localPath: x.path, text: caption, replyTo: _replyTo));
     } else {
       await _send(ChatDraft(type: MessageType.snap, localPath: x.path, viewLimit: views, replyTo: _replyTo));
+    }
+  }
+
+  /// Several photos from the gallery: plain photos (no view limit), in the
+  /// order picked; the typed caption and the reply go with the first.
+  void _sendPhotos(List<XFile> photos) {
+    final caption = _text.text.trim();
+    _text.clear();
+    final reply = _replyTo;
+    for (var i = 0; i < photos.length; i++) {
+      _sendMedia(
+        ChatDraft(
+          type: MessageType.photo,
+          localPath: photos[i].path,
+          text: i == 0 ? caption : '',
+          replyTo: i == 0 ? reply : null,
+        ),
+      );
     }
   }
 
@@ -694,7 +723,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     };
     final outgoing = <_Pending>[
       for (final q in ref.watch(queuedChatProvider).value ?? const <QueuedChat>[])
-        if (!shownIds.contains(q.id)) _Pending(key: 'q${q.id}', draft: q.draft, queuedId: q.id),
+        if (!shownIds.contains(q.id)) _Pending(key: 'q${q.id}', draft: q.draft, queuedId: q.id, queuedError: q.error),
       for (final e in outbox)
         if (e.pairId == pair?.id) _Pending(key: e.key, draft: e.draft, entry: e),
     ].reversed.toList();
@@ -815,7 +844,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                         return _OutgoingBubble(
                           key: ValueKey(o.key),
                           item: o,
-                          onRetry: () => outbox.retry(o.key),
+                          onRetry: () {
+                            final q = o.queuedId;
+                            if (q != null) {
+                              unawaited(_backend.retryQueuedChat(q));
+                            } else {
+                              outbox.retry(o.key);
+                            }
+                          },
                           onCancel: () {
                             final q = o.queuedId;
                             if (q != null) {
@@ -1398,12 +1434,15 @@ class _SnapTile extends StatelessWidget {
 /// A send not in the chat yet: uploading ([entry]) or saved on the phone
 /// until there's internet ([queuedId]).
 class _Pending {
-  const _Pending({required this.key, required this.draft, this.entry, this.queuedId});
+  const _Pending({required this.key, required this.draft, this.entry, this.queuedId, this.queuedError});
 
   final String key;
   final ChatDraft draft;
   final OutboxEntry? entry;
   final String? queuedId;
+
+  /// Kept on the phone after it failed: "Tap to retry".
+  final String? queuedError;
 }
 
 /// Your photo, snap or voice message on its way: how far the upload is
@@ -1420,14 +1459,14 @@ class _OutgoingBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = item.draft;
     final e = item.entry;
-    final queued = item.queuedId != null;
-    final failed = e?.failed ?? false;
+    final failed = (e?.failed ?? false) || item.queuedError != null;
+    final queued = item.queuedId != null && !failed;
     final progress = e?.progress ?? 0;
     final pct = (progress * 100).round();
     final status = queued
         ? 'Waiting for internet'
         : failed
-        ? '${e!.error} · Tap to retry'
+        ? '${e?.error ?? item.queuedError} · Tap to retry'
         : (e?.preparing ?? false)
         ? 'Getting it ready… $pct%'
         : pct == 0

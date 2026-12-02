@@ -568,6 +568,12 @@ class FirebaseBackend implements CloserBackend {
   Future<void> discardQueuedChat(String id) => _queue.remove(id);
 
   @override
+  Future<void> retryQueuedChat(String id) async {
+    await _queue.clearFailed(id);
+    unawaited(_flushQueue());
+  }
+
+  @override
   Future<void> dismissFailedSends() async {
     final uid = currentUid;
     if (uid != null) await _queue.dismissFailed(uid);
@@ -623,7 +629,7 @@ class FirebaseBackend implements CloserBackend {
     final uid = currentUid;
     if (uid == null || !await _online()) return;
     for (final e in await _queue.items()) {
-      if (e.uid != uid || _sending.contains(e.itemId)) continue;
+      if (e.uid != uid || _sending.contains(e.itemId) || e.failedReason != null) continue;
       try {
         switch (e.kind) {
           case QueuedKind.item:
@@ -647,6 +653,12 @@ class FirebaseBackend implements CloserBackend {
           debugPrint('Offline queue: still offline ($err), retrying in a minute');
           _scheduleRetry();
           return;
+        }
+        // A chat send stays in the chat, marked failed ("Tap to retry").
+        if (e.kind == QueuedKind.chat) {
+          debugPrint('Offline queue: ${e.itemId} failed: $err');
+          await _queue.markFailed(e.itemId, _failureReason(err));
+          continue;
         }
         // Limit reached, unpaired, image rejected: it can't ever go out.
         // Drop it and tell the user why (Home shows it until dismissed).
@@ -1505,12 +1517,13 @@ class FirebaseBackend implements CloserBackend {
         _scheduleRetry();
         throw const SendQueuedException();
       }
-      // Can't go out as it is: the chat shows it with "Tap to retry".
-      await _queue.remove(messageId);
-      if (e is FirebaseException && e.plugin == 'firebase_storage') {
-        throw CloserException('Upload failed (${e.code}). Please try again.');
-      }
-      rethrow;
+      // Can't go out as it is: kept on the phone, marked failed, and the
+      // chat shows it with "Tap to retry" (even after a restart).
+      final reason = e is FirebaseException && e.plugin == 'firebase_storage'
+          ? 'Upload failed (${e.code})'
+          : _failureReason(e);
+      await _queue.markFailed(messageId, reason);
+      throw SendFailedKeptException(reason);
     } finally {
       _sending.remove(messageId);
     }

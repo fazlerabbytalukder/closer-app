@@ -507,6 +507,9 @@ class LocalBackend implements CloserBackend {
   Future<void> discardQueuedChat(String id) async {}
 
   @override
+  Future<void> retryQueuedChat(String id) async {}
+
+  @override
   Stream<List<FailedSend>> watchFailedSends() => Stream.value(const []);
 
   @override

@@ -61,6 +61,14 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
   @override
   List<OutboxEntry> build() => const [];
 
+  /// Sends go out one after another, so photos picked together arrive in the
+  /// order they were picked (and share the connection instead of racing).
+  Future<void> _line = Future.value();
+
+  void _enqueue(OutboxEntry entry) {
+    _line = _line.then((_) => _run(entry));
+  }
+
   void send(ChatDraft draft) {
     final entry = OutboxEntry(
       key: 'out${_seq++}',
@@ -69,7 +77,7 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
       pairId: ref.read(pairIdProvider),
     );
     state = [...state, entry];
-    unawaited(_run(entry));
+    _enqueue(entry);
   }
 
   /// Tries a failed one again with the same file.
@@ -80,7 +88,7 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
     if (old.pairId != ref.read(pairIdProvider)) return _remove(key);
     final again = old.copyWith(control: UploadControl(), progress: 0, preparing: false, clearError: true);
     _replace(again);
-    unawaited(_run(again));
+    _enqueue(again);
   }
 
   /// Stops an upload (nothing is sent) or drops a failed one.
@@ -118,6 +126,10 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
       // internet") and it goes out by itself.
       _remove(entry.key);
     } on SendCancelledException {
+      _remove(entry.key);
+    } on SendFailedKeptException {
+      // Kept on the phone: the chat shows it from there with "Tap to retry"
+      // (and still will after the app restarts).
       _remove(entry.key);
     } on CloserException catch (e) {
       _fail(entry, e.message);

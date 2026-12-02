@@ -90,6 +90,9 @@ class QueuedSend {
   /// For [QueuedKind.tap].
   String get tapKind => data['tapKind'] as String? ?? 'heart';
 
+  /// A chat send kept after it failed (why), waiting for "Tap to retry".
+  String? get failedReason => data['failed'] as String?;
+
   /// What this is, in words for the user ("note", "voice message", ...).
   String get what => switch (kind) {
     QueuedKind.item => request?.type.name ?? 'message',
@@ -179,6 +182,33 @@ class SendQueue {
     return (await File(source).copy('${folder.path}/$id$ext')).path;
   }
 
+  /// Keeps a chat send that can't go out as it is, marked failed: it stays
+  /// (file and all) for "Tap to retry", and flushes skip it.
+  Future<void> markFailed(String itemId, String reason) => _setFailed(itemId, reason);
+
+  /// "Tap to retry": back to waiting, so the next flush sends it.
+  Future<void> clearFailed(String itemId) => _setFailed(itemId, null);
+
+  Future<void> _setFailed(String itemId, String? reason) async {
+    final items = await _load();
+    final i = items.indexWhere((e) => e.itemId == itemId);
+    if (i < 0) return;
+    final e = items[i];
+    final data = {...e.data}..remove('failed');
+    if (reason != null) data['failed'] = reason;
+    items[i] = QueuedSend(
+      itemId: e.itemId,
+      pairId: e.pairId,
+      uid: e.uid,
+      queuedAt: e.queuedAt,
+      kind: e.kind,
+      file: e.file,
+      request: e.request,
+      data: data,
+    );
+    await _save();
+  }
+
   /// [itemId] is still waiting (not sent, failed or thrown away).
   Future<bool> has(String itemId) async => (await _load()).any((e) => e.itemId == itemId);
 
@@ -187,7 +217,8 @@ class SendQueue {
 
   /// Number of waiting sends for [uid]: now, then on every change.
   Stream<int> watchCount(String? uid) {
-    int count(List<QueuedSend> l) => uid == null ? 0 : l.where((e) => e.uid == uid).length;
+    // Failed chat sends wait for the user, not for a connection.
+    int count(List<QueuedSend> l) => uid == null ? 0 : l.where((e) => e.uid == uid && e.failedReason == null).length;
     StreamSubscription<int>? changes;
     late final StreamController<int> out;
     out = StreamController<int>(
@@ -207,7 +238,7 @@ class SendQueue {
     List<QueuedChat> pick(List<QueuedSend> l) => [
       for (final e in l)
         if (uid != null && e.uid == uid && e.pairId == pairId && e.kind == QueuedKind.chat)
-          (id: e.itemId, draft: e.chatDraft, queuedAt: e.queuedAt),
+          (id: e.itemId, draft: e.chatDraft, queuedAt: e.queuedAt, error: e.failedReason),
     ];
     StreamSubscription<int>? changes;
     late final StreamController<List<QueuedChat>> out;
