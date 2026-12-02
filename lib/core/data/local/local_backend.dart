@@ -1504,7 +1504,7 @@ class LocalBackend implements CloserBackend {
       throw const CloserException('Calls need an internet connection.');
 
   @override
-  Future<void> endCall(String callId, {bool timeout = false, bool failed = false}) async {}
+  Future<void> endCall(String callId, {bool timeout = false, bool failed = false, bool decline = false}) async {}
 
   @override
   Stream<Call?> watchCall(String callId) => Stream.value(null);

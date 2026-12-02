@@ -180,19 +180,24 @@ export const startCall = onCall(CALL_OPTS, async (req) => {
   return joinInfo(callRef.id, agoraUid(ctx.pair.memberIds, uid));
 });
 
-/** The callee's phone got the push and is ringing. */
+/**
+ * The callee's phone got the push and is ringing. Returns ringing: false
+ * when the call is already over (a push that arrived late), so that phone
+ * stops ringing at once.
+ */
 export const callRinging = onCall({...CALLABLE_OPTS, invoker: "public"}, async (req) => {
   const uid = requireAuth(req);
   const ctx = await requirePair(uid);
   const callId = str(req.data?.callId, 64);
   if (!callId) throw userError("invalid-argument", "bad-call", "That call doesn't exist.");
   const callRef = ctx.pairRef.collection("calls").doc(callId);
-  await db.runTransaction(async (tx) => {
+  const ringing = await db.runTransaction(async (tx) => {
     const call = (await tx.get(callRef)).data() as CallDoc | undefined;
-    if (!call || call.calleeId !== uid || call.status !== "ringing" || call.ringingAt) return;
-    tx.update(callRef, {ringingAt: FieldValue.serverTimestamp()});
+    if (!call || call.calleeId !== uid || call.status !== "ringing") return false;
+    if (!call.ringingAt) tx.update(callRef, {ringingAt: FieldValue.serverTimestamp()});
+    return true;
   });
-  return {ok: true};
+  return {ringing};
 });
 
 export const answerCall = onCall(CALL_OPTS, async (req) => {
@@ -218,10 +223,16 @@ export const endCall = onCall(CALL_OPTS, async (req) => {
   if (!callId) throw userError("invalid-argument", "bad-call", "That call doesn't exist.");
   const status = await finish(ctx.pairId, callId, (c) => {
     if (c.callerId !== uid && c.calleeId !== uid) return null;
-    // Answered, but the audio never connected: nobody talked.
-    if (c.status === "accepted") return req.data?.reason === "failed" ? "missed" : "ended";
+    const reason = req.data?.reason;
+    if (c.status === "accepted") {
+      // Another of the callee's devices still ringing for a call answered
+      // elsewhere: its timeout or Decline mustn't drop the live call.
+      if (reason === "timeout" || reason === "decline") return null;
+      // Answered, but the audio never connected: nobody talked.
+      return reason === "failed" ? "missed" : "ended";
+    }
     // Still ringing: the callee said no, or the caller gave up / timed out.
-    return c.calleeId === uid && req.data?.reason !== "timeout" ? "declined" : "missed";
+    return c.calleeId === uid && reason !== "timeout" ? "declined" : "missed";
   });
   return {status};
 });

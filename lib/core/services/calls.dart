@@ -31,12 +31,19 @@ class CallAudio {
   /// network and Agora is trying to get back).
   final online = ValueNotifier<bool>(true);
 
+  /// [leave] was called: a [join] still on its way stops (the call ended
+  /// while the channel was being set up), so the mic never stays on.
+  bool _left = false;
+
   Future<void> join(CallJoin j) async {
+    if (_left) return;
     final engine = createAgoraRtcEngine();
     _engine = engine;
+    bool gone() => _engine != engine;
     await engine.initialize(
       RtcEngineContext(appId: j.appId, channelProfile: ChannelProfileType.channelProfileCommunication),
     );
+    if (gone()) return;
     engine.registerEventHandler(
       RtcEngineEventHandler(
         onJoinChannelSuccess: (_, _) {
@@ -65,7 +72,9 @@ class CallAudio {
       ),
     );
     await engine.enableAudio();
+    if (gone()) return;
     await engine.setDefaultAudioRouteToSpeakerphone(false);
+    if (gone()) return;
     await engine.joinChannel(
       token: j.token,
       channelId: j.callId,
@@ -132,6 +141,7 @@ class CallAudio {
   }
 
   Future<void> leave() async {
+    _left = true;
     final engine = _engine;
     _engine = null;
     _joined = false;
@@ -144,7 +154,11 @@ class CallAudio {
     } on Object catch (e) {
       debugPrint('Agora leave: $e');
     }
-    await engine.release();
+    try {
+      await engine.release();
+    } on Object catch (e) {
+      debugPrint('Agora release: $e');
+    }
   }
 }
 
@@ -205,9 +219,13 @@ abstract final class CallRinger {
             .firstWhere((u) => u != null)
             .timeout(const Duration(seconds: 10));
       }
-      await FirebaseFunctions.instanceFor(
+      final res = await FirebaseFunctions.instanceFor(
         region: 'europe-west1',
       ).httpsCallable('callRinging').call<Object?>({'callId': callId});
+      // A push that arrived late, for a call that's already over (or was
+      // answered on another of your devices): stop ringing now.
+      final data = res.data;
+      if (data is Map && data['ringing'] == false) await stop(callId);
     } on Object catch (e) {
       debugPrint('callRinging: $e');
     }
@@ -269,7 +287,7 @@ abstract final class CallRinger {
 @pragma('vm:entry-point')
 Future<void> callkitBackgroundHandler(CallEvent event) async {
   final (String id, String? reason) = switch (event) {
-    CallEventActionCallDecline(:final callKitParams) => (callKitParams.id, null),
+    CallEventActionCallDecline(:final callKitParams) => (callKitParams.id, 'decline'),
     CallEventActionCallTimeout(:final id) => (id, 'timeout'),
     _ => ('', null),
   };

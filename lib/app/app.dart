@@ -164,17 +164,23 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
   /// Answers from the phone's incoming-call screen (and its ongoing-call
   /// notification's "Hang up").
   void _wireCalls(GoRouter router) {
+    final opening = <String>{};
     void openCall(String id) {
       // The accept can arrive twice (event + app start): open it once.
-      if (CallScreen.current == id) return;
-      CallScreen.current = id;
+      if (CallScreen.current == id || !opening.add(id)) return;
       // On a cold start the redirect sends every route back to /splash
       // while sign-in loads, which would close the call screen (and its
-      // dispose hangs up). Open it once the app has left the splash.
+      // dispose hangs up). Open it once the app has left the splash, and
+      // after an earlier call's "Call ended" moment has closed.
       unawaited(
-        _pastSplash(router).then((_) {
-          if (CallScreen.current == id && !CallScreen.isOpen) unawaited(router.push('/call/$id'));
-        }),
+        _pastSplash(router)
+            .then((_) async {
+              for (var i = 0; i < 30 && CallScreen.isOpen && CallScreen.current != id; i++) {
+                await Future<void>.delayed(const Duration(milliseconds: 100));
+              }
+              if (CallScreen.current != id) unawaited(router.push('/call/$id'));
+            })
+            .whenComplete(() => opening.remove(id)),
       );
     }
 
@@ -186,13 +192,18 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
             case CallEventActionCallAccept(:final callKitParams):
               openCall(callKitParams.id);
             case CallEventActionCallDecline(:final callKitParams):
-              unawaited(backend.endCall(callKitParams.id).catchError((Object e) => debugPrint('decline: $e')));
+              unawaited(
+                backend.endCall(callKitParams.id, decline: true).catchError((Object e) => debugPrint('decline: $e')),
+              );
             case CallEventActionCallTimeout(:final id):
               unawaited(backend.endCall(id, timeout: true).catchError((Object e) => debugPrint('timeout: $e')));
             case CallEventActionCallEnded(:final callKitParams):
-              // "Hang up" on the notification; ending it ourselves lands
-              // here too, and a second endCall does nothing.
-              unawaited(backend.endCall(callKitParams.id).catchError((Object e) => debugPrint('ended: $e')));
+              // "Hang up" on the notification. With the call screen open it
+              // hangs up itself (with the right reason); it also lands here
+              // when the screen ends the call, and then it's ignored.
+              if (!CallScreen.requestHangUp(callKitParams.id)) {
+                unawaited(backend.endCall(callKitParams.id).catchError((Object e) => debugPrint('ended: $e')));
+              }
             default:
           }
         }),

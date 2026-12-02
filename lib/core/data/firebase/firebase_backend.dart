@@ -1647,11 +1647,12 @@ class FirebaseBackend implements CloserBackend {
   Future<CallJoin> answerCall(String callId) async => CallJoin.fromJson(await _call('answerCall', {'callId': callId}));
 
   @override
-  Future<void> endCall(String callId, {bool timeout = false, bool failed = false}) async {
+  Future<void> endCall(String callId, {bool timeout = false, bool failed = false, bool decline = false}) async {
     await _call('endCall', {
       'callId': callId,
       if (timeout) 'reason': 'timeout',
       if (failed) 'reason': 'failed',
+      if (decline) 'reason': 'decline',
     });
   }
 

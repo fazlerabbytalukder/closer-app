@@ -253,8 +253,9 @@ abstract class CloserBackend {
   Future<CallJoin> answerCall(String callId);
 
   /// Declines, cancels or hangs up ([timeout]: nobody answered in time).
-  /// [failed]: answered, but the audio never connected.
-  Future<void> endCall(String callId, {bool timeout = false, bool failed = false});
+  /// [failed]: answered, but the audio never connected. [decline]: the
+  /// ringing screen's Decline (ignored for a call answered elsewhere).
+  Future<void> endCall(String callId, {bool timeout = false, bool failed = false, bool decline = false});
 
   /// Follows one call (null once it's gone).
   Stream<Call?> watchCall(String callId);

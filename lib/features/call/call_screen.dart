@@ -23,6 +23,17 @@ class CallScreen extends ConsumerStatefulWidget {
   static bool get isOpen => _open > 0;
   static int _open = 0;
 
+  static final _hangUps = <String, VoidCallback>{};
+
+  /// "Hang up" from outside the screen (the call notification). False when
+  /// no screen has this call, so the caller should end it on the server.
+  static bool requestHangUp(String callId) {
+    final hangUp = _hangUps[callId];
+    if (hangUp == null) return false;
+    hangUp();
+    return true;
+  }
+
   @override
   ConsumerState<CallScreen> createState() => _CallScreenState();
 }
@@ -66,6 +77,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     _backend = ref.read(backendProvider);
     CallScreen._open++;
     CallScreen.current = widget.callId;
+    if (widget.callId != null) CallScreen._hangUps[widget.callId!] = _externalHangUp;
     _audio.partnerHere.addListener(_onLink);
     _audio.online.addListener(_onLink);
     unawaited(_start());
@@ -101,11 +113,13 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       return await _finish(e is CloserException ? e.message : 'Couldn’t connect the call');
     }
     if (!mounted || _closing) {
-      unawaited(_backend.endCall(join.callId).catchError((Object _) {}));
+      // Hung up before the call was even set up: nobody talked.
+      unawaited(_backend.endCall(join.callId, failed: true).catchError((Object _) {}));
       return;
     }
     _callId = join.callId;
     CallScreen.current = join.callId;
+    CallScreen._hangUps[join.callId] = _externalHangUp;
     setState(() => _phase = _incoming ? _Phase.connecting : _Phase.ringing);
     _syncProximity();
     if (_incoming) {
@@ -183,7 +197,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     // that never ends.
     if (!_reconnecting) setState(() => _reconnecting = true);
     _dropTimer ??= Timer(_dropGrace, () {
-      if (!(_audio.partnerHere.value && _audio.online.value)) unawaited(_hangUp(failed: !_audio.heardPartner));
+      if (!(_audio.partnerHere.value && _audio.online.value)) unawaited(_hangUp());
     });
   }
 
@@ -205,10 +219,18 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) => _syncProximity();
 
+  void _externalHangUp() {
+    if (!_closing) unawaited(_hangUp());
+  }
+
   Future<void> _hangUp({bool timeout = false, bool failed = false, String? text}) async {
     final id = _callId;
+    // Answered but never heard each other (End during "Connecting…"):
+    // nobody talked, so it isn't a call with a length.
+    final answered = _phase == _Phase.connecting || _phase == _Phase.live;
+    final noTalk = failed || (answered && !_audio.heardPartner);
     if (id != null) {
-      unawaited(_backend.endCall(id, timeout: timeout, failed: failed).catchError((Object e) => debugPrint('endCall: $e')));
+      unawaited(_backend.endCall(id, timeout: timeout, failed: noTalk).catchError((Object e) => debugPrint('endCall: $e')));
     }
     await _finish(
       text ??
@@ -256,6 +278,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    CallScreen._hangUps.removeWhere((_, f) => f == _externalHangUp);
     CallScreen._open--;
     if (CallScreen._open == 0) CallScreen.current = null;
     _audio.partnerHere.removeListener(_onLink);
@@ -268,7 +291,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     unawaited(CallProximity.set(on: false));
     // Closed some other way (never happens through the UI): still hang up.
     if (!_closing && _callId != null) {
-      unawaited(_backend.endCall(_callId!).catchError((Object _) {}));
+      unawaited(_backend.endCall(_callId!, failed: !_audio.heardPartner).catchError((Object _) {}));
       unawaited(CallRinger.stop(_callId!));
     }
     unawaited(_audio.leave());
