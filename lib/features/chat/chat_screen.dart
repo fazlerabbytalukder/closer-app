@@ -834,6 +834,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           // The "no" shows on the request card itself.
                           else if (m.isEvent && m.event == ChatEvent.ttlDecline)
                             const SizedBox.shrink()
+                          // Changed again right after: only the last change
+                          // of a back-to-back run is worth a line.
+                          else if (m.isEvent && m.event == ChatEvent.ttl && next != null && next.event == ChatEvent.ttl)
+                            const SizedBox.shrink()
                           else if (m.isEvent)
                             _EventLine(message: m, mine: m.senderId == me, name: name)
                           else
@@ -1041,42 +1045,62 @@ class _EventLine extends StatelessWidget {
       owner = mine ? '$name’s' : 'your';
     }
     final what = (about?.preview.startsWith('👻') ?? false) ? 'snap' : 'photo';
+    // Short enough to read at a glance; the line says who and what.
     final text = switch (message.event) {
-      ChatEvent.screenshot when about != null => '📸 $who took a screenshot of $owner $what',
-      ChatEvent.screenshot => '📸 $who took a screenshot of the chat',
-      ChatEvent.recording when about != null => '🔴 $who recorded the screen on $owner $what',
-      ChatEvent.recording => '🔴 $who started recording the chat screen',
+      ChatEvent.screenshot when about != null => '📸 $who screenshotted $owner $what',
+      ChatEvent.screenshot => '📸 $who took a screenshot',
+      ChatEvent.recording when about != null => '🔴 $who recorded $owner $what',
+      ChatEvent.recording => '🔴 $who recorded the screen',
       ChatEvent.saved when about != null => '⬇️ $who saved $owner photo',
       ChatEvent.saved => '⬇️ $who saved a photo',
       ChatEvent.ttl => '⏱️ $who ${ChatTtl.parse(message.text).sentence}',
       // Shown as a card instead (_TtlRequestCard); here only as a fallback.
-      ChatEvent.ttlRequest => '⏱️ $who asked to ${ChatTtl.parse(message.text).wish}',
-      ChatEvent.ttlDecline => '⏱️ $who kept disappearing messages as they are',
+      ChatEvent.ttlRequest => '⏱️ $who asked for ${ChatTtl.parse(message.text).wish}',
+      ChatEvent.ttlDecline => '⏱️ $who kept auto-delete as is',
       // The sender is whoever called.
       ChatEvent.call => switch (CallStatus.parse(message.text)) {
         // The caller may have hung up before it was answered, so not "missed".
-        CallStatus.missed => mine ? '📞 You called $name · no answer' : '📞 You missed a call from $name',
-        CallStatus.declined => mine ? '📞 $name declined your call' : '📞 You declined a call from $name',
+        CallStatus.missed => mine ? '📞 No answer' : '📞 Missed call',
+        CallStatus.declined => mine ? '📞 $name declined' : '📞 You declined',
         _ => '📞 ${mine ? 'You' : name} called · ${callLength(message.durationMs)}',
       },
       // Sent by a newer version of the app.
       null => '✨ Update the app to see this',
     };
-    final time = clockTime(message.createdAt);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.xs),
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(color: context.cc.accentTint, borderRadius: BorderRadius.circular(999)),
-          child: Text(
-            '$text · $time',
-            textAlign: TextAlign.center,
-            style: context.tt.labelSmall?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w600),
-          ),
-        ),
-      ),
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Center(child: _EventPill(text: text, time: message.createdAt)),
     ).animate().fadeIn(duration: 250.ms);
+  }
+}
+
+/// A small centred note in the chat: what happened, then the time (lighter).
+class _EventPill extends StatelessWidget {
+  const _EventPill({required this.text, required this.time});
+
+  final String text;
+  final DateTime time;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.tt.labelSmall?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w600, fontSize: 11);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(color: context.cc.accentTint, borderRadius: BorderRadius.circular(999)),
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(text: text),
+            TextSpan(
+              text: '  ${clockTime(time)}',
+              style: style?.copyWith(fontWeight: FontWeight.w500, color: context.cc.accent.withValues(alpha: 0.55)),
+            ),
+          ],
+        ),
+        textAlign: TextAlign.center,
+        style: style,
+      ),
+    );
   }
 }
 
@@ -1115,7 +1139,7 @@ class _TtlRequestCard extends StatelessWidget {
     // already matches (the change line may have disappeared) counts as done.
     final open = changedTo == null && !outcome.declined && !outcome.replaced;
     final done = changedTo == wanted || (open && current == wanted);
-    final text = mine ? '⏱️ You asked $name to ${wanted.wish}' : '⏱️ $name asked you to ${wanted.wish}';
+    final text = mine ? '⏱️ You asked for ${wanted.wish}' : '⏱️ $name asked for ${wanted.wish}';
     final muted = context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700);
     final Widget status;
     if (done) {
@@ -1124,14 +1148,16 @@ class _TtlRequestCard extends StatelessWidget {
         style: context.tt.labelMedium?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w800),
       );
     } else if (outcome.declined) {
-      status = Text(mine ? '$name kept it as it is' : 'You kept it as it is', style: muted);
+      status = Text(mine ? '$name kept it' : 'You kept it', style: muted);
     } else if (changedTo != null) {
       status = Text(
-        mine ? '$name chose ${changedTo.label} instead' : 'You chose ${changedTo.label} instead',
+        changedTo == ChatTtl.never
+            ? (mine ? '$name turned it off' : 'You turned it off')
+            : (mine ? '$name picked ${changedTo.choice}' : 'You picked ${changedTo.choice}'),
         style: muted,
       );
     } else if (outcome.replaced) {
-      status = Text('Replaced by a newer request', style: muted);
+      status = Text('Replaced', style: muted);
     } else if (!mine && canAccept) {
       status = Row(
         mainAxisSize: MainAxisSize.min,
@@ -1160,21 +1186,17 @@ class _TtlRequestCard extends StatelessWidget {
       status = Text(mine ? 'Waiting for $name' : 'Not changed', style: muted);
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: Space.xs),
+      padding: const EdgeInsets.symmetric(vertical: 3),
       child: Center(
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 320),
-          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-          decoration: BoxDecoration(color: context.cc.accentTint, borderRadius: BorderRadius.circular(20)),
+          constraints: const BoxConstraints(maxWidth: 280),
+          padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
+          decoration: BoxDecoration(color: context.cc.accentTint, borderRadius: BorderRadius.circular(16)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                '$text · ${clockTime(message.createdAt)}',
-                textAlign: TextAlign.center,
-                style: context.tt.labelSmall?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
+              _EventPill(text: text, time: message.createdAt),
+              const SizedBox(height: 4),
               status,
             ],
           ),

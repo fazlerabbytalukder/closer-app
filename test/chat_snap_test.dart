@@ -105,8 +105,10 @@ void main() {
         () => checkMessage(const ChatDraft(type: MessageType.event, event: ChatEvent.ttlRequest, text: 'soon')),
         throwsA(isA<CloserException>()),
       );
-      expect(ChatTtl.week.wish, 'make messages disappear after 7 days');
-      expect(ChatTtl.never.wish, 'turn off disappearing messages');
+      expect(ChatTtl.week.wish, 'auto-delete: 7 days');
+      expect(ChatTtl.never.wish, 'auto-delete off');
+      expect(ChatTtl.viewed.sentence, 'set auto-delete: after seen');
+      expect(ChatTtl.never.sentence, 'turned auto-delete off');
       checkMessage(const ChatDraft(type: MessageType.event, event: ChatEvent.ttlDecline, text: 'week'));
       expect(
         () => checkMessage(const ChatDraft(type: MessageType.event, event: ChatEvent.ttlDecline)),

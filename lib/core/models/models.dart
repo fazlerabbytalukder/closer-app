@@ -2053,16 +2053,21 @@ enum ChatTtl {
 
   /// For a request: "make messages disappear after 7 days".
   String get wish => switch (this) {
-    viewed => 'make messages disappear after they’re seen',
-    never => 'turn off disappearing messages',
-    _ => 'make messages disappear after $label',
+    never => 'auto-delete off',
+    _ => 'auto-delete: $choice',
   };
 
-  /// "messages disappear after 7 days" / "turned off disappearing messages".
+  /// Chat lines, short: "set auto-delete: 7 days" / "turned auto-delete off".
   String get sentence => switch (this) {
-    viewed => 'set messages to disappear after they’re seen',
-    never => 'turned off disappearing messages',
-    _ => 'set messages to disappear after $label',
+    never => 'turned auto-delete off',
+    _ => 'set auto-delete: $choice',
+  };
+
+  /// The setting in a couple of words: "7 days", "after seen", "off".
+  String get choice => switch (this) {
+    viewed => 'after seen',
+    never => 'off',
+    _ => label,
   };
 }
 
