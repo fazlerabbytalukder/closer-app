@@ -1477,10 +1477,11 @@ class FirebaseBackend implements CloserBackend {
     // (a copy on the phone) before anything else, so a send survives the app
     // being closed or killed mid-upload: the next flush finishes it.
     if (control?.cancelled ?? false) throw const SendCancelledException();
-    await _queue.addChat(messageId: messageId, pairId: pairId, uid: _uid, draft: draft);
-    // Not picked up by a flush while this upload runs (no double upload).
+    // Marked before it's queued, so a flush running meanwhile never picks it
+    // up too (no double upload).
     _sending.add(messageId);
     try {
+      await _queue.addChat(messageId: messageId, pairId: pairId, uid: _uid, draft: draft);
       // ✕ tapped while the file was being copied into the queue.
       if (control?.cancelled ?? false) throw const SendCancelledException();
       if (!await _online()) {
