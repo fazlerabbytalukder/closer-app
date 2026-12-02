@@ -87,4 +87,17 @@ void main() {
       ..onQuality(2, QualityType.qualityUnknown, QualityType.qualityUnknown);
     expect(audio.weak.value, isNull);
   });
+
+  test("Agora's audio routes map to what the Speaker button shows", () {
+    expect(AudioOutput.fromRouting(1), AudioOutput.phone);
+    expect(AudioOutput.fromRouting(-1), AudioOutput.phone);
+    expect(AudioOutput.fromRouting(3), AudioOutput.speaker);
+    expect(AudioOutput.fromRouting(4), AudioOutput.speaker);
+    expect(AudioOutput.fromRouting(0), AudioOutput.headphones);
+    expect(AudioOutput.fromRouting(2), AudioOutput.headphones);
+    expect(AudioOutput.fromRouting(5), AudioOutput.bluetooth);
+    expect(AudioOutput.fromRouting(10), AudioOutput.bluetooth);
+    expect(AudioOutput.speaker.route, 3);
+    expect(AudioOutput.bluetooth.route, 5);
+  });
 }

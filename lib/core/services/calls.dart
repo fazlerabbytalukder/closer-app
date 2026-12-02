@@ -13,6 +13,26 @@ import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 /// Whose connection is struggling during a call.
 enum WeakLink { you, partner }
 
+/// Where a call's sound plays ([route] is Agora's number for it).
+enum AudioOutput {
+  phone(1),
+  speaker(3),
+  headphones(0),
+  bluetooth(5);
+
+  AudioOutput(this.route);
+
+  final int route;
+
+  /// From Agora's onAudioRoutingChanged.
+  static AudioOutput fromRouting(int routing) => switch (routing) {
+    0 || 2 => headphones,
+    3 || 4 => speaker,
+    5 || 10 => bluetooth,
+    _ => phone,
+  };
+}
+
 /// One call's audio: an Agora channel named after the call id.
 class CallAudio {
   RtcEngine? _engine;
@@ -33,6 +53,17 @@ class CallAudio {
   /// This phone is connected to the call (false while it has lost the
   /// network and Agora is trying to get back).
   final online = ValueNotifier<bool>(true);
+
+  /// The partner tapped Mute (their silence isn't a bad line).
+  final partnerMuted = ValueNotifier<bool>(false);
+
+  /// Where the sound plays right now.
+  final output = ValueNotifier<AudioOutput>(AudioOutput.phone);
+
+  /// A Bluetooth headset / wired headphones were in use during this call:
+  /// the Speaker button then offers a choice instead of on/off.
+  bool bluetoothSeen = false;
+  bool headphonesSeen = false;
 
   /// Whose network is bad right now (sound may break up): null when fine.
   final weak = ValueNotifier<WeakLink?>(null);
@@ -85,10 +116,19 @@ class CallAudio {
         },
         onUserJoined: (_, _, _) => partnerHere.value = true,
         onNetworkQuality: (_, uid, tx, rx) => onQuality(uid, tx, rx),
-        onRemoteAudioStateChanged: (_, _, state, _, _) {
+        onRemoteAudioStateChanged: (_, _, state, reason, _) {
           if (state == RemoteAudioState.remoteAudioStateDecoding) heardPartner = true;
+          if (reason == RemoteAudioStateReason.remoteAudioReasonRemoteMuted) partnerMuted.value = true;
+          if (reason == RemoteAudioStateReason.remoteAudioReasonRemoteUnmuted) partnerMuted.value = false;
+        },
+        onAudioRoutingChanged: (routing) {
+          final o = AudioOutput.fromRouting(routing);
+          if (o == AudioOutput.bluetooth) bluetoothSeen = true;
+          if (o == AudioOutput.headphones) headphonesSeen = true;
+          output.value = o;
         },
         onUserOffline: (_, _, reason) {
+          partnerMuted.value = false;
           // Their old reports say nothing about their next connection.
           _badStreak[false] = 0;
           if (weak.value == WeakLink.partner) weak.value = null;
@@ -107,6 +147,15 @@ class CallAudio {
       ),
     );
     await engine.enableAudio();
+    if (gone()) return;
+    // Voice, not music: a speech profile, and AI noise suppression (fans,
+    // traffic, keyboard) from Agora's extension that ships with the app.
+    try {
+      await engine.setAudioProfile(profile: AudioProfileType.audioProfileSpeechStandard);
+      await engine.setAINSMode(enabled: true, mode: AudioAinsMode.ainsModeBalanced);
+    } on Object catch (e) {
+      debugPrint('Agora audio quality: $e');
+    }
     if (gone()) return;
     await engine.setDefaultAudioRouteToSpeakerphone(false);
     if (gone()) return;
@@ -152,15 +201,20 @@ class CallAudio {
   }
 
   bool _muteOn = false;
-  bool _speakerOn = false;
+
+  /// Chosen by the user (null: Agora's default, Bluetooth if connected).
+  AudioOutput? _wantedOutput;
 
   Future<void> mute({required bool on}) async {
     _muteOn = on;
     if (_joined) await _apply();
   }
 
-  Future<void> speaker({required bool on}) async {
-    _speakerOn = on;
+  /// Plays the call through [o] (phone earpiece, speaker, headphones,
+  /// Bluetooth).
+  Future<void> useOutput(AudioOutput o) async {
+    _wantedOutput = o;
+    output.value = o; // shown at once; Agora confirms with routing changes
     if (_joined) await _apply();
   }
 
@@ -169,9 +223,12 @@ class CallAudio {
     if (engine == null) return;
     try {
       await engine.muteLocalAudioStream(_muteOn);
-      await engine.setEnableSpeakerphone(_speakerOn);
+      // Not setEnableSpeakerphone: it can't move sound off a Bluetooth
+      // headset, and Agora says not to mix the two.
+      final o = _wantedOutput;
+      if (o != null) await engine.setRouteInCommunicationMode(o.route);
     } on Object catch (e) {
-      debugPrint('Agora mute/speaker: $e');
+      debugPrint('Agora mute/output: $e');
     }
   }
 

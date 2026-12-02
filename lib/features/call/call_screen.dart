@@ -116,6 +116,75 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     if (mounted) setState(() {});
   }
 
+  void _onOutput() {
+    if (!mounted) return;
+    setState(() {});
+    _syncProximity();
+  }
+
+  /// Phone / Speaker / Bluetooth / Headphones, when there's more than two.
+  Future<void> _pickOutput() async {
+    final now = _audio.output.value;
+    final options = [
+      AudioOutput.phone,
+      AudioOutput.speaker,
+      if (_audio.bluetoothSeen) AudioOutput.bluetooth,
+      if (_audio.headphonesSeen) AudioOutput.headphones,
+    ];
+    final picked = await showModalBottomSheet<AudioOutput>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final o in options)
+              ListTile(
+                leading: Icon(_outputIcon(o)),
+                title: Text(_outputLabel(o)),
+                trailing: o == now ? const Icon(Icons.check_rounded) : null,
+                onTap: () => Navigator.of(context).pop(o),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) unawaited(_audio.useOutput(picked));
+  }
+
+  /// Speaker on/off; with headphones or Bluetooth around, a choice.
+  Widget _outputButton(bool over) {
+    final now = _audio.output.value;
+    final choice = _audio.bluetoothSeen || _audio.headphonesSeen;
+    return _RoundAction(
+      icon: !choice && now == AudioOutput.phone ? Icons.volume_up_rounded : _outputIcon(now),
+      label: choice ? _outputLabel(now) : 'Speaker',
+      active: now != AudioOutput.phone,
+      onTap: over
+          ? null
+          : choice
+          ? () => unawaited(_pickOutput())
+          : () => unawaited(
+              _audio.useOutput(now == AudioOutput.speaker ? AudioOutput.phone : AudioOutput.speaker),
+            ),
+    );
+  }
+
+  static IconData _outputIcon(AudioOutput o) => switch (o) {
+    AudioOutput.phone => Icons.phone_in_talk_rounded,
+    AudioOutput.speaker => Icons.volume_up_rounded,
+    AudioOutput.bluetooth => Icons.bluetooth_audio_rounded,
+    AudioOutput.headphones => Icons.headphones_rounded,
+  };
+
+  static String _outputLabel(AudioOutput o) => switch (o) {
+    AudioOutput.phone => 'Phone',
+    AudioOutput.speaker => 'Speaker',
+    AudioOutput.bluetooth => 'Bluetooth',
+    AudioOutput.headphones => 'Headphones',
+  };
+
   /// Keeps the top bar up to date (only while another page covers this one).
   void _publish() {
     // Only the newest call screen speaks for the bar.
@@ -154,7 +223,9 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   DateTime? _liveSince;
   String _overText = 'Call ended';
   bool _muted = false;
-  bool _speaker = false;
+  /// Still "Calling…" a while after it started: their phone may be off.
+  bool _slow = false;
+  Timer? _slowTimer;
   bool _closing = false;
 
   /// The microphone is blocked: the screen stays with "Open settings"
@@ -174,6 +245,8 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     _audio.partnerHere.addListener(_onLink);
     _audio.online.addListener(_onLink);
     _audio.weak.addListener(_onWeak);
+    _audio.partnerMuted.addListener(_onWeak);
+    _audio.output.addListener(_onOutput);
     unawaited(_start());
   }
 
@@ -225,6 +298,10 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       if (_closing || !mounted) return;
     } else {
       unawaited(CallRinger.outgoing(join.callId, _name).catchError((Object e) => debugPrint('callkit: $e')));
+      // No ring confirmed after a while: say their phone may be off.
+      _slowTimer = Timer(const Duration(seconds: 15), () {
+        if (mounted && _phase == _Phase.ringing && !_delivered) setState(() => _slow = true);
+      });
       // Nobody picked up in time.
       _ringTimeout = Timer(Duration(milliseconds: join.ringMs), () {
         if (_phase == _Phase.ringing) unawaited(_hangUp(timeout: true));
@@ -243,7 +320,11 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   void _onCall(Call? call) {
     if (call == null || _closing) return;
     if (call.ringingAt != null && !_delivered && _phase == _Phase.ringing) {
-      setState(() => _delivered = true);
+      _slowTimer?.cancel();
+      setState(() {
+        _delivered = true;
+        _slow = false;
+      });
       unawaited(_audio.ringback(on: true));
     }
     if (call.status == CallStatus.accepted && _phase == _Phase.ringing) {
@@ -309,7 +390,9 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   void _syncProximity() {
     final inCall = _phase == _Phase.ringing || _phase == _Phase.connecting || _phase == _Phase.live;
     final inFront = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed && !_covered;
-    unawaited(CallProximity.set(on: inCall && inFront && !_speaker && !_closing));
+    // Screen off at the ear only when the sound comes out of the earpiece.
+    final atEar = _audio.output.value == AudioOutput.phone;
+    unawaited(CallProximity.set(on: inCall && inFront && atEar && !_closing));
   }
 
   @override
@@ -368,6 +451,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     _tick?.cancel();
     _dropTimer?.cancel();
     _connectTimer?.cancel();
+    _slowTimer?.cancel();
     unawaited(_watch?.cancel());
     unawaited(_audio.ringback(on: false));
     unawaited(CallProximity.set(on: false));
@@ -409,6 +493,9 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     _audio.partnerHere.removeListener(_onLink);
     _audio.online.removeListener(_onLink);
     _audio.weak.removeListener(_onWeak);
+    _audio.partnerMuted.removeListener(_onWeak);
+    _audio.output.removeListener(_onOutput);
+    _slowTimer?.cancel();
     _ringTimeout?.cancel();
     _tick?.cancel();
     _dropTimer?.cancel();
@@ -493,6 +580,38 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
+                  // Still "Calling…" after a while: their phone may be off.
+                  if (_phase == _Phase.ringing && _slow)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        '$name’s phone may be offline',
+                        style: context.tt.bodyMedium?.copyWith(color: Colors.white70),
+                      ),
+                    ),
+                  // They muted: their silence is on purpose.
+                  if (_phase == _Phase.live && _audio.partnerMuted.value)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.22),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.mic_off_rounded, color: Colors.white, size: 16),
+                            const SizedBox(width: 6),
+                            Text(
+                              '$name muted',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   // Sound may break up: say whose network it is.
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
@@ -565,18 +684,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                           size: 76,
                           onTap: over ? null : _hangUp,
                         ),
-                        _RoundAction(
-                          icon: Icons.volume_up_rounded,
-                          label: 'Speaker',
-                          active: _speaker,
-                          onTap: over
-                              ? null
-                              : () {
-                                  setState(() => _speaker = !_speaker);
-                                  unawaited(_audio.speaker(on: _speaker));
-                                  _syncProximity();
-                                },
-                        ),
+                        _outputButton(over),
                       ],
                     ),
                   ),
