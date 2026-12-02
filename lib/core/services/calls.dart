@@ -88,8 +88,8 @@ class CallAudio {
     );
   }
 
-  /// Plays the "tuut… tuut…" for the caller while the partner's phone
-  /// rings. Only this phone hears it (loopback), never the partner.
+  /// Plays the ringback (a short marimba tune) for the caller while the
+  /// partner's phone rings. Only this phone hears it (loopback).
   Future<void> ringback({required bool on}) async {
     _wantRingback = on;
     await _syncRingback();
