@@ -1,8 +1,11 @@
 package com.duosy.app
 
+import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
@@ -44,6 +47,83 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Incoming calls that don't pop up: what's blocking it, and the
+        // settings screens that fix it.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.closer/call_alerts")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "status" -> result.success(callAlertStatus())
+                    "openFullScreenSettings" -> result.success(openFullScreenSettings())
+                    "openCallChannelSettings" -> result.success(openCallChannelSettings())
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    /**
+     * Whether an incoming call can pop up over the screen: the full-screen
+     * call permission (Android 14+), notifications on, and the importance of
+     * flutter_callkit_incoming's "Incoming calls" channel.
+     */
+    private fun callAlertStatus(): Map<String, Any?> {
+        val nm = getSystemService(NotificationManager::class.java)
+        val fullScreen = Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent()
+        val importance = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            nm.getNotificationChannel(CALL_CHANNEL)?.importance
+        } else {
+            null
+        }
+        return mapOf(
+            "fullScreen" to fullScreen,
+            "notifications" to nm.areNotificationsEnabled(),
+            // null: no call has rung yet, so the channel isn't made.
+            "channelImportance" to importance,
+            "manufacturer" to Build.MANUFACTURER.lowercase(),
+            "sdk" to Build.VERSION.SDK_INT,
+        )
+    }
+
+    /** Android 14+: the "full-screen notifications" switch for this app. */
+    private fun openFullScreenSettings(): Boolean {
+        if (Build.VERSION.SDK_INT < 34) return false
+        return tryStart(
+            Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")),
+        )
+    }
+
+    /**
+     * The "Incoming calls" channel's settings (where phones like Realme and
+     * Xiaomi keep the pop-up / floating switch), else the app's notifications.
+     */
+    private fun openCallChannelSettings(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = getSystemService(NotificationManager::class.java)
+            if (nm.getNotificationChannel(CALL_CHANNEL) != null &&
+                tryStart(
+                    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                        .putExtra(Settings.EXTRA_CHANNEL_ID, CALL_CHANNEL),
+                )
+            ) {
+                return true
+            }
+            if (tryStart(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))) {
+                return true
+            }
+        }
+        return tryStart(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    }
+
+    private fun tryStart(intent: Intent): Boolean = try {
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    } catch (e: ActivityNotFoundException) {
+        false
+    }
+
+    private companion object {
+        /** flutter_callkit_incoming's incoming call channel. */
+        const val CALL_CHANNEL = "callkit_incoming_channel_id_v2"
     }
 
     private fun openAddGoogleAccount(): Boolean {

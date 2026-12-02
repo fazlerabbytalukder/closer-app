@@ -9,6 +9,7 @@ import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/features/call/call_alerts_help.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_bubbles/closer_bubbles.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -153,6 +154,13 @@ class SettingsScreen extends ConsumerWidget {
               }
             },
           ),
+          if (Platform.isAndroid)
+            ListTile(
+              title: const Text('Incoming call pop-up'),
+              subtitle: const Text('Let calls show on top of the screen'),
+              trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+              onTap: () => showCallAlertsHelp(context),
+            ),
           const Divider(height: Space.xl),
           Text('Appearance', style: context.tt.titleMedium),
           const SizedBox(height: Space.s),

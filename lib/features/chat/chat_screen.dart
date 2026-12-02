@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/call_alerts.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/screen_guard.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -14,6 +15,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/voice.dart';
+import 'package:closer_app/features/call/call_alerts_help.dart';
 import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_app/features/chat/chat_outbox.dart';
@@ -91,6 +93,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // Opened the chat while already recording.
     unawaited(ScreenGuard.isRecording().then((on) => mounted && on ? _onRecording(true) : null));
     _enter();
+    if (!widget.inBubble) unawaited(_checkCallAlerts());
+  }
+
+  /// Once per install: if calls can't pop up on this phone (or it's one that
+  /// turns pop-ups off for new apps), say so and offer the settings.
+  Future<void> _checkCallAlerts() async {
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    if (!mounted) return;
+    final prefs = ref.read(prefsProvider);
+    final s = await CallAlerts.needsPrompt(prefs);
+    if (s == null || !mounted) return;
+    await CallAlerts.markAsked(prefs);
+    if (mounted) await showCallAlertsHelp(context, status: s);
   }
 
   /// Chat on screen: mark it open, then clear what you'd both already seen

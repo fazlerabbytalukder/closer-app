@@ -331,7 +331,11 @@ abstract final class CallRinger {
         ),
         extra: {'incoming': '1', 'pairId': '${data['pairId'] ?? ''}'},
         android: const AndroidParams(
-          isCustomNotification: true,
+          // Android's own call notification (CallStyle on 14+, the standard
+          // one with Accept / Decline before). The plugin's custom layout
+          // gets cut off in the pop-up on Android 13 and older.
+          isCustomNotification: false,
+          isShowCallID: true,
           isShowLogo: false,
           ringtonePath: 'system_ringtone_default',
           backgroundColor: _purple,
@@ -385,7 +389,8 @@ abstract final class CallRinger {
         callbackText: 'Hang up',
         isShowCallback: true,
       ),
-      android: const AndroidParams(isCustomNotification: true, isShowLogo: false, backgroundColor: _purple),
+      // Android's own layout here too (the custom one gets cut off).
+      android: const AndroidParams(isCustomNotification: false, isShowLogo: false, backgroundColor: _purple),
       ios: const IOSParams(handleType: 'generic', supportsVideo: false, audioSessionMode: 'voiceChat'),
     ),
   );
