@@ -1607,11 +1607,23 @@ class FirebaseBackend implements CloserBackend {
     }, SetOptions(merge: true));
   }
 
+  /// A readAt we just wrote is a server timestamp that reads as null until
+  /// the server answers. Null means "never read", so every partner message
+  /// would count as unread for a moment ("9+" flashing on the chat icon).
+  /// Use the local time until the real one arrives.
+  static Map<String, dynamic> _withPendingReadAt(DocumentSnapshot<Map<String, dynamic>> d) {
+    final data = {...?d.data()};
+    if (d.metadata.hasPendingWrites && data.containsKey('readAt') && data['readAt'] == null) {
+      data['readAt'] = Timestamp.now();
+    }
+    return data;
+  }
+
   @override
   Stream<Map<String, ChatState>> watchChatState(String pairId) => _db
       .collection('pairs/$pairId/chatState')
       .snapshots()
-      .map((q) => {for (final d in q.docs) d.id: ChatState.fromJson(d.data())})
+      .map((q) => {for (final d in q.docs) d.id: ChatState.fromJson(_withPendingReadAt(d))})
       .transform(
         StreamTransformer<Map<String, ChatState>, Map<String, ChatState>>.fromHandlers(
           handleError: (e, st, sink) => _isPermissionDenied(e) ? sink.add(const {}) : sink.addError(e, st),
