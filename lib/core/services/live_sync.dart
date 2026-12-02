@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/data/firebase/fcm_background.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/services/notifications.dart';
@@ -8,6 +9,7 @@ import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Keeps the home-screen widgets and notifications in step with the
@@ -271,23 +273,29 @@ class LiveSync {
       final first = prefs.getString(_kChat) == null;
       await prefs.setString(_kChat, lastFromPartner.id);
       if (!first && !ChatScreen.isOpen && prefsN.chat && !quiet) {
-        // As a chat head when allowed (same notification id, so the push
-        // and this listener never show it twice).
-        final bubbled = await ChatHeads.notify(
-          prefs,
-          name: name,
-          photo: partner?.photoUrl,
-          message: lastFromPartner.preview,
-          messageId: lastFromPartner.id,
-        );
-        if (!bubbled) {
-          await notif.show(
-            channel: Channels.chat,
-            title: name,
-            body: lastFromPartner.preview,
-            route: '/chat',
-            id: 1007,
+        if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+          // App in front: a banner in the app, not a notification or chat
+          // head on top of it (the push stays quiet then, see fcm_background).
+          showForegroundNotice(ForegroundNotice(title: name, body: lastFromPartner.noticeText, route: '/chat'));
+        } else {
+          // As a chat head when allowed (same notification id, so the push
+          // and this listener never show it twice).
+          final bubbled = await ChatHeads.notify(
+            prefs,
+            name: name,
+            photo: partner?.photoUrl,
+            message: lastFromPartner.noticeText,
+            messageId: lastFromPartner.id,
           );
+          if (!bubbled) {
+            await notif.show(
+              channel: Channels.chat,
+              title: name,
+              body: lastFromPartner.noticeText,
+              route: '/chat',
+              id: 1007,
+            );
+          }
         }
       }
     }

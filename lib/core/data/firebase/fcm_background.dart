@@ -78,6 +78,9 @@ class ForegroundNotice {
 
 final _foregroundNotices = StreamController<ForegroundNotice>.broadcast();
 
+/// Shows an in-app banner from elsewhere in the app (LiveSync's chat notices).
+void showForegroundNotice(ForegroundNotice notice) => _foregroundNotices.add(notice);
+
 /// Notification messages received while the app is in the foreground.
 Stream<ForegroundNotice> get foregroundNotices => _foregroundNotices.stream;
 
@@ -118,16 +121,10 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
       case 'chat':
         if (notify) {
           await _handleChat(data);
-        } else if (foreground && data['silent'] != '1') {
-          // App open: no chat head or notification, so show it in the app
-          // (a new message, "took a screenshot"...). Hidden on the chat
-          // screen itself, where the line is already visible.
-          final title = '${data['title'] ?? ''}';
-          final body = '${data['body'] ?? ''}';
-          if (title.isNotEmpty || body.isNotEmpty) {
-            _foregroundNotices.add(ForegroundNotice(title: title.isEmpty ? 'Chat' : title, body: body, route: '/chat'));
-          }
         }
+        // App open: LiveSync shows the in-app banner from the message itself
+        // (it sees it even if the push is late or lost), so nothing here.
+        // Showing it from both would banner every message twice.
       case 'unpaired':
         await _handleUnpaired();
       default:

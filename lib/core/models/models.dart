@@ -2264,6 +2264,27 @@ class ChatMessage {
     MessageType.text => text.length > 80 ? '${text.substring(0, 79)}…' : text,
   };
 
+  /// What the partner is told about this message (a banner or notification),
+  /// worded for them as the push is (functions/src/chat.ts `preview`).
+  String get noticeText {
+    if (isDeleted) return preview;
+    final aboutSnap = replyTo?.preview.startsWith('👻') ?? false;
+    final what = aboutSnap ? 'snap' : 'photo';
+    return switch (type) {
+      MessageType.snap => isVideoSnap ? '👻 Sent you a snap' : '📷 Sent you a photo',
+      MessageType.event => switch (event) {
+        ChatEvent.screenshot =>
+          replyTo == null ? '📸 Took a screenshot of the chat' : '📸 Took a screenshot of your $what',
+        ChatEvent.recording =>
+          replyTo == null ? '🔴 Recorded the chat screen' : '🔴 Recorded the screen on your $what',
+        ChatEvent.saved => '⬇️ Saved your photo',
+        ChatEvent.ttlRequest => '⏱️ Asked you to change disappearing messages',
+        _ => preview,
+      },
+      _ => preview,
+    };
+  }
+
   Map<String, dynamic> toJson() => {
     'senderId': senderId,
     'type': type.name,
