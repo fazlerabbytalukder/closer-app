@@ -125,6 +125,12 @@ class CallAudio {
           final o = AudioOutput.fromRouting(routing);
           if (o == AudioOutput.bluetooth) bluetoothSeen = true;
           if (o == AudioOutput.headphones) headphonesSeen = true;
+          // The headset chosen was unplugged / switched off: forget the
+          // choice, so Mute (which re-applies it) doesn't aim at it again.
+          final wanted = _wantedOutput;
+          if ((wanted == AudioOutput.bluetooth || wanted == AudioOutput.headphones) && o != wanted) {
+            _wantedOutput = null;
+          }
           output.value = o;
         },
         onUserOffline: (_, _, reason) {
