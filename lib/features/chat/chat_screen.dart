@@ -188,6 +188,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   Future<void> _pickTtl() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final current = _ttl;
     final pair = ref.read(pairProvider).value;
     final me = ref.read(authUidProvider).value;
@@ -388,6 +389,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   Future<void> _pickPhoto() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final source = await showSoftSheet<ImageSource>(
       context,
       header: SoftSheetHeader(
@@ -416,6 +418,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   /// Snaps are camera videos only, like Snapchat.
   Future<void> _pickSnap() async {
+    FocusManager.instance.primaryFocus?.unfocus();
     final XFile? x;
     try {
       x = await _picking(
@@ -466,6 +469,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   ];
 
   Future<void> _openSnap(ChatMessage m, String? me, String name) async {
+    FocusManager.instance.primaryFocus?.unfocus();
     if (m.senderId == me) {
       final seen = switch (m.views) {
         0 => 'Not opened yet',
@@ -571,6 +575,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     hapticMedium();
     final mine = m.senderId == me;
     final current = me == null ? null : m.reactions[me];
+    // Close the keyboard before any sheet or viewer opens over the chat:
+    // otherwise closing it hands focus back to the composer and the keyboard
+    // pops up again on its own.
+    FocusManager.instance.primaryFocus?.unfocus();
     final action = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -1695,6 +1703,7 @@ class _BubbleState extends State<_Bubble> {
 
   void _openPhoto(BuildContext context, String? path) {
     if (path == null) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     Navigator.of(context)
         .push(
           MaterialPageRoute<void>(
