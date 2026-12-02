@@ -1049,25 +1049,25 @@ class _EventLine extends StatelessWidget {
     final what = (about?.preview.startsWith('👻') ?? false) ? 'snap' : 'photo';
     // Short enough to read at a glance; the line says who and what.
     final text = switch (message.event) {
-      ChatEvent.screenshot when about != null => '📸 $who screenshotted $owner $what',
-      ChatEvent.screenshot => '📸 $who took a screenshot',
-      ChatEvent.recording when about != null => '🔴 $who recorded $owner $what',
-      ChatEvent.recording => '🔴 $who recorded the screen',
-      ChatEvent.saved when about != null => '⬇️ $who saved $owner photo',
-      ChatEvent.saved => '⬇️ $who saved a photo',
-      ChatEvent.ttl => '⏱️ $who ${ChatTtl.parse(message.text).sentence}',
+      ChatEvent.screenshot when about != null => '$who screenshotted $owner $what',
+      ChatEvent.screenshot => '$who took a screenshot',
+      ChatEvent.recording when about != null => '$who recorded $owner $what',
+      ChatEvent.recording => '$who recorded the screen',
+      ChatEvent.saved when about != null => '$who saved $owner photo',
+      ChatEvent.saved => '$who saved a photo',
+      ChatEvent.ttl => '$who ${ChatTtl.parse(message.text).sentence}',
       // Shown as a card instead (_TtlRequestCard); here only as a fallback.
-      ChatEvent.ttlRequest => '⏱️ $who asked for ${ChatTtl.parse(message.text).wish}',
-      ChatEvent.ttlDecline => '⏱️ $who kept auto-delete as is',
+      ChatEvent.ttlRequest => '$who asked for ${ChatTtl.parse(message.text).wish}',
+      ChatEvent.ttlDecline => '$who kept auto-delete as is',
       // The sender is whoever called.
       ChatEvent.call => switch (CallStatus.parse(message.text)) {
         // The caller may have hung up before it was answered, so not "missed".
-        CallStatus.missed => mine ? '📞 No answer' : '📞 Missed call',
-        CallStatus.declined => mine ? '📞 $name declined' : '📞 You declined',
-        _ => '📞 ${mine ? 'You' : name} called · ${callLength(message.durationMs)}',
+        CallStatus.missed => mine ? 'Call · No answer' : 'Missed call',
+        CallStatus.declined => mine ? '$name declined the call' : 'You declined the call',
+        _ => '${mine ? 'You' : name} called · ${callLength(message.durationMs)}',
       },
       // Sent by a newer version of the app.
-      null => '✨ Update the app to see this',
+      null => 'Update the app to see this',
     };
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
@@ -1141,7 +1141,7 @@ class _TtlRequestCard extends StatelessWidget {
     // already matches (the change line may have disappeared) counts as done.
     final open = changedTo == null && !outcome.declined && !outcome.replaced;
     final done = changedTo == wanted || (open && current == wanted);
-    final text = mine ? '⏱️ You asked for ${wanted.wish}' : '⏱️ $name asked for ${wanted.wish}';
+    final text = mine ? 'You asked for ${wanted.wish}' : '$name asked for ${wanted.wish}';
     final muted = context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700);
     final Widget status;
     if (done) {
