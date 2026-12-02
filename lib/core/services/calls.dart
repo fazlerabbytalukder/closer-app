@@ -15,6 +15,11 @@ class CallAudio {
   /// The partner is in the channel (their audio is coming through).
   final partnerHere = ValueNotifier<bool>(false);
 
+  /// Why the partner last left: true when they left the channel themselves,
+  /// false when their connection dropped (crash, no network). Set before
+  /// [partnerHere] turns false.
+  bool partnerQuit = false;
+
   Future<void> join(CallJoin j) async {
     final engine = createAgoraRtcEngine();
     _engine = engine;
@@ -24,7 +29,10 @@ class CallAudio {
     engine.registerEventHandler(
       RtcEngineEventHandler(
         onUserJoined: (_, _, _) => partnerHere.value = true,
-        onUserOffline: (_, _, _) => partnerHere.value = false,
+        onUserOffline: (_, _, reason) {
+          partnerQuit = reason == UserOfflineReasonType.userOfflineQuit;
+          partnerHere.value = false;
+        },
         onError: (err, msg) => debugPrint('Agora error $err: $msg'),
       ),
     );

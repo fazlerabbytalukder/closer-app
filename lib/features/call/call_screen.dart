@@ -35,8 +35,13 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   StreamSubscription<Call?>? _watch;
   Timer? _ringTimeout;
   Timer? _tick;
+  Timer? _dropTimer;
+
+  /// How long to wait for a partner whose connection dropped mid-call.
+  static const _dropGrace = Duration(seconds: 15);
 
   _Phase _phase = _Phase.starting;
+  bool _reconnecting = false;
   String? _callId;
   DateTime? _liveSince;
   String _overText = 'Call ended';
@@ -67,7 +72,14 @@ class _CallScreenState extends ConsumerState<CallScreen> {
 
   Future<void> _start() async {
     // The microphone first: without it there's no call.
-    if (!await AudioRecorder().hasPermission()) {
+    final recorder = AudioRecorder();
+    final bool micOk;
+    try {
+      micOk = await recorder.hasPermission();
+    } finally {
+      unawaited(recorder.dispose());
+    }
+    if (!micOk) {
       if (_incoming) unawaited(_backend.endCall(widget.callId!).catchError((Object _) {}));
       return await _finish('Allow the microphone to call');
     }
@@ -122,14 +134,31 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   }
 
   void _onPartnerAudio() {
-    if (_audio.partnerHere.value && _phase != _Phase.live && _phase != _Phase.over) {
-      _ringTimeout?.cancel();
-      setState(() {
-        _phase = _Phase.live;
-        _liveSince = DateTime.now();
-      });
-      _tick = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
+    if (_phase == _Phase.over || _closing) return;
+    if (_audio.partnerHere.value) {
+      _dropTimer?.cancel();
+      _dropTimer = null;
+      if (_phase != _Phase.live) {
+        _ringTimeout?.cancel();
+        setState(() {
+          _phase = _Phase.live;
+          _liveSince = DateTime.now();
+        });
+        _tick = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
+      } else if (_reconnecting) {
+        setState(() => _reconnecting = false);
+      }
+      return;
     }
+    if (_phase != _Phase.live) return;
+    // They hung up (their endCall may not have reached the server): end it.
+    if (_audio.partnerQuit) return unawaited(_hangUp());
+    // Their phone dropped out (crash, no network): wait a little for them
+    // to come back, then hang up instead of a call that never ends.
+    setState(() => _reconnecting = true);
+    _dropTimer ??= Timer(_dropGrace, () {
+      if (!_audio.partnerHere.value) unawaited(_hangUp());
+    });
   }
 
   Future<void> _hangUp({bool timeout = false}) async {
@@ -150,6 +179,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     _closing = true;
     _ringTimeout?.cancel();
     _tick?.cancel();
+    _dropTimer?.cancel();
     unawaited(_watch?.cancel());
     final id = _callId ?? widget.callId;
     if (id != null) unawaited(CallRinger.stop(id));
@@ -171,6 +201,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     _audio.partnerHere.removeListener(_onPartnerAudio);
     _ringTimeout?.cancel();
     _tick?.cancel();
+    _dropTimer?.cancel();
     unawaited(_watch?.cancel());
     // Closed some other way (never happens through the UI): still hang up.
     if (!_closing && _callId != null) {
@@ -185,7 +216,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     _Phase.starting => _incoming ? 'Connecting…' : 'Calling…',
     _Phase.ringing => 'Ringing…',
     _Phase.connecting => 'Connecting…',
-    _Phase.live => _elapsed,
+    _Phase.live => _reconnecting ? 'Reconnecting…' : _elapsed,
     _Phase.over => _overText,
   };
 
