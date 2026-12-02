@@ -23,6 +23,7 @@ import 'dart:io';
 
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -125,6 +126,12 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
         // App open: LiveSync shows the in-app banner from the message itself
         // (it sees it even if the push is late or lost), so nothing here.
         // Showing it from both would banner every message twice.
+      case 'call':
+        // Rings even with the app open: the phone's own incoming-call screen.
+        await CallRinger.ring(data);
+      case 'call_end':
+        final callId = '${data['callId'] ?? ''}';
+        if (callId.isNotEmpty) await CallRinger.stop(callId);
       case 'unpaired':
         await _handleUnpaired();
       default:

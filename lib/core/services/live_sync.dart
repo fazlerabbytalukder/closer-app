@@ -272,7 +272,10 @@ class LiveSync {
     if (lastFromPartner.id.isNotEmpty && prefs.getString(_kChat) != lastFromPartner.id) {
       final first = prefs.getString(_kChat) == null;
       await prefs.setString(_kChat, lastFromPartner.id);
-      if (!first && !ChatScreen.isOpen && prefsN.chat && !quiet) {
+      // A call you were just on doesn't need telling, only a missed one.
+      final quietCall =
+          lastFromPartner.event == ChatEvent.call && CallStatus.parse(lastFromPartner.text) != CallStatus.missed;
+      if (!first && !quietCall && !ChatScreen.isOpen && prefsN.chat && !quiet) {
         if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
           // App in front: a banner in the app, not a notification or chat
           // head on top of it (the push stays quiet then, see fcm_background).

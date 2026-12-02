@@ -596,6 +596,13 @@ service cloud.firestore {
       }
 
       // Last read time and "typing…" — each member writes their own.
+      // Audio calls: written only by functions (startCall, answerCall,
+      // endCall); both people follow the call from here.
+      match /calls/{callId} {
+        allow read: if isMember(pairId);
+        allow write: if false;
+      }
+
       match /chatState/{uid} {
         allow read: if isMember(pairId);
         allow write: if isSelf(uid) && isActiveMember(pairId)

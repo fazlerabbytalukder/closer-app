@@ -2086,7 +2086,11 @@ enum ChatEvent {
 
   /// The owner said no to a [ttlRequest] (replyTo points at it; the text is
   /// the setting that was asked for).
-  ttlDecline;
+  ttlDecline,
+
+  /// An audio call finished (written by the server). The sender is who
+  /// called; the text is the [CallStatus] name and durationMs its length.
+  call;
 
   static ChatEvent? parse(Object? v) => ChatEvent.values.where((e) => e.name == v).firstOrNull;
 }
@@ -2259,6 +2263,7 @@ class ChatMessage {
       ChatEvent.ttl => '⏱️ Changed disappearing messages',
       ChatEvent.ttlRequest => '⏱️ Asked to change disappearing messages',
       ChatEvent.ttlDecline => '⏱️ Kept disappearing messages as they are',
+      ChatEvent.call => CallStatus.parse(text) == CallStatus.ended ? '📞 Call' : '📞 Missed call',
       null => '✨ Update the app to see this',
     },
     MessageType.text => text.length > 80 ? '${text.substring(0, 79)}…' : text,
@@ -2279,6 +2284,7 @@ class ChatMessage {
           replyTo == null ? '🔴 Recorded the chat screen' : '🔴 Recorded the screen on your $what',
         ChatEvent.saved => '⬇️ Saved your photo',
         ChatEvent.ttlRequest => '⏱️ Asked you to change disappearing messages',
+        ChatEvent.call when CallStatus.parse(text) == CallStatus.missed => '📞 Missed call',
         _ => preview,
       },
       _ => preview,
@@ -2741,4 +2747,73 @@ class MoodEntry {
   };
 
   Map<String, dynamic> toJson() => {'uid': uid, 'date': date, 'emoji': emoji, 'label': label};
+}
+
+
+// ------------------------------------------------------------------ calls
+
+/// Where an audio call is (pairs/{pairId}/calls/{callId}, written by the
+/// startCall / answerCall / endCall functions).
+enum CallStatus {
+  ringing,
+  accepted,
+  declined,
+  missed,
+  ended;
+
+  bool get isOver => this != ringing && this != accepted;
+
+  static CallStatus parse(Object? v) => values.firstWhere((s) => s.name == v, orElse: () => ended);
+}
+
+@immutable
+class Call {
+  const Call({
+    required this.id,
+    required this.callerId,
+    required this.calleeId,
+    required this.status,
+    this.answeredAt,
+  });
+
+  factory Call.fromJson(String id, Map<String, dynamic> j) => Call(
+    id: id,
+    callerId: j['callerId'] as String? ?? '',
+    calleeId: j['calleeId'] as String? ?? '',
+    status: CallStatus.parse(j['status']),
+    answeredAt: _date(j['answeredAt']),
+  );
+
+  final String id;
+  final String callerId;
+  final String calleeId;
+  final CallStatus status;
+  final DateTime? answeredAt;
+}
+
+/// What the app needs to join a call's Agora channel (the channel is the
+/// call id).
+@immutable
+class CallJoin {
+  const CallJoin({
+    required this.callId,
+    required this.appId,
+    required this.token,
+    required this.uid,
+    this.ringMs = 45000,
+  });
+
+  factory CallJoin.fromJson(Map<String, dynamic> j) => CallJoin(
+    callId: j['callId'] as String? ?? '',
+    appId: j['appId'] as String? ?? '',
+    token: j['token'] as String? ?? '',
+    uid: (j['uid'] as num?)?.toInt() ?? 0,
+    ringMs: (j['ringMs'] as num?)?.toInt() ?? 45000,
+  );
+
+  final String callId;
+  final String appId;
+  final String token;
+  final int uid;
+  final int ringMs;
 }

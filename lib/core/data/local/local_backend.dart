@@ -1495,6 +1495,20 @@ class LocalBackend implements CloserBackend {
     },
   );
 
+  // Calls need Agora and the server: not available in the offline demo.
+  @override
+  Future<CallJoin> startCall() async => throw const CloserException('Calls need an internet connection.');
+
+  @override
+  Future<CallJoin> answerCall(String callId) async =>
+      throw const CloserException('Calls need an internet connection.');
+
+  @override
+  Future<void> endCall(String callId, {bool timeout = false}) async {}
+
+  @override
+  Stream<Call?> watchCall(String callId) => Stream.value(null);
+
   @override
   Future<void> markChatRead() async {
     final pairId = myPairId;

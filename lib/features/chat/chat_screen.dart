@@ -20,6 +20,7 @@ import 'package:closer_bubbles/closer_bubbles.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -185,6 +186,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         debugPrint('chat head: $e');
       }
     }());
+  }
+
+  void _call() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    hapticSoft();
+    unawaited(context.push('/call'));
   }
 
   Future<void> _pickTtl() async {
@@ -757,6 +764,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                       ),
                     ),
                     const SizedBox(width: 6),
+                    if (!widget.inBubble && !_backend.isSimulated) ...[
+                      _RoundIconButton(icon: Icons.call_rounded, tooltip: 'Audio call', onTap: _call),
+                      const SizedBox(width: 6),
+                    ],
                     _TtlChip(ttl: ttl, onTap: _pickTtl),
                     if (widget.inBubble) ...[
                       const SizedBox(width: 6),
@@ -1041,6 +1052,12 @@ class _EventLine extends StatelessWidget {
       // Shown as a card instead (_TtlRequestCard); here only as a fallback.
       ChatEvent.ttlRequest => '⏱️ $who asked to ${ChatTtl.parse(message.text).wish}',
       ChatEvent.ttlDecline => '⏱️ $who kept disappearing messages as they are',
+      // The sender is whoever called.
+      ChatEvent.call => switch (CallStatus.parse(message.text)) {
+        CallStatus.missed => mine ? '📞 $name missed your call' : '📞 You missed a call from $name',
+        CallStatus.declined => mine ? '📞 $name declined your call' : '📞 You declined a call from $name',
+        _ => '📞 ${mine ? 'You' : name} called · ${callLength(message.durationMs)}',
+      },
       // Sent by a newer version of the app.
       null => '✨ Update the app to see this',
     };
@@ -1879,4 +1896,12 @@ class _GhostPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GhostPainter old) => old.color != color;
+}
+
+/// "0:42", "12:05" or "1:02:10".
+String callLength(int ms) {
+  final d = Duration(milliseconds: ms);
+  final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+  if (d.inHours > 0) return '${d.inHours}:${(d.inMinutes % 60).toString().padLeft(2, '0')}:$s';
+  return '${d.inMinutes}:$s';
 }

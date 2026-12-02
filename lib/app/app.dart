@@ -5,6 +5,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/app/router.dart';
 import 'package:closer_app/core/data/firebase/fcm_background.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/live_sync.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
@@ -12,8 +13,11 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/tap_guard.dart';
+import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_callkit_incoming/entities/entities.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,6 +85,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
   Future<void> _wireLinks() async {
     final router = ref.read(routerProvider);
     void open(String route) {
+      debugPrint('DBGOPEN $route');
       // Let the redirect settle first on cold start.
       Future<void>.delayed(const Duration(milliseconds: 400), () {
         // Already in the chat: don't stack a second copy on top of it.
@@ -115,6 +120,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
         // Firebase not initialised (tests).
       }
       _subs.add(foregroundNotices.listen((n) => _showNotice(n, router)));
+      _wireCalls(router);
     }
 
     try {
@@ -135,6 +141,47 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       _subs.add(links.uriLinkStream.listen(handle));
     } on Object {
       // app_links unavailable (tests).
+    }
+  }
+
+  /// Answers from the phone's incoming-call screen (and its ongoing-call
+  /// notification's "Hang up").
+  void _wireCalls(GoRouter router) {
+    void openCall(String id) {
+      debugPrint('DBGCALL accept $id current=${CallScreen.current}');
+      // The accept can arrive twice (event + app start): open it once.
+      if (CallScreen.current == id) return;
+      CallScreen.current = id;
+      unawaited(router.push('/call/$id'));
+    }
+
+    final backend = ref.read(backendProvider);
+    try {
+      _subs.add(
+        FlutterCallkitIncoming.onEvent.listen((event) {
+          switch (event) {
+            case CallEventActionCallAccept(:final callKitParams):
+              openCall(callKitParams.id);
+            case CallEventActionCallDecline(:final callKitParams):
+              unawaited(backend.endCall(callKitParams.id).catchError((Object e) => debugPrint('decline: $e')));
+            case CallEventActionCallTimeout(:final id):
+              unawaited(backend.endCall(id, timeout: true).catchError((Object e) => debugPrint('timeout: $e')));
+            case CallEventActionCallEnded(:final callKitParams):
+              // "Hang up" on the notification; ending it ourselves lands
+              // here too, and a second endCall does nothing.
+              unawaited(backend.endCall(callKitParams.id).catchError((Object e) => debugPrint('ended: $e')));
+            default:
+          }
+        }),
+      );
+      // Accepted from the ringing screen while the app was closed.
+      unawaited(
+        CallRinger.acceptedOnLaunch().then((id) {
+          if (id != null) Future<void>.delayed(const Duration(milliseconds: 400), () => openCall(id));
+        }),
+      );
+    } on Object catch (e) {
+      debugPrint('call events: $e');
     }
   }
 

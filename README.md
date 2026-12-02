@@ -50,6 +50,13 @@ Done so far (project `duosy-f5bc2`, still on the Spark plan): Google sign-in ena
    cd functions && npm install && npm run build
    ```
 6. Set the RevenueCat secret: `firebase functions:secrets:set REVENUECAT_WEBHOOK_AUTH`.
+   Audio calls use Agora (console.agora.io, "Default Project", free plan
+   10,000 minutes a month). Its keys are already set on duosy-f5bc2; for
+   another project:
+   ```
+   printf 2945881325d24fe3a2ac3b422e6696b7 | firebase functions:secrets:set AGORA_APP_ID --data-file=-
+   printf 32d7599e493f4d3ab3f89e9608b01a13 | firebase functions:secrets:set AGORA_APP_CERTIFICATE --data-file=-
+   ```
 7. Deploy:
    ```
    firebase deploy --only firestore:rules,firestore:indexes,storage,functions,hosting

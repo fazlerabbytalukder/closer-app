@@ -1641,6 +1641,32 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
+  Future<CallJoin> startCall() async => CallJoin.fromJson(await _call('startCall', const {}));
+
+  @override
+  Future<CallJoin> answerCall(String callId) async => CallJoin.fromJson(await _call('answerCall', {'callId': callId}));
+
+  @override
+  Future<void> endCall(String callId, {bool timeout = false}) async {
+    await _call('endCall', {'callId': callId, if (timeout) 'reason': 'timeout'});
+  }
+
+  @override
+  Stream<Call?> watchCall(String callId) {
+    final pairId = _pairId;
+    if (pairId == null) return Stream.value(null);
+    return _db
+        .doc('pairs/$pairId/calls/$callId')
+        .snapshots()
+        .map((d) => d.exists ? Call.fromJson(d.id, d.data()!) : null)
+        .transform(
+          StreamTransformer<Call?, Call?>.fromHandlers(
+            handleError: (e, st, sink) => _isPermissionDenied(e) ? sink.add(null) : sink.addError(e, st),
+          ),
+        );
+  }
+
+  @override
   Future<void> setTyping({required bool typing}) async {
     final pairId = await _requirePairId();
     await _db.doc('pairs/$pairId/chatState/$_uid').set({

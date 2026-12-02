@@ -1,0 +1,226 @@
+/**
+ * Audio calls between the two partners, carried by Agora.
+ *
+ * pairs/{pairId}/calls/{callId}: callerId, calleeId, status, createdAt,
+ * answeredAt, endedAt, durationMs. Only these functions write it; both
+ * members read it to follow the call. The Agora channel is the call id.
+ *
+ *   startCall  -> "ringing"; the partner's phone rings (data push "call").
+ *   answerCall -> "accepted".
+ *   endCall    -> "declined" (callee says no), "missed" (nobody answered or
+ *                 the caller gave up) or "ended" (hung up after answering).
+ *
+ * Every finished call leaves one line in the chat ("call" event; its text
+ * is the status and durationMs the length).
+ */
+import {onCall} from "firebase-functions/v2/https";
+import {onSchedule} from "firebase-functions/v2/scheduler";
+import {defineSecret} from "firebase-functions/params";
+import {RtcRole, RtcTokenBuilder} from "agora-token";
+import {getMessaging} from "firebase-admin/messaging";
+import {
+  CALLABLE_OPTS,
+  REGION,
+  FieldValue,
+  Timestamp,
+  db,
+  firstName,
+  getTokens,
+  logger,
+  requireAuth,
+  requirePair,
+  str,
+  userError,
+} from "./common";
+
+/** Set with: firebase functions:secrets:set AGORA_APP_ID (and AGORA_APP_CERTIFICATE). */
+export const AGORA_APP_ID = defineSecret("AGORA_APP_ID");
+export const AGORA_APP_CERTIFICATE = defineSecret("AGORA_APP_CERTIFICATE");
+
+const CALL_OPTS = {...CALLABLE_OPTS, secrets: [AGORA_APP_ID, AGORA_APP_CERTIFICATE]};
+
+/** How long the partner's phone rings (the app uses the same). */
+export const RING_MS = 45_000;
+
+/** An Agora token is good for this long: no call lasts longer. */
+const TOKEN_SECONDS = 4 * 3600;
+
+type CallStatus = "ringing" | "accepted" | "declined" | "missed" | "ended";
+
+interface CallDoc {
+  callerId: string;
+  calleeId: string;
+  status: CallStatus;
+  createdAt?: Timestamp;
+  answeredAt?: Timestamp | null;
+}
+
+/** Agora wants a number per person: 1 and 2, by place in the pair. */
+function agoraUid(memberIds: string[], uid: string): number {
+  return memberIds.indexOf(uid) + 1;
+}
+
+function joinInfo(callId: string, uid: number) {
+  const appId = AGORA_APP_ID.value();
+  const token = RtcTokenBuilder.buildTokenWithUid(
+    appId,
+    AGORA_APP_CERTIFICATE.value(),
+    callId,
+    uid,
+    RtcRole.PUBLISHER,
+    TOKEN_SECONDS,
+    TOKEN_SECONDS,
+  );
+  return {callId, appId, token, uid, ringMs: RING_MS};
+}
+
+/** High-priority data push, so the app can ring even when it's closed. */
+async function pushCall(uid: string, data: Record<string, string>, ttlMs: number): Promise<void> {
+  const tokens = await getTokens(uid);
+  if (tokens.length === 0) return;
+  try {
+    const res = await getMessaging().sendEachForMulticast({
+      tokens,
+      data,
+      android: {priority: "high", ttl: ttlMs},
+      apns: {headers: {"apns-priority": "10"}, payload: {aps: {"content-available": 1}}},
+    });
+    res.responses.forEach((r) => {
+      if (r.error) logger.warn("call push failed", {uid, code: r.error.code});
+    });
+  } catch (e) {
+    logger.error("call push error", {uid, e});
+  }
+}
+
+/**
+ * Moves a call to its final status (once: a second call does nothing),
+ * writes its chat line and tells the other phone to stop ringing.
+ */
+async function finish(pairId: string, callId: string, decide: (c: CallDoc) => CallStatus | null): Promise<CallStatus | null> {
+  const pairRef = db.doc(`pairs/${pairId}`);
+  const callRef = pairRef.collection("calls").doc(callId);
+  const result = await db.runTransaction(async (tx) => {
+    const [callSnap, pairSnap] = await Promise.all([tx.get(callRef), tx.get(pairRef)]);
+    const call = callSnap.data() as CallDoc | undefined;
+    if (!call || (call.status !== "ringing" && call.status !== "accepted")) return null;
+    const status = decide(call);
+    if (!status) return null;
+    const now = Date.now();
+    const durationMs = status === "ended" && call.answeredAt ? Math.max(0, now - call.answeredAt.toMillis()) : 0;
+    tx.update(callRef, {status, endedAt: FieldValue.serverTimestamp(), durationMs});
+    const ttl = String(pairSnap.data()?.chatTtl ?? "day");
+    tx.create(pairRef.collection("messages").doc(), {
+      senderId: call.callerId,
+      type: "event",
+      event: "call",
+      text: status,
+      mediaPath: null,
+      durationMs,
+      replyTo: null,
+      reactions: {},
+      deletedAt: null,
+      viewLimit: 0,
+      views: 0,
+      ttl,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+    return {status, call};
+  });
+  if (!result) return null;
+  // Stop the ringing (or the call screen) on both phones.
+  const {call} = result;
+  await Promise.all(
+    [call.callerId, call.calleeId].map((u) => pushCall(u, {type: "call_end", callId, pairId}, 60_000)),
+  );
+  return result.status;
+}
+
+/** Ends what's left of earlier calls, so a new one can start. */
+async function endOpenCalls(pairId: string): Promise<void> {
+  const open = await db
+    .collection(`pairs/${pairId}/calls`)
+    .where("status", "in", ["ringing", "accepted"])
+    .get();
+  for (const d of open.docs) {
+    await finish(pairId, d.id, (c) => (c.status === "accepted" ? "ended" : "missed"));
+  }
+}
+
+export const startCall = onCall(CALL_OPTS, async (req) => {
+  const uid = requireAuth(req);
+  const ctx = await requirePair(uid);
+  if (!ctx.partnerUid) throw userError("failed-precondition", "not-paired", "You're not connected to anyone yet.");
+  await endOpenCalls(ctx.pairId);
+  const callRef = ctx.pairRef.collection("calls").doc();
+  await callRef.set({
+    callerId: uid,
+    calleeId: ctx.partnerUid,
+    status: "ringing",
+    createdAt: FieldValue.serverTimestamp(),
+    answeredAt: null,
+  });
+  await pushCall(
+    ctx.partnerUid,
+    {
+      type: "call",
+      callId: callRef.id,
+      pairId: ctx.pairId,
+      callerName: firstName(ctx.user),
+      callerPhoto: ctx.user.photoUrl ?? "",
+      ringMs: String(RING_MS),
+    },
+    RING_MS,
+  );
+  return joinInfo(callRef.id, agoraUid(ctx.pair.memberIds, uid));
+});
+
+export const answerCall = onCall(CALL_OPTS, async (req) => {
+  const uid = requireAuth(req);
+  const ctx = await requirePair(uid);
+  const callId = str(req.data?.callId, 64);
+  if (!callId) throw userError("invalid-argument", "bad-call", "That call doesn't exist.");
+  const callRef = ctx.pairRef.collection("calls").doc(callId);
+  const ok = await db.runTransaction(async (tx) => {
+    const call = (await tx.get(callRef)).data() as CallDoc | undefined;
+    if (!call || call.calleeId !== uid || call.status !== "ringing") return false;
+    tx.update(callRef, {status: "accepted", answeredAt: FieldValue.serverTimestamp()});
+    return true;
+  });
+  if (!ok) throw userError("failed-precondition", "call-over", "This call has already ended.");
+  return joinInfo(callId, agoraUid(ctx.pair.memberIds, uid));
+});
+
+export const endCall = onCall(CALL_OPTS, async (req) => {
+  const uid = requireAuth(req);
+  const ctx = await requirePair(uid);
+  const callId = str(req.data?.callId, 64);
+  if (!callId) throw userError("invalid-argument", "bad-call", "That call doesn't exist.");
+  const status = await finish(ctx.pairId, callId, (c) => {
+    if (c.callerId !== uid && c.calleeId !== uid) return null;
+    if (c.status === "accepted") return "ended";
+    // Still ringing: the callee said no, or the caller gave up / timed out.
+    return c.calleeId === uid && req.data?.reason !== "timeout" ? "declined" : "missed";
+  });
+  return {status};
+});
+
+/** Calls left open by phones that died mid-call. */
+export const callCleanup = onSchedule(
+  {schedule: "every 30 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
+  async () => {
+    const now = Date.now();
+    const open = await db.collectionGroup("calls").where("status", "in", ["ringing", "accepted"]).get();
+    let closed = 0;
+    for (const d of open.docs) {
+      const c = d.data() as CallDoc;
+      const since = (c.answeredAt ?? c.createdAt)?.toMillis() ?? 0;
+      const stale = c.status === "ringing" ? now - since > 2 * RING_MS : now - since > TOKEN_SECONDS * 1000;
+      if (!stale) continue;
+      const pairId = d.ref.parent.parent?.id;
+      if (!pairId) continue;
+      if (await finish(pairId, d.id, (x) => (x.status === "accepted" ? "ended" : "missed"))) closed++;
+    }
+    if (closed > 0) logger.info("callCleanup closed calls", {closed});
+  },
+);

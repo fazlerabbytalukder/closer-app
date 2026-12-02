@@ -245,6 +245,19 @@ abstract class CloserBackend {
   Stream<Map<String, ChatState>> watchChatState(String pairId);
   Future<void> markChatRead();
 
+  // ---------------------------------------------------------------- calls
+  /// Rings the partner; returns how to join the call's audio channel.
+  Future<CallJoin> startCall();
+
+  /// The partner picks up a ringing call.
+  Future<CallJoin> answerCall(String callId);
+
+  /// Declines, cancels or hangs up ([timeout]: nobody answered in time).
+  Future<void> endCall(String callId, {bool timeout = false});
+
+  /// Follows one call (null once it's gone).
+  Stream<Call?> watchCall(String callId);
+
   /// Call while typing (throttled by the caller); false clears it.
   Future<void> setTyping({required bool typing});
 

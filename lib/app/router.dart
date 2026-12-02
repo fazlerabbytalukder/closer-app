@@ -2,6 +2,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/app/shell.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/tap_guard.dart';
+import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:closer_app/features/home/home_screen.dart';
 import 'package:closer_app/features/insights/insights_screen.dart';
@@ -82,6 +83,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       final auth = ref.read(authUidProvider);
       final me = ref.read(meProvider);
 
+      debugPrint('DBGREDIRECT ${state.uri}');
       // Invite links are remembered, then handled after sign-in.
       if (loc.startsWith('/i/')) {
         final code = state.pathParameters['code'];
@@ -221,6 +223,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       GoRoute(path: '/dates', parentNavigatorKey: _rootKey, builder: (_, _) => const DatePlannerScreen()),
       GoRoute(path: '/chat', parentNavigatorKey: _rootKey, builder: (_, _) => const ChatScreen()),
+      GoRoute(path: '/call', parentNavigatorKey: _rootKey, builder: (_, _) => const CallScreen()),
+      GoRoute(
+        path: '/call/:id',
+        parentNavigatorKey: _rootKey,
+        builder: (_, s) => CallScreen(callId: s.pathParameters['id']),
+      ),
       GoRoute(path: '/pet', parentNavigatorKey: _rootKey, builder: (_, _) => const PetScreen()),
       GoRoute(path: '/insights', parentNavigatorKey: _rootKey, builder: (_, _) => const InsightsScreen()),
       GoRoute(path: '/goodnight', parentNavigatorKey: _rootKey, builder: (_, _) => const GoodnightScreen()),

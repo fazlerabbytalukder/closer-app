@@ -33,6 +33,7 @@ function preview(d: FirebaseFirestore.DocumentData): string {
       if (d.event === "recording") {
         return d.replyTo ? `🔴 Recorded the screen on your ${snap ? "snap" : "photo"}` : "🔴 Recorded the chat screen";
       }
+      if (d.event === "call") return "📞 Missed call";
       if (d.event === "ttl") return "⏱️ Changed disappearing messages";
       if (d.event === "ttlRequest") return "⏱️ Asked you to change disappearing messages";
       if (d.event === "ttlDecline") return "⏱️ Kept disappearing messages as they are";
@@ -64,6 +65,8 @@ export const onMessageCreated = onDocumentCreated(
       }
     }
     if (!to) return;
+    // A call rang already: only a missed one is worth a notification.
+    if (d.type === "event" && d.event === "call" && d.text !== "missed") return;
     const user = await getUser(sender);
     // The app shows it as a chat head (Android) or iOS shows the alert.
     await notifyChat(to, {

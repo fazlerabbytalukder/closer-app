@@ -1,0 +1,332 @@
+import 'dart:async';
+
+import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/calls.dart';
+import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/components.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:record/record.dart';
+
+/// An audio call with the partner. Without [callId] it calls them; with it,
+/// it joins the incoming call that was just accepted.
+class CallScreen extends ConsumerStatefulWidget {
+  const CallScreen({super.key, this.callId});
+
+  final String? callId;
+
+  /// The call on screen right now, if any (so a second accept or a "call"
+  /// tap doesn't open another one).
+  static String? current;
+  static bool get isOpen => _open > 0;
+  static int _open = 0;
+
+  @override
+  ConsumerState<CallScreen> createState() => _CallScreenState();
+}
+
+enum _Phase { starting, ringing, connecting, live, over }
+
+class _CallScreenState extends ConsumerState<CallScreen> {
+  final _audio = CallAudio();
+  late final CloserBackend _backend;
+  StreamSubscription<Call?>? _watch;
+  Timer? _ringTimeout;
+  Timer? _tick;
+
+  _Phase _phase = _Phase.starting;
+  String? _callId;
+  DateTime? _liveSince;
+  String _overText = 'Call ended';
+  bool _muted = false;
+  bool _speaker = false;
+  bool _closing = false;
+
+  bool get _incoming => widget.callId != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _backend = ref.read(backendProvider);
+    CallScreen._open++;
+    CallScreen.current = widget.callId;
+    _audio.partnerHere.addListener(_onPartnerAudio);
+    unawaited(_start());
+  }
+
+  String get _name {
+    final pair = ref.read(pairProvider).value;
+    final me = ref.read(authUidProvider).value;
+    final nick = me == null ? null : pair?.nicknames[me];
+    if (nick != null && nick.isNotEmpty) return nick;
+    final n = ref.read(partnerProvider).value?.displayName ?? '';
+    return n.isEmpty ? 'Your person' : n.split(' ').first;
+  }
+
+  Future<void> _start() async {
+    // The microphone first: without it there's no call.
+    if (!await AudioRecorder().hasPermission()) {
+      if (_incoming) unawaited(_backend.endCall(widget.callId!).catchError((Object _) {}));
+      return await _finish('Allow the microphone to call');
+    }
+    final CallJoin join;
+    try {
+      join = _incoming ? await _backend.answerCall(widget.callId!) : await _backend.startCall();
+    } on Object catch (e) {
+      if (_incoming) await CallRinger.stop(widget.callId!);
+      return await _finish(e is CloserException ? e.message : 'Couldn’t connect the call');
+    }
+    if (!mounted || _closing) {
+      unawaited(_backend.endCall(join.callId).catchError((Object _) {}));
+      return;
+    }
+    _callId = join.callId;
+    CallScreen.current = join.callId;
+    setState(() => _phase = _incoming ? _Phase.connecting : _Phase.ringing);
+    if (_incoming) {
+      await CallRinger.connected(join.callId);
+    } else {
+      unawaited(CallRinger.outgoing(join.callId, _name).catchError((Object e) => debugPrint('callkit: $e')));
+      // Nobody picked up in time.
+      _ringTimeout = Timer(Duration(milliseconds: join.ringMs), () {
+        if (_phase == _Phase.ringing) unawaited(_hangUp(timeout: true));
+      });
+    }
+    _watch = _backend.watchCall(join.callId).listen(_onCall);
+    try {
+      await _audio.join(join);
+    } on Object catch (e) {
+      debugPrint('Agora join: $e');
+      unawaited(_hangUp());
+      return await _finish('Couldn’t connect the call');
+    }
+  }
+
+  void _onCall(Call? call) {
+    if (call == null || _closing) return;
+    if (call.status == CallStatus.accepted && _phase == _Phase.ringing) {
+      _ringTimeout?.cancel();
+      setState(() => _phase = _Phase.connecting);
+      unawaited(CallRinger.connected(call.id));
+    }
+    if (call.status.isOver) {
+      final mine = call.callerId == ref.read(authUidProvider).value;
+      unawaited(_finish(switch (call.status) {
+        CallStatus.declined => mine ? '$_name is busy' : 'Call declined',
+        CallStatus.missed => mine ? 'No answer' : 'Missed call',
+        _ => 'Call ended',
+      }));
+    }
+  }
+
+  void _onPartnerAudio() {
+    if (_audio.partnerHere.value && _phase != _Phase.live && _phase != _Phase.over) {
+      _ringTimeout?.cancel();
+      setState(() {
+        _phase = _Phase.live;
+        _liveSince = DateTime.now();
+      });
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
+    }
+  }
+
+  Future<void> _hangUp({bool timeout = false}) async {
+    final id = _callId;
+    if (id != null) {
+      unawaited(_backend.endCall(id, timeout: timeout).catchError((Object e) => debugPrint('endCall: $e')));
+    }
+    final text = switch (_phase) {
+      _Phase.ringing => timeout ? 'No answer' : 'Call cancelled',
+      _ => 'Call ended',
+    };
+    await _finish(text);
+  }
+
+  /// Leaves the audio, shows how it ended for a moment, then closes.
+  Future<void> _finish(String text) async {
+    if (_closing) return;
+    _closing = true;
+    _ringTimeout?.cancel();
+    _tick?.cancel();
+    unawaited(_watch?.cancel());
+    final id = _callId ?? widget.callId;
+    if (id != null) unawaited(CallRinger.stop(id));
+    if (mounted) {
+      setState(() {
+        _phase = _Phase.over;
+        _overText = text;
+      });
+    }
+    await _audio.leave();
+    await Future<void>.delayed(const Duration(milliseconds: 1300));
+    if (mounted) Navigator.of(context).maybePop();
+  }
+
+  @override
+  void dispose() {
+    CallScreen._open--;
+    if (CallScreen._open == 0) CallScreen.current = null;
+    _audio.partnerHere.removeListener(_onPartnerAudio);
+    _ringTimeout?.cancel();
+    _tick?.cancel();
+    unawaited(_watch?.cancel());
+    // Closed some other way (never happens through the UI): still hang up.
+    if (!_closing && _callId != null) {
+      unawaited(_backend.endCall(_callId!).catchError((Object _) {}));
+      unawaited(CallRinger.stop(_callId!));
+    }
+    unawaited(_audio.leave());
+    super.dispose();
+  }
+
+  String get _status => switch (_phase) {
+    _Phase.starting => _incoming ? 'Connecting…' : 'Calling…',
+    _Phase.ringing => 'Ringing…',
+    _Phase.connecting => 'Connecting…',
+    _Phase.live => _elapsed,
+    _Phase.over => _overText,
+  };
+
+  String get _elapsed {
+    final d = DateTime.now().difference(_liveSince ?? DateTime.now());
+    final m = d.inMinutes;
+    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
+    return d.inHours > 0 ? '${d.inHours}:${(m % 60).toString().padLeft(2, '0')}:$s' : '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final partner = ref.watch(partnerProvider).value;
+    final name = _name;
+    final over = _phase == _Phase.over;
+    return PopScope(
+      // Hang up with the red button; back doesn't drop the call by accident.
+      canPop: over,
+      child: Scaffold(
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Brand.heroStart, Brand.blue700],
+            ),
+          ),
+          child: SafeArea(
+            child: SizedBox.expand(
+              child: Column(
+                children: [
+                  const SizedBox(height: 72),
+                  Avatar(name: name, photo: partner?.photoUrl, size: 132, ring: Colors.white24),
+                  const SizedBox(height: 22),
+                  Text(
+                    name,
+                    style: context.tt.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    _status,
+                    style: context.tt.titleMedium?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(32, 0, 32, 48),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        _RoundAction(
+                          icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                          label: _muted ? 'Unmute' : 'Mute',
+                          active: _muted,
+                          onTap: over
+                              ? null
+                              : () {
+                                  setState(() => _muted = !_muted);
+                                  unawaited(_audio.mute(on: _muted));
+                                },
+                        ),
+                        _RoundAction(
+                          icon: Icons.call_end_rounded,
+                          label: 'End',
+                          color: const Color(0xFFE53950),
+                          size: 76,
+                          onTap: over ? null : _hangUp,
+                        ),
+                        _RoundAction(
+                          icon: Icons.volume_up_rounded,
+                          label: 'Speaker',
+                          active: _speaker,
+                          onTap: over
+                              ? null
+                              : () {
+                                  setState(() => _speaker = !_speaker);
+                                  unawaited(_audio.speaker(on: _speaker));
+                                },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RoundAction extends StatelessWidget {
+  const _RoundAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.active = false,
+    this.color,
+    this.size = 64,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+  final bool active;
+  final Color? color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = color ?? (active ? Colors.white : Colors.white.withValues(alpha: 0.18));
+    final fg = color != null ? Colors.white : (active ? Brand.blue700 : Colors.white);
+    return Semantics(
+      button: true,
+      label: label,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Material(
+            color: bg,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: Icon(icon, color: fg, size: size * 0.42),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: context.tt.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}

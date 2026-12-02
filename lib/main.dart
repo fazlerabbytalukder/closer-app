@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:closer_app/app/app.dart';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/backend_factory.dart';
+import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_app/features/onboarding/intro_screens.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,6 +40,12 @@ Future<void> _start({required bool bubble}) async {
   final backend = await createBackend();
   final prefs = await SharedPreferences.getInstance();
   if (!bubble) await NotificationService.instance.init();
+  if (!bubble && !backend.isSimulated) {
+    // Declining a call while the app is closed.
+    unawaited(FlutterCallkitIncoming.onBackgroundMessage(callkitBackgroundHandler).catchError((Object e) {
+      debugPrint('callkit background: $e');
+    }));
+  }
 
   runApp(
     ProviderScope(
