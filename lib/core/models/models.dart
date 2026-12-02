@@ -2450,16 +2450,21 @@ class ChatDraft {
 /// `pairs/{pairId}/chatState/{uid}`.
 @immutable
 class ChatState {
-  const ChatState({this.readAt, this.typingUntil, this.openUntil});
+  const ChatState({this.readAt, this.typingUntil, this.openUntil, this.deliveredAt});
 
   factory ChatState.fromJson(Map<String, dynamic> j) => ChatState(
     readAt: _date(j['readAt']),
+    deliveredAt: _date(j['deliveredAt']),
     typingUntil: _date(j['typingUntil']),
     openUntil: _date(j['openUntil']),
   );
 
   final DateTime? readAt;
   final DateTime? typingUntil;
+
+  /// Their phone last got your messages (the app opened, or a push came):
+  /// "Delivered" before "Seen".
+  final DateTime? deliveredAt;
 
   /// Set while the chat is on their screen (refreshed every minute), so
   /// "after viewing" messages aren't deleted under them.
@@ -2470,6 +2475,7 @@ class ChatState {
 
   Map<String, dynamic> toJson() => {
     'readAt': _ms(readAt),
+    'deliveredAt': _ms(deliveredAt),
     'typingUntil': _ms(typingUntil),
     'openUntil': _ms(openUntil),
   };

@@ -26,6 +26,8 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -124,6 +126,8 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
         await _handleTap(data, notify: notify);
       case 'chat':
         if (notify) {
+          // The app may be closed: say it arrived ("Delivered") from here.
+          unawaited(_markDelivered('${data['pairId'] ?? ''}'));
           await _handleChat(data);
         }
         // App open: LiveSync shows the in-app banner from the message itself
@@ -238,6 +242,23 @@ Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async
       vibrationPattern: Int64List.fromList([0, 80, 120, 80]),
       playSound: false,
     );
+  }
+}
+
+/// Writes "Delivered" for a chat push that reached a closed app. Waits for
+/// sign-in to come back in the background isolate; quiet on failure.
+Future<void> _markDelivered(String pairId) async {
+  if (pairId.isEmpty) return;
+  try {
+    final auth = FirebaseAuth.instance;
+    final user = auth.currentUser ??
+        await auth.authStateChanges().firstWhere((u) => u != null).timeout(const Duration(seconds: 10));
+    if (user == null) return;
+    await FirebaseFirestore.instance.doc('pairs/$pairId/chatState/${user.uid}').set({
+      'deliveredAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  } on Object catch (e) {
+    debugPrint('Duosy FCM: delivered failed: $e');
   }
 }
 

@@ -121,4 +121,11 @@ void main() {
     expect(c.read(chatOutboxProvider), isEmpty);
     expect(backend.calls, 1);
   });
+
+  test('chat state knows when their phone got your messages', () {
+    final s = ChatState.fromJson(const {'readAt': 1000, 'deliveredAt': 2000});
+    expect(s.deliveredAt, DateTime.fromMillisecondsSinceEpoch(2000));
+    expect(ChatState.fromJson(const {}).deliveredAt, isNull);
+    expect(s.toJson()['deliveredAt'], 2000);
+  });
 }

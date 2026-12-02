@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/call_log.dart';
 import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
@@ -275,9 +276,17 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       return await _finish('Turn on the microphone to call');
     }
     final CallJoin join;
+    CallLog.step(_incoming ? 'answering ${widget.callId}' : 'starting a call');
     try {
       join = _incoming ? await _backend.answerCall(widget.callId!) : await _backend.startCall();
-    } on Object catch (e) {
+      CallLog.step('call ${join.callId}: server ok');
+    } on Object catch (e, st) {
+      // "Call already over" is normal (it stopped ringing meanwhile).
+      if (e is CloserException) {
+        CallLog.step('${_incoming ? 'answer' : 'start'} refused: ${e.message}');
+      } else {
+        CallLog.problem(_incoming ? 'answer' : 'start', e, st);
+      }
       if (_incoming) await CallRinger.stop(widget.callId!);
       return await _finish(e is CloserException ? e.message : 'Couldn’t connect the call');
     }
@@ -311,7 +320,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     try {
       await _audio.join(join);
     } on Object catch (e) {
-      debugPrint('Agora join: $e');
+      CallLog.problem('agora join', e);
       unawaited(_hangUp());
       return await _finish('Couldn’t connect the call');
     }
@@ -374,13 +383,19 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     // that never ends.
     if (!_reconnecting) setState(() => _reconnecting = true);
     _dropTimer ??= Timer(_dropGrace, () {
-      if (!(_audio.partnerHere.value && _audio.online.value)) unawaited(_hangUp());
+      if (!(_audio.partnerHere.value && _audio.online.value)) {
+        CallLog.step('line not back: hanging up (here=${_audio.partnerHere.value} online=${_audio.online.value})');
+        unawaited(_hangUp());
+      }
     });
   }
 
   void _startConnectTimer() {
     _connectTimer ??= Timer(_connectGrace, () {
-      if (_phase == _Phase.connecting) unawaited(_hangUp(failed: true, text: 'Couldn’t connect the call'));
+      if (_phase == _Phase.connecting) {
+        CallLog.problem('connect', const CallProblem('answered but no audio within the grace time'));
+        unawaited(_hangUp(failed: true, text: 'Couldn’t connect the call'));
+      }
     });
   }
 
@@ -431,7 +446,11 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     final answered = _phase == _Phase.connecting || _phase == _Phase.live;
     final noTalk = failed || (answered && !_audio.heardPartner);
     if (id != null) {
-      unawaited(_backend.endCall(id, timeout: timeout, failed: noTalk).catchError((Object e) => debugPrint('endCall: $e')));
+      unawaited(
+        _backend
+            .endCall(id, timeout: timeout, failed: noTalk)
+            .catchError((Object e) => CallLog.problem('endCall', e)),
+      );
     }
     await _finish(
       text ??
@@ -446,6 +465,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   Future<void> _finish(String text) async {
     if (_closing) return;
     _closing = true;
+    CallLog.step('call ${_callId ?? widget.callId ?? '-'} over: $text (phase ${_phase.name})');
     _publish(); // the bar elsewhere goes away
     _ringTimeout?.cancel();
     _tick?.cancel();

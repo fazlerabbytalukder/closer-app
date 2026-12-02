@@ -201,6 +201,18 @@ class VoicePlayer extends ConsumerStatefulWidget {
 class _VoicePlayerState extends ConsumerState<VoicePlayer> {
   static _VoicePlayerState? _current;
 
+  /// 1×, 1.5×, 2×: kept for the next voice message too (this session).
+  static double _speed = 1;
+  static const _speeds = [1.0, 1.5, 2.0];
+
+  Future<void> _nextSpeed() async {
+    final i = _speeds.indexOf(_speed);
+    setState(() => _speed = _speeds[(i + 1) % _speeds.length]);
+    await _player?.setSpeed(_speed);
+  }
+
+  static String _speedLabel(double s) => s == s.roundToDouble() ? '${s.toInt()}×' : '$s×';
+
   AudioPlayer? _player;
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<Duration>? _posSub;
@@ -248,6 +260,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
         } else {
           await created.setFilePath(src);
         }
+        await created.setSpeed(_speed);
         _posSub = created.positionStream.listen((p) {
           if (mounted) setState(() => _pos = p);
         });
@@ -263,6 +276,8 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
         _loading = false;
         _playing = true;
       });
+      // Another message may have changed the speed meanwhile.
+      if (player.speed != _speed) await player.setSpeed(_speed);
       await player.play();
     } on Object catch (e) {
       debugPrint('Voice playback failed: $e');
@@ -331,6 +346,26 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
           formatDuration(_playing || _pos > Duration.zero ? total - _pos : total),
           style: context.tt.labelSmall?.copyWith(color: fg, fontFeatures: const [FontFeature.tabularFigures()]),
         ),
+        // While it plays (or is paused part-way): 1× → 1.5× → 2×.
+        if (_playing || _pos > Duration.zero) ...[
+          const SizedBox(width: 6),
+          Semantics(
+            button: true,
+            label: 'Playback speed ${_speedLabel(_speed)}',
+            child: GestureDetector(
+              onTap: () => unawaited(_nextSpeed()),
+              behavior: HitTestBehavior.opaque,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(color: fg.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(999)),
+                child: Text(
+                  _speedLabel(_speed),
+                  style: context.tt.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }

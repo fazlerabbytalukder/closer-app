@@ -253,6 +253,9 @@ abstract class CloserBackend {
   Stream<Map<String, ChatState>> watchChatState(String pairId);
   Future<void> markChatRead();
 
+  /// This phone has the partner's latest messages ("Delivered" for them).
+  Future<void> markChatDelivered();
+
   // ---------------------------------------------------------------- calls
   /// Rings the partner; returns how to join the call's audio channel.
   Future<CallJoin> startCall();

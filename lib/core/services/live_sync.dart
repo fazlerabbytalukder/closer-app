@@ -272,6 +272,8 @@ class LiveSync {
     if (lastFromPartner.id.isNotEmpty && prefs.getString(_kChat) != lastFromPartner.id) {
       final first = prefs.getString(_kChat) == null;
       await prefs.setString(_kChat, lastFromPartner.id);
+      // It reached this phone: "Delivered" on their side.
+      unawaited(_ref.read(backendProvider).markChatDelivered().catchError((Object e) => debugPrint('delivered: $e')));
       // A call you were just on doesn't need telling, only a missed one.
       if (!first && !lastFromPartner.isQuietCall && !ChatScreen.isOpen && prefsN.chat && !quiet) {
         if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {

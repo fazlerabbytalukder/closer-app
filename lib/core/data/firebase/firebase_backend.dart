@@ -1783,6 +1783,16 @@ class FirebaseBackend implements CloserBackend {
       );
 
   @override
+  Future<void> markChatDelivered() async {
+    final uid = currentUid;
+    final pairId = _pairId;
+    if (uid == null || pairId == null) return;
+    await _db.doc('pairs/$pairId/chatState/$uid').set({
+      'deliveredAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  @override
   Future<void> markChatRead() async {
     final uid = currentUid;
     final pairId = _pairId;

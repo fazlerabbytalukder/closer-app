@@ -701,6 +701,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final partnerState = partnerUid == null ? null : states[partnerUid];
     final typing = partnerState?.isTyping(DateTime.now()) ?? false;
     final partnerRead = partnerState?.readAt;
+    final partnerDelivered = partnerState?.deliveredAt;
     final lastMine = messages.lastWhere(
       (m) => m.senderId == me && !m.isEvent,
       orElse: () => ChatMessage(id: '', senderId: '', createdAt: DateTime(0)),
@@ -840,6 +841,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           next.senderId == m.senderId &&
                           next.createdAt.difference(m.createdAt).inMinutes < 3;
                       final seen = m.id == lastMine.id && partnerRead != null && !partnerRead.isBefore(m.createdAt);
+                      final delivered =
+                          m.id == lastMine.id &&
+                          !seen &&
+                          partnerDelivered != null &&
+                          !partnerDelivered.isBefore(m.createdAt);
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -877,6 +883,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               name: name,
                               tail: !groupedWithNext,
                               seen: seen,
+                              delivered: delivered,
                               onLongPress: () => _actions(m, me),
                               onSwipeReply: () => _reply(m),
                               onSwipeSave: m.canSave ? () => _toggleSave(m) : null,
@@ -1662,6 +1669,7 @@ class _Bubble extends StatefulWidget {
     required this.onSwipeReply,
     required this.onSwipeSave,
     required this.onOpenSnap,
+    this.delivered = false,
   });
 
   final ChatMessage message;
@@ -1670,6 +1678,9 @@ class _Bubble extends StatefulWidget {
   final String name;
   final bool tail;
   final bool seen;
+
+  /// On their phone, not opened yet.
+  final bool delivered;
   final VoidCallback onLongPress;
 
   /// Swipe left.
@@ -1931,6 +1942,16 @@ class _BubbleState extends State<_Bubble> {
                               color: const Color(0xFFC2185B),
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ] else if (mine && widget.delivered) ...[
+                          const SizedBox(width: 6),
+                          Text(
+                            'Delivered',
+                            style: context.tt.labelSmall?.copyWith(
+                              color: context.cs.onSurface.withValues(alpha: 0.55),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],

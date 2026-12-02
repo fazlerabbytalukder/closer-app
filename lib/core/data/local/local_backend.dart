@@ -1516,6 +1516,9 @@ class LocalBackend implements CloserBackend {
   Stream<Call?> watchCall(String callId) => Stream.value(null);
 
   @override
+  Future<void> markChatDelivered() async {}
+
+  @override
   Future<void> markChatRead() async {
     final pairId = myPairId;
     final uid = currentUid;

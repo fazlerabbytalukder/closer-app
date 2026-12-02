@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/call_log.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -114,7 +115,10 @@ class CallAudio {
           // Mute / speaker pressed before the channel was ready.
           unawaited(_apply());
         },
-        onUserJoined: (_, _, _) => partnerHere.value = true,
+        onUserJoined: (_, _, _) {
+          CallLog.step('partner joined the audio');
+          partnerHere.value = true;
+        },
         onNetworkQuality: (_, uid, tx, rx) => onQuality(uid, tx, rx),
         onRemoteAudioStateChanged: (_, _, state, reason, _) {
           if (state == RemoteAudioState.remoteAudioStateDecoding) heardPartner = true;
@@ -134,6 +138,7 @@ class CallAudio {
           output.value = o;
         },
         onUserOffline: (_, _, reason) {
+          CallLog.step('partner left the audio (${reason.name})');
           partnerMuted.value = false;
           // Their old reports say nothing about their next connection.
           _badStreak[false] = 0;
@@ -141,7 +146,8 @@ class CallAudio {
           partnerQuit = reason == UserOfflineReasonType.userOfflineQuit;
           partnerHere.value = false;
         },
-        onConnectionStateChanged: (_, state, _) {
+        onConnectionStateChanged: (_, state, reason) {
+          CallLog.step('connection ${state.name} (${reason.name})');
           if (state == ConnectionStateType.connectionStateConnected) {
             online.value = true;
           } else if (state == ConnectionStateType.connectionStateReconnecting ||
@@ -149,7 +155,7 @@ class CallAudio {
             online.value = false;
           }
         },
-        onError: (err, msg) => debugPrint('Agora error $err: $msg'),
+        onError: (err, msg) => CallLog.problem('agora', CallProblem('${err.name} $msg')),
       ),
     );
     await engine.enableAudio();
@@ -160,7 +166,7 @@ class CallAudio {
       await engine.setAudioProfile(profile: AudioProfileType.audioProfileSpeechStandard);
       await engine.setAINSMode(enabled: true, mode: AudioAinsMode.ainsModeBalanced);
     } on Object catch (e) {
-      debugPrint('Agora audio quality: $e');
+      CallLog.problem('audio quality setup', e);
     }
     if (gone()) return;
     await engine.setDefaultAudioRouteToSpeakerphone(false);
@@ -234,7 +240,7 @@ class CallAudio {
       final o = _wantedOutput;
       if (o != null) await engine.setRouteInCommunicationMode(o.route);
     } on Object catch (e) {
-      debugPrint('Agora mute/output: $e');
+      CallLog.problem('mute/output', e);
     }
   }
 
@@ -325,7 +331,7 @@ abstract final class CallRinger {
       final data = res.data;
       if (data is Map && data['ringing'] == false) await stop(callId);
     } on Object catch (e) {
-      debugPrint('callRinging: $e');
+      CallLog.problem('confirm ringing', e);
     }
   }
 
@@ -396,7 +402,7 @@ Future<void> callkitBackgroundHandler(CallEvent event) async {
       region: 'europe-west1',
     ).httpsCallable('endCall').call<Object?>({'callId': id, 'reason': ?reason});
   } on Object catch (e) {
-    debugPrint('callkit background endCall: $e');
+    CallLog.problem('background endCall', e);
   }
 }
 
