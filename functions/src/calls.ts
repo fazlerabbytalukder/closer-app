@@ -232,7 +232,8 @@ export const endCall = onCall(CALL_OPTS, async (req) => {
       return reason === "failed" ? "missed" : "ended";
     }
     // Still ringing: the callee said no, or the caller gave up / timed out.
-    return c.calleeId === uid && reason !== "timeout" ? "declined" : "missed";
+    // "failed": the callee couldn't take it (microphone blocked): not a no.
+    return c.calleeId === uid && reason !== "timeout" && reason !== "failed" ? "declined" : "missed";
   });
   return {status};
 });

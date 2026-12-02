@@ -8,6 +8,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' show Geolocator;
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:record/record.dart';
 
@@ -102,7 +103,8 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       unawaited(recorder.dispose());
     }
     if (!micOk) {
-      if (_incoming) unawaited(_backend.endCall(widget.callId!).catchError((Object _) {}));
+      // Not a "no": they couldn't take it (the caller sees "No answer").
+      if (_incoming) unawaited(_backend.endCall(widget.callId!, failed: true).catchError((Object _) {}));
       _micBlocked = true;
       return await _finish('Turn on the microphone to call');
     }
@@ -218,7 +220,29 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) => _syncProximity();
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _syncProximity();
+    if (state == AppLifecycleState.resumed && _micBlocked) unawaited(_afterSettings());
+  }
+
+  /// Back from Settings with the microphone allowed: call again (your own
+  /// call) or just close (an incoming one is over by now).
+  Future<void> _afterSettings() async {
+    final recorder = AudioRecorder();
+    final bool ok;
+    try {
+      ok = await recorder.hasPermission(request: false);
+    } finally {
+      unawaited(recorder.dispose());
+    }
+    if (!ok || !mounted || !_micBlocked) return;
+    _micBlocked = false;
+    if (_incoming) {
+      Navigator.of(context).maybePop();
+    } else {
+      unawaited(GoRouter.of(context).pushReplacement('/call'));
+    }
+  }
 
   void _externalHangUp() {
     if (!_closing) unawaited(_hangUp());

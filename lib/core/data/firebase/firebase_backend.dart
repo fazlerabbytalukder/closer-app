@@ -1547,7 +1547,18 @@ class FirebaseBackend implements CloserBackend {
       debugPrint('Offline queue: $messageId was thrown away while uploading, not sent');
       return;
     }
+    // From the queue: the app may have died right after writing it last
+    // time. Writing again would reset it (a snap's views, reactions).
+    if (stillWanted != null && await _messageExists(pairId, messageId)) return;
     _writeMessage(pairId, messageId, draft, media, thumb: thumb);
+  }
+
+  Future<bool> _messageExists(String pairId, String messageId) async {
+    try {
+      return (await _db.doc('pairs/$pairId/messages/$messageId').get()).exists;
+    } on Object catch (_) {
+      return false;
+    }
   }
 
   void _writeMessage(String pairId, String messageId, ChatDraft draft, String? media, {PhotoThumb? thumb}) {

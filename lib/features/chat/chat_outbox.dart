@@ -85,9 +85,15 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
 
   /// Stops an upload (nothing is sent) or drops a failed one.
   void cancel(String key) {
-    _find(key)?.control.cancel();
+    final entry = _find(key);
+    entry?.control.cancel();
+    if (entry?.control.messageId case final id?) cancelledIds.add(id);
     _remove(key);
   }
+
+  /// Message ids stopped with ✕ (hidden even while their queue copy is
+  /// still being removed).
+  static final cancelledIds = <String>{};
 
   Future<void> _run(OutboxEntry entry) async {
     var shown = -1;

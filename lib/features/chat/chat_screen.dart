@@ -14,6 +14,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/voice.dart';
+import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_app/features/chat/chat_outbox.dart';
 import 'package:closer_app/features/chat/snap_widgets.dart';
@@ -191,6 +192,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   void _call() {
+    // Already on a call (or a second quick tap): don't start another.
+    if (CallScreen.isOpen) return;
     FocusManager.instance.primaryFocus?.unfocus();
     hapticSoft();
     unawaited(context.push('/call'));
@@ -686,6 +689,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final shownIds = {
       for (final m in messages) m.id,
       for (final e in outbox) ?e.control.messageId,
+      // Stopped with ✕: its queue copy is removed a moment later.
+      ...ChatOutbox.cancelledIds,
     };
     final outgoing = <_Pending>[
       for (final q in ref.watch(queuedChatProvider).value ?? const <QueuedChat>[])
