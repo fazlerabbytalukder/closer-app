@@ -55,6 +55,9 @@ class CallAudio {
   /// network and Agora is trying to get back).
   final online = ValueNotifier<bool>(true);
 
+  /// Agora error codes already reported for this call.
+  final _reportedErrors = <ErrorCodeType>{};
+
   /// The partner tapped Mute (their silence isn't a bad line).
   final partnerMuted = ValueNotifier<bool>(false);
 
@@ -155,7 +158,10 @@ class CallAudio {
             online.value = false;
           }
         },
-        onError: (err, msg) => CallLog.problem('agora', CallProblem('${err.name} $msg')),
+        onError: (err, msg) {
+          // Agora can repeat an error every few seconds: one report each.
+          if (_reportedErrors.add(err)) CallLog.problem('agora', CallProblem('${err.name} $msg'));
+        },
       ),
     );
     await engine.enableAudio();
