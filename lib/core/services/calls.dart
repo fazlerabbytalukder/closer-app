@@ -4,7 +4,9 @@ import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 
@@ -32,6 +34,10 @@ class CallAudio {
     );
     engine.registerEventHandler(
       RtcEngineEventHandler(
+        onJoinChannelSuccess: (_, _) {
+          _joined = true;
+          unawaited(_syncRingback());
+        },
         onUserJoined: (_, _, _) => partnerHere.value = true,
         onUserOffline: (_, _, reason) {
           partnerQuit = reason == UserOfflineReasonType.userOfflineQuit;
@@ -63,6 +69,34 @@ class CallAudio {
     );
   }
 
+  /// Plays the "tuut… tuut…" for the caller while the partner's phone
+  /// rings. Only this phone hears it (loopback), never the partner.
+  Future<void> ringback({required bool on}) async {
+    _wantRingback = on;
+    await _syncRingback();
+  }
+
+  bool _joined = false;
+  bool _wantRingback = false;
+  bool _ringbackOn = false;
+
+  Future<void> _syncRingback() async {
+    final engine = _engine;
+    if (engine == null || !_joined || _wantRingback == _ringbackOn) return;
+    _ringbackOn = _wantRingback;
+    try {
+      if (_ringbackOn) {
+        final path = await engine.getAssetAbsolutePath('assets/sounds/ringback.wav');
+        if (path == null || !_ringbackOn) return;
+        await engine.startAudioMixing(filePath: path, loopback: true, cycle: -1);
+      } else {
+        await engine.stopAudioMixing();
+      }
+    } on Object catch (e) {
+      debugPrint('ringback: $e');
+    }
+  }
+
   Future<void> mute({required bool on}) async => await _engine?.muteLocalAudioStream(on);
 
   Future<void> speaker({required bool on}) async => await _engine?.setEnableSpeakerphone(on);
@@ -70,6 +104,9 @@ class CallAudio {
   Future<void> leave() async {
     final engine = _engine;
     _engine = null;
+    _joined = false;
+    _wantRingback = false;
+    _ringbackOn = false;
     partnerHere.value = false;
     if (engine == null) return;
     try {
@@ -125,6 +162,25 @@ abstract final class CallRinger {
         ios: const IOSParams(handleType: 'generic', supportsVideo: false, audioSessionMode: 'voiceChat'),
       ),
     );
+    // Tell the caller it really rings (they see "Calling…" until then).
+    unawaited(_confirmRinging(callId));
+  }
+
+  static Future<void> _confirmRinging(String callId) async {
+    try {
+      // In the background isolate sign-in is restored a moment after start.
+      if (FirebaseAuth.instance.currentUser == null) {
+        await FirebaseAuth.instance
+            .authStateChanges()
+            .firstWhere((u) => u != null)
+            .timeout(const Duration(seconds: 10));
+      }
+      await FirebaseFunctions.instanceFor(
+        region: 'europe-west1',
+      ).httpsCallable('callRinging').call<Object?>({'callId': callId});
+    } on Object catch (e) {
+      debugPrint('callRinging: $e');
+    }
   }
 
   /// The ongoing-call notification for a call you started (it keeps the
@@ -195,5 +251,22 @@ Future<void> callkitBackgroundHandler(CallEvent event) async {
     ).httpsCallable('endCall').call<Object?>({'callId': id, 'reason': ?reason});
   } on Object catch (e) {
     debugPrint('callkit background endCall: $e');
+  }
+}
+
+/// Turns the screen off while the phone is held to the ear during a call
+/// (Android's proximity sensor; does nothing where there's none).
+abstract final class CallProximity {
+  static const _channel = MethodChannel('app.closer/proximity');
+  static bool _on = false;
+
+  static Future<void> set({required bool on}) async {
+    if (on == _on || defaultTargetPlatform != TargetPlatform.android) return;
+    _on = on;
+    try {
+      await _channel.invokeMethod<void>('set', on);
+    } on Object catch (e) {
+      debugPrint('proximity: $e');
+    }
   }
 }

@@ -110,6 +110,7 @@ flutter:
     - assets/onboarding/
     - assets/home/
     - assets/together/
+    - assets/sounds/ringback.wav
 
   fonts:
     # Figma: Fredoka SemiBold for headings, Nunito 600/700/800 for everything else.

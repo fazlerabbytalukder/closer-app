@@ -39,6 +39,12 @@ void main() {
     expect(CallStatus.parse('junk'), CallStatus.ended);
   });
 
+  test("a call knows when the partner's phone started ringing", () {
+    expect(Call.fromJson('c', const {'status': 'ringing'}).ringingAt, isNull);
+    final rang = Call.fromJson('c', const {'status': 'ringing', 'ringingAt': 1767225600000});
+    expect(rang.ringingAt, isNotNull);
+  });
+
   test('join info from the server', () {
     final j = CallJoin.fromJson(const {'callId': 'abc', 'appId': 'app', 'token': 't', 'uid': 2, 'ringMs': 45000});
     expect(j.callId, 'abc');

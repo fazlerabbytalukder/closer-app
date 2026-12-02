@@ -16,4 +16,4 @@ export {submitAnswer, assignDailyQuestions, startGame, submitGameAnswers} from "
 export {updateStreaks, countdownReminders, countdownTimedReminders} from "./streaks";
 export {revenuecatWebhook} from "./premium";
 export {registerFcmToken, exportMemories, deleteAccount, dailyCleanup} from "./account";
-export {startCall, answerCall, endCall, callCleanup} from "./calls";
+export {startCall, callRinging, answerCall, endCall, callCleanup} from "./calls";

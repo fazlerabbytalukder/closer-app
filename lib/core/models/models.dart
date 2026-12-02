@@ -2778,6 +2778,7 @@ class Call {
     required this.calleeId,
     required this.status,
     this.answeredAt,
+    this.ringingAt,
   });
 
   factory Call.fromJson(String id, Map<String, dynamic> j) => Call(
@@ -2786,6 +2787,7 @@ class Call {
     calleeId: j['calleeId'] as String? ?? '',
     status: CallStatus.parse(j['status']),
     answeredAt: _date(j['answeredAt']),
+    ringingAt: _date(j['ringingAt']),
   );
 
   final String id;
@@ -2793,6 +2795,9 @@ class Call {
   final String calleeId;
   final CallStatus status;
   final DateTime? answeredAt;
+
+  /// When the partner's phone started ringing (null: not reached yet).
+  final DateTime? ringingAt;
 }
 
 /// What the app needs to join a call's Agora channel (the channel is the

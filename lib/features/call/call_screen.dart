@@ -42,6 +42,9 @@ class _CallScreenState extends ConsumerState<CallScreen> {
 
   _Phase _phase = _Phase.starting;
   bool _reconnecting = false;
+
+  /// The partner's phone confirmed it rings (before that: "Calling…").
+  bool _delivered = false;
   String? _callId;
   DateTime? _liveSince;
   String _overText = 'Call ended';
@@ -98,6 +101,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     _callId = join.callId;
     CallScreen.current = join.callId;
     setState(() => _phase = _incoming ? _Phase.connecting : _Phase.ringing);
+    _syncProximity();
     if (_incoming) {
       await CallRinger.connected(join.callId);
     } else {
@@ -119,8 +123,13 @@ class _CallScreenState extends ConsumerState<CallScreen> {
 
   void _onCall(Call? call) {
     if (call == null || _closing) return;
+    if (call.ringingAt != null && !_delivered && _phase == _Phase.ringing) {
+      setState(() => _delivered = true);
+      unawaited(_audio.ringback(on: true));
+    }
     if (call.status == CallStatus.accepted && _phase == _Phase.ringing) {
       _ringTimeout?.cancel();
+      unawaited(_audio.ringback(on: false));
       setState(() => _phase = _Phase.connecting);
       unawaited(CallRinger.connected(call.id));
     }
@@ -142,6 +151,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     final online = _audio.online.value;
     if (here && _phase != _Phase.live) {
       _ringTimeout?.cancel();
+      unawaited(_audio.ringback(on: false));
       setState(() {
         _phase = _Phase.live;
         _liveSince = DateTime.now();
@@ -166,6 +176,12 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     });
   }
 
+  /// Screen off at the ear, unless on speaker or the call is over.
+  void _syncProximity() {
+    final inCall = _phase == _Phase.ringing || _phase == _Phase.connecting || _phase == _Phase.live;
+    unawaited(CallProximity.set(on: inCall && !_speaker && !_closing));
+  }
+
   Future<void> _hangUp({bool timeout = false}) async {
     final id = _callId;
     if (id != null) {
@@ -186,6 +202,8 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     _tick?.cancel();
     _dropTimer?.cancel();
     unawaited(_watch?.cancel());
+    unawaited(_audio.ringback(on: false));
+    unawaited(CallProximity.set(on: false));
     final id = _callId ?? widget.callId;
     if (id != null) unawaited(CallRinger.stop(id));
     if (mounted) {
@@ -209,6 +227,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     _tick?.cancel();
     _dropTimer?.cancel();
     unawaited(_watch?.cancel());
+    unawaited(CallProximity.set(on: false));
     // Closed some other way (never happens through the UI): still hang up.
     if (!_closing && _callId != null) {
       unawaited(_backend.endCall(_callId!).catchError((Object _) {}));
@@ -220,7 +239,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
 
   String get _status => switch (_phase) {
     _Phase.starting => _incoming ? 'Connecting…' : 'Calling…',
-    _Phase.ringing => 'Ringing…',
+    _Phase.ringing => _delivered ? 'Ringing…' : 'Calling…',
     _Phase.connecting => 'Connecting…',
     _Phase.live => _reconnecting ? 'Reconnecting…' : _elapsed,
     _Phase.over => _overText,
@@ -302,6 +321,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
                               : () {
                                   setState(() => _speaker = !_speaker);
                                   unawaited(_audio.speaker(on: _speaker));
+                                  _syncProximity();
                                 },
                         ),
                       ],

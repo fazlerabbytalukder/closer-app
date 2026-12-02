@@ -6,6 +6,8 @@
  * members read it to follow the call. The Agora channel is the call id.
  *
  *   startCall  -> "ringing"; the partner's phone rings (data push "call").
+ *   callRinging -> sets ringingAt: the partner's phone really is ringing
+ *                 (until then the caller sees "Calling…", not "Ringing…").
  *   answerCall -> "accepted".
  *   endCall    -> "declined" (callee says no), "missed" (nobody answered or
  *                 the caller gave up) or "ended" (hung up after answering).
@@ -53,6 +55,7 @@ interface CallDoc {
   status: CallStatus;
   createdAt?: Timestamp;
   answeredAt?: Timestamp | null;
+  ringingAt?: Timestamp | null;
 }
 
 /** Agora wants a number per person: 1 and 2, by place in the pair. */
@@ -159,6 +162,7 @@ export const startCall = onCall(CALL_OPTS, async (req) => {
     status: "ringing",
     createdAt: FieldValue.serverTimestamp(),
     answeredAt: null,
+    ringingAt: null,
   });
   await pushCall(
     ctx.partnerUid,
@@ -173,6 +177,21 @@ export const startCall = onCall(CALL_OPTS, async (req) => {
     RING_MS,
   );
   return joinInfo(callRef.id, agoraUid(ctx.pair.memberIds, uid));
+});
+
+/** The callee's phone got the push and is ringing. */
+export const callRinging = onCall({...CALLABLE_OPTS, invoker: "public"}, async (req) => {
+  const uid = requireAuth(req);
+  const ctx = await requirePair(uid);
+  const callId = str(req.data?.callId, 64);
+  if (!callId) throw userError("invalid-argument", "bad-call", "That call doesn't exist.");
+  const callRef = ctx.pairRef.collection("calls").doc(callId);
+  await db.runTransaction(async (tx) => {
+    const call = (await tx.get(callRef)).data() as CallDoc | undefined;
+    if (!call || call.calleeId !== uid || call.status !== "ringing" || call.ringingAt) return;
+    tx.update(callRef, {ringingAt: FieldValue.serverTimestamp()});
+  });
+  return {ok: true};
 });
 
 export const answerCall = onCall(CALL_OPTS, async (req) => {
