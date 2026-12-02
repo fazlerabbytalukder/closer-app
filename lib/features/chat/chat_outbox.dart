@@ -16,6 +16,7 @@ class OutboxEntry {
     this.progress = 0,
     this.preparing = false,
     this.error,
+    this.started = false,
   });
 
   final String key;
@@ -37,7 +38,17 @@ class OutboxEntry {
 
   bool get failed => error != null;
 
-  OutboxEntry copyWith({double? progress, bool? preparing, String? error, bool clearError = false, UploadControl? control}) =>
+  /// Its turn has come (sends go one at a time); before that it waits.
+  final bool started;
+
+  OutboxEntry copyWith({
+    double? progress,
+    bool? preparing,
+    String? error,
+    bool clearError = false,
+    UploadControl? control,
+    bool? started,
+  }) =>
       OutboxEntry(
         key: key,
         draft: draft,
@@ -46,6 +57,7 @@ class OutboxEntry {
         progress: progress ?? this.progress,
         preparing: preparing ?? this.preparing,
         error: clearError ? null : (error ?? this.error),
+        started: started ?? this.started,
       );
 }
 
@@ -86,7 +98,13 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
     if (old == null || !old.failed) return;
     // Paired with someone else since: it was meant for the old chat.
     if (old.pairId != ref.read(pairIdProvider)) return _remove(key);
-    final again = old.copyWith(control: UploadControl(), progress: 0, preparing: false, clearError: true);
+    final again = old.copyWith(
+      control: UploadControl(),
+      progress: 0,
+      preparing: false,
+      clearError: true,
+      started: false,
+    );
     _replace(again);
     _enqueue(again);
   }
@@ -104,6 +122,8 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
   static final cancelledIds = <String>{};
 
   Future<void> _run(OutboxEntry entry) async {
+    final turn = _find(entry.key);
+    if (turn != null && identical(turn.control, entry.control)) _replace(turn.copyWith(started: true));
     var shown = -1;
     entry.control.onProgress = (p, {required preparing}) {
       // Redraw at most once per percent.

@@ -425,16 +425,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final caption = _text.text.trim();
     _text.clear();
     final reply = _replyTo;
+    final outbox = ref.read(chatOutboxProvider.notifier);
     for (var i = 0; i < photos.length; i++) {
-      _sendMedia(
+      outbox.send(
         ChatDraft(
           type: MessageType.photo,
           localPath: photos[i].path,
           text: i == 0 ? caption : '',
           replyTo: i == 0 ? reply : null,
-        ),
+        ).withTtl(_ttl),
       );
     }
+    // One buzz for the lot.
+    setState(() => _replyTo = null);
+    hapticSoft();
+    _typingIdle?.cancel();
+    _lastTypingSent = DateTime(0);
   }
 
   /// Snaps are camera videos only, like Snapchat.
@@ -1467,6 +1473,8 @@ class _OutgoingBubble extends StatelessWidget {
         ? 'Waiting for internet'
         : failed
         ? '${e?.error ?? item.queuedError} · Tap to retry'
+        : (e != null && !e.started)
+        ? 'Waiting…'
         : (e?.preparing ?? false)
         ? 'Getting it ready… $pct%'
         : pct == 0
