@@ -25,14 +25,9 @@ class CallScreen extends ConsumerStatefulWidget {
 
   static final _hangUps = <String, VoidCallback>{};
 
-  /// "Hang up" from outside the screen (the call notification). False when
-  /// no screen has this call, so the caller should end it on the server.
-  static bool requestHangUp(String callId) {
-    final hangUp = _hangUps[callId];
-    if (hangUp == null) return false;
-    hangUp();
-    return true;
-  }
+  /// "Hang up" from outside the screen (the call notification). Does
+  /// nothing when no screen on this phone has the call.
+  static void requestHangUp(String callId) => _hangUps[callId]?.call();
 
   @override
   ConsumerState<CallScreen> createState() => _CallScreenState();

@@ -198,12 +198,14 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
             case CallEventActionCallTimeout(:final id):
               unawaited(backend.endCall(id, timeout: true).catchError((Object e) => debugPrint('timeout: $e')));
             case CallEventActionCallEnded(:final callKitParams):
-              // "Hang up" on the notification. With the call screen open it
-              // hangs up itself (with the right reason); it also lands here
-              // when the screen ends the call, and then it's ignored.
-              if (!CallScreen.requestHangUp(callKitParams.id)) {
-                unawaited(backend.endCall(callKitParams.id).catchError((Object e) => debugPrint('ended: $e')));
-              }
+              // "Hang up" on the ongoing-call notification: the call screen
+              // hangs up (with the right reason). It also lands here when
+              // the screen ends the call, or when ringing is stopped for a
+              // call that's over or answered on another of your devices.
+              // Without a call screen this phone isn't in the call, so it
+              // mustn't end it on the server (Decline and timeout have
+              // their own events above).
+              CallScreen.requestHangUp(callKitParams.id);
             default:
           }
         }),
