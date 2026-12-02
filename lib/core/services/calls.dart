@@ -10,6 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 
+/// Whose connection is struggling during a call.
+enum WeakLink { you, partner }
+
 /// One call's audio: an Agora channel named after the call id.
 class CallAudio {
   RtcEngine? _engine;
@@ -30,6 +33,28 @@ class CallAudio {
   /// This phone is connected to the call (false while it has lost the
   /// network and Agora is trying to get back).
   final online = ValueNotifier<bool>(true);
+
+  /// Whose network is bad right now (sound may break up): null when fine.
+  final weak = ValueNotifier<WeakLink?>(null);
+
+  /// Agora reports every ~2 s; a blip isn't worth a warning, two in a row are.
+  final _badStreak = <bool, int>{true: 0, false: 0};
+
+  @visibleForTesting
+  void onQuality(int uid, QualityType tx, QualityType rx) {
+    bool bad(QualityType q) => q.index >= QualityType.qualityBad.index && q.index <= QualityType.qualityDown.index;
+    final mine = uid == 0;
+    // Only uplinks: Agora reports both sides' (uid 0 is this phone). The
+    // downlink also reads "bad" whenever no sound comes down (the partner
+    // is quiet or muted), which would cry wolf.
+    _badStreak[mine] = bad(tx) ? _badStreak[mine]! + 1 : 0;
+    final next = _badStreak[true]! >= 2
+        ? WeakLink.you
+        : _badStreak[false]! >= 2
+        ? WeakLink.partner
+        : null;
+    if (weak.value != next) weak.value = next;
+  }
 
   /// [leave] was called: a [join] still on its way stops (the call ended
   /// while the channel was being set up), so the mic never stays on.
@@ -59,6 +84,7 @@ class CallAudio {
           unawaited(_apply());
         },
         onUserJoined: (_, _, _) => partnerHere.value = true,
+        onNetworkQuality: (_, uid, tx, rx) => onQuality(uid, tx, rx),
         onRemoteAudioStateChanged: (_, _, state, _, _) {
           if (state == RemoteAudioState.remoteAudioStateDecoding) heardPartner = true;
         },

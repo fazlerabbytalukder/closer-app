@@ -33,7 +33,7 @@ function preview(d: FirebaseFirestore.DocumentData): string {
       if (d.event === "recording") {
         return d.replyTo ? `🔴 Recorded the screen on your ${snap ? "snap" : "photo"}` : "🔴 Recorded the chat screen";
       }
-      if (d.event === "call") return "📞 Missed call";
+      if (d.event === "call") return "Missed call";
       if (d.event === "ttl") return "⏱️ Changed disappearing messages";
       if (d.event === "ttlRequest") return "⏱️ Asked you to change disappearing messages";
       if (d.event === "ttlDecline") return "⏱️ Kept disappearing messages as they are";
@@ -72,7 +72,14 @@ export const onMessageCreated = onDocumentCreated(
     await notifyChat(to, {
       title: firstName(user),
       body: preview(d),
-      data: {route: "/chat", pairId, messageId: event.params.messageId, senderPhoto: user.photoUrl ?? ""},
+      data: {
+        route: "/chat",
+        pairId,
+        messageId: event.params.messageId,
+        senderPhoto: user.photoUrl ?? "",
+        // A missed call: the app shows it with a "Call back" button.
+        callBack: d.type === "event" && d.event === "call" ? "1" : "",
+      },
     });
   },
 );

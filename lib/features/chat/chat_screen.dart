@@ -192,8 +192,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   void _call() {
-    // Already on a call (or a second quick tap): don't start another.
-    if (CallScreen.isOpen) return;
+    // Already on a call: back to it (and never start a second one).
+    if (CallScreen.isOpen) return CallScreen.bringBack();
     FocusManager.instance.primaryFocus?.unfocus();
     hapticSoft();
     unawaited(context.push('/call'));

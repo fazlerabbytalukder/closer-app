@@ -27,6 +27,19 @@ class CallScreen extends ConsumerStatefulWidget {
 
   static final _hangUps = <String, VoidCallback>{};
 
+  /// The call while you're elsewhere in the app (null when its screen is in
+  /// front or there's no call): the bar at the top shows it.
+  static final ongoing = ValueNotifier<({String name, String status})?>(null);
+
+  static ModalRoute<void>? _route;
+
+  /// Back to the call screen from wherever you went meanwhile.
+  static void bringBack() {
+    final route = _route;
+    if (route == null || !route.isActive) return;
+    route.navigator?.popUntil((r) => r == route);
+  }
+
   /// "Hang up" from outside the screen (the call notification). Does
   /// nothing when no screen on this phone has the call.
   static void requestHangUp(String callId) => _hangUps[callId]?.call();
@@ -37,7 +50,56 @@ class CallScreen extends ConsumerStatefulWidget {
 
 enum _Phase { starting, ringing, connecting, live, over }
 
-class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObserver {
+/// Tells the call screen when another page covers it (you went to the chat
+/// during a call). Registered on the root navigator (router.dart).
+final callRouteObserver = RouteObserver<ModalRoute<void>>();
+
+class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObserver, RouteAware {
+  /// Another page is on top: the call goes on, the top bar shows it.
+  bool _covered = false;
+  ModalRoute<void>? _myRoute;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null && _myRoute != route) {
+      _myRoute = route;
+      CallScreen._route = route;
+      callRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPushNext() {
+    _covered = true;
+    _syncProximity();
+    _publish();
+  }
+
+  @override
+  void didPopNext() {
+    _covered = false;
+    _syncProximity();
+    _publish();
+  }
+
+  void _onWeak() {
+    if (mounted) setState(() {});
+  }
+
+  /// Keeps the top bar up to date (only while another page covers this one).
+  void _publish() {
+    final show = _covered && mounted && _phase != _Phase.over && !_closing;
+    final next = show ? (name: _name, status: _status) : null;
+    if (CallScreen.ongoing.value != next) CallScreen.ongoing.value = next;
+  }
+
+  /// Leaves the call running and opens the chat on top.
+  void _minimize() {
+    if (_phase == _Phase.over) return;
+    unawaited(GoRouter.of(context).push('/chat'));
+  }
   final _audio = CallAudio();
   late final CloserBackend _backend;
   StreamSubscription<Call?>? _watch;
@@ -81,6 +143,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     if (widget.callId != null) CallScreen._hangUps[widget.callId!] = _externalHangUp;
     _audio.partnerHere.addListener(_onLink);
     _audio.online.addListener(_onLink);
+    _audio.weak.addListener(_onWeak);
     unawaited(_start());
   }
 
@@ -215,7 +278,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   /// at the ear, and a hand over the sensor mustn't blank the screen.
   void _syncProximity() {
     final inCall = _phase == _Phase.ringing || _phase == _Phase.connecting || _phase == _Phase.live;
-    final inFront = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    final inFront = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed && !_covered;
     unawaited(CallProximity.set(on: inCall && inFront && !_speaker && !_closing));
   }
 
@@ -270,6 +333,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   Future<void> _finish(String text) async {
     if (_closing) return;
     _closing = true;
+    _publish(); // the bar elsewhere goes away
     _ringTimeout?.cancel();
     _tick?.cancel();
     _dropTimer?.cancel();
@@ -305,11 +369,17 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    callRouteObserver.unsubscribe(this);
+    if (CallScreen._route == _myRoute) {
+      CallScreen._route = null;
+      CallScreen.ongoing.value = null;
+    }
     CallScreen._hangUps.removeWhere((_, f) => f == _externalHangUp);
     CallScreen._open--;
     if (CallScreen._open == 0) CallScreen.current = null;
     _audio.partnerHere.removeListener(_onLink);
     _audio.online.removeListener(_onLink);
+    _audio.weak.removeListener(_onWeak);
     _ringTimeout?.cancel();
     _tick?.cancel();
     _dropTimer?.cancel();
@@ -345,9 +415,14 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     final partner = ref.watch(partnerProvider).value;
     final name = _name;
     final over = _phase == _Phase.over;
+    // The bar elsewhere shows the latest status (ticks with the timer).
+    if (_covered) WidgetsBinding.instance.addPostFrameCallback((_) => _publish());
     return PopScope(
-      // Hang up with the red button; back doesn't drop the call by accident.
+      // Hang up with the red button; back keeps the call and goes to the chat.
       canPop: over,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_micBlocked) _minimize();
+      },
       child: Scaffold(
         body: DecoratedBox(
           decoration: const BoxDecoration(
@@ -361,7 +436,20 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
             child: SizedBox.expand(
               child: Column(
                 children: [
-                  const SizedBox(height: 72),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                      child: over
+                          ? const SizedBox(height: 48)
+                          : IconButton(
+                              onPressed: _minimize,
+                              tooltip: 'Go to chat (the call keeps going)',
+                              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 32),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   Avatar(name: name, photo: partner?.photoUrl, size: 132, ring: Colors.white24),
                   const SizedBox(height: 22),
                   Text(
@@ -375,6 +463,36 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                       color: Colors.white.withValues(alpha: 0.85),
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
+                  ),
+                  // Sound may break up: say whose network it is.
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: _phase == _Phase.live && !_reconnecting && _audio.weak.value != null
+                        ? Padding(
+                            key: const ValueKey('weak'),
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.22),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.network_check_rounded, color: Color(0xFFFFD166), size: 16),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    _audio.weak.value == WeakLink.you
+                                        ? 'Your connection is weak'
+                                        : '$name’s connection is weak',
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : const SizedBox.shrink(key: ValueKey('ok')),
                   ),
                   if (_micBlocked) ...[
                     const SizedBox(height: 28),

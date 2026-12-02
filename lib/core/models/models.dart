@@ -2307,6 +2307,9 @@ class ChatMessage {
   /// A call line nobody needs telling about (answered or declined): only a
   /// missed call counts as unread or makes a notice.
   bool get isQuietCall => event == ChatEvent.call && CallStatus.parse(text) != CallStatus.missed;
+
+  /// A call from the partner nobody picked up: worth a "Call back".
+  bool get isMissedCall => event == ChatEvent.call && CallStatus.parse(text) == CallStatus.missed;
   bool get isSaved => savedBy != null;
 
   /// Text, photos, voice and snaps can be saved (events, deleted messages
@@ -2348,7 +2351,7 @@ class ChatMessage {
       ChatEvent.ttl => '⏱️ Changed disappearing messages',
       ChatEvent.ttlRequest => '⏱️ Asked to change disappearing messages',
       ChatEvent.ttlDecline => '⏱️ Kept disappearing messages as they are',
-      ChatEvent.call => CallStatus.parse(text) == CallStatus.ended ? '📞 Call' : '📞 Missed call',
+      ChatEvent.call => CallStatus.parse(text) == CallStatus.ended ? 'Call' : 'Missed call',
       null => '✨ Update the app to see this',
     },
     MessageType.text => text.length > 80 ? '${text.substring(0, 79)}…' : text,
@@ -2369,7 +2372,7 @@ class ChatMessage {
           replyTo == null ? '🔴 Recorded the chat screen' : '🔴 Recorded the screen on your $what',
         ChatEvent.saved => '⬇️ Saved your photo',
         ChatEvent.ttlRequest => '⏱️ Asked you to change disappearing messages',
-        ChatEvent.call when CallStatus.parse(text) == CallStatus.missed => '📞 Missed call',
+        ChatEvent.call when CallStatus.parse(text) == CallStatus.missed => 'Missed call',
         _ => preview,
       },
       _ => preview,

@@ -277,7 +277,15 @@ class LiveSync {
         if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
           // App in front: a banner in the app, not a notification or chat
           // head on top of it (the push stays quiet then, see fcm_background).
-          showForegroundNotice(ForegroundNotice(title: name, body: lastFromPartner.noticeText, route: '/chat'));
+          showForegroundNotice(
+            lastFromPartner.isMissedCall
+                ? ForegroundNotice(title: name, body: 'Missed call', route: '/call', action: 'Call back')
+                : ForegroundNotice(title: name, body: lastFromPartner.noticeText, route: '/chat'),
+          );
+        } else if (lastFromPartner.isMissedCall) {
+          // Not fcm_background's helper: in the running app that would set up
+          // the notification plugin again and lose its tap handling.
+          await NotificationService.instance.showMissedCall(name);
         } else {
           // As a chat head when allowed (same notification id, so the push
           // and this listener never show it twice).

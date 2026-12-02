@@ -68,13 +68,16 @@ StreamSubscription<RemoteMessage>? _foregroundSub;
 /// A server notification that arrived while the app was open. Android shows
 /// nothing for it then, so the app shows it as an in-app banner instead.
 class ForegroundNotice {
-  const ForegroundNotice({required this.title, this.body, this.route});
+  const ForegroundNotice({required this.title, this.body, this.route, this.action});
 
   final String title;
   final String? body;
 
   /// Where tapping "Open" goes (the message's `route` data field), if any.
   final String? route;
+
+  /// The button's label instead of "Open" ("Call back").
+  final String? action;
 }
 
 final _foregroundNotices = StreamController<ForegroundNotice>.broadcast();
@@ -238,9 +241,27 @@ Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async
   }
 }
 
+/// The "Call back" button on a missed call notification (see
+/// NotificationService for what a tap on it does).
+const callBackAction = 'call_back';
+
+/// A missed call: a plain notification with "Call back", never a chat head.
+/// Push handler (background isolate) only: the running app uses
+/// NotificationService.showMissedCall.
+Future<void> showMissedCallNotification(String name) => _show(
+  id: 1007, // the chat notification's slot: it replaces the chat line
+  channelId: CloserChannels.chat,
+  title: name,
+  body: 'Missed call',
+  importance: Importance.high,
+  payload: '/chat',
+  actions: const [AndroidNotificationAction(callBackAction, 'Call back', showsUserInterface: true)],
+);
+
 Future<void> _handleChat(Map<String, dynamic> data) async {
   final title = '${data['title'] ?? 'Your person'}';
   final body = '${data['body'] ?? ''}';
+  if (data['callBack'] == '1') return await showMissedCallNotification(title);
   final prefs = await SharedPreferences.getInstance();
   final bubbled = await ChatHeads.notify(
     prefs,
@@ -329,6 +350,7 @@ Future<void> _show({
   Int64List? vibrationPattern,
   bool playSound = true,
   String payload = _replyPayload,
+  List<AndroidNotificationAction>? actions,
 }) async {
   try {
     if (!_pluginReady) {
@@ -349,6 +371,7 @@ Future<void> _show({
       vibrationPattern: vibrationPattern,
       playSound: playSound,
       category: AndroidNotificationCategory.social,
+      actions: actions,
       styleInformation: bigPicturePath == null
           ? null
           : BigPictureStyleInformation(FilePathAndroidBitmap(bigPicturePath), hideExpandedLargeIcon: true),

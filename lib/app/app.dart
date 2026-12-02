@@ -14,6 +14,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/tap_guard.dart';
 import 'package:closer_app/features/call/call_screen.dart';
+import 'package:closer_app/features/call/ongoing_call_bar.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
@@ -75,8 +76,13 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       icon: Icons.notifications_active_rounded,
       tone: SoftTone.pink,
       duration: const Duration(seconds: 5),
-      actionLabel: route == null ? null : 'Open',
-      onAction: route == null ? null : () => router.push(route),
+      actionLabel: route == null ? null : (n.action ?? 'Open'),
+      onAction: route == null
+          ? null
+          : () {
+              if (route == '/call' && CallScreen.isOpen) return;
+              unawaited(router.push(route));
+            },
     );
   }
 
@@ -85,6 +91,16 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
   Future<void> _wireLinks() async {
     final router = ref.read(routerProvider);
     void open(String route) {
+      // "Call back" from a missed call notification: like an accepted call,
+      // wait for the app to leave the splash, and never start a second one.
+      if (route == '/call') {
+        unawaited(
+          _pastSplash(router).then((_) {
+            if (!CallScreen.isOpen) unawaited(router.push('/call'));
+          }),
+        );
+        return;
+      }
       // Let the redirect settle first on cold start.
       Future<void>.delayed(const Duration(milliseconds: 400), () {
         // Already in the chat: don't stack a second copy on top of it.
@@ -250,7 +266,8 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       scaffoldMessengerKey: _messengerKey,
       routerConfig: router,
       // Ignore taps while a page, dialog or sheet opens or closes.
-      builder: (context, child) => TapGuard(child: child ?? const SizedBox.shrink()),
+      // The green "back to your call" bar sits above every page.
+      builder: (context, child) => TapGuard(child: OngoingCallBar(child: child ?? const SizedBox.shrink())),
       theme: AppTheme.build(Brightness.light, mode),
       darkTheme: AppTheme.build(Brightness.dark, mode),
       themeMode: themeMode,

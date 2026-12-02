@@ -75,7 +75,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     navigatorKey: _rootKey,
     onEnter: pushGuard.call,
     // Each navigator gets its own observer (see tap_guard.dart).
-    observers: [TapGuardObserver()],
+    // The call screen needs to know when the chat covers it (call_screen.dart).
+    observers: [TapGuardObserver(), callRouteObserver],
     initialLocation: '/splash',
     refreshListenable: refresh,
     redirect: (context, state) {

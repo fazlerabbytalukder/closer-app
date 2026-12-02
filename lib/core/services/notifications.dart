@@ -93,7 +93,7 @@ class NotificationService {
       await _plugin.initialize(
         settings: const InitializationSettings(android: AndroidInitializationSettings('ic_stat_closer')),
         onDidReceiveNotificationResponse: (r) {
-          final p = r.payload;
+          final p = _routeFor(r);
           if (p != null && p.isNotEmpty) _taps.add(p);
         },
       );
@@ -103,13 +103,28 @@ class NotificationService {
       }
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp ?? false) {
-        _launchRoute = launch?.notificationResponse?.payload;
+        final r = launch?.notificationResponse;
+        _launchRoute = r == null ? null : _routeFor(r);
       }
       _ready = true;
     } on Object catch (e) {
       debugPrint('Notifications unavailable: $e');
     }
   }
+
+  /// A missed call from [name], with a "Call back" button. From the running
+  /// app; the push handler shows the same one when the app is closed.
+  Future<void> showMissedCall(String name) => show(
+    channel: Channels.chat,
+    title: name,
+    body: 'Missed call',
+    route: '/chat',
+    id: 1007, // the chat notification's slot
+    actions: const [AndroidNotificationAction('call_back', 'Call back', showsUserInterface: true)],
+  );
+
+  /// "Call back" on a missed call calls; any other tap opens its payload.
+  static String? _routeFor(NotificationResponse r) => r.actionId == 'call_back' ? '/call' : r.payload;
 
   /// Android 13+ POST_NOTIFICATIONS runtime permission.
   Future<bool> requestPermission() async {
@@ -140,6 +155,7 @@ class NotificationService {
     String? route,
     String? imagePath,
     int? id,
+    List<AndroidNotificationAction>? actions,
   }) async {
     if (!_ready) return;
     final style = imagePath != null && File(imagePath).existsSync()
@@ -166,6 +182,7 @@ class NotificationService {
             vibrationPattern: channel.vibrationPattern,
             styleInformation: style,
             color: const Color(0xFFFF6B8A),
+            actions: actions,
           ),
         ),
       );
