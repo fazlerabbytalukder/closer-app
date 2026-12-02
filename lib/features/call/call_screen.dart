@@ -37,7 +37,9 @@ class CallScreen extends ConsumerStatefulWidget {
   static void bringBack() {
     final route = _route;
     if (route == null || !route.isActive) return;
-    route.navigator?.popUntil((r) => r == route);
+    // Pages above go; a dialog or sheet the user has open stays (it ends the
+    // walk back), so a tap on the bar never throws away what's in it.
+    route.navigator?.popUntil((r) => r == route || r is PopupRoute);
   }
 
   /// "Hang up" from outside the screen (the call notification). Does
@@ -52,7 +54,9 @@ enum _Phase { starting, ringing, connecting, live, over }
 
 /// Tells the call screen when another page covers it (you went to the chat
 /// during a call). Registered on the root navigator (router.dart).
-final callRouteObserver = RouteObserver<ModalRoute<void>>();
+/// Pages only: a dialog or sheet over the call screen doesn't count as
+/// leaving it.
+final callRouteObserver = RouteObserver<PageRoute<dynamic>>();
 
 class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObserver, RouteAware {
   /// Another page is on top: the call goes on, the top bar shows it.
@@ -66,7 +70,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     if (route != null && _myRoute != route) {
       _myRoute = route;
       CallScreen._route = route;
-      callRouteObserver.subscribe(this, route);
+      if (route is PageRoute) callRouteObserver.subscribe(this, route);
     }
   }
 
@@ -80,8 +84,32 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   @override
   void didPopNext() {
     _covered = false;
+    // The call ended while another page was on top: now it's in front, close.
+    if (_popWhenShown) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && (_myRoute?.isCurrent ?? false)) Navigator.of(context).pop();
+      });
+      return;
+    }
     _syncProximity();
     _publish();
+  }
+
+  /// Ended while covered: closes itself once it's back in front. (Removing
+  /// it from under the chat would leave go_router's history out of step, and
+  /// go_router would build it again: a new call.)
+  bool _popWhenShown = false;
+
+  /// Counted in [CallScreen.isOpen] until it ends (not until it's disposed:
+  /// an ended call left under the chat mustn't block a new one).
+  bool _released = false;
+
+  void _release() {
+    if (_released) return;
+    _released = true;
+    CallScreen._open--;
+    if (CallScreen._open == 0) CallScreen.current = null;
+    if (CallScreen._route == _myRoute) CallScreen._route = null;
   }
 
   void _onWeak() {
@@ -90,6 +118,8 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
 
   /// Keeps the top bar up to date (only while another page covers this one).
   void _publish() {
+    // Only the newest call screen speaks for the bar.
+    if (CallScreen._route != _myRoute && CallScreen._route != null) return;
     final show = _covered && mounted && _phase != _Phase.over && !_closing;
     final next = show ? (name: _name, status: _status) : null;
     if (CallScreen.ongoing.value != next) CallScreen.ongoing.value = next;
@@ -358,11 +388,11 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     // still says "can't pop" and the screen would stay on "Call ended".
     final route = ModalRoute.of(context);
     if (route == null) return;
-    final nav = Navigator.of(context);
     if (route.isCurrent) {
-      nav.pop();
+      Navigator.of(context).pop();
     } else if (route.isActive) {
-      nav.removeRoute(route);
+      _popWhenShown = true;
+      _release();
     }
   }
 
@@ -375,8 +405,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       CallScreen.ongoing.value = null;
     }
     CallScreen._hangUps.removeWhere((_, f) => f == _externalHangUp);
-    CallScreen._open--;
-    if (CallScreen._open == 0) CallScreen.current = null;
+    _release();
     _audio.partnerHere.removeListener(_onLink);
     _audio.online.removeListener(_onLink);
     _audio.weak.removeListener(_onWeak);

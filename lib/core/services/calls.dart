@@ -89,6 +89,9 @@ class CallAudio {
           if (state == RemoteAudioState.remoteAudioStateDecoding) heardPartner = true;
         },
         onUserOffline: (_, _, reason) {
+          // Their old reports say nothing about their next connection.
+          _badStreak[false] = 0;
+          if (weak.value == WeakLink.partner) weak.value = null;
           partnerQuit = reason == UserOfflineReasonType.userOfflineQuit;
           partnerHere.value = false;
         },
