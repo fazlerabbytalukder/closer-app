@@ -9,8 +9,9 @@
  *   callRinging -> sets ringingAt: the partner's phone really is ringing
  *                 (until then the caller sees "Calling…", not "Ringing…").
  *   answerCall -> "accepted".
- *   endCall    -> "declined" (callee says no), "missed" (nobody answered or
- *                 the caller gave up) or "ended" (hung up after answering).
+ *   endCall    -> "declined" (callee says no), "missed" (nobody answered,
+ *                 the caller gave up, or the audio never connected: reason
+ *                 "failed") or "ended" (hung up after talking).
  *
  * Every finished call leaves one line in the chat ("call" event; its text
  * is the status and durationMs the length).
@@ -217,7 +218,8 @@ export const endCall = onCall(CALL_OPTS, async (req) => {
   if (!callId) throw userError("invalid-argument", "bad-call", "That call doesn't exist.");
   const status = await finish(ctx.pairId, callId, (c) => {
     if (c.callerId !== uid && c.calleeId !== uid) return null;
-    if (c.status === "accepted") return "ended";
+    // Answered, but the audio never connected: nobody talked.
+    if (c.status === "accepted") return req.data?.reason === "failed" ? "missed" : "ended";
     // Still ringing: the callee said no, or the caller gave up / timed out.
     return c.calleeId === uid && req.data?.reason !== "timeout" ? "declined" : "missed";
   });

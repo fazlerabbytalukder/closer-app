@@ -22,6 +22,11 @@ class CallAudio {
   /// [partnerHere] turns false.
   bool partnerQuit = false;
 
+  /// Audio from the partner has played at least once. Agora can list a
+  /// partner whose phone just died for a few seconds; without this, such a
+  /// call would count as one where people talked.
+  bool heardPartner = false;
+
   /// This phone is connected to the call (false while it has lost the
   /// network and Agora is trying to get back).
   final online = ValueNotifier<bool>(true);
@@ -37,8 +42,13 @@ class CallAudio {
         onJoinChannelSuccess: (_, _) {
           _joined = true;
           unawaited(_syncRingback());
+          // Mute / speaker pressed before the channel was ready.
+          unawaited(_apply());
         },
         onUserJoined: (_, _, _) => partnerHere.value = true,
+        onRemoteAudioStateChanged: (_, _, state, _, _) {
+          if (state == RemoteAudioState.remoteAudioStateDecoding) heardPartner = true;
+        },
         onUserOffline: (_, _, reason) {
           partnerQuit = reason == UserOfflineReasonType.userOfflineQuit;
           partnerHere.value = false;
@@ -97,9 +107,29 @@ class CallAudio {
     }
   }
 
-  Future<void> mute({required bool on}) async => await _engine?.muteLocalAudioStream(on);
+  bool _muteOn = false;
+  bool _speakerOn = false;
 
-  Future<void> speaker({required bool on}) async => await _engine?.setEnableSpeakerphone(on);
+  Future<void> mute({required bool on}) async {
+    _muteOn = on;
+    if (_joined) await _apply();
+  }
+
+  Future<void> speaker({required bool on}) async {
+    _speakerOn = on;
+    if (_joined) await _apply();
+  }
+
+  Future<void> _apply() async {
+    final engine = _engine;
+    if (engine == null) return;
+    try {
+      await engine.muteLocalAudioStream(_muteOn);
+      await engine.setEnableSpeakerphone(_speakerOn);
+    } on Object catch (e) {
+      debugPrint('Agora mute/speaker: $e');
+    }
+  }
 
   Future<void> leave() async {
     final engine = _engine;

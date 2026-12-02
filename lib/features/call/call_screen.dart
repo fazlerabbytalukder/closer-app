@@ -36,6 +36,11 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   Timer? _ringTimeout;
   Timer? _tick;
   Timer? _dropTimer;
+  Timer? _connectTimer;
+
+  /// Answered but the partner's audio never arrived (their phone died
+  /// right then): give up after this instead of "Connecting…" for ever.
+  static const _connectGrace = Duration(seconds: 25);
 
   /// How long to wait for a dropped connection (theirs or ours) mid-call.
   static const _dropGrace = Duration(seconds: 15);
@@ -104,7 +109,10 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     setState(() => _phase = _incoming ? _Phase.connecting : _Phase.ringing);
     _syncProximity();
     if (_incoming) {
+      _startConnectTimer();
       await CallRinger.connected(join.callId);
+      // Hung up meanwhile: don't join the audio after all.
+      if (_closing || !mounted) return;
     } else {
       unawaited(CallRinger.outgoing(join.callId, _name).catchError((Object e) => debugPrint('callkit: $e')));
       // Nobody picked up in time.
@@ -132,6 +140,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       _ringTimeout?.cancel();
       unawaited(_audio.ringback(on: false));
       setState(() => _phase = _Phase.connecting);
+      _startConnectTimer();
       unawaited(CallRinger.connected(call.id));
     }
     if (call.status.isOver) {
@@ -152,6 +161,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     final online = _audio.online.value;
     if (here && _phase != _Phase.live) {
       _ringTimeout?.cancel();
+      _connectTimer?.cancel();
       unawaited(_audio.ringback(on: false));
       setState(() {
         _phase = _Phase.live;
@@ -173,7 +183,13 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     // that never ends.
     if (!_reconnecting) setState(() => _reconnecting = true);
     _dropTimer ??= Timer(_dropGrace, () {
-      if (!(_audio.partnerHere.value && _audio.online.value)) unawaited(_hangUp());
+      if (!(_audio.partnerHere.value && _audio.online.value)) unawaited(_hangUp(failed: !_audio.heardPartner));
+    });
+  }
+
+  void _startConnectTimer() {
+    _connectTimer ??= Timer(_connectGrace, () {
+      if (_phase == _Phase.connecting) unawaited(_hangUp(failed: true, text: 'Couldn’t connect the call'));
     });
   }
 
@@ -189,16 +205,18 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) => _syncProximity();
 
-  Future<void> _hangUp({bool timeout = false}) async {
+  Future<void> _hangUp({bool timeout = false, bool failed = false, String? text}) async {
     final id = _callId;
     if (id != null) {
-      unawaited(_backend.endCall(id, timeout: timeout).catchError((Object e) => debugPrint('endCall: $e')));
+      unawaited(_backend.endCall(id, timeout: timeout, failed: failed).catchError((Object e) => debugPrint('endCall: $e')));
     }
-    final text = switch (_phase) {
-      _Phase.ringing => timeout ? 'No answer' : 'Call cancelled',
-      _ => 'Call ended',
-    };
-    await _finish(text);
+    await _finish(
+      text ??
+          switch (_phase) {
+            _Phase.ringing => timeout ? 'No answer' : 'Call cancelled',
+            _ => 'Call ended',
+          },
+    );
   }
 
   /// Leaves the audio, shows how it ended for a moment, then closes.
@@ -208,6 +226,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     _ringTimeout?.cancel();
     _tick?.cancel();
     _dropTimer?.cancel();
+    _connectTimer?.cancel();
     unawaited(_watch?.cancel());
     unawaited(_audio.ringback(on: false));
     unawaited(CallProximity.set(on: false));
@@ -244,6 +263,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     _ringTimeout?.cancel();
     _tick?.cancel();
     _dropTimer?.cancel();
+    _connectTimer?.cancel();
     unawaited(_watch?.cancel());
     unawaited(CallProximity.set(on: false));
     // Closed some other way (never happens through the UI): still hang up.
