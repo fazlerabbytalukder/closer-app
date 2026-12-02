@@ -623,7 +623,7 @@ class FirebaseBackend implements CloserBackend {
     final uid = currentUid;
     if (uid == null || !await _online()) return;
     for (final e in await _queue.items()) {
-      if (e.uid != uid) continue;
+      if (e.uid != uid || _sending.contains(e.itemId)) continue;
       try {
         switch (e.kind) {
           case QueuedKind.item:
@@ -1473,34 +1473,51 @@ class FirebaseBackend implements CloserBackend {
       _writeMessage(pairId, messageId, draft, null);
       return;
     }
-    // Photos, snaps and voice need an upload first: queue them offline.
-    final uid = _uid;
-    Future<Never> queue() async {
-      if (control?.cancelled ?? false) throw const SendCancelledException();
-      await _queue.addChat(messageId: messageId, pairId: pairId, uid: uid, draft: draft);
+    // Photos, snaps and voice need an upload first. They go in the queue
+    // (a copy on the phone) before anything else, so a send survives the app
+    // being closed or killed mid-upload: the next flush finishes it.
+    if (control?.cancelled ?? false) throw const SendCancelledException();
+    await _queue.addChat(messageId: messageId, pairId: pairId, uid: _uid, draft: draft);
+    // Not picked up by a flush while this upload runs (no double upload).
+    _sending.add(messageId);
+    try {
       // ✕ tapped while the file was being copied into the queue.
+      if (control?.cancelled ?? false) throw const SendCancelledException();
+      if (!await _online()) {
+        _scheduleRetry();
+        throw const SendQueuedException();
+      }
+      await _deliverChat(pairId, messageId, draft, control: control);
+      await _queue.remove(messageId);
+    } on SendQueuedException {
+      rethrow;
+    } on SendCancelledException {
+      await _queue.remove(messageId);
+      rethrow;
+    } on Object catch (e) {
       if (control?.cancelled ?? false) {
         await _queue.remove(messageId);
         throw const SendCancelledException();
       }
-      _scheduleRetry();
-      throw const SendQueuedException();
-    }
-
-    if (!await _online()) await queue();
-    try {
-      await _deliverChat(pairId, messageId, draft, control: control);
-    } on SendCancelledException {
-      rethrow;
-    } on Object catch (e) {
-      if (control?.cancelled ?? false) throw const SendCancelledException();
-      if (await _isNetworkError(e)) await queue();
+      if (await _isNetworkError(e)) {
+        // Stays queued: it goes out by itself once back online.
+        _scheduleRetry();
+        throw const SendQueuedException();
+      }
+      // Can't go out as it is: the chat shows it with "Tap to retry".
+      await _queue.remove(messageId);
       if (e is FirebaseException && e.plugin == 'firebase_storage') {
         throw CloserException('Upload failed (${e.code}). Please try again.');
       }
       rethrow;
+    } finally {
+      _sending.remove(messageId);
     }
   }
+
+  /// Chat sends uploading right now from [sendMessage] (the queue holds
+  /// them too, in case the app dies).
+  final _sending = <String>{};
 
   /// Uploads the draft's photo or audio under [messageId], then writes the
   /// message. Safe to repeat: same upload path, same message id.

@@ -22,6 +22,7 @@ import 'package:closer_bubbles/closer_bubbles.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -498,7 +499,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     try {
       final ok = await _recorder.start();
       if (!ok) {
-        if (mounted) showToast(context, 'Allow the microphone to send voice messages', icon: Icons.mic_off_rounded);
+        // Android stops asking after two "Don't allow": offer the settings.
+        if (mounted) {
+          showToastCard(
+            ScaffoldMessenger.of(context),
+            message: 'Turn on the microphone to send voice messages',
+            icon: Icons.mic_off_rounded,
+            actionLabel: 'Settings',
+            onAction: () => unawaited(Geolocator.openAppSettings()),
+            duration: const Duration(seconds: 5),
+          );
+        }
         return;
       }
       if (mounted) setState(() => _recording = true);
@@ -669,11 +680,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     ];
     // Sends on their way: waiting for internet (saved on the phone), then
     // uploading now. Newest last, like messages.
-    final shownIds = {for (final m in messages) m.id};
+    final outbox = ref.watch(chatOutboxProvider);
+    // A send uploading now is in the queue too (so it survives the app
+    // dying): show it once, with its progress.
+    final shownIds = {
+      for (final m in messages) m.id,
+      for (final e in outbox) ?e.control.messageId,
+    };
     final outgoing = <_Pending>[
       for (final q in ref.watch(queuedChatProvider).value ?? const <QueuedChat>[])
         if (!shownIds.contains(q.id)) _Pending(key: 'q${q.id}', draft: q.draft, queuedId: q.id),
-      for (final e in ref.watch(chatOutboxProvider))
+      for (final e in outbox)
         if (e.pairId == pair?.id) _Pending(key: e.key, draft: e.draft, entry: e),
     ].reversed.toList();
     final partnerState = partnerUid == null ? null : states[partnerUid];
@@ -841,7 +858,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           else if (m.isEvent && m.event == ChatEvent.ttl && next != null && next.event == ChatEvent.ttl)
                             const SizedBox.shrink()
                           else if (m.isEvent)
-                            _EventLine(message: m, mine: m.senderId == me, name: name)
+                            _EventLine(
+                              message: m,
+                              mine: m.senderId == me,
+                              name: name,
+                              onCallBack: widget.inBubble || _backend.isSimulated ? null : _call,
+                            )
                           else
                             _Bubble(
                               message: m,
@@ -1027,11 +1049,14 @@ class _DaySeparator extends StatelessWidget {
 
 /// "📸 Sam took a screenshot" — centred, like a day separator.
 class _EventLine extends StatelessWidget {
-  const _EventLine({required this.message, required this.mine, required this.name});
+  const _EventLine({required this.message, required this.mine, required this.name, this.onCallBack});
 
   final ChatMessage message;
   final bool mine;
   final String name;
+
+  /// Starts a call to the partner (a missed or unanswered call's line).
+  final VoidCallback? onCallBack;
 
   @override
   Widget build(BuildContext context) {
@@ -1069,30 +1094,51 @@ class _EventLine extends StatelessWidget {
       // Sent by a newer version of the app.
       null => 'Update the app to see this',
     };
+    // A call that didn't connect: one tap calls again.
+    final status = message.event == ChatEvent.call ? CallStatus.parse(message.text) : null;
+    final callBack = onCallBack != null && (status == CallStatus.missed || status == CallStatus.declined);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Center(child: _EventPill(text: text, time: message.createdAt)),
+      child: Center(
+        child: _EventPill(
+          text: text,
+          time: message.createdAt,
+          action: callBack ? (mine ? 'Call again' : 'Call back') : null,
+          onTap: callBack ? onCallBack : null,
+        ),
+      ),
     ).animate().fadeIn(duration: 250.ms);
   }
 }
 
 /// A small centred note in the chat: what happened, then the time (lighter).
 class _EventPill extends StatelessWidget {
-  const _EventPill({required this.text, required this.time});
+  const _EventPill({required this.text, required this.time, this.action, this.onTap});
 
   final String text;
   final DateTime time;
 
+  /// A short bold action after the text ("Call back"); the pill is tappable.
+  final String? action;
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final style = context.tt.labelSmall?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w600, fontSize: 11);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    final pill = Container(
+      padding: EdgeInsets.symmetric(horizontal: 10, vertical: action == null ? 3 : 5),
       decoration: BoxDecoration(color: context.cc.accentTint, borderRadius: BorderRadius.circular(999)),
       child: Text.rich(
         TextSpan(
           children: [
             TextSpan(text: text),
+            if (action != null) ...[
+              const TextSpan(text: ' · '),
+              TextSpan(
+                text: action,
+                style: style?.copyWith(fontWeight: FontWeight.w800, decoration: TextDecoration.underline),
+              ),
+            ],
             TextSpan(
               text: '  ${clockTime(time)}',
               style: style?.copyWith(fontWeight: FontWeight.w500, color: context.cc.accent.withValues(alpha: 0.55)),
@@ -1102,6 +1148,12 @@ class _EventPill extends StatelessWidget {
         textAlign: TextAlign.center,
         style: style,
       ),
+    );
+    if (onTap == null) return pill;
+    return Semantics(
+      button: true,
+      label: '$text, $action',
+      child: GestureDetector(onTap: onTap, behavior: HitTestBehavior.opaque, child: pill),
     );
   }
 }

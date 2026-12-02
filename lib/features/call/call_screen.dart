@@ -7,6 +7,7 @@ import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:material_ui/material_ui.dart';
 import 'package:record/record.dart';
 
@@ -63,6 +64,10 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   bool _speaker = false;
   bool _closing = false;
 
+  /// The microphone is blocked: the screen stays with "Open settings"
+  /// instead of closing by itself.
+  bool _micBlocked = false;
+
   bool get _incoming => widget.callId != null;
 
   @override
@@ -98,7 +103,8 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     }
     if (!micOk) {
       if (_incoming) unawaited(_backend.endCall(widget.callId!).catchError((Object _) {}));
-      return await _finish('Allow the microphone to call');
+      _micBlocked = true;
+      return await _finish('Turn on the microphone to call');
     }
     final CallJoin join;
     try {
@@ -256,6 +262,8 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       });
     }
     await _audio.leave();
+    // Blocked microphone: wait for the user (Open settings / Close).
+    if (_micBlocked) return;
     await Future<void>.delayed(const Duration(milliseconds: 1300));
     if (!mounted) return;
     // Not maybePop: in the background no frame rebuilds the PopScope, so it
@@ -344,6 +352,24 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
+                  if (_micBlocked) ...[
+                    const SizedBox(height: 28),
+                    FilledButton.icon(
+                      onPressed: () => unawaited(Geolocator.openAppSettings()),
+                      icon: const Icon(Icons.settings_rounded),
+                      label: const Text('Open settings'),
+                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.blue700),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Permissions › Microphone › Allow',
+                      style: context.tt.bodySmall?.copyWith(color: Colors.white70),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      child: const Text('Close', style: TextStyle(color: Colors.white)),
+                    ),
+                  ],
                   const Spacer(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(32, 0, 32, 48),

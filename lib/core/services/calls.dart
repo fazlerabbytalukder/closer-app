@@ -41,7 +41,13 @@ class CallAudio {
     _engine = engine;
     bool gone() => _engine != engine;
     await engine.initialize(
-      RtcEngineContext(appId: j.appId, channelProfile: ChannelProfileType.channelProfileCommunication),
+      RtcEngineContext(
+        appId: j.appId,
+        channelProfile: ChannelProfileType.channelProfileCommunication,
+        // Agora keeps 5 log files of 2 MB each on the phone by default; we
+        // never read them, so keep them small and only warnings.
+        logConfig: const LogConfig(fileSizeInKB: 256, level: LogLevel.logLevelWarn),
+      ),
     );
     if (gone()) return;
     engine.registerEventHandler(
