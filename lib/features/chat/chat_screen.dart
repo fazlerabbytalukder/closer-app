@@ -1899,10 +1899,14 @@ class _GhostPainter extends CustomPainter {
   bool shouldRepaint(_GhostPainter old) => old.color != color;
 }
 
-/// "0:42", "12:05" or "1:02:10".
+/// How long a call lasted, in words: "42 sec", "12 min 5 sec", "12 min",
+/// "1 hr 2 min" (a clock-style "0:42" reads like the time of day).
 String callLength(int ms) {
   final d = Duration(milliseconds: ms);
-  final s = (d.inSeconds % 60).toString().padLeft(2, '0');
-  if (d.inHours > 0) return '${d.inHours}:${(d.inMinutes % 60).toString().padLeft(2, '0')}:$s';
-  return '${d.inMinutes}:$s';
+  final h = d.inHours;
+  final m = d.inMinutes % 60;
+  final s = d.inSeconds % 60;
+  if (h > 0) return m > 0 ? '$h hr $m min' : '$h hr';
+  if (m > 0) return s > 0 ? '$m min $s sec' : '$m min';
+  return '$s sec';
 }

@@ -13,11 +13,13 @@ ChatMessage _callLine(String status, {int ms = 0}) => ChatMessage(
 );
 
 void main() {
-  test('call lengths read like a clock', () {
-    expect(callLength(0), '0:00');
-    expect(callLength(42 * 1000), '0:42');
-    expect(callLength((12 * 60 + 5) * 1000), '12:05');
-    expect(callLength((3600 + 2 * 60 + 10) * 1000), '1:02:10');
+  test('call lengths read in words', () {
+    expect(callLength(0), '0 sec');
+    expect(callLength(42 * 1000), '42 sec');
+    expect(callLength((12 * 60 + 5) * 1000), '12 min 5 sec');
+    expect(callLength(12 * 60 * 1000), '12 min');
+    expect(callLength((3600 + 2 * 60 + 10) * 1000), '1 hr 2 min');
+    expect(callLength(2 * 3600 * 1000), '2 hr');
   });
 
   test('only a missed call is worth a notice', () {
