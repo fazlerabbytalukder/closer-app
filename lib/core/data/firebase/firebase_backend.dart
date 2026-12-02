@@ -1204,8 +1204,19 @@ class FirebaseBackend implements CloserBackend {
   Future<String> _uploadPhotoAs(String pairId, String id, String localPath, {UploadControl? control}) async {
     final file = await _shrinkPhoto(id, localPath);
     final path = 'pairs/$pairId/media/$_uid/$id.jpg';
-    await _put(path, File(file), 'image/jpeg', control);
+    try {
+      await _put(path, File(file), 'image/jpeg', control);
+    } finally {
+      if (file != localPath) unawaited(_deleteQuietly(file));
+    }
     return path;
+  }
+
+  /// Our own temp copies (a shrunk photo or video) once they're uploaded.
+  static Future<void> _deleteQuietly(String path) async {
+    try {
+      await File(path).delete();
+    } on Object catch (_) {}
   }
 
   Future<String> _shrinkPhoto(String id, String localPath) async {
@@ -1766,7 +1777,12 @@ class FirebaseBackend implements CloserBackend {
     final small = await _shrinkVideo(localPath, control);
     final path = 'pairs/$pairId/media/$_uid/$id.mp4';
     // Shrinking is the first half of the bar, the upload the second.
-    await _put(path, File(small), 'video/mp4', control, from: 0.5);
+    try {
+      await _put(path, File(small), 'video/mp4', control, from: 0.5);
+    } finally {
+      // The compressor keeps its output in the app's files, not the cache.
+      if (small != localPath) unawaited(_deleteQuietly(small));
+    }
     return path;
   }
 
@@ -1786,7 +1802,11 @@ class FirebaseBackend implements CloserBackend {
       final info = await VideoCompress.compressVideo(localPath, quality: VideoQuality.Res960x540Quality);
       if (control?.cancelled ?? false) throw const SendCancelledException();
       final out = info?.path;
-      if (out == null || await File(out).length() >= await File(localPath).length()) return localPath;
+      if (out == null) return localPath;
+      if (await File(out).length() >= await File(localPath).length()) {
+        unawaited(_deleteQuietly(out));
+        return localPath;
+      }
       return out;
     } on SendCancelledException {
       rethrow;
