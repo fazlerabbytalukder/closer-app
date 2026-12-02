@@ -35,6 +35,8 @@ Future<void> savePhotoToPhone(CloserBackend backend, String? path) async {
     throw const CloserException('Allow photo access to save it');
   }
   final bytes = await loadChatMedia(backend, path);
+  // Not a screenshot (older Android watches the gallery for those).
+  await ScreenGuard.ignoreOwnMedia();
   try {
     await Gal.putImageBytes(bytes, album: 'Duosy', name: 'duosy_${DateTime.now().millisecondsSinceEpoch}');
   } on GalException catch (e) {

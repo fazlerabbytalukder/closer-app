@@ -7,9 +7,12 @@ import 'package:flutter/services.dart';
 /// app and the chat head) and `AppDelegate.swift` on iOS:
 ///
 /// * [screenshots] fires when the user takes a screenshot of the app
-///   (Android 14+ and iOS; older Android can't tell).
+///   (Android 14+ and iOS directly; older Android when a new picture is
+///   saved to the gallery while the app is on screen).
 /// * [recording] fires when screen recording starts (true) or stops
-///   (Android 15+ and iOS); [isRecording] is the state right now.
+///   (Android 15+ and iOS); older Android only learns of it once the
+///   recording is saved, and then reports a start and a stop together.
+///   [isRecording] is the state right now.
 /// * [secure] blocks screenshots and screen recording (Android only — iOS
 ///   doesn't allow it, so there we rely on the screenshot notice).
 abstract final class ScreenGuard {
@@ -69,6 +72,17 @@ abstract final class ScreenGuard {
     } on Object catch (e) {
       debugPrint('ScreenGuard.isRecording: $e');
       return false;
+    }
+  }
+
+  /// The app is about to save a photo to the gallery itself. On older
+  /// Android, screenshots are spotted as new gallery pictures; this keeps
+  /// that save from counting as one.
+  static Future<void> ignoreOwnMedia() async {
+    try {
+      await _channel.invokeMethod<void>('ignoreOwnMedia');
+    } on Object catch (e) {
+      debugPrint('ScreenGuard.ignoreOwnMedia: $e');
     }
   }
 

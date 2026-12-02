@@ -1,8 +1,11 @@
 package com.duosy.app
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.os.PowerManager
+import android.provider.Settings
 import com.duosy.app.work.WidgetRefreshWorker
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -32,6 +35,29 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        // Google sign-in with no Google account on the phone: open Android's
+        // "add a Google account" screen.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.closer/accounts")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "addGoogleAccount" -> result.success(openAddGoogleAccount())
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun openAddGoogleAccount(): Boolean {
+        val add = Intent(Settings.ACTION_ADD_ACCOUNT)
+            .putExtra(Settings.EXTRA_ACCOUNT_TYPES, arrayOf("com.google"))
+        for (intent in listOf(add, Intent(Settings.ACTION_SYNC_SETTINGS))) {
+            try {
+                startActivity(intent)
+                return true
+            } catch (e: ActivityNotFoundException) {
+                // Some phones lack this screen: try the next one.
+            }
+        }
+        return false
     }
 
     private fun setProximity(on: Boolean) {

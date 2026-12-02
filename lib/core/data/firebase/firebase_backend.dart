@@ -229,6 +229,8 @@ class FirebaseBackend implements CloserBackend {
       if (e.code == GoogleSignInExceptionCode.canceled) {
         throw const CloserException('Sign-in was cancelled.');
       }
+      // No Google account on the phone (Android reports "no credential").
+      if ((e.description ?? '').startsWith('No credential')) throw const NoGoogleAccountException();
       throw CloserException('Google sign-in failed (${e.code.name}).');
     }
     final idToken = account.authentication.idToken;

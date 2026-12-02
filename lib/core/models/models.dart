@@ -1421,6 +1421,12 @@ class SendFailedKeptException extends CloserException {
 
 /// A send was saved on the phone because there was no connection; it goes
 /// out by itself once the phone is back online.
+/// Google sign-in found no Google account on the phone: the app offers to
+/// open Android's "add a Google account" screen.
+class NoGoogleAccountException extends CloserException {
+  const NoGoogleAccountException([super.message = 'Add a Google account to this phone to sign in.']);
+}
+
 class SendQueuedException extends CloserException {
   const SendQueuedException([super.message = 'No connection. It’ll send by itself when you’re back online 📶']);
 }

@@ -29,6 +29,33 @@ class WelcomeScreen extends ConsumerStatefulWidget {
 class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   bool _busy = false;
 
+  static const _accounts = MethodChannel('app.closer/accounts');
+
+  /// No Google account on this phone: explain, then open Android's "add a
+  /// Google account" screen. They come back and tap Continue again.
+  Future<void> _offerAddGoogleAccount(BuildContext context) async {
+    final go = await showSoftDialog(
+      context,
+      icon: const Icon(Icons.person_add_alt_1_rounded),
+      title: 'Add a Google account',
+      body:
+          'There’s no Google account on this phone yet. Add one in your phone’s settings, '
+          'then come back and tap Continue with Google.',
+      ok: 'Add account',
+    );
+    if (!(go ?? false)) return;
+    bool opened;
+    try {
+      opened = await _accounts.invokeMethod<bool>('addGoogleAccount') ?? false;
+    } on Object catch (e) {
+      debugPrint('addGoogleAccount: $e');
+      opened = false;
+    }
+    if (!opened && context.mounted) {
+      showToast(context, 'Open Settings › Accounts › Add account › Google');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final backend = ref.watch(backendProvider);
@@ -103,7 +130,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                 loading: _busy,
                                 onPressed: () async {
                                   setState(() => _busy = true);
-                                  await runAction(context, backend.signInWithGoogle);
+                                  try {
+                                    await backend.signInWithGoogle();
+                                  } on NoGoogleAccountException {
+                                    if (context.mounted) await _offerAddGoogleAccount(context);
+                                  } on Object catch (e) {
+                                    if (context.mounted) await runAction(context, () => Future<void>.error(e));
+                                  }
                                   if (mounted) setState(() => _busy = false);
                                 },
                               ),
