@@ -29,7 +29,7 @@ class CallScreen extends ConsumerStatefulWidget {
 
 enum _Phase { starting, ringing, connecting, live, over }
 
-class _CallScreenState extends ConsumerState<CallScreen> {
+class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObserver {
   final _audio = CallAudio();
   late final CloserBackend _backend;
   StreamSubscription<Call?>? _watch;
@@ -57,6 +57,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _backend = ref.read(backendProvider);
     CallScreen._open++;
     CallScreen.current = widget.callId;
@@ -177,10 +178,16 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   }
 
   /// Screen off at the ear, unless on speaker or the call is over.
+  /// Only while the call screen is in front: in another app the phone isn't
+  /// at the ear, and a hand over the sensor mustn't blank the screen.
   void _syncProximity() {
     final inCall = _phase == _Phase.ringing || _phase == _Phase.connecting || _phase == _Phase.live;
-    unawaited(CallProximity.set(on: inCall && !_speaker && !_closing));
+    final inFront = WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+    unawaited(CallProximity.set(on: inCall && inFront && !_speaker && !_closing));
   }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) => _syncProximity();
 
   Future<void> _hangUp({bool timeout = false}) async {
     final id = _callId;
@@ -219,6 +226,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     CallScreen._open--;
     if (CallScreen._open == 0) CallScreen.current = null;
     _audio.partnerHere.removeListener(_onLink);
