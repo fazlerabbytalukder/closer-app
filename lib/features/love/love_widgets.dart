@@ -173,16 +173,19 @@ class PhotoField extends StatelessWidget {
 
 /// Image stored by the backend (storage ref or local path).
 class StoredImage extends ConsumerWidget {
-  const StoredImage(this.path, {super.key, this.fit = BoxFit.cover});
+  const StoredImage(this.path, {super.key, this.fit = BoxFit.cover, this.loading});
 
   /// Storage ref or local file path.
   final String? path;
   final BoxFit fit;
 
+  /// Shown while it loads (see [AppImage.loading]).
+  final Widget? loading;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final url = ref.watch(imageUrlProvider(path)).value;
-    return AppImage(url, fit: fit);
+    return AppImage(url, fit: fit, loading: loading);
   }
 }
 

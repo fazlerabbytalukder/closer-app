@@ -501,6 +501,12 @@ class LocalBackend implements CloserBackend {
   Stream<int> watchQueuedSends() => Stream.value(0); // everything is on-device
 
   @override
+  Stream<List<QueuedChat>> watchQueuedChat() => Stream.value(const []);
+
+  @override
+  Future<void> discardQueuedChat(String id) async {}
+
+  @override
   Stream<List<FailedSend>> watchFailedSends() => Stream.value(const []);
 
   @override
@@ -1265,7 +1271,7 @@ class LocalBackend implements CloserBackend {
   });
 
   @override
-  Future<void> sendMessage(ChatDraft draft) async {
+  Future<void> sendMessage(ChatDraft draft, {UploadControl? control}) async {
     checkMessage(draft);
     final pairId = _pairId;
     String? media;

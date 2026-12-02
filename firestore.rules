@@ -500,7 +500,11 @@ service cloud.firestore {
         }
         function validMessage(d) {
           return d.keys().hasOnly(['senderId', 'type', 'text', 'mediaPath', 'durationMs', 'replyTo',
-                                   'reactions', 'deletedAt', 'viewLimit', 'views', 'event', 'ttl', 'createdAt'])
+                                   'reactions', 'deletedAt', 'viewLimit', 'views', 'event', 'ttl', 'createdAt',
+                                   'thumb'])
+            // A plain photo's tiny blurred preview ("WxH;base64"); never on snaps.
+            && (d.get('thumb', null) == null
+                || (d.type == 'photo' && d.thumb is string && d.thumb.size() <= 4000))
             && d.senderId == request.auth.uid
             && d.type in ['text', 'photo', 'voice', 'snap', 'event']
             && d.text is string && d.text.size() <= 2000
@@ -573,7 +577,7 @@ service cloud.firestore {
           // saved one is unsaved too, back on its old setting.
           || (resource.data.senderId == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys()
-                 .hasOnly(['text', 'mediaPath', 'deletedAt', 'ttl', 'saved', 'savedBy', 'savedFrom'])
+                 .hasOnly(['text', 'mediaPath', 'deletedAt', 'ttl', 'saved', 'savedBy', 'savedFrom', 'thumb'])
             && request.resource.data.text == ''
             && request.resource.data.mediaPath == null
             && request.resource.data.deletedAt == request.time

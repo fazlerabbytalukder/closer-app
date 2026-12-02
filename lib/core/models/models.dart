@@ -5,6 +5,8 @@
 // identically for the local on-device backend and the Firebase backend.
 // Dates are serialised as milliseconds since epoch (int).
 
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 DateTime? _date(Object? v) {
@@ -1341,6 +1343,74 @@ class NetworkException extends CloserException {
   const NetworkException([super.message = 'No connection. Please try again.']);
 }
 
+/// A photo's tiny preview: `WxH;base64-jpeg` (about 24 px wide). The size keeps
+/// the bubble's shape while loading; the jpeg shows blurred meanwhile.
+@immutable
+class PhotoThumb {
+  const PhotoThumb({required this.width, required this.height, required this.jpeg});
+
+  static const maxLength = 4000;
+
+  static PhotoThumb? parse(Object? v) {
+    if (v is! String || v.length > maxLength) return null;
+    final semi = v.indexOf(';');
+    final x = v.indexOf('x');
+    if (semi < 0 || x < 0 || x > semi) return null;
+    final w = int.tryParse(v.substring(0, x));
+    final h = int.tryParse(v.substring(x + 1, semi));
+    if (w == null || h == null || w <= 0 || h <= 0) return null;
+    try {
+      return PhotoThumb(width: w, height: h, jpeg: base64Decode(v.substring(semi + 1)));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  final int width;
+  final int height;
+  final Uint8List jpeg;
+
+  double get aspectRatio => width / height;
+
+  String encode() => '${width}x$height;${base64Encode(jpeg)}';
+}
+
+/// Follows (and can stop) one chat upload: the screen passes it to the
+/// backend's `sendMessage`.
+class UploadControl {
+  /// 0..1 overall; `preparing` while the file is being shrunk first.
+  void Function(double progress, {required bool preparing})? onProgress;
+
+  /// Set by the backend once it picked the message id.
+  String? messageId;
+
+  bool _cancelled = false;
+  void Function()? _stop;
+  bool get cancelled => _cancelled;
+
+  /// What stops the running step (the upload task, the video compressor).
+  // ignore: avoid_setters_without_getters
+  set onCancel(void Function()? stop) => _stop = stop;
+
+  void cancel() {
+    if (_cancelled) return;
+    _cancelled = true;
+    _stop?.call();
+  }
+
+  void report(double progress, {bool preparing = false}) =>
+      onProgress?.call(progress.clamp(0.0, 1.0), preparing: preparing);
+}
+
+/// The user stopped the upload: nothing was sent.
+class SendCancelledException extends CloserException {
+  const SendCancelledException() : super('Cancelled');
+}
+
+/// A chat photo, snap or voice message waiting on the phone for a
+/// connection (`draft` points at the queue's copy of the file).
+typedef QueuedChat = ({String id, ChatDraft draft, DateTime queuedAt});
+
 /// A send was saved on the phone because there was no connection; it goes
 /// out by itself once the phone is back online.
 class SendQueuedException extends CloserException {
@@ -2143,6 +2213,7 @@ class ChatMessage {
     this.savedFrom,
     this.unsavedAt,
     this.pending = false,
+    this.thumb,
   });
 
   factory ChatMessage.fromJson(String id, Map<String, dynamic> j, {bool pending = false}) => ChatMessage(
@@ -2167,9 +2238,14 @@ class ChatMessage {
     // Server timestamps are null until written; show those as "now".
     createdAt: _date(j['createdAt']) ?? DateTime.now(),
     pending: pending,
+    thumb: PhotoThumb.parse(j['thumb']),
   );
 
   static const maxText = 2000;
+
+  /// Photos: a tiny blurred stand-in and the photo's shape, shown while the
+  /// real photo loads (never on snaps: that would give them away).
+  final PhotoThumb? thumb;
 
   /// Longest voice message (5 minutes).
   static const maxVoiceMs = 5 * 60 * 1000;

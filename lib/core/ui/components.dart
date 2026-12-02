@@ -102,23 +102,26 @@ class CloserCard extends StatelessWidget {
 
 /// Image from a local file path or a URL.
 class AppImage extends StatelessWidget {
-  const AppImage(this.source, {super.key, this.fit = BoxFit.cover});
+  const AppImage(this.source, {super.key, this.fit = BoxFit.cover, this.loading});
 
   final String? source;
   final BoxFit fit;
+
+  /// Shown while it loads instead of the shimmer (a blurred preview).
+  final Widget? loading;
 
   @override
   Widget build(BuildContext context) {
     final s = source;
     final placeholder = ColoredBox(color: context.cs.surfaceContainer);
-    if (s == null || s.isEmpty) return placeholder;
+    if (s == null || s.isEmpty) return loading ?? placeholder;
     if (s.startsWith('http')) {
       return CachedNetworkImage(
         imageUrl: s,
         fit: fit,
         // Sized like the plain placeholder (fills what it's given), just
         // shimmering while it loads.
-        placeholder: (_, _) => Shimmer(child: placeholder),
+        placeholder: (_, _) => loading ?? Shimmer(child: placeholder),
         errorWidget: (_, _, _) => placeholder,
       );
     }

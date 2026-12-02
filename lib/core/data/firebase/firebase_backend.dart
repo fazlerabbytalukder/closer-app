@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:ui' as ui;
 
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
@@ -29,6 +30,7 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:video_compress/video_compress.dart';
 
 /// Limits the app maps to [LimitReachedException] (shows the paywall).
 const _paywallLimits = {'sends', 'countdowns', 'plus', 'packs'};
@@ -558,6 +560,12 @@ class FirebaseBackend implements CloserBackend {
 
   @override
   Stream<List<FailedSend>> watchFailedSends() => _forCurrentUser(_queue.watchFailed);
+
+  @override
+  Stream<List<QueuedChat>> watchQueuedChat() => _forCurrentUser((uid) => _queue.watchChat(uid, _pairId));
+
+  @override
+  Future<void> discardQueuedChat(String id) => _queue.remove(id);
 
   @override
   Future<void> dismissFailedSends() async {
@@ -1193,7 +1201,14 @@ class FirebaseBackend implements CloserBackend {
 
   /// Compresses and uploads to `pairs/{pairId}/media/{uid}/{id}.jpg`. A fixed
   /// [id] makes a retry overwrite the same file. Throws [FirebaseException].
-  Future<String> _uploadPhotoAs(String pairId, String id, String localPath) async {
+  Future<String> _uploadPhotoAs(String pairId, String id, String localPath, {UploadControl? control}) async {
+    final file = await _shrinkPhoto(id, localPath);
+    final path = 'pairs/$pairId/media/$_uid/$id.jpg';
+    await _put(path, File(file), 'image/jpeg', control);
+    return path;
+  }
+
+  Future<String> _shrinkPhoto(String id, String localPath) async {
     final tmp = '${(await getTemporaryDirectory()).path}/upload_$id.jpg';
     final out = await FlutterImageCompress.compressAndGetFile(
       localPath,
@@ -1202,9 +1217,45 @@ class FirebaseBackend implements CloserBackend {
       minHeight: 1600,
       quality: 85,
     );
-    final path = 'pairs/$pairId/media/$_uid/$id.jpg';
-    await _storage.ref(path).putFile(File(out?.path ?? localPath), SettableMetadata(contentType: 'image/jpeg'));
-    return path;
+    return out?.path ?? localPath;
+  }
+
+  /// A tiny blurred stand-in for a chat photo (about 1 KB), so the partner
+  /// sees its shape and colours at once while the real one loads.
+  static Future<PhotoThumb?> _thumbFor(String localPath) async {
+    try {
+      final bytes = await FlutterImageCompress.compressWithFile(localPath, minWidth: 24, minHeight: 24, quality: 45);
+      if (bytes == null) return null;
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final thumb = PhotoThumb(width: frame.image.width, height: frame.image.height, jpeg: bytes);
+      frame.image.dispose();
+      return thumb.encode().length <= PhotoThumb.maxLength ? thumb : null;
+    } on Object catch (e) {
+      debugPrint('photo thumb: $e');
+      return null;
+    }
+  }
+
+  /// Uploads [file] to [path], reporting progress (from..to of the whole
+  /// send) to [control]; [control] can cancel it.
+  Future<void> _put(String path, File file, String contentType, UploadControl? control, {double from = 0}) async {
+    if (control?.cancelled ?? false) throw const SendCancelledException();
+    final task = _storage.ref(path).putFile(file, SettableMetadata(contentType: contentType));
+    control?.onCancel = () => unawaited(task.cancel());
+    final sub = task.snapshotEvents.listen((s) {
+      if (s.totalBytes > 0) control?.report(from + (1 - from) * s.bytesTransferred / s.totalBytes);
+    }, onError: (Object _) {});
+    try {
+      await task;
+    } on FirebaseException catch (e) {
+      if (e.code == 'canceled' || (control?.cancelled ?? false)) throw const SendCancelledException();
+      rethrow;
+    } finally {
+      await sub.cancel();
+      control?.onCancel = null;
+    }
+    if (control?.cancelled ?? false) throw const SendCancelledException();
   }
 
   // -------------------------------------------------------------- capsules
@@ -1371,10 +1422,11 @@ class FirebaseBackend implements CloserBackend {
   /// Messages are written directly (rules-checked) so they appear at once,
   /// even offline; a function notifies the partner.
   @override
-  Future<void> sendMessage(ChatDraft draft) async {
+  Future<void> sendMessage(ChatDraft draft, {UploadControl? control}) async {
     checkMessage(draft);
     final pairId = await _requirePairId();
     final messageId = _db.collection('pairs/$pairId/messages').doc().id;
+    control?.messageId = messageId;
     if (draft.localPath == null) {
       // Text and events: Firestore keeps the write offline by itself.
       _writeMessage(pairId, messageId, draft, null);
@@ -1390,8 +1442,11 @@ class FirebaseBackend implements CloserBackend {
 
     if (!await _online()) await queue();
     try {
-      await _deliverChat(pairId, messageId, draft);
+      await _deliverChat(pairId, messageId, draft, control: control);
+    } on SendCancelledException {
+      rethrow;
     } on Object catch (e) {
+      if (control?.cancelled ?? false) throw const SendCancelledException();
       if (await _isNetworkError(e)) await queue();
       if (e is FirebaseException && e.plugin == 'firebase_storage') {
         throw CloserException('Upload failed (${e.code}). Please try again.');
@@ -1402,17 +1457,20 @@ class FirebaseBackend implements CloserBackend {
 
   /// Uploads the draft's photo or audio under [messageId], then writes the
   /// message. Safe to repeat: same upload path, same message id.
-  Future<void> _deliverChat(String pairId, String messageId, ChatDraft draft) async {
+  Future<void> _deliverChat(String pairId, String messageId, ChatDraft draft, {UploadControl? control}) async {
     final path = draft.localPath!;
+    // Plain photos get a tiny preview; snaps never (it would show them).
+    final thumb = draft.type == MessageType.photo ? await _thumbFor(path) : null;
     final media = draft.isImage
-        ? await _uploadPhotoAs(pairId, messageId, path)
+        ? await _uploadPhotoAs(pairId, messageId, path, control: control)
         : draft.isVideo
-        ? await _uploadVideoAs(pairId, messageId, path)
-        : await _uploadAudioAs(pairId, messageId, path);
-    _writeMessage(pairId, messageId, draft, media);
+        ? await _uploadVideoAs(pairId, messageId, path, control: control)
+        : await _uploadAudioAs(pairId, messageId, path, control: control);
+    if (control?.cancelled ?? false) throw const SendCancelledException();
+    _writeMessage(pairId, messageId, draft, media, thumb: thumb);
   }
 
-  void _writeMessage(String pairId, String messageId, ChatDraft draft, String? media) {
+  void _writeMessage(String pairId, String messageId, ChatDraft draft, String? media, {PhotoThumb? thumb}) {
     final ref = _db.doc('pairs/$pairId/messages/$messageId');
     final batch = _db.batch()
       ..set(ref, {
@@ -1429,6 +1487,7 @@ class FirebaseBackend implements CloserBackend {
         'event': draft.event?.name,
         'ttl': (draft.ttl ?? ChatTtl.fallback).name,
         'createdAt': FieldValue.serverTimestamp(),
+        'thumb': ?thumb?.encode(),
       })
       ..set(_db.doc('pairs/$pairId/chatState/$_uid'), {
         'readAt': FieldValue.serverTimestamp(),
@@ -1451,6 +1510,8 @@ class FirebaseBackend implements CloserBackend {
     await _db.doc('pairs/$pairId/messages/${message.id}').update({
       'text': '',
       'mediaPath': null,
+      // The blurred preview would still hint at the deleted photo.
+      'thumb': FieldValue.delete(),
       'deletedAt': FieldValue.serverTimestamp(),
       // A deleted message has nothing to keep: it goes back on its old
       // schedule instead of sitting there forever.
@@ -1693,18 +1754,49 @@ class FirebaseBackend implements CloserBackend {
 
   /// Uploads to `pairs/{pairId}/audio/{uid}/{id}.m4a`. Throws
   /// [FirebaseException].
-  Future<String> _uploadAudioAs(String pairId, String id, String localPath) async {
+  Future<String> _uploadAudioAs(String pairId, String id, String localPath, {UploadControl? control}) async {
     final path = 'pairs/$pairId/audio/$_uid/$id.m4a';
-    await _storage.ref(path).putFile(File(localPath), SettableMetadata(contentType: 'audio/mp4'));
+    await _put(path, File(localPath), 'audio/mp4', control);
     return path;
   }
 
   /// Video snaps: `pairs/{pairId}/media/{uid}/{id}.mp4` (see storage.rules).
   /// Throws [FirebaseException].
-  Future<String> _uploadVideoAs(String pairId, String id, String localPath) async {
+  Future<String> _uploadVideoAs(String pairId, String id, String localPath, {UploadControl? control}) async {
+    final small = await _shrinkVideo(localPath, control);
     final path = 'pairs/$pairId/media/$_uid/$id.mp4';
-    await _storage.ref(path).putFile(File(localPath), SettableMetadata(contentType: 'video/mp4'));
+    // Shrinking is the first half of the bar, the upload the second.
+    await _put(path, File(small), 'video/mp4', control, from: 0.5);
     return path;
+  }
+
+  /// Phone cameras record 15 s at 20-50 MB; at 960x540 it's a few MB and
+  /// still looks sharp on a phone. Falls back to the original on failure.
+  Future<String> _shrinkVideo(String localPath, UploadControl? control) async {
+    Subscription? sub;
+    try {
+      // One at a time: the compressor can't run two jobs.
+      while (VideoCompress.isCompressing) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+      if (control?.cancelled ?? false) throw const SendCancelledException();
+      control?.report(0, preparing: true);
+      sub = VideoCompress.compressProgress$.subscribe((p) => control?.report(p / 100 * 0.5, preparing: true));
+      control?.onCancel = () => unawaited(VideoCompress.cancelCompression());
+      final info = await VideoCompress.compressVideo(localPath, quality: VideoQuality.Res960x540Quality);
+      if (control?.cancelled ?? false) throw const SendCancelledException();
+      final out = info?.path;
+      if (out == null || await File(out).length() >= await File(localPath).length()) return localPath;
+      return out;
+    } on SendCancelledException {
+      rethrow;
+    } on Object catch (e) {
+      debugPrint('video shrink: $e');
+      return localPath;
+    } finally {
+      sub?.unsubscribe();
+      control?.onCancel = null;
+    }
   }
 
   // ------------------------------------------------------------- goodnight

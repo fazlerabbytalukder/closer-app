@@ -1,0 +1,133 @@
+import 'dart:async';
+
+import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/models/models.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// One chat photo, snap or voice message on its way out.
+@immutable
+class OutboxEntry {
+  const OutboxEntry({
+    required this.key,
+    required this.draft,
+    required this.control,
+    this.progress = 0,
+    this.preparing = false,
+    this.error,
+  });
+
+  final String key;
+  final ChatDraft draft;
+  final UploadControl control;
+
+  /// 0..1 of the whole send (shrinking a video counts as the first half).
+  final double progress;
+
+  /// Shrinking the file before the upload starts.
+  final bool preparing;
+
+  /// Why it couldn't go out (null: still sending). The bubble stays with
+  /// "Tap to retry" instead of vanishing.
+  final String? error;
+
+  bool get failed => error != null;
+
+  OutboxEntry copyWith({double? progress, bool? preparing, String? error, bool clearError = false, UploadControl? control}) =>
+      OutboxEntry(
+        key: key,
+        draft: draft,
+        control: control ?? this.control,
+        progress: progress ?? this.progress,
+        preparing: preparing ?? this.preparing,
+        error: clearError ? null : (error ?? this.error),
+      );
+}
+
+/// Chat uploads in progress. App-wide (not the chat screen's), so leaving
+/// the chat and coming back still shows them, with their progress.
+class ChatOutbox extends Notifier<List<OutboxEntry>> {
+  var _seq = 0;
+
+  /// Message id → the file it was sent from, so your own photo shows from
+  /// the phone straight away instead of loading it back from the server.
+  static final sentFiles = <String, String>{};
+
+  @override
+  List<OutboxEntry> build() => const [];
+
+  void send(ChatDraft draft) {
+    final entry = OutboxEntry(key: 'out${_seq++}', draft: draft, control: UploadControl());
+    state = [...state, entry];
+    unawaited(_run(entry));
+  }
+
+  /// Tries a failed one again with the same file.
+  void retry(String key) {
+    final old = _find(key);
+    if (old == null || !old.failed) return;
+    final again = old.copyWith(control: UploadControl(), progress: 0, preparing: false, clearError: true);
+    _replace(again);
+    unawaited(_run(again));
+  }
+
+  /// Stops an upload (nothing is sent) or drops a failed one.
+  void cancel(String key) {
+    _find(key)?.control.cancel();
+    _remove(key);
+  }
+
+  Future<void> _run(OutboxEntry entry) async {
+    var shown = -1;
+    entry.control.onProgress = (p, {required preparing}) {
+      // Redraw at most once per percent.
+      final pct = (p * 100).floor();
+      if (pct == shown) return;
+      shown = pct;
+      final now = _find(entry.key);
+      if (now != null && identical(now.control, entry.control)) {
+        _replace(now.copyWith(progress: p, preparing: preparing));
+      }
+    };
+    try {
+      await ref.read(backendProvider).sendMessage(entry.draft, control: entry.control);
+      final id = entry.control.messageId;
+      final path = entry.draft.localPath;
+      if (id != null && path != null && entry.draft.isImage) sentFiles[id] = path;
+      _remove(entry.key);
+    } on SendQueuedException {
+      // Saved on the phone: the chat shows it from the queue ("waiting for
+      // internet") and it goes out by itself.
+      _remove(entry.key);
+    } on SendCancelledException {
+      _remove(entry.key);
+    } on CloserException catch (e) {
+      _fail(entry, e.message);
+    } on Object catch (e) {
+      debugPrint('chat send: $e');
+      _fail(entry, 'Couldn’t send');
+    }
+  }
+
+  void _fail(OutboxEntry entry, String why) {
+    final now = _find(entry.key);
+    if (now != null && identical(now.control, entry.control)) _replace(now.copyWith(error: why));
+  }
+
+  OutboxEntry? _find(String key) => state.where((e) => e.key == key).firstOrNull;
+
+  void _replace(OutboxEntry e) => state = [
+    for (final x in state)
+      if (x.key == e.key) e else x,
+  ];
+
+  void _remove(String key) => state = [for (final x in state) if (x.key != key) x];
+}
+
+final chatOutboxProvider = NotifierProvider<ChatOutbox, List<OutboxEntry>>(ChatOutbox.new);
+
+/// Chat sends saved on the phone until there's a connection.
+final queuedChatProvider = StreamProvider<List<QueuedChat>>((ref) {
+  ref.watch(pairIdProvider);
+  return ref.watch(backendProvider).watchQueuedChat();
+});

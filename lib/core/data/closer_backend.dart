@@ -85,6 +85,13 @@ abstract class CloserBackend {
   /// Sends waiting for a connection (see [SendQueuedException]).
   Stream<int> watchQueuedSends();
 
+  /// Chat photos, snaps and voice messages waiting for a connection, so the
+  /// chat can keep showing them ("waiting for internet") until they go.
+  Stream<List<QueuedChat>> watchQueuedChat();
+
+  /// Drops a waiting chat send (the user changed their mind).
+  Future<void> discardQueuedChat(String id);
+
   /// Queued sends that couldn't go out once back online, until dismissed.
   Stream<List<FailedSend>> watchFailedSends();
   Future<void> dismissFailedSends();
@@ -201,7 +208,8 @@ abstract class CloserBackend {
   Stream<List<ChatMessage>> watchMessages(String pairId, {int limit = 300});
 
   /// Uploads the photo / voice file (if any) and sends the message.
-  Future<void> sendMessage(ChatDraft draft);
+  /// [control] follows the upload's progress and can cancel it.
+  Future<void> sendMessage(ChatDraft draft, {UploadControl? control});
   Future<void> reactToMessage(String messageId, String? emoji);
 
   /// Sender only: replaces the message with "Deleted message". A saved one

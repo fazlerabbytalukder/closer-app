@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show ImageFilter;
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
@@ -14,6 +15,7 @@ import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/voice.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
+import 'package:closer_app/features/chat/chat_outbox.dart';
 import 'package:closer_app/features/chat/snap_widgets.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:closer_bubbles/closer_bubbles.dart';
@@ -25,6 +27,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:video_compress/video_compress.dart';
 
 const _chatReactions = ['❤️', '😂', '😍', '🥹', '😮', '👍'];
 
@@ -64,8 +67,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   /// Photos, snaps and voice messages still uploading, shown at the
   /// bottom of the chat with a spinner until they're sent.
-  final List<_Outgoing> _outgoing = [];
-  var _outgoingSeq = 0;
   StreamSubscription<void>? _screenshots;
   DateTime _lastScreenshot = DateTime(0);
   StreamSubscription<bool>? _recordings;
@@ -343,7 +344,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   Future<void> _send(ChatDraft draft) async {
-    if (draft.localPath != null) return await _sendMedia(draft);
+    if (draft.localPath != null) return _sendMedia(draft);
     setState(() => _sending = true);
     final ok = await runAction(context, () => ref.read(backendProvider).sendMessage(draft.withTtl(_ttl)));
     if (!mounted) return;
@@ -358,34 +359,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
   }
 
-  /// Photos, snaps and voice: shows the message straight away with a
-  /// spinner while it uploads, and keeps the composer free meanwhile.
-  Future<void> _sendMedia(ChatDraft draft) async {
-    final out = _Outgoing(key: 'out${_outgoingSeq++}', draft: draft);
-    setState(() {
-      _outgoing.add(out);
-      _replyTo = null;
-    });
+  /// Photos, snaps and voice: the chat shows it at once with its upload
+  /// progress (see [ChatOutbox]); the composer stays free meanwhile.
+  void _sendMedia(ChatDraft draft) {
+    ref.read(chatOutboxProvider.notifier).send(draft.withTtl(_ttl));
+    setState(() => _replyTo = null);
     hapticSoft();
-    var ok = false;
-    try {
-      await ref.read(backendProvider).sendMessage(draft.withTtl(_ttl));
-      ok = true;
-    } on SendQueuedException catch (e) {
-      // Saved offline: it goes out by itself later.
-      if (mounted) showToast(context, e.message, icon: Icons.wifi_off_rounded);
-    } on CloserException catch (e) {
-      if (mounted) showToast(context, e.message, icon: Icons.info_outline_rounded);
-    } on Object catch (e) {
-      debugPrint('send media: $e');
-      if (mounted) showToast(context, 'Couldn’t send it. Please try again.', icon: Icons.error_outline_rounded);
-    }
-    if (!mounted) return;
-    setState(() => _outgoing.remove(out));
-    if (ok) {
-      _typingIdle?.cancel();
-      _lastTypingSent = DateTime(0);
-    }
+    _typingIdle?.cancel();
+    _lastTypingSent = DateTime(0);
   }
 
   Future<void> _sendText() async {
@@ -686,7 +667,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       for (final m in loaded.value ?? const <ChatMessage>[])
         if (!m.isExpired(DateTime.now())) m,
     ];
-    final outgoing = _outgoing.reversed.toList();
+    // Sends on their way: waiting for internet (saved on the phone), then
+    // uploading now. Newest last, like messages.
+    final shownIds = {for (final m in messages) m.id};
+    final outgoing = <_Pending>[
+      for (final q in ref.watch(queuedChatProvider).value ?? const <QueuedChat>[])
+        if (!shownIds.contains(q.id)) _Pending(key: 'q${q.id}', draft: q.draft, queuedId: q.id),
+      for (final e in ref.watch(chatOutboxProvider)) _Pending(key: e.key, draft: e.draft, entry: e),
+    ].reversed.toList();
     final partnerState = partnerUid == null ? null : states[partnerUid];
     final typing = partnerState?.isTyping(DateTime.now()) ?? false;
     final partnerRead = partnerState?.readAt;
@@ -799,7 +787,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                       // Newest end: uploads in progress, then "typing…".
                       if (i < outgoing.length) {
                         final o = outgoing[i];
-                        return _OutgoingBubble(key: ValueKey(o.key), draft: o.draft);
+                        final outbox = ref.read(chatOutboxProvider.notifier);
+                        return _OutgoingBubble(
+                          key: ValueKey(o.key),
+                          item: o,
+                          onRetry: () => outbox.retry(o.key),
+                          onCancel: () {
+                            final q = o.queuedId;
+                            if (q != null) {
+                              unawaited(_backend.discardQueuedChat(q));
+                            } else {
+                              outbox.cancel(o.key);
+                            }
+                          },
+                        );
                       }
                       final extra = outgoing.length + (typing ? 1 : 0);
                       if (typing && i == outgoing.length) return const _TypingBubble();
@@ -1329,53 +1330,105 @@ class _SnapTile extends StatelessWidget {
 }
 
 /// A photo, snap or voice message on its way up.
-class _Outgoing {
-  _Outgoing({required this.key, required this.draft});
+/// A send not in the chat yet: uploading ([entry]) or saved on the phone
+/// until there's internet ([queuedId]).
+class _Pending {
+  const _Pending({required this.key, required this.draft, this.entry, this.queuedId});
 
   final String key;
   final ChatDraft draft;
+  final OutboxEntry? entry;
+  final String? queuedId;
 }
 
-/// The sender's bubble for an upload in progress: the photo (dimmed) or a
-/// voice / snap row, with a spinner and "Sending…".
+/// Your photo, snap or voice message on its way: how far the upload is
+/// (with ✕ to stop it), "Tap to retry" if it failed, or a clock while it
+/// waits for internet. It never just vanishes.
 class _OutgoingBubble extends StatelessWidget {
-  const _OutgoingBubble({required this.draft, super.key});
+  const _OutgoingBubble({required this.item, required this.onRetry, required this.onCancel, super.key});
 
-  final ChatDraft draft;
+  final _Pending item;
+  final VoidCallback onRetry;
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
-    final d = draft;
-    const spinner = SizedBox(
-      width: 18,
-      height: 18,
-      child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+    final d = item.draft;
+    final e = item.entry;
+    final queued = item.queuedId != null;
+    final failed = e?.failed ?? false;
+    final progress = e?.progress ?? 0;
+    final pct = (progress * 100).round();
+    final status = queued
+        ? 'Waiting for internet'
+        : failed
+        ? '${e!.error} · Tap to retry'
+        : (e?.preparing ?? false)
+        ? 'Getting it ready… $pct%'
+        : pct == 0
+        ? 'Sending…'
+        : 'Sending… $pct%';
+
+    Widget ring(double size, {Color color = Colors.white}) => SizedBox(
+      width: size,
+      height: size,
+      child: queued
+          ? Icon(Icons.schedule_rounded, color: color, size: size)
+          : failed
+          ? Icon(Icons.refresh_rounded, color: color, size: size)
+          : CircularProgressIndicator(
+              value: pct == 0 ? null : progress,
+              strokeWidth: size > 24 ? 3 : 2.2,
+              color: color,
+              backgroundColor: color.withValues(alpha: 0.25),
+            ),
     );
+
+    final close = Semantics(
+      button: true,
+      label: e == null || failed ? 'Remove' : 'Stop sending',
+      child: GestureDetector(
+        onTap: onCancel,
+        behavior: HitTestBehavior.opaque,
+        child: Container(
+          width: 28,
+          height: 28,
+          decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
+          child: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
+        ),
+      ),
+    );
+
     final Widget content;
-    if (d.isImage && d.localPath != null) {
+    final visual = d.isImage || d.isVideo;
+    if (visual && d.localPath != null) {
       content = ClipRRect(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(20),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 240, maxHeight: 300),
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Image.file(File(d.localPath!), fit: BoxFit.cover),
-              const Positioned.fill(child: ColoredBox(color: Color(0x66000000))),
-              const Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 30,
-                    height: 30,
-                    child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
-                    'Sending…',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-                  ),
-                ],
+              if (d.isImage)
+                Image.file(File(d.localPath!), fit: BoxFit.cover, gaplessPlayback: true)
+              else
+                _VideoFrame(path: d.localPath!),
+              // Failed: a red tint says so (there's no coloured frame now).
+              Positioned.fill(child: ColoredBox(color: failed ? const Color(0xB3D64560) : const Color(0x66000000))),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ring(32),
+                    const SizedBox(height: 8),
+                    Text(
+                      status,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                    ),
+                  ],
+                ),
               ),
               if (d.type == MessageType.snap)
                 Positioned(
@@ -1385,41 +1438,125 @@ class _OutgoingBubble extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(999)),
                     child: Text(
-                      '🔒 ${d.viewLimit}×',
+                      '${d.isVideo ? '🎥' : '🔒'} ${d.viewLimit}×',
                       style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
+              Positioned(top: 6, right: 6, child: close),
             ],
           ),
         ),
       );
     } else {
-      final voice = d.type == MessageType.voice;
       final secs = (d.durationMs / 1000).round();
       content = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          spinner,
+          ring(20),
           const SizedBox(width: 10),
-          Text(
-            voice ? '🎤 Voice · ${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}' : '👻 Snap',
-            style: context.tt.bodyLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+          Flexible(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  d.type == MessageType.voice
+                      ? '🎤 Voice · ${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}'
+                      : '👻 Snap',
+                  style: context.tt.bodyLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                ),
+                Text(status, style: context.tt.bodySmall?.copyWith(color: Colors.white70)),
+              ],
+            ),
           ),
-          const SizedBox(width: 8),
-          Text('Sending…', style: context.tt.bodySmall?.copyWith(color: Colors.white70)),
+          const SizedBox(width: 10),
+          close,
         ],
       );
     }
     return Align(
       alignment: Alignment.centerRight,
-      child: Container(
-        margin: const EdgeInsets.only(top: 2, bottom: 10),
-        padding: d.isImage ? const EdgeInsets.all(4) : const EdgeInsets.fromLTRB(16, 13, 16, 13),
-        decoration: BoxDecoration(color: Brand.royal.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(22)),
-        child: content,
+      child: GestureDetector(
+        onTap: failed ? onRetry : null,
+        child: Container(
+          margin: const EdgeInsets.only(top: 2, bottom: 10),
+          padding: visual ? EdgeInsets.zero : const EdgeInsets.fromLTRB(14, 11, 10, 11),
+          // Photos and videos need no frame: the picture is the bubble.
+          decoration: visual
+              ? null
+              : BoxDecoration(
+                  color: failed ? const Color(0xFFD64560) : Brand.royal.withValues(alpha: queued ? 0.6 : 0.85),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+          child: content,
+        ),
       ),
     ).animate().fadeIn(duration: 180.ms).slideY(begin: 0.15, end: 0, duration: 180.ms);
+  }
+}
+
+/// A chat photo. Its tiny preview (if any) keeps the bubble's shape and
+/// shows blurred while the real photo loads, then the photo fades in. Your
+/// own just-sent photo shows from the phone, with no reload.
+class _ChatPhoto extends StatelessWidget {
+  const _ChatPhoto({required this.message});
+
+  final ChatMessage message;
+
+  static final _blurred = <String, Widget>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final m = message;
+    final local = ChatOutbox.sentFiles[m.id];
+    final thumb = m.thumb;
+    final loading = thumb == null
+        ? null
+        : _blurred.putIfAbsent(
+            m.id,
+            () => ClipRect(
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 10, sigmaY: 10, tileMode: TileMode.clamp),
+                child: Image.memory(thumb.jpeg, fit: BoxFit.cover, gaplessPlayback: true),
+              ),
+            ),
+          );
+    final photo = local != null && File(local).existsSync()
+        ? Image.file(File(local), fit: BoxFit.cover, gaplessPlayback: true)
+        : StoredImage(m.mediaPath, loading: loading == null ? null : SizedBox.expand(child: loading));
+    if (thumb == null) return photo;
+    return AspectRatio(aspectRatio: thumb.aspectRatio.clamp(0.5, 2.0), child: photo);
+  }
+}
+
+/// A video's first frame (for a snap on its way out).
+class _VideoFrame extends StatelessWidget {
+  const _VideoFrame({required this.path});
+
+  final String path;
+
+  static final _frames = <String, Future<Uint8List?>>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final frame = _frames.putIfAbsent(path, () async {
+      try {
+        return await VideoCompress.getByteThumbnail(path, quality: 60);
+      } on Object catch (e) {
+        debugPrint('video frame: $e');
+        return null;
+      }
+    });
+    return FutureBuilder<Uint8List?>(
+      future: frame,
+      builder: (context, snap) {
+        final bytes = snap.data;
+        return bytes == null
+            ? const SizedBox(width: 200, height: 260, child: ColoredBox(color: Colors.black26))
+            : Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true);
+      },
+    );
   }
 }
 
@@ -1535,10 +1672,10 @@ class _BubbleState extends State<_Bubble> {
             GestureDetector(
               onTap: () => _openPhoto(context, m.mediaPath),
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(m.text.isEmpty && m.replyTo == null ? 20 : 14),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 240, maxHeight: 300),
-                  child: m.mediaPath == null ? const SizedBox(width: 200, height: 150) : StoredImage(m.mediaPath),
+                  child: m.mediaPath == null ? const SizedBox(width: 200, height: 150) : _ChatPhoto(message: m),
                 ),
               ),
             ),
@@ -1551,16 +1688,23 @@ class _BubbleState extends State<_Bubble> {
       };
     }
 
+    final photo = m.type == MessageType.photo && !m.isDeleted;
+    // A photo on its own needs no frame around it: just the picture. With a
+    // caption or a reply (text to sit on) or saved (the gold edge), it keeps
+    // its bubble.
+    final bare = photo && m.text.isEmpty && m.replyTo == null && !saved;
     final bubble = Container(
       constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.75),
-      padding: m.type == MessageType.photo && !m.isDeleted
+      padding: bare
+          ? EdgeInsets.zero
+          : photo
           ? const EdgeInsets.all(4)
           : const EdgeInsets.fromLTRB(16, 11, 16, 11),
       decoration: BoxDecoration(
         borderRadius: radius,
-        color: bubbleColor,
+        color: bare ? null : bubbleColor,
         border: saved ? Border.all(color: Brand.amber, width: 1.5) : null,
-        boxShadow: dark
+        boxShadow: dark || bare
             ? null
             : [
                 BoxShadow(

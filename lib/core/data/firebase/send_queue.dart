@@ -198,6 +198,27 @@ class SendQueue {
     return out.stream;
   }
 
+  /// [uid]'s waiting chat sends in [pairId], oldest first: now, then on
+  /// every change.
+  Stream<List<QueuedChat>> watchChat(String? uid, String? pairId) {
+    List<QueuedChat> pick(List<QueuedSend> l) => [
+      for (final e in l)
+        if (uid != null && e.uid == uid && e.pairId == pairId && e.kind == QueuedKind.chat)
+          (id: e.itemId, draft: e.chatDraft, queuedAt: e.queuedAt),
+    ];
+    StreamSubscription<int>? changes;
+    late final StreamController<List<QueuedChat>> out;
+    out = StreamController<List<QueuedChat>>(
+      onListen: () async {
+        changes = _changes.stream.listen((_) => out.add(pick(_items ?? const [])));
+        final items = await _load();
+        if (!out.isClosed) out.add(pick(items));
+      },
+      onCancel: () => changes?.cancel(),
+    );
+    return out.stream;
+  }
+
   /// Queues a photo, note, doodle or location (with a copy of its image).
   Future<QueuedSend> add({
     required String itemId,
