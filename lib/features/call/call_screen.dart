@@ -221,7 +221,17 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     }
     await _audio.leave();
     await Future<void>.delayed(const Duration(milliseconds: 1300));
-    if (mounted) Navigator.of(context).maybePop();
+    if (!mounted) return;
+    // Not maybePop: in the background no frame rebuilds the PopScope, so it
+    // still says "can't pop" and the screen would stay on "Call ended".
+    final route = ModalRoute.of(context);
+    if (route == null) return;
+    final nav = Navigator.of(context);
+    if (route.isCurrent) {
+      nav.pop();
+    } else if (route.isActive) {
+      nav.removeRoute(route);
+    }
   }
 
   @override
