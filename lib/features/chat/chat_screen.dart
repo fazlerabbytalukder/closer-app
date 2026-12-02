@@ -1054,7 +1054,8 @@ class _EventLine extends StatelessWidget {
       ChatEvent.ttlDecline => '⏱️ $who kept disappearing messages as they are',
       // The sender is whoever called.
       ChatEvent.call => switch (CallStatus.parse(message.text)) {
-        CallStatus.missed => mine ? '📞 $name missed your call' : '📞 You missed a call from $name',
+        // The caller may have hung up before it was answered, so not "missed".
+        CallStatus.missed => mine ? '📞 You called $name · no answer' : '📞 You missed a call from $name',
         CallStatus.declined => mine ? '📞 $name declined your call' : '📞 You declined a call from $name',
         _ => '📞 ${mine ? 'You' : name} called · ${callLength(message.durationMs)}',
       },

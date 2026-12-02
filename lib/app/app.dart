@@ -85,7 +85,6 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
   Future<void> _wireLinks() async {
     final router = ref.read(routerProvider);
     void open(String route) {
-      debugPrint('DBGOPEN $route');
       // Let the redirect settle first on cold start.
       Future<void>.delayed(const Duration(milliseconds: 400), () {
         // Already in the chat: don't stack a second copy on top of it.
@@ -144,15 +143,39 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     }
   }
 
+  /// Completes once the router shows a real screen (not the launch splash),
+  /// plus a beat for the redirect to settle; gives up waiting after 20 s.
+  static Future<void> _pastSplash(GoRouter router) async {
+    final delegate = router.routerDelegate;
+    bool ready() => delegate.currentConfiguration.uri.path != '/splash';
+    if (!ready()) {
+      final done = Completer<void>();
+      void check() {
+        if (ready() && !done.isCompleted) done.complete();
+      }
+
+      delegate.addListener(check);
+      await done.future.timeout(const Duration(seconds: 20), onTimeout: () {});
+      delegate.removeListener(check);
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+  }
+
   /// Answers from the phone's incoming-call screen (and its ongoing-call
   /// notification's "Hang up").
   void _wireCalls(GoRouter router) {
     void openCall(String id) {
-      debugPrint('DBGCALL accept $id current=${CallScreen.current}');
       // The accept can arrive twice (event + app start): open it once.
       if (CallScreen.current == id) return;
       CallScreen.current = id;
-      unawaited(router.push('/call/$id'));
+      // On a cold start the redirect sends every route back to /splash
+      // while sign-in loads, which would close the call screen (and its
+      // dispose hangs up). Open it once the app has left the splash.
+      unawaited(
+        _pastSplash(router).then((_) {
+          if (CallScreen.current == id && !CallScreen.isOpen) unawaited(router.push('/call/$id'));
+        }),
+      );
     }
 
     final backend = ref.read(backendProvider);
@@ -177,7 +200,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       // Accepted from the ringing screen while the app was closed.
       unawaited(
         CallRinger.acceptedOnLaunch().then((id) {
-          if (id != null) Future<void>.delayed(const Duration(milliseconds: 400), () => openCall(id));
+          if (id != null) openCall(id);
         }),
       );
     } on Object catch (e) {

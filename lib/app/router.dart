@@ -83,7 +83,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       final auth = ref.read(authUidProvider);
       final me = ref.read(meProvider);
 
-      debugPrint('DBGREDIRECT ${state.uri}');
       // Invite links are remembered, then handled after sign-in.
       if (loc.startsWith('/i/')) {
         final code = state.pathParameters['code'];

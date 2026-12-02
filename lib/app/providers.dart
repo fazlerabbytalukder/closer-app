@@ -178,7 +178,8 @@ final chatStateProvider = StreamProvider<Map<String, ChatState>>((ref) {
   return ref.watch(backendProvider).watchChatState(id);
 });
 
-/// Partner messages newer than my last read.
+/// Partner messages newer than my last read (a call you took or declined
+/// isn't news; a missed one is).
 final unreadChatProvider = Provider<int>((ref) {
   final me = ref.watch(authUidProvider).value;
   if (me == null) return 0;
@@ -189,6 +190,7 @@ final unreadChatProvider = Provider<int>((ref) {
         (m) =>
             m.senderId != me &&
             !m.isDeleted &&
+            !m.isQuietCall &&
             !m.isExpired(DateTime.now()) &&
             (readAt == null || m.createdAt.isAfter(readAt)),
       )

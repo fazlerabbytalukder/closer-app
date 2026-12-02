@@ -2222,6 +2222,10 @@ class ChatMessage {
   final bool pending;
 
   bool get isDeleted => deletedAt != null;
+
+  /// A call line nobody needs telling about (answered or declined): only a
+  /// missed call counts as unread or makes a notice.
+  bool get isQuietCall => event == ChatEvent.call && CallStatus.parse(text) != CallStatus.missed;
   bool get isSaved => savedBy != null;
 
   /// Text, photos, voice and snaps can be saved (events, deleted messages

@@ -26,6 +26,12 @@ void main() {
     expect(_callLine('declined').preview, '📞 Missed call');
   });
 
+  test('only a missed call counts as unread', () {
+    expect(_callLine('missed').isQuietCall, isFalse);
+    expect(_callLine('ended', ms: 5000).isQuietCall, isTrue);
+    expect(_callLine('declined').isQuietCall, isTrue);
+  });
+
   test('call status parsing', () {
     expect(CallStatus.parse('ringing').isOver, isFalse);
     expect(CallStatus.parse('accepted').isOver, isFalse);
