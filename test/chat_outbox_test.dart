@@ -5,6 +5,7 @@ import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/features/chat/chat_outbox.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/legacy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Only sendMessage matters here; it fails until [ok] is set.
@@ -95,5 +96,29 @@ void main() {
     expect(c.read(chatOutboxProvider), isEmpty);
     await pumpEventQueue();
     expect(c.read(chatOutboxProvider), isEmpty);
+  });
+
+  test('after pairing with someone else, an old failed send is dropped, not sent', () async {
+    final backend = _FakeBackend();
+    final pairId = StateProvider<String?>((_) => 'pairA');
+    final c = ProviderContainer(
+      overrides: [
+        backendProvider.overrideWithValue(backend),
+        pairIdProvider.overrideWith((ref) => ref.watch(pairId)),
+      ],
+    );
+    addTearDown(c.dispose);
+    final outbox = c.read(chatOutboxProvider.notifier)
+      ..send(const ChatDraft(type: MessageType.voice, localPath: '/tmp/v.m4a', durationMs: 3000));
+    await pumpEventQueue();
+    final failed = c.read(chatOutboxProvider).single;
+    expect(failed.pairId, 'pairA');
+
+    c.read(pairId.notifier).state = 'pairB';
+    backend.ok = true;
+    outbox.retry(failed.key);
+    await pumpEventQueue();
+    expect(c.read(chatOutboxProvider), isEmpty);
+    expect(backend.calls, 1);
   });
 }

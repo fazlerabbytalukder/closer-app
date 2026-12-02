@@ -179,6 +179,9 @@ class SendQueue {
     return (await File(source).copy('${folder.path}/$id$ext')).path;
   }
 
+  /// [itemId] is still waiting (not sent, failed or thrown away).
+  Future<bool> has(String itemId) async => (await _load()).any((e) => e.itemId == itemId);
+
   /// Waiting sends, oldest first.
   Future<List<QueuedSend>> items() async => List.unmodifiable(await _load());
 

@@ -673,7 +673,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final outgoing = <_Pending>[
       for (final q in ref.watch(queuedChatProvider).value ?? const <QueuedChat>[])
         if (!shownIds.contains(q.id)) _Pending(key: 'q${q.id}', draft: q.draft, queuedId: q.id),
-      for (final e in ref.watch(chatOutboxProvider)) _Pending(key: e.key, draft: e.draft, entry: e),
+      for (final e in ref.watch(chatOutboxProvider))
+        if (e.pairId == pair?.id) _Pending(key: e.key, draft: e.draft, entry: e),
     ].reversed.toList();
     final partnerState = partnerUid == null ? null : states[partnerUid];
     final typing = partnerState?.isTyping(DateTime.now()) ?? false;
@@ -1540,6 +1541,8 @@ class _VideoFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Full-size frames: keep only the last few.
+    if (_frames.length > 8 && !_frames.containsKey(path)) _frames.clear();
     final frame = _frames.putIfAbsent(path, () async {
       try {
         return await VideoCompress.getByteThumbnail(path, quality: 60);

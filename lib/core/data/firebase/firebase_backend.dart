@@ -629,7 +629,7 @@ class FirebaseBackend implements CloserBackend {
           case QueuedKind.item:
             await _deliver(e.pairId, e.itemId, e.request!);
           case QueuedKind.chat:
-            await _deliverChat(e.pairId, e.itemId, e.chatDraft);
+            await _deliverChat(e.pairId, e.itemId, e.chatDraft, stillWanted: () => _queue.has(e.itemId));
           case QueuedKind.tap:
             // sendTap goes to the caller's current pair: skip a stale one.
             if (await _requirePairId() != e.pairId) {
@@ -640,6 +640,9 @@ class FirebaseBackend implements CloserBackend {
         await _queue.remove(e.itemId);
         debugPrint('Offline queue: sent ${e.kind.name} ${e.itemId}');
       } on Object catch (err) {
+        // Thrown away by the user meanwhile (its file is gone too): nothing
+        // to retry or report.
+        if (e.kind == QueuedKind.chat && !await _queue.has(e.itemId)) continue;
         if (await _isNetworkError(err)) {
           debugPrint('Offline queue: still offline ($err), retrying in a minute');
           _scheduleRetry();
@@ -1252,7 +1255,8 @@ class FirebaseBackend implements CloserBackend {
   /// send) to [control]; [control] can cancel it.
   Future<void> _put(String path, File file, String contentType, UploadControl? control, {double from = 0}) async {
     if (control?.cancelled ?? false) throw const SendCancelledException();
-    final task = _storage.ref(path).putFile(file, SettableMetadata(contentType: contentType));
+    final ref = _storage.ref(path);
+    final task = ref.putFile(file, SettableMetadata(contentType: contentType));
     control?.onCancel = () => unawaited(task.cancel());
     final sub = task.snapshotEvents.listen((s) {
       if (s.totalBytes > 0) control?.report(from + (1 - from) * s.bytesTransferred / s.totalBytes);
@@ -1261,12 +1265,38 @@ class FirebaseBackend implements CloserBackend {
       await task;
     } on FirebaseException catch (e) {
       if (e.code == 'canceled' || (control?.cancelled ?? false)) throw const SendCancelledException();
-      rethrow;
+      // A retry of an upload that already reached the server (its reply was
+      // lost, or the app was killed before the queue noted it). The path is
+      // this message's alone, and the rules don't allow overwriting: the
+      // file being there means it's done.
+      if (e.code != 'unauthorized' || !await _storedAlready(ref)) rethrow;
     } finally {
       await sub.cancel();
       control?.onCancel = null;
     }
-    if (control?.cancelled ?? false) throw const SendCancelledException();
+    if (control?.cancelled ?? false) {
+      // Stopped just as it finished: don't leave the file behind.
+      unawaited(_deleteStored(path));
+      throw const SendCancelledException();
+    }
+  }
+
+  static Future<bool> _storedAlready(Reference ref) async {
+    try {
+      await ref.getMetadata();
+      return true;
+    } on Object catch (_) {
+      return false;
+    }
+  }
+
+  /// An upload whose message won't be written after all.
+  Future<void> _deleteStored(String path) async {
+    try {
+      await _storage.ref(path).delete();
+    } on Object catch (e) {
+      debugPrint('delete unsent upload: $e');
+    }
   }
 
   // -------------------------------------------------------------- capsules
@@ -1446,7 +1476,13 @@ class FirebaseBackend implements CloserBackend {
     // Photos, snaps and voice need an upload first: queue them offline.
     final uid = _uid;
     Future<Never> queue() async {
+      if (control?.cancelled ?? false) throw const SendCancelledException();
       await _queue.addChat(messageId: messageId, pairId: pairId, uid: uid, draft: draft);
+      // ✕ tapped while the file was being copied into the queue.
+      if (control?.cancelled ?? false) {
+        await _queue.remove(messageId);
+        throw const SendCancelledException();
+      }
       _scheduleRetry();
       throw const SendQueuedException();
     }
@@ -1468,7 +1504,13 @@ class FirebaseBackend implements CloserBackend {
 
   /// Uploads the draft's photo or audio under [messageId], then writes the
   /// message. Safe to repeat: same upload path, same message id.
-  Future<void> _deliverChat(String pairId, String messageId, ChatDraft draft, {UploadControl? control}) async {
+  Future<void> _deliverChat(
+    String pairId,
+    String messageId,
+    ChatDraft draft, {
+    UploadControl? control,
+    Future<bool> Function()? stillWanted,
+  }) async {
     final path = draft.localPath!;
     // Plain photos get a tiny preview; snaps never (it would show them).
     final thumb = draft.type == MessageType.photo ? await _thumbFor(path) : null;
@@ -1477,7 +1519,16 @@ class FirebaseBackend implements CloserBackend {
         : draft.isVideo
         ? await _uploadVideoAs(pairId, messageId, path, control: control)
         : await _uploadAudioAs(pairId, messageId, path, control: control);
-    if (control?.cancelled ?? false) throw const SendCancelledException();
+    if (control?.cancelled ?? false) {
+      unawaited(_deleteStored(media));
+      throw const SendCancelledException();
+    }
+    // A queued send the user threw away while it was uploading.
+    if (stillWanted != null && !await stillWanted()) {
+      unawaited(_deleteStored(media));
+      debugPrint('Offline queue: $messageId was thrown away while uploading, not sent');
+      return;
+    }
     _writeMessage(pairId, messageId, draft, media, thumb: thumb);
   }
 
@@ -1775,6 +1826,12 @@ class FirebaseBackend implements CloserBackend {
   /// Throws [FirebaseException].
   Future<String> _uploadVideoAs(String pairId, String id, String localPath, {UploadControl? control}) async {
     final small = await _shrinkVideo(localPath, control);
+    // Couldn't be shrunk and too big for storage: say so instead of a
+    // retry that can never work.
+    if (await File(small).length() >= maxVideoBytes) {
+      if (small != localPath) unawaited(_deleteQuietly(small));
+      throw const CloserException('This video is too big to send. Try a shorter one.');
+    }
     final path = 'pairs/$pairId/media/$_uid/$id.mp4';
     // Shrinking is the first half of the bar, the upload the second.
     try {
@@ -1785,6 +1842,9 @@ class FirebaseBackend implements CloserBackend {
     }
     return path;
   }
+
+  /// storage.rules' limit for a video snap.
+  static const maxVideoBytes = 50 * 1024 * 1024;
 
   /// Phone cameras record 15 s at 20-50 MB; at 960x540 it's a few MB and
   /// still looks sharp on a phone. Falls back to the original on failure.
@@ -1800,8 +1860,11 @@ class FirebaseBackend implements CloserBackend {
       sub = VideoCompress.compressProgress$.subscribe((p) => control?.report(p / 100 * 0.5, preparing: true));
       control?.onCancel = () => unawaited(VideoCompress.cancelCompression());
       final info = await VideoCompress.compressVideo(localPath, quality: VideoQuality.Res960x540Quality);
-      if (control?.cancelled ?? false) throw const SendCancelledException();
       final out = info?.path;
+      if (control?.cancelled ?? false) {
+        if (out != null) unawaited(_deleteQuietly(out));
+        throw const SendCancelledException();
+      }
       if (out == null) return localPath;
       if (await File(out).length() >= await File(localPath).length()) {
         unawaited(_deleteQuietly(out));

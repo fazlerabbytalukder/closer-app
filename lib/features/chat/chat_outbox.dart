@@ -12,6 +12,7 @@ class OutboxEntry {
     required this.key,
     required this.draft,
     required this.control,
+    required this.pairId,
     this.progress = 0,
     this.preparing = false,
     this.error,
@@ -20,6 +21,9 @@ class OutboxEntry {
   final String key;
   final ChatDraft draft;
   final UploadControl control;
+
+  /// The chat it was sent in (after re-pairing, an old one isn't shown).
+  final String? pairId;
 
   /// 0..1 of the whole send (shrinking a video counts as the first half).
   final double progress;
@@ -38,6 +42,7 @@ class OutboxEntry {
         key: key,
         draft: draft,
         control: control ?? this.control,
+        pairId: pairId,
         progress: progress ?? this.progress,
         preparing: preparing ?? this.preparing,
         error: clearError ? null : (error ?? this.error),
@@ -57,7 +62,12 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
   List<OutboxEntry> build() => const [];
 
   void send(ChatDraft draft) {
-    final entry = OutboxEntry(key: 'out${_seq++}', draft: draft, control: UploadControl());
+    final entry = OutboxEntry(
+      key: 'out${_seq++}',
+      draft: draft,
+      control: UploadControl(),
+      pairId: ref.read(pairIdProvider),
+    );
     state = [...state, entry];
     unawaited(_run(entry));
   }
@@ -66,6 +76,8 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
   void retry(String key) {
     final old = _find(key);
     if (old == null || !old.failed) return;
+    // Paired with someone else since: it was meant for the old chat.
+    if (old.pairId != ref.read(pairIdProvider)) return _remove(key);
     final again = old.copyWith(control: UploadControl(), progress: 0, preparing: false, clearError: true);
     _replace(again);
     unawaited(_run(again));
