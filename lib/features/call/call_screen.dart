@@ -37,7 +37,7 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   Timer? _tick;
   Timer? _dropTimer;
 
-  /// How long to wait for a partner whose connection dropped mid-call.
+  /// How long to wait for a dropped connection (theirs or ours) mid-call.
   static const _dropGrace = Duration(seconds: 15);
 
   _Phase _phase = _Phase.starting;
@@ -57,7 +57,8 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     _backend = ref.read(backendProvider);
     CallScreen._open++;
     CallScreen.current = widget.callId;
-    _audio.partnerHere.addListener(_onPartnerAudio);
+    _audio.partnerHere.addListener(_onLink);
+    _audio.online.addListener(_onLink);
     unawaited(_start());
   }
 
@@ -133,31 +134,35 @@ class _CallScreenState extends ConsumerState<CallScreen> {
     }
   }
 
-  void _onPartnerAudio() {
+  /// The partner coming or going, or this phone losing / getting back its
+  /// connection.
+  void _onLink() {
     if (_phase == _Phase.over || _closing) return;
-    if (_audio.partnerHere.value) {
-      _dropTimer?.cancel();
-      _dropTimer = null;
-      if (_phase != _Phase.live) {
-        _ringTimeout?.cancel();
-        setState(() {
-          _phase = _Phase.live;
-          _liveSince = DateTime.now();
-        });
-        _tick = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
-      } else if (_reconnecting) {
-        setState(() => _reconnecting = false);
-      }
-      return;
+    final here = _audio.partnerHere.value;
+    final online = _audio.online.value;
+    if (here && _phase != _Phase.live) {
+      _ringTimeout?.cancel();
+      setState(() {
+        _phase = _Phase.live;
+        _liveSince = DateTime.now();
+      });
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
     }
     if (_phase != _Phase.live) return;
+    if (here && online) {
+      _dropTimer?.cancel();
+      _dropTimer = null;
+      if (_reconnecting) setState(() => _reconnecting = false);
+      return;
+    }
     // They hung up (their endCall may not have reached the server): end it.
-    if (_audio.partnerQuit) return unawaited(_hangUp());
-    // Their phone dropped out (crash, no network): wait a little for them
-    // to come back, then hang up instead of a call that never ends.
-    setState(() => _reconnecting = true);
+    if (!here && online && _audio.partnerQuit) return unawaited(_hangUp());
+    // Their phone or this one dropped out (crash, no network): wait a
+    // little for the line to come back, then hang up instead of a call
+    // that never ends.
+    if (!_reconnecting) setState(() => _reconnecting = true);
     _dropTimer ??= Timer(_dropGrace, () {
-      if (!_audio.partnerHere.value) unawaited(_hangUp());
+      if (!(_audio.partnerHere.value && _audio.online.value)) unawaited(_hangUp());
     });
   }
 
@@ -198,7 +203,8 @@ class _CallScreenState extends ConsumerState<CallScreen> {
   void dispose() {
     CallScreen._open--;
     if (CallScreen._open == 0) CallScreen.current = null;
-    _audio.partnerHere.removeListener(_onPartnerAudio);
+    _audio.partnerHere.removeListener(_onLink);
+    _audio.online.removeListener(_onLink);
     _ringTimeout?.cancel();
     _tick?.cancel();
     _dropTimer?.cancel();

@@ -20,6 +20,10 @@ class CallAudio {
   /// [partnerHere] turns false.
   bool partnerQuit = false;
 
+  /// This phone is connected to the call (false while it has lost the
+  /// network and Agora is trying to get back).
+  final online = ValueNotifier<bool>(true);
+
   Future<void> join(CallJoin j) async {
     final engine = createAgoraRtcEngine();
     _engine = engine;
@@ -32,6 +36,14 @@ class CallAudio {
         onUserOffline: (_, _, reason) {
           partnerQuit = reason == UserOfflineReasonType.userOfflineQuit;
           partnerHere.value = false;
+        },
+        onConnectionStateChanged: (_, state, _) {
+          if (state == ConnectionStateType.connectionStateConnected) {
+            online.value = true;
+          } else if (state == ConnectionStateType.connectionStateReconnecting ||
+              state == ConnectionStateType.connectionStateFailed) {
+            online.value = false;
+          }
         },
         onError: (err, msg) => debugPrint('Agora error $err: $msg'),
       ),
