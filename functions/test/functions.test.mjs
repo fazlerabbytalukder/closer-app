@@ -17,7 +17,7 @@ const FUNCTIONS = `http://${process.env.FUNCTIONS_EMULATOR_HOST || "127.0.0.1:50
 initializeApp({projectId: PROJECT});
 const db = getFirestore();
 // After initializeApp, so the functions' code shares this app (and emulator).
-const {assignQuestionForPair, notifyQuestionMembers, QUESTION_PLAN} = require("../lib/questions.js");
+const {assignQuestionForPair, notifyQuestionMembers, isDaytime, QUESTION_PLAN} = require("../lib/questions.js");
 
 /** A signed-in test user: {uid, token}. */
 async function signUp(name) {
@@ -443,6 +443,28 @@ describe("unanswered questions and per-timezone notices", () => {
       questionId: "ev_001", text: "Q?", packId: "everyday", answeredBy: [],
     });
     assert.equal(await notifyQuestionMembers(pairRef, pair, new Date("2026-06-01T09:00:00Z")), 0);
+  });
+
+  test("daytime is 07:00–21:59 in the person's own timezone", () => {
+    // 01:30 UTC in winter: 07:30 in Dhaka, 01:30 in London.
+    const t = new Date("2026-01-15T01:30:00Z");
+    assert.equal(isDaytime("Asia/Dhaka", t), true);
+    assert.equal(isDaytime("Europe/London", t), false);
+    assert.equal(isDaytime("Europe/London", new Date("2026-01-15T21:59:00Z")), true);
+    assert.equal(isDaytime("Europe/London", new Date("2026-01-15T22:00:00Z")), false);
+  });
+
+  test("quiet hours hold the notice back until they end, instead of dropping it", async () => {
+    await freshPair();
+    await db.doc(`users/${bob.uid}`).update({notificationPrefs: {quietHours: {start: 7, end: 9}}});
+    const pair = (await pairRef.get()).data();
+    await pairRef.collection("dailyQuestions").doc("2026-01-15").set({
+      questionId: "ev_001", text: "Q?", packId: "everyday", answeredBy: [alice.uid], notifiedUids: [],
+    });
+    // 07:30 in London (winter, UTC+0): Bob is in his quiet hours.
+    assert.equal(await notifyQuestionMembers(pairRef, pair, new Date("2026-01-15T07:30:00Z")), 0);
+    // 09:30: quiet hours are over, so now he hears about it.
+    assert.equal(await notifyQuestionMembers(pairRef, pair, new Date("2026-01-15T09:30:00Z")), 1);
   });
 
   test("no notice late at night, and none for someone who already answered", async () => {

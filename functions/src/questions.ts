@@ -19,6 +19,8 @@ import {
   firstName,
   localDateKey,
   localHour,
+  inQuietHours,
+  getUser,
   notify,
   notifyMany,
   logger,
@@ -36,6 +38,12 @@ export const QUESTION_HOUR = 7;
  * night: theirs waits for their morning.
  */
 export const QUESTION_NOTIFY_UNTIL = 22;
+
+/** Whether it's daytime ([QUESTION_HOUR]–[QUESTION_NOTIFY_UNTIL]) in [tz]. */
+export function isDaytime(tz: unknown, now = new Date()): boolean {
+  const h = localHour(now, tz);
+  return h >= QUESTION_HOUR && h < QUESTION_NOTIFY_UNTIL;
+}
 
 /**
  * Version of the daily-question plan a pair's `questionCursor` belongs to.
@@ -128,7 +136,8 @@ export async function assignQuestionForPair(
 /**
  * Tells each member who hasn't heard about (or answered) today's question,
  * once it's daytime for them ([QUESTION_HOUR]–[QUESTION_NOTIFY_UNTIL] in
- * their own timezone). Returns how many were told.
+ * their own timezone) and outside their quiet hours, which would otherwise
+ * drop the notice for good. Returns how many were told.
  */
 export async function notifyQuestionMembers(
   pairRef: DocumentReference,
@@ -136,11 +145,13 @@ export async function notifyQuestionMembers(
   now = new Date(),
 ): Promise<number> {
   const qRef = pairRef.collection("dailyQuestions").doc(localDateKey(now, pair.timezone));
+  let carried = false;
   const due = await db.runTransaction(async (tx) => {
     const q = await tx.get(qRef);
     // No notifiedUids: written before per-member notices, when both were
     // told as it was assigned. Nothing more to send for it.
     if (!q.exists || q.get("notifiedUids") === undefined) return [] as Array<{uid: string; user: UserDoc}>;
+    carried = q.get("carried") === true;
     const told: string[] = q.get("notifiedUids");
     const answered: string[] = q.get("answeredBy") ?? [];
     const waiting = pair.memberIds.filter((m) => !told.includes(m) && !answered.includes(m));
@@ -149,14 +160,13 @@ export async function notifyQuestionMembers(
     const ready = waiting
       .map((uid, i) => ({uid, user: (users[i].data() ?? {}) as UserDoc}))
       .filter(({user}) => {
-        const h = localHour(now, user.timezone ?? pair.timezone);
-        return h >= QUESTION_HOUR && h < QUESTION_NOTIFY_UNTIL;
+        const tz = user.timezone ?? pair.timezone;
+        return isDaytime(tz, now) && !inQuietHours(user.notificationPrefs, tz, now);
       });
     if (ready.length > 0) tx.update(qRef, {notifiedUids: FieldValue.arrayUnion(...ready.map((r) => r.uid))});
     return ready;
   });
   if (due.length === 0) return 0;
-  const carried = (await qRef.get()).get("carried") === true;
   await Promise.all(
     due.map(({uid, user}) =>
       notify(uid, {
@@ -188,7 +198,8 @@ export const assignDailyQuestions = onSchedule(
     let told = 0;
     for (const doc of pairs.docs) {
       try {
-        if (await assignQuestionForPair(doc.ref)) assigned++;
+        const tz = (doc.get("timezone") as string | undefined) ?? "UTC";
+        if (localHour(now, tz) >= QUESTION_HOUR && (await assignQuestionForPair(doc.ref))) assigned++;
         told += await notifyQuestionMembers(doc.ref, doc.data() as PairDoc, now);
       } catch (e) {
         logger.error("daily question failed", {pairId: doc.id, e});
@@ -260,8 +271,12 @@ export const submitAnswer = onCall<{pairId?: string; date?: string; answer?: str
     if (firstTime) await markActivity(ctx.pairId, uid);
 
     const name = firstName(ctx.user);
+    // The partner may be asleep in another timezone: no push at their night.
+    // They see it when they open the app (and get the morning question notice).
+    const partner = ctx.partnerUid ? await getUser(ctx.partnerUid) : undefined;
+    const partnerAwake = partner !== undefined && isDaytime(partner.timezone ?? ctx.pair.timezone);
     if (revealed) {
-      await notifyMany(ctx.pair.memberIds, {
+      await notifyMany(partnerAwake ? ctx.pair.memberIds : [uid], {
         channel: "daily_question",
         type: "question_revealed",
         title: "Answers revealed 💬",
@@ -269,8 +284,9 @@ export const submitAnswer = onCall<{pairId?: string; date?: string; answer?: str
         data: {route: "/question", pairId: ctx.pairId, date: qRef.id},
         prefKey: "questions",
       });
-    } else if (firstTime && ctx.partnerUid) {
+    } else if (firstTime && ctx.partnerUid && partnerAwake) {
       await notify(ctx.partnerUid, {
+        user: partner,
         channel: "daily_question",
         type: "question_answered",
         title: `${name} answered today's question`,
