@@ -1,0 +1,559 @@
+import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Asks where the new game's questions come from, then starts it and opens
+/// it. "My questions" and "Mix" need at least one question of your own.
+Future<void> startGameFlow(BuildContext context, WidgetRef ref, {bool replace = false}) async {
+  final mine = ref.read(myQuestionsProvider).value ?? const <MyQuestion>[];
+  final source = await showSoftSheet<GameSource>(
+    context,
+    header: const SoftSheetHeader(
+      icon: Icon(Icons.track_changes_rounded),
+      title: 'Which questions?',
+      subtitle: 'Your partner guesses your answers.',
+      tone: SoftTone.pink,
+    ),
+    children: [
+      SoftOptionTile(
+        icon: Icons.auto_awesome_rounded,
+        title: GameSource.duosy.label,
+        subtitle: '5 of our 100 questions, new ones each time',
+        onTap: () => Navigator.pop(context, GameSource.duosy),
+      ),
+      SoftOptionTile(
+        icon: Icons.edit_note_rounded,
+        title: GameSource.mine.label,
+        subtitle: mine.isEmpty
+            ? 'Write your own questions first'
+            : 'Up to 5 of the ${mine.length} you wrote. No need to answer again',
+        tone: SoftTone.pink,
+        onTap: () => Navigator.pop(context, GameSource.mine),
+      ),
+      SoftOptionTile(
+        icon: Icons.shuffle_rounded,
+        title: GameSource.mix.label,
+        subtitle: mine.isEmpty ? 'Write your own questions first' : '2 of yours + 3 of ours',
+        tone: SoftTone.mint,
+        onTap: () => Navigator.pop(context, GameSource.mix),
+      ),
+    ],
+  );
+  if (source == null || !context.mounted) return;
+  if (source != GameSource.duosy && mine.isEmpty) {
+    showToast(context, 'Write a question of your own first', icon: Icons.edit_note_rounded, tone: SoftTone.pink);
+    await context.push('/games/questions');
+    return;
+  }
+  Game? game;
+  final ok = await runAction(context, () async => game = await ref.read(backendProvider).startGame(source: source));
+  if (!ok || game == null || !context.mounted) return;
+  if (replace) {
+    context.pushReplacement('/games/${game!.id}');
+  } else {
+    await context.push('/games/${game!.id}');
+  }
+}
+
+// ------------------------------------------------------------ my questions
+
+/// The questions you wrote about yourself, with your answer to each.
+class MyQuestionsScreen extends ConsumerWidget {
+  const MyQuestionsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(myQuestionsProvider);
+    final name = ref.watch(partnerNameProvider);
+    final list = async.value ?? const <MyQuestion>[];
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'new-question',
+        onPressed: () => context.push('/games/questions/new'),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('New question'),
+      ),
+      body: Column(
+        children: [
+          const PlainPageHeader(title: 'My questions'),
+          Expanded(
+            child: !async.hasValue
+                ? const SkeletonList()
+                : list.isEmpty
+                ? EmptyState(
+                    emoji: '✍️',
+                    title: 'Ask about yourself',
+                    body: 'Write questions only you know the answer to. $name guesses them in a game.',
+                  )
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 100),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: 2, bottom: 12),
+                        child: Text(
+                          'Only you can see these. $name meets them in a game.',
+                          style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                      for (final q in list)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: CloserCard(
+                            onTap: () => context.push('/games/questions/${q.id}'),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(q.text, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    for (var i = 0; i < q.options.length; i++)
+                                      _OptionChip(text: q.options[i], correct: i == q.answer),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OptionChip extends StatelessWidget {
+  const _OptionChip({required this.text, required this.correct});
+
+  final String text;
+  final bool correct;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = correct ? SoftTone.mint : SoftTone.violet;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (correct) ...[Icon(Icons.check_rounded, size: 14, color: tone.icon), const SizedBox(width: 4)],
+          Text(
+            text,
+            style: context.tt.labelMedium?.copyWith(
+              color: correct ? tone.icon : null,
+              fontWeight: correct ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Writes or edits one of your questions: the question, 2 to 4 options and
+/// which one is true for you.
+class MyQuestionEditor extends ConsumerStatefulWidget {
+  const MyQuestionEditor({super.key, this.questionId});
+
+  /// Null for a new question.
+  final String? questionId;
+
+  @override
+  ConsumerState<MyQuestionEditor> createState() => _MyQuestionEditorState();
+}
+
+class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
+  final _text = TextEditingController();
+  final _options = [TextEditingController(), TextEditingController()];
+  int? _answer;
+  bool _loaded = false;
+  bool _saving = false;
+
+  MyQuestion? get _existing => widget.questionId == null
+      ? null
+      : (ref.read(myQuestionsProvider).value ?? const <MyQuestion>[]).where((q) => q.id == widget.questionId).firstOrNull;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    for (final c in _options) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _load() {
+    if (_loaded) return;
+    final q = _existing;
+    if (widget.questionId != null && q == null) return; // still loading
+    _loaded = true;
+    if (q == null) return;
+    _text.text = q.text;
+    for (final c in _options) {
+      c.dispose();
+    }
+    _options
+      ..clear()
+      ..addAll(q.options.map((o) => TextEditingController(text: o)));
+    _answer = q.answer;
+  }
+
+  bool get _valid =>
+      _text.text.trim().isNotEmpty &&
+      _options.every((c) => c.text.trim().isNotEmpty) &&
+      _answer != null &&
+      _answer! < _options.length;
+
+  String? get _problem {
+    if (_text.text.trim().isEmpty) return 'Write the question';
+    if (_options.any((c) => c.text.trim().isEmpty)) return 'Fill in every option';
+    if (_answer == null) return 'Tap the answer that’s true for you';
+    return null;
+  }
+
+  Future<void> _save() async {
+    final problem = _problem;
+    if (problem != null) {
+      showToast(context, problem, icon: Icons.info_outline_rounded, tone: SoftTone.yellow);
+      return;
+    }
+    setState(() => _saving = true);
+    final ok = await runAction(
+      context,
+      () => ref
+          .read(backendProvider)
+          .saveMyQuestion(
+            MyQuestion(
+              id: widget.questionId ?? '',
+              authorUid: '',
+              text: _text.text,
+              options: [for (final c in _options) c.text],
+              answer: _answer!,
+            ),
+          ),
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (ok) context.pop();
+  }
+
+  Future<void> _delete() async {
+    final yes = await showSoftDialog(
+      context,
+      icon: const Icon(Icons.delete_outline_rounded),
+      title: 'Delete this question?',
+      body: 'It won’t come up in games any more.',
+      ok: 'Delete',
+      tone: SoftTone.red,
+    );
+    if (yes != true || !mounted) return;
+    final ok = await runAction(context, () => ref.read(backendProvider).deleteMyQuestion(widget.questionId!));
+    if (ok && mounted) context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(myQuestionsProvider);
+    _load();
+    final name = ref.watch(partnerNameProvider);
+    final editing = widget.questionId != null;
+    return Scaffold(
+      body: Column(
+        children: [
+          PlainPageHeader(
+            title: editing ? 'Edit question' : 'New question',
+            actions: [
+              if (editing)
+                IconButton(
+                  tooltip: 'Delete',
+                  onPressed: _delete,
+                  icon: const Icon(Icons.delete_outline_rounded),
+                ),
+            ],
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
+              children: [
+                TextField(
+                  controller: _text,
+                  maxLength: MyQuestion.maxText,
+                  minLines: 1,
+                  maxLines: 3,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(labelText: 'Question', hintText: 'My favourite street food is…'),
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: Space.s),
+                Text(
+                  'Options · tap the one that’s true for you',
+                  style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$name has to guess it.',
+                  style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: Space.s),
+                for (var i = 0; i < _options.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: IconButton(
+                            tooltip: 'This is my answer',
+                            onPressed: () => setState(() => _answer = i),
+                            icon: Icon(
+                              _answer == i ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                              color: _answer == i ? SoftTone.mint.icon : context.cc.muted,
+                            ),
+                          ),
+                        ),
+                        Expanded(
+                          child: TextField(
+                            controller: _options[i],
+                            maxLength: MyQuestion.maxOption,
+                            textCapitalization: TextCapitalization.sentences,
+                            decoration: InputDecoration(labelText: 'Option ${i + 1}'),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                        ),
+                        if (_options.length > MyQuestion.minOptions)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: IconButton(
+                              tooltip: 'Remove option',
+                              onPressed: () => setState(() {
+                                _options.removeAt(i).dispose();
+                                if (_answer == i) {
+                                  _answer = null;
+                                } else if (_answer != null && _answer! > i) {
+                                  _answer = _answer! - 1;
+                                }
+                              }),
+                              icon: const Icon(Icons.close_rounded),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                if (_options.length < MyQuestion.maxOptions)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => setState(() => _options.add(TextEditingController())),
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Add option'),
+                    ),
+                  ),
+                const SizedBox(height: Space.m),
+                PillButton(
+                  label: editing ? 'Save' : 'Add question',
+                  loading: _saving,
+                  onPressed: _saving ? null : _save,
+                  color: _valid ? Brand.royal : Brand.royal.withValues(alpha: 0.55),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- schedule
+
+/// Pick days and a time; a game arrives on its own then, taking turns on
+/// who it's about.
+class GameScheduleScreen extends ConsumerStatefulWidget {
+  const GameScheduleScreen({super.key});
+
+  @override
+  ConsumerState<GameScheduleScreen> createState() => _GameScheduleScreenState();
+}
+
+class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
+  GameSchedule? _draft;
+  bool _saving = false;
+
+  Future<void> _save(GameSchedule s) async {
+    if (s.enabled && s.days.isEmpty) {
+      showToast(context, 'Pick at least one day', icon: Icons.calendar_today_rounded, tone: SoftTone.yellow);
+      return;
+    }
+    setState(() => _saving = true);
+    final ok = await runAction(context, () => ref.read(backendProvider).setGameSchedule(s));
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (ok) {
+      showToast(
+        context,
+        s.enabled ? 'Games will arrive ${s.daysLabel.toLowerCase()} at ${_time(context, s)}' : 'Schedule turned off',
+        icon: Icons.event_available_rounded,
+        tone: SoftTone.mint,
+      );
+      context.pop();
+    }
+  }
+
+  static String _time(BuildContext context, GameSchedule s) =>
+      MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: s.hour, minute: s.minute));
+
+  @override
+  Widget build(BuildContext context) {
+    final pair = ref.watch(pairProvider).value;
+    final name = ref.watch(partnerNameProvider);
+    final s = _draft ?? pair?.gameSchedule ?? const GameSchedule();
+    void set(GameSchedule v) => setState(() => _draft = v);
+    return Scaffold(
+      body: Column(
+        children: [
+          const PlainPageHeader(title: 'Game schedule'),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
+              children: [
+                CloserCard(
+                  onTap: () => set(s.copyWith(enabled: !s.enabled)),
+                  child: Row(
+                    children: [
+                      const IconTile(icon: Icons.event_repeat_rounded, tone: SoftTone.pink, size: 44, filled: true),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Send games automatically',
+                              style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            Text(
+                              'Taking turns: about you, then about $name.',
+                              style: context.tt.bodySmall?.copyWith(
+                                color: context.cc.muted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      SoftSwitch(value: s.enabled, onChanged: (v) => set(s.copyWith(enabled: v))),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: Space.m),
+                Opacity(
+                  opacity: s.enabled ? 1 : 0.45,
+                  child: IgnorePointer(
+                    ignoring: !s.enabled,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Days', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final d in const [6, 0, 1, 2, 3, 4, 5])
+                              FilterChip(
+                                label: Text(GameSchedule.dayNames[d]),
+                                selected: s.days.contains(d),
+                                onSelected: (on) =>
+                                    set(s.copyWith(days: on ? {...s.days, d} : ({...s.days}..remove(d)))),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        ActionChip(
+                          label: const Text('Every day'),
+                          onPressed: () => set(s.copyWith(days: {0, 1, 2, 3, 4, 5, 6})),
+                        ),
+                        const SizedBox(height: Space.m),
+                        Text('Time', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 8),
+                        CloserCard(
+                          onTap: () async {
+                            final t = await showTimePicker(
+                              context: context,
+                              initialTime: TimeOfDay(hour: s.hour, minute: s.minute),
+                            );
+                            if (t != null) set(s.copyWith(hour: t.hour, minute: t.minute));
+                          },
+                          child: Row(
+                            children: [
+                              const Icon(Icons.schedule_rounded),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  _time(context, s),
+                                  style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                              Text(
+                                'Change',
+                                style: context.tt.labelLarge?.copyWith(
+                                  color: context.cs.primary,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: Space.m),
+                        Text('Questions', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 8),
+                        for (final src in GameSource.values)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: SoftOptionTile(
+                              icon: switch (src) {
+                                GameSource.duosy => Icons.auto_awesome_rounded,
+                                GameSource.mine => Icons.edit_note_rounded,
+                                GameSource.mix => Icons.shuffle_rounded,
+                              },
+                              title: src.label,
+                              subtitle: switch (src) {
+                                GameSource.duosy => '5 of our 100 questions',
+                                GameSource.mine => 'Each person’s own questions (ours if they have none)',
+                                GameSource.mix => '2 of their own + 3 of ours',
+                              },
+                              selected: s.source == src,
+                              onTap: () => set(s.copyWith(source: src)),
+                            ),
+                          ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'A new game waits until the last one is finished.',
+                          style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: Space.l),
+                PillButton(label: 'Save', loading: _saving, onPressed: _saving ? null : () => _save(s)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

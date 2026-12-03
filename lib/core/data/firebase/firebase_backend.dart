@@ -2038,9 +2038,49 @@ class FirebaseBackend implements CloserBackend {
       .map((q) => q.docs.map((d) => Game.fromJson(d.id, d.data())).toList());
 
   @override
-  Future<Game> startGame({String packId = 'starter'}) async {
-    final data = await _call('startGame', {'packId': packId});
+  Future<Game> startGame({GameSource source = GameSource.duosy}) async {
+    final data = await _call('startGame', {'source': source.name});
     return Game.fromJson(data['id'] as String, data);
+  }
+
+  @override
+  Stream<List<MyQuestion>> watchMyQuestions(String pairId) => _db
+      .collection('pairs/$pairId/myQuestions')
+      .where('authorUid', isEqualTo: _uid)
+      .snapshots()
+      .map((q) {
+        final list = q.docs.map((d) => MyQuestion.fromJson(d.id, d.data())).toList()
+          ..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
+        return list;
+      })
+      .transform(_emptyOnPermissionDenied());
+
+  @override
+  Future<void> saveMyQuestion(MyQuestion question) async {
+    final pairId = await _requirePairId();
+    final col = _db.collection('pairs/$pairId/myQuestions');
+    final data = {
+      'authorUid': _uid,
+      'text': question.text.trim(),
+      'options': [for (final o in question.options) o.trim()],
+      'answer': question.answer,
+    };
+    if (question.id.isEmpty) {
+      await col.add({...data, 'createdAt': FieldValue.serverTimestamp()});
+    } else {
+      await col.doc(question.id).update(data);
+    }
+  }
+
+  @override
+  Future<void> deleteMyQuestion(String id) async {
+    final pairId = await _requirePairId();
+    await _db.doc('pairs/$pairId/myQuestions/$id').delete();
+  }
+
+  @override
+  Future<void> setGameSchedule(GameSchedule schedule) async {
+    await _call('setGameSchedule', schedule.toJson());
   }
 
   @override

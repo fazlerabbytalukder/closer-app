@@ -272,6 +272,13 @@ final wishClaimsProvider = StreamProvider<Set<String>>((ref) {
   return ref.watch(backendProvider).watchMyWishClaims(id);
 });
 
+/// Your own "How well do you know me?" questions, newest first.
+final myQuestionsProvider = StreamProvider<List<MyQuestion>>((ref) {
+  final id = ref.watch(pairIdProvider);
+  if (id == null) return Stream.value(const []);
+  return ref.watch(backendProvider).watchMyQuestions(id);
+});
+
 final gamesProvider = StreamProvider<List<Game>>((ref) {
   final id = ref.watch(pairIdProvider);
   if (id == null) return Stream.value(const []);

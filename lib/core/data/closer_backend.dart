@@ -307,7 +307,18 @@ abstract class CloserBackend {
 
   // ---------------------------------------------------------------- games
   Stream<List<Game>> watchGames(String pairId);
-  Future<Game> startGame({String packId = 'starter'});
+  /// Starts a game about you, from [source]'s questions.
+  Future<Game> startGame({GameSource source = GameSource.duosy});
+
+  /// Your own "How well do you know me?" questions (only yours).
+  Stream<List<MyQuestion>> watchMyQuestions(String pairId);
+
+  /// Adds ([MyQuestion.id] empty) or edits one of your questions.
+  Future<void> saveMyQuestion(MyQuestion question);
+  Future<void> deleteMyQuestion(String id);
+
+  /// Sends games on chosen days and time (either partner can change it).
+  Future<void> setGameSchedule(GameSchedule schedule);
   Future<void> submitGameAnswers(String gameId, List<int> answers);
 
   // --------------------------------------------------- themes & premium

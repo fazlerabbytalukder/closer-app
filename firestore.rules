@@ -664,6 +664,28 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // "How well do you know me?" questions you wrote, with your answer:
+      // only you see them (your partner meets them in a game).
+      match /myQuestions/{questionId} {
+        function validQuestion(d) {
+          return d.keys().hasOnly(['authorUid', 'text', 'options', 'answer', 'createdAt', 'lastUsedAt'])
+            && d.authorUid == request.auth.uid
+            && d.text is string && d.text.size() > 0 && d.text.size() <= 140
+            && d.options is list && d.options.size() >= 2 && d.options.size() <= 4
+            && d.options[0] is string && d.options[0].size() > 0 && d.options[0].size() <= 60
+            && d.options[1] is string && d.options[1].size() > 0 && d.options[1].size() <= 60
+            && (d.options.size() < 3 || (d.options[2] is string && d.options[2].size() > 0 && d.options[2].size() <= 60))
+            && (d.options.size() < 4 || (d.options[3] is string && d.options[3].size() > 0 && d.options[3].size() <= 60))
+            && d.answer is int && d.answer >= 0 && d.answer < d.options.size();
+        }
+        allow read, delete: if isMember(pairId) && resource.data.authorUid == request.auth.uid;
+        allow create: if isActiveMember(pairId) && validQuestion(request.resource.data)
+          && request.resource.data.createdAt == request.time;
+        allow update: if isActiveMember(pairId) && resource.data.authorUid == request.auth.uid
+          && validQuestion(request.resource.data)
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
       match /games/{gameId} {
         allow read: if isMember(pairId);
         allow write: if false; // startGame / submitGameAnswers

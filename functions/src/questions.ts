@@ -9,14 +9,11 @@ import {
   REGION,
   CALLABLE_OPTS,
   FieldValue,
-  Timestamp,
   PairDoc,
-  UserDoc,
   requireAuth,
   requirePair,
   isPremium,
   userError,
-  limitError,
   str,
   firstName,
   localDateKey,
@@ -27,7 +24,6 @@ import {
 } from "./common";
 import {markActivity} from "./streaks";
 import {QUESTION_PACKS, DEFAULT_PACK} from "./content/questions";
-import {GAME_PACKS, QUESTIONS_PER_GAME} from "./content/games";
 
 /** Local hour at which the new question appears. */
 export const QUESTION_HOUR = 7;
@@ -198,122 +194,5 @@ export const submitAnswer = onCall<{pairId?: string; date?: string; answer?: str
       });
     }
     return {date: qRef.id, revealed};
-  },
-);
-
-// ------------------------------------------------------------------- games
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-/** Starts a "know-me" game with the caller as the subject. */
-export const startGame = onCall<{pairId?: string; packId?: string}>(CALLABLE_OPTS, async (req) => {
-  const uid = requireAuth(req);
-  const ctx = await requirePair(uid, req.data?.pairId);
-  const packId = str(req.data?.packId, 40) || "starter";
-  const pack = GAME_PACKS[packId];
-  if (!pack) throw userError("not-found", "unknown-pack", "That game pack doesn't exist.");
-  if (pack.premium && !isPremium(ctx.pair)) throw limitError("plus", "This pack is part of Duosy Plus.");
-
-  const questions = shuffle(pack.questions)
-    .slice(0, QUESTIONS_PER_GAME)
-    .map((qq) => ({text: qq.text, options: [...qq.options]}));
-  const ref = ctx.pairRef.collection("games").doc();
-  const createdAt = Timestamp.now();
-  const game = {
-    type: "know-me",
-    packId,
-    subjectUid: uid,
-    guesserUid: ctx.partnerUid,
-    questions,
-    answers: {subject: [] as number[], guesser: [] as number[]},
-    score: 0,
-    status: "subjectTurn",
-    createdAt,
-    updatedAt: createdAt,
-  };
-  await ref.set(game);
-  return {id: ref.id, ...game, createdAt: createdAt.toMillis(), updatedAt: createdAt.toMillis()};
-});
-
-/**
- * Subject submits their own answers (hidden from the guesser until the end),
- * then the guesser submits guesses and the score is computed.
- */
-export const submitGameAnswers = onCall<{pairId?: string; gameId?: string; answers?: unknown}>(
-  CALLABLE_OPTS,
-  async (req) => {
-    const uid = requireAuth(req);
-    const ctx = await requirePair(uid, req.data?.pairId);
-    const gameId = str(req.data?.gameId, 40);
-    if (!gameId) throw userError("invalid-argument", "bad-game", "Missing game.");
-    const ref = ctx.pairRef.collection("games").doc(gameId);
-    const secretRef = ref.collection("private").doc("subject");
-
-    let notifyUid = null as string | null;
-    let notifyKind = "guesser_turn" as "guesser_turn" | "done";
-    let finalScore = 0;
-    let total = 0;
-
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      if (!snap.exists) throw userError("not-found", "bad-game", "That game doesn't exist.");
-      const g = snap.data() as {
-        subjectUid: string;
-        guesserUid: string;
-        questions: unknown[];
-        status: string;
-      };
-      total = g.questions.length;
-      const raw = req.data?.answers;
-      if (!Array.isArray(raw) || raw.length !== total || !raw.every((n) => Number.isInteger(n) && n >= 0 && n < 4)) {
-        throw userError("invalid-argument", "bad-answers", "Answer every question.");
-      }
-      const answers = raw as number[];
-
-      if (uid === g.subjectUid && g.status === "subjectTurn") {
-        tx.set(secretRef, {answers});
-        tx.update(ref, {status: "guesserTurn", updatedAt: FieldValue.serverTimestamp()});
-        notifyUid = g.guesserUid;
-        notifyKind = "guesser_turn";
-      } else if (uid === g.guesserUid && g.status === "guesserTurn") {
-        const secret = await tx.get(secretRef);
-        const subject: number[] = secret.get("answers") ?? [];
-        finalScore = answers.reduce((s, a, i) => s + (a === subject[i] ? 1 : 0), 0);
-        tx.update(ref, {
-          "answers.subject": subject,
-          "answers.guesser": answers,
-          "score": finalScore,
-          "status": "done",
-          "updatedAt": FieldValue.serverTimestamp(),
-        });
-        tx.delete(secretRef);
-        notifyUid = g.subjectUid;
-        notifyKind = "done";
-      } else {
-        throw userError("failed-precondition", "not-your-turn", "It's not your turn.");
-      }
-    });
-
-    const name = firstName(ctx.user as UserDoc);
-    if (notifyUid) {
-      await notify(notifyUid, {
-        channel: "game_turns",
-        type: notifyKind === "done" ? "game_done" : "game_turn",
-        title: notifyKind === "done" ? `${name} finished guessing 🎯` : `${name} finished — your turn 🎲`,
-        body:
-          notifyKind === "done" ?
-            `They got ${finalScore} of ${total} right. See the results!` :
-            "How well do you know them? Make your guesses.",
-        data: {route: `/games/${gameId}`, pairId: ctx.pairId, gameId},
-      });
-    }
-    return {status: notifyKind === "done" ? "done" : "guesserTurn", score: finalScore};
   },
 );

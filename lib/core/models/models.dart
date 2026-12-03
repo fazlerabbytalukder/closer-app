@@ -548,6 +548,7 @@ class Pair {
     this.home = const PetHome(),
     this.chatTtl = ChatTtl.fallback,
     this.chatTtlBy,
+    this.gameSchedule = const GameSchedule(),
   });
 
   factory Pair.fromJson(String id, Map<String, dynamic> j) => Pair(
@@ -572,6 +573,7 @@ class Pair {
     home: PetHome.fromJson(_map(j['home'])),
     chatTtl: ChatTtl.parse(j['chatTtl']),
     chatTtlBy: j['chatTtlBy'] as String?,
+    gameSchedule: j['gameSchedule'] is Map ? GameSchedule.fromJson(_map(j['gameSchedule'])) : const GameSchedule(),
   );
 
   final String id;
@@ -618,6 +620,9 @@ class Pair {
   /// sees it and has to ask them. Null: never set, so either can.
   final String? chatTtlBy;
 
+  /// "How well do you know me?" games sent on a schedule.
+  final GameSchedule gameSchedule;
+
   /// Whether [uid] may change the disappearing setting.
   bool canChangeChatTtl(String? uid) => uid != null && (chatTtlBy == null || chatTtlBy == uid);
 
@@ -663,6 +668,7 @@ class Pair {
     'home': home.toJson(),
     'chatTtl': chatTtl.name,
     'chatTtlBy': chatTtlBy,
+    'gameSchedule': gameSchedule.toJson(),
   };
 }
 
@@ -1202,15 +1208,131 @@ class Countdown {
 
 @immutable
 class GameQuestion {
-  const GameQuestion({required this.text, required this.options});
+  const GameQuestion({required this.text, required this.options, this.preset = false});
 
-  factory GameQuestion.fromJson(Map<String, dynamic> j) =>
-      GameQuestion(text: j['text'] as String? ?? '', options: (j['options'] as List?)?.cast<String>() ?? const []);
+  factory GameQuestion.fromJson(Map<String, dynamic> j) => GameQuestion(
+    text: j['text'] as String? ?? '',
+    options: (j['options'] as List?)?.cast<String>() ?? const [],
+    preset: j['preset'] == true,
+  );
 
   final String text;
   final List<String> options;
 
-  Map<String, dynamic> toJson() => {'text': text, 'options': options};
+  /// Written by the subject themselves, with their answer already known:
+  /// they don't answer it again, only their partner guesses it.
+  final bool preset;
+
+  Map<String, dynamic> toJson() => {'text': text, 'options': options, if (preset) 'preset': true};
+}
+
+/// Where a game's questions come from.
+enum GameSource {
+  /// Duosy's 100 built-in questions.
+  duosy,
+
+  /// The subject's own questions ([MyQuestion]).
+  mine,
+
+  /// A couple of your own, the rest built-in.
+  mix;
+
+  static GameSource parse(Object? v) => values.firstWhere((s) => s.name == v, orElse: () => duosy);
+
+  String get label => switch (this) {
+    duosy => 'Duosy questions',
+    mine => 'My questions',
+    mix => 'Mix of both',
+  };
+}
+
+/// A "How well do you know me?" question you wrote about yourself, with
+/// your true [answer] (pairs/{pairId}/myQuestions; only you can read it).
+@immutable
+class MyQuestion {
+  const MyQuestion({
+    required this.id,
+    required this.authorUid,
+    required this.text,
+    required this.options,
+    required this.answer,
+    this.createdAt,
+  });
+
+  factory MyQuestion.fromJson(String id, Map<String, dynamic> j) => MyQuestion(
+    id: id,
+    authorUid: j['authorUid'] as String? ?? '',
+    text: j['text'] as String? ?? '',
+    options: (j['options'] as List?)?.cast<String>() ?? const [],
+    answer: (j['answer'] as num?)?.toInt() ?? 0,
+    createdAt: _date(j['createdAt']),
+  );
+
+  static const maxText = 140;
+  static const maxOption = 60;
+  static const minOptions = 2;
+  static const maxOptions = 4;
+
+  final String id;
+  final String authorUid;
+  final String text;
+  final List<String> options;
+  final int answer;
+  final DateTime? createdAt;
+}
+
+/// When the pair gets a game on its own (pair.gameSchedule).
+@immutable
+class GameSchedule {
+  const GameSchedule({
+    this.enabled = false,
+    this.days = const {5},
+    this.hour = 20,
+    this.minute = 0,
+    this.source = GameSource.duosy,
+  });
+
+  factory GameSchedule.fromJson(Map<String, dynamic> j) => GameSchedule(
+    enabled: j['enabled'] == true,
+    days: ((j['days'] as List?) ?? const []).whereType<num>().map((d) => d.toInt()).toSet(),
+    hour: (j['hour'] as num?)?.toInt() ?? 20,
+    minute: (j['minute'] as num?)?.toInt() ?? 0,
+    source: GameSource.parse(j['source']),
+  );
+
+  final bool enabled;
+
+  /// 0 = Sunday … 6 = Saturday.
+  final Set<int> days;
+  final int hour;
+  final int minute;
+  final GameSource source;
+
+  GameSchedule copyWith({bool? enabled, Set<int>? days, int? hour, int? minute, GameSource? source}) => GameSchedule(
+    enabled: enabled ?? this.enabled,
+    days: days ?? this.days,
+    hour: hour ?? this.hour,
+    minute: minute ?? this.minute,
+    source: source ?? this.source,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'enabled': enabled,
+    'days': (days.toList()..sort()),
+    'hour': hour,
+    'minute': minute,
+    'source': source.name,
+  };
+
+  static const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  /// "Every day", "Weekends" or "Mon, Wed, Fri".
+  String get daysLabel {
+    if (days.length == 7) return 'Every day';
+    if (days.length == 2 && days.containsAll(const {0, 6})) return 'Weekends';
+    if (days.length == 5 && !days.contains(0) && !days.contains(6)) return 'Weekdays';
+    return [for (final d in [1, 2, 3, 4, 5, 6, 0]) if (days.contains(d)) dayNames[d]].join(', ');
+  }
 }
 
 enum GameStatus {
@@ -1239,6 +1361,8 @@ class Game {
     this.subjectAnswers = const [],
     this.guesses = const [],
     this.status = GameStatus.subjectTurn,
+    this.source = GameSource.duosy,
+    this.scheduled = false,
   });
 
   factory Game.fromJson(String id, Map<String, dynamic> j) {
@@ -1254,8 +1378,15 @@ class Game {
       guesses: (answers['guesser'] as List?)?.cast<int>() ?? const [],
       status: GameStatus.parse(j['status']),
       createdAt: _date(j['createdAt']) ?? DateTime.now(),
+      source: GameSource.parse(j['source']),
+      scheduled: j['scheduled'] == true,
     );
   }
+
+  final GameSource source;
+
+  /// Sent by the pair's schedule rather than started by someone.
+  final bool scheduled;
 
   final String id;
   final String type;

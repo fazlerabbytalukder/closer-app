@@ -1679,7 +1679,44 @@ class LocalBackend implements CloserBackend {
   }
 
   @override
-  Future<Game> startGame({String packId = 'starter'}) async => createGame(_pairId, _me, packId: packId);
+  Future<Game> startGame({GameSource source = GameSource.duosy}) async => createGame(_pairId, _me);
+
+  // Own questions are kept, but the offline demo plays built-in ones only.
+  @override
+  Stream<List<MyQuestion>> watchMyQuestions(String pairId) => _watch(
+    () =>
+        _sub('myQuestions', pairId).entries
+            .map((e) => MyQuestion.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)))
+            .where((q) => q.authorUid == _me)
+            .toList(),
+  );
+
+  @override
+  Future<void> saveMyQuestion(MyQuestion question) async {
+    final id = question.id.isEmpty ? _uuid.v4() : question.id;
+    _sub('myQuestions', _pairId)[id] = {
+      'authorUid': _me,
+      'text': question.text.trim(),
+      'options': [for (final o in question.options) o.trim()],
+      'answer': question.answer,
+      'createdAt': _now,
+    };
+    _commit();
+  }
+
+  @override
+  Future<void> deleteMyQuestion(String id) async {
+    _sub('myQuestions', _pairId).remove(id);
+    _commit();
+  }
+
+  @override
+  Future<void> setGameSchedule(GameSchedule schedule) async {
+    final pair = pairDoc(_pairId);
+    if (pair == null) return;
+    pair['gameSchedule'] = schedule.toJson();
+    _commit();
+  }
 
   Game createGame(String pairId, String subjectUid, {String packId = 'starter'}) {
     final pool = [...knowMeQuestions]..shuffle(_rand);

@@ -31,6 +31,7 @@ import 'package:closer_app/features/premium/paywall_screen.dart';
 import 'package:closer_app/features/send/reply_screen.dart';
 import 'package:closer_app/features/send/send_screen.dart';
 import 'package:closer_app/features/together/game_screens.dart';
+import 'package:closer_app/features/together/game_setup_screens.dart';
 import 'package:closer_app/features/together/miss_meter_screen.dart';
 import 'package:closer_app/features/together/plant_screen.dart';
 import 'package:closer_app/features/together/question_screens.dart';
@@ -196,6 +197,27 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/packs', parentNavigatorKey: _rootKey, builder: (_, _) => const QuestionPacksScreen()),
       GoRoute(path: '/games', parentNavigatorKey: _rootKey, builder: (_, _) => const GamesScreen()),
+      // Before /games/:id, which would match these too.
+      GoRoute(
+        path: '/games/questions',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const MyQuestionsScreen(),
+      ),
+      GoRoute(
+        path: '/games/questions/new',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const MyQuestionEditor(),
+      ),
+      GoRoute(
+        path: '/games/questions/:qid',
+        parentNavigatorKey: _rootKey,
+        builder: (_, s) => MyQuestionEditor(questionId: s.pathParameters['qid']),
+      ),
+      GoRoute(
+        path: '/games/schedule',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const GameScheduleScreen(),
+      ),
       GoRoute(
         path: '/games/:id',
         parentNavigatorKey: _rootKey,

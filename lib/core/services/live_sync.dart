@@ -337,7 +337,12 @@ class LiveSync {
         if (!quiet) {
           await notif.show(
             channel: Channels.gameTurns,
-            title: g.status == GameStatus.done ? '$name finished guessing 🎯' : '$name finished — your turn!',
+            title: g.status == GameStatus.done
+                ? '$name finished guessing 🎯'
+                // Only their own questions: they didn't answer anything first.
+                : g.questions.every((q) => q.preset)
+                ? '$name sent you a game — your turn!'
+                : '$name finished — your turn!',
             body: g.status == GameStatus.done
                 ? 'They got ${g.score}/${g.questions.length}. See results'
                 : 'How well do you know them?',

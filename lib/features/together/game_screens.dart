@@ -6,6 +6,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/send/send_screen.dart' show captureToFile;
+import 'package:closer_app/features/together/game_setup_screens.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -141,6 +142,8 @@ class GamesScreen extends ConsumerWidget {
     final games = ref.watch(gamesProvider).value ?? const <Game>[];
     final me = ref.watch(authUidProvider).value;
     final name = ref.watch(partnerNameProvider);
+    final myQuestions = ref.watch(myQuestionsProvider).value ?? const <MyQuestion>[];
+    final schedule = ref.watch(pairProvider).value?.gameSchedule ?? const GameSchedule();
     return Scaffold(
       body: Column(
         children: [
@@ -192,14 +195,7 @@ class GamesScreen extends ConsumerWidget {
                               child: PillButton(
                                 label: 'Start a new game',
                                 height: 50,
-                                onPressed: () async {
-                                  Game? g;
-                                  final ok = await runAction(
-                                    context,
-                                    () async => g = await ref.read(backendProvider).startGame(),
-                                  );
-                                  if (ok && g != null && context.mounted) await context.push('/games/${g!.id}');
-                                },
+                                onPressed: () => startGameFlow(context, ref),
                               ),
                             ),
                           ],
@@ -207,6 +203,36 @@ class GamesScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SetupCard(
+                        icon: Icons.edit_note_rounded,
+                        tone: SoftTone.pink,
+                        title: 'My questions',
+                        subtitle: switch (myQuestions.length) {
+                          0 => 'Write your own',
+                          1 => '1 written',
+                          final n => '$n written',
+                        },
+                        onTap: () => context.push('/games/questions'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: _SetupCard(
+                        icon: Icons.event_repeat_rounded,
+                        tone: SoftTone.violet,
+                        title: 'Schedule',
+                        subtitle: schedule.enabled
+                            ? '${schedule.daysLabel} · ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: schedule.hour, minute: schedule.minute))}'
+                            : 'Off',
+                        onTap: () => context.push('/games/schedule'),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 16),
                 if (games.isEmpty)
@@ -275,6 +301,44 @@ class GamesScreen extends ConsumerWidget {
   }
 }
 
+/// Small white card: "My questions" and "Schedule".
+class _SetupCard extends StatelessWidget {
+  const _SetupCard({
+    required this.icon,
+    required this.tone,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final SoftTone tone;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return _WhiteCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconTile(icon: icon, tone: tone, size: 40, filled: true),
+          const SizedBox(height: 10),
+          Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 bool _isMyTurn(Game g, String? me) =>
     (g.status == GameStatus.subjectTurn && g.subjectUid == me) ||
     (g.status == GameStatus.guesserTurn && g.guesserUid == me);
@@ -307,12 +371,24 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     super.dispose();
   }
 
-  Future<void> _choose(Game g, int option) async {
+  /// The questions this person answers now: the subject skips the ones they
+  /// wrote themselves (their answer is already known); the guesser gets all.
+  List<int> _toAsk(Game g, String? me) => [
+    for (var i = 0; i < g.questions.length; i++)
+      if (g.guesserUid == me || !g.questions[i].preset) i,
+  ];
+
+  Future<void> _choose(Game g, List<int> toAsk, int option) async {
     hapticSoft();
     setState(() => _answers.add(option));
-    if (_answers.length == g.questions.length) {
+    if (_answers.length == toAsk.length) {
+      // Full list in question order; own questions send -1.
+      final all = List<int>.filled(g.questions.length, -1);
+      for (var k = 0; k < toAsk.length; k++) {
+        all[toAsk[k]] = _answers[k];
+      }
       setState(() => _busy = true);
-      await runAction(context, () => ref.read(backendProvider).submitGameAnswers(g.id, List.of(_answers)));
+      await runAction(context, () => ref.read(backendProvider).submitGameAnswers(g.id, all));
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -327,18 +403,20 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
       return Scaffold(appBar: AppBar(), body: const SkeletonPage());
     }
     final myTurn = _isMyTurn(g, me);
+    final toAsk = _toAsk(g, me);
     final dark = Theme.of(context).brightness == Brightness.dark;
     Widget body;
     if (g.status == GameStatus.done) {
-      if (!_celebrated && g.score >= 3) {
+      if (!_celebrated && g.questions.isNotEmpty && g.score / g.questions.length >= 0.6) {
         _celebrated = true;
         WidgetsBinding.instance.addPostFrameCallback((_) => _confetti.play());
       }
       body = _results(g, me, name);
-    } else if (!myTurn || _busy || _answers.length >= g.questions.length) {
+    } else if (!myTurn || _busy || _answers.length >= toAsk.length) {
       body = EmptyState(emoji: '⏳', title: _busy ? 'Sending…' : 'Waiting for $name', body: _statusText(g, me, name));
     } else {
-      final i = _answers.length;
+      final step = _answers.length;
+      final i = toAsk[step];
       final q = g.questions[i];
       final guessing = g.guesserUid == me;
       body = ListView(
@@ -349,7 +427,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
           ClipRRect(
             borderRadius: BorderRadius.circular(99),
             child: LinearProgressIndicator(
-              value: (i + 1) / g.questions.length,
+              value: (step + 1) / toAsk.length,
               minHeight: 7,
               color: Brand.royal,
               backgroundColor: dark ? Colors.white.withValues(alpha: 0.12) : const Color(0xFFEDE7FF),
@@ -372,7 +450,9 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        guessing ? 'What would $name say?' : 'About you',
+                        guessing
+                            ? (q.preset ? '$name asked you ✍️' : 'What would $name say?')
+                            : 'About you',
                         style: context.tt.labelMedium?.copyWith(color: Brand.ink, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 6),
@@ -391,7 +471,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _WhiteCard(
-                onTap: () => _choose(g, o),
+                onTap: () => _choose(g, toAsk, o),
                 padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
                 child: Row(
                   children: [
@@ -433,11 +513,12 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
 
   Widget _results(Game g, String? me, String name) {
     final guesserName = g.guesserUid == me ? 'You' : name;
-    final verdict = switch (g.score) {
-      5 => 'Soulmates! 💞',
-      4 => 'Nearly perfect ✨',
-      3 => 'Pretty close 😊',
-      2 => 'Room to learn 😅',
+    final share = g.questions.isEmpty ? 0.0 : g.score / g.questions.length;
+    final verdict = switch (share) {
+      1.0 => 'Soulmates! 💞',
+      >= 0.8 => 'Nearly perfect ✨',
+      >= 0.6 => 'Pretty close 😊',
+      >= 0.4 => 'Room to learn 😅',
       _ => 'Time for a deep talk 🙈',
     };
     return ListView(
@@ -545,11 +626,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         const SizedBox(height: 10),
         PillButton(
           label: 'Play again — your turn to answer',
-          onPressed: () async {
-            Game? next;
-            final ok = await runAction(context, () async => next = await ref.read(backendProvider).startGame());
-            if (ok && next != null && mounted) context.pushReplacement('/games/${next!.id}');
-          },
+          onPressed: () => startGameFlow(context, ref, replace: true),
         ),
       ],
     );

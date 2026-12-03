@@ -7,21 +7,37 @@
 
 const {execSync} = require('child_process');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
 const PROJECT = 'duosy-f5bc2';
 const BUCKET = 'duosy-f5bc2.firebasestorage.app';
 
-// The Firebase CLI's own modules, so its login is reused.
-const candidates = [
+// The Firebase CLI's own modules, so its login is reused: a global npm
+// install, else the copy `npx firebase-tools` keeps (fetched if needed; the
+// standalone `firebase` binary has no modules to reuse).
+function npxCopies() {
+  const root = path.join(process.env.npm_config_cache || path.join(os.homedir(), '.npm'), '_npx');
+  if (!fs.existsSync(root)) return [];
+  return fs.readdirSync(root).map((d) => path.join(root, d, 'node_modules', 'firebase-tools'));
+}
+const hasLib = (d) => fs.existsSync(path.join(d, 'lib', 'requireAuth.js'));
+const globalCopies = () => [
   process.env.APPDATA && path.join(process.env.APPDATA, 'npm', 'node_modules', 'firebase-tools'),
   path.join(execSync('npm root -g', {encoding: 'utf8'}).trim().split(/\r?\n/).pop(), 'firebase-tools'),
 ].filter(Boolean);
-const ft = candidates.find((d) => fs.existsSync(path.join(d, 'lib', 'requireAuth.js')));
+let ft = [...globalCopies(), ...npxCopies()].find(hasLib);
+if (!ft) {
+  console.log('Fetching the Firebase CLI with npx…');
+  execSync('npx -y firebase-tools@latest --version', {stdio: 'inherit'});
+  ft = npxCopies().find(hasLib);
+}
 if (!ft) {
   console.error('Firebase CLI not found. Install it with: npm install -g firebase-tools');
   process.exit(1);
 }
+// Run the CLI from that same copy (the global `firebase` may be broken).
+const firebaseCli = `node "${path.join(ft, 'lib', 'bin', 'firebase.js')}"`;
 const {requireAuth} = require(path.join(ft, 'lib/requireAuth'));
 const {Client} = require(path.join(ft, 'lib/apiv2'));
 const {configstore} = require(path.join(ft, 'lib/configstore'));
@@ -54,7 +70,7 @@ async function main() {
   console.log(`Storage files deleted: ${files}`);
 
   // Firestore
-  execSync(`firebase firestore:delete --all-collections --force --project ${PROJECT}`, {stdio: 'inherit'});
+  execSync(`${firebaseCli} firestore:delete --all-collections --force --project ${PROJECT}`, {stdio: 'inherit'});
   console.log('Firestore cleared.\nDone: all Firebase data deleted.');
 }
 
