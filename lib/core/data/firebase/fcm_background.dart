@@ -24,6 +24,7 @@ import 'dart:io';
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/calls.dart';
+import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_bubbles/closer_bubbles.dart';
@@ -121,11 +122,11 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
     final data = message.data;
     final notify = !foreground && data['silent'] != '1';
     switch (data['type']) {
-      case 'item':
+      case PushTypes.item:
         await _handleItem(data, notify: notify);
-      case 'tap':
+      case PushTypes.tap:
         await _handleTap(data, notify: notify);
-      case 'chat':
+      case PushTypes.chat:
         if (notify) {
           // The app may be closed: say it arrived ("Delivered") from here.
           unawaited(_markDelivered('${data['pairId'] ?? ''}'));
@@ -134,21 +135,21 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
         // App open: LiveSync shows the in-app banner from the message itself
         // (it sees it even if the push is late or lost), so nothing here.
         // Showing it from both would banner every message twice.
-      case 'call':
+      case PushTypes.call:
         // Rings even with the app open: the phone's own incoming-call screen.
         await cancelCallNudge();
         await CallRinger.ring(data);
-      case 'call_end':
+      case PushTypes.callEnd:
         await cancelCallNudge();
         final callId = '${data['callId'] ?? ''}';
         if (callId.isNotEmpty) await CallRinger.stop(callId);
-      case 'chat_unsend':
+      case PushTypes.chatUnsend:
         // Their message is gone: take its text out of the notification.
         await _handleUnsend('${data['messageId'] ?? ''}');
-      case 'call_nudge':
+      case PushTypes.callNudge:
         // "is calling you": Android shows it in the background. With the app
         // open the ringing push got here too, so it's said already.
-      case 'unpaired':
+      case PushTypes.unpaired:
         await _handleUnpaired();
       default:
         // Notification messages are shown by Android in the background. In
@@ -275,7 +276,7 @@ Future<void> _markDelivered(String pairId) async {
 /// Android posts it with id 0 and this tag) once the call rings or ends.
 Future<void> cancelCallNudge() async {
   try {
-    await FlutterLocalNotificationsPlugin().cancel(id: 0, tag: 'call_nudge');
+    await FlutterLocalNotificationsPlugin().cancel(id: 0, tag: PushTypes.callNudge);
   } on Object catch (e) {
     debugPrint('Duosy FCM: cancel nudge failed: $e');
   }

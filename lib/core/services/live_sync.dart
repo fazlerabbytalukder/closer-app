@@ -5,6 +5,7 @@ import 'package:closer_app/core/data/firebase/fcm_background.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/services/notifications.dart';
+import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
@@ -202,7 +203,7 @@ class LiveSync {
           title: 'Answers revealed! 👀',
           body: 'See what $name said to “${question.text}”',
           route: '/question',
-          tag: 'question_revealed',
+          tag: PushTypes.questionRevealed,
         );
       }
     }
@@ -221,7 +222,7 @@ class LiveSync {
             title: miss.revealed ? 'Miss-o-meter revealed 🥺' : 'How much do you miss $name?',
             body: miss.revealed ? 'See who misses who more' : '$name already answered. Answer to see theirs 👀',
             route: '/miss-meter',
-            tag: miss.revealed ? 'miss_meter_revealed' : 'miss_meter_answered',
+            tag: miss.revealed ? PushTypes.missMeterRevealed : PushTypes.missMeterAnswered,
           );
         }
       }
@@ -264,7 +265,7 @@ class LiveSync {
             title: title,
             body: body,
             route: route,
-            tag: '${c.kind.name}_unlocked',
+            tag: PushTypes.unlocked(c.kind),
           );
         }
       }
@@ -337,7 +338,7 @@ class LiveSync {
           title: '$name said goodnight 🌙',
           body: tonight.doneBy(me) ? 'Sweet dreams, you two 💫' : 'Say goodnight back',
           route: '/goodnight',
-          tag: 'goodnight',
+          tag: PushTypes.goodnight,
         );
       }
     }
@@ -364,7 +365,7 @@ class LiveSync {
                 : 'How well do you know them?',
             route: '/games/${g.id}',
             // The server's push for the same turn (see games.ts).
-            tag: g.status == GameStatus.done ? 'game_done' : 'game_turn',
+            tag: g.status == GameStatus.done ? PushTypes.gameDone : PushTypes.gameTurn,
           );
         }
       }

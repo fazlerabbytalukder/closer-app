@@ -1,0 +1,48 @@
+import 'package:closer_app/core/models/models.dart';
+
+/// Names shared with the Cloud Functions (functions/src): the `type` of each
+/// push, which Android also uses as the tag of the notification it shows.
+///
+/// A notice the running app shows itself (LiveSync) uses the same tag (and
+/// id 0), so it replaces the server's push of the same event instead of
+/// both showing. test/push_types_test.dart checks every name here still
+/// exists on the server side.
+abstract final class PushTypes {
+  // Notifications the server sends and LiveSync may show too.
+  static const questionRevealed = 'question_revealed';
+  static const missMeterRevealed = 'miss_meter_revealed';
+  static const missMeterAnswered = 'miss_meter_answered';
+  static const goodnight = 'goodnight';
+  static const gameTurn = 'game_turn';
+  static const gameDone = 'game_done';
+  static String unlocked(CapsuleKind kind) => '${kind.name}_unlocked';
+
+  // Data pushes the app handles itself (fcm_background.dart).
+  static const item = 'item';
+  static const tap = 'tap';
+  static const chat = 'chat';
+  static const chatUnsend = 'chat_unsend';
+  static const call = 'call';
+  static const callEnd = 'call_end';
+  static const callNudge = 'call_nudge';
+  static const unpaired = 'unpaired';
+
+  /// Every name above, for the test.
+  static List<String> get all => [
+    questionRevealed,
+    missMeterRevealed,
+    missMeterAnswered,
+    goodnight,
+    gameTurn,
+    gameDone,
+    for (final k in CapsuleKind.values) unlocked(k),
+    item,
+    tap,
+    chat,
+    chatUnsend,
+    call,
+    callEnd,
+    callNudge,
+    unpaired,
+  ];
+}

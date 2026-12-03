@@ -1,41 +1,41 @@
 # Duosy — প্রজেক্টের গ্যাপ নোট
 
-_চেক করা হয়েছে: ২৭ নভেম্বর ২০২৬ · ব্রাঞ্চ `main` @ 9f43d5b_
+_চেক করা হয়েছে: ৩ ডিসেম্বর ২০২৬ · ব্রাঞ্চ `main` @ 0b078d1_
 
 ## সংক্ষেপে
 
-অ্যাপের **UI আর ফিচারের কোড প্রায় সব লেখা আছে**। **ব্যাকএন্ডের কোডও লেখা আছে**
-(Dart-এ Firebase backend, ৩০টার বেশি Cloud Functions, Firestore/Storage rules)।
-কিন্তু **ব্যাকএন্ড এখনো কানেক্ট বা ডিপ্লয় করা হয়নি**।
+অ্যাপ এখন **আসল Firebase backend-এ চলে** (প্রজেক্ট `duosy-f5bc2`, Blaze প্ল্যান)।
+৪৬টা Cloud Function, Firestore আর Storage rules, indexes আর Hosting সব deploy করা।
+দুইটা emulator-এ দুই ইউজার দিয়ে chat, audio call (Agora), game, capsule আর
+notification পরীক্ষা করা হয়েছে।
 
-তাই অ্যাপ এখন শুধু **ডেমো মোডে** চলে। ডেটা ফোনেই থাকে, আর পার্টনারটা ("Sam" / "Alex")
-আসল না, অ্যাপ নিজেই বানিয়ে দেখায়।
-
-মানে: **দুইটা আসল ফোন এখনো একে অপরের সাথে যোগাযোগ করতে পারবে না।**
+বাকি আছে মূলত **Play Store-এর কাজ** (নিচে ২ নম্বর), **আসল ফোনে পরীক্ষা**, আর
+monetization বা অনুবাদের মতো পরের ফিচার।
 
 ---
 
-## 🔴 ১. সবচেয়ে জরুরি: ব্যাকএন্ড কানেক্ট হয়নি
+## ✅ ১. Backend: সব কানেক্ট আর deploy করা
 
-| # | সমস্যা | কোথায় | কী করতে হবে |
-|---|-----|--------|---------------|
-| ১ | ~~Firebase প্রজেক্ট ID নেই~~ ✅ | `.firebaserc` | প্রজেক্ট `duosy-f5bc2`। এখনো **Spark** প্ল্যানে। Storage আর Functions-এর জন্য Blaze লাগবে |
-| ২ | ~~`lib/firebase_options.dart` নেই~~ ✅ | `lib/firebase_options.dart` | `flutterfire configure` দিয়ে বানানো |
-| ৩ | ~~`android/app/google-services.json` নেই~~ ✅ | `android/app/google-services.json` | debug SHA যোগ করার পর আবার download করা |
-| ৪ | ~~Google Services Gradle plugin নেই~~ ✅ | `android/settings.gradle.kts`, `android/app/build.gradle.kts` | `flutterfire configure` যোগ করেছে |
-| ৫ | ~~`Firebase.initializeApp()` option ছাড়া~~ ✅ | `lib/core/data/firebase/firebase_setup.dart` | `DefaultFirebaseOptions.currentPlatform` পাস হয় (emulator মোডে demo options) |
-| ৬ | ডিফল্ট ব্যাকএন্ড `local` (ডেমো) | `lib/core/data/backend_factory.dart` | `--dart-define=CLOSER_BACKEND=firebase` দিয়ে চালাতে হবে, অথবা রিলিজের জন্য ডিফল্ট বদলাতে হবে |
-| ৭ | ~~Cloud Functions install বা compile করা হয়নি~~ ✅ | `functions/` | `npm install` আর `npm run build` হয়ে গেছে, কোনো type error আসেনি (২৭ নভেম্বর ২০২৬)। Emulator-এ সব function লোড হয় |
-| ৮ | Functions-এ lint script নেই | `functions/package.json` | ঐচ্ছিক: eslint যোগ করা |
-| ৯ | Functions, Storage rules আর hosting ডিপ্লয় হয়নি | `storage.rules`, `functions/`, `web/` | Firestore rules আর indexes ডিপ্লয় হয়ে গেছে ✅। `taps.expireAt`-এর TTL policy, Storage আর Functions-এর জন্য Blaze লাগবে। Blaze নেওয়ার পর: `firebase deploy --only firestore:indexes,storage,functions,hosting` |
-| ১০ | Upload আর Play signing key-এর SHA যোগ করা নেই | Firebase console | Debug key-এর SHA-1 আর SHA-256 যোগ করা হয়েছে ✅। রিলিজ keystore বানানোর পর upload key আর Play signing key-এর SHA-ও যোগ করতে হবে |
-| ১১ | RevenueCat webhook secret সেট করা নেই | `functions/src/premium.ts` | `firebase functions:secrets:set REVENUECAT_WEBHOOK_AUTH` (শুধু monetization চালু করলে) |
+| # | বিষয় | অবস্থা |
+|---|-----|--------|
+| ১ | Firebase প্রজেক্ট | ✅ `duosy-f5bc2`, Blaze প্ল্যান |
+| ২–৫ | `firebase_options.dart`, `google-services.json`, Gradle plugin, `initializeApp` | ✅ |
+| ৬ | ডিফল্ট backend | ✅ এখন `firebase` (`lib/core/data/backend_factory.dart`)। ডেমো চালাতে `--dart-define=CLOSER_BACKEND=local` |
+| ৭ | Cloud Functions | ✅ ৪৬টা function deploy করা, `firebase-functions` 7.4। লাইভ লিস্ট আর `functions/src/index.ts` মেলে |
+| ৮ | Functions-এ lint script নেই | ঐচ্ছিক: eslint যোগ করা |
+| ৯ | Rules, indexes, Hosting | ✅ সব deploy করা। লাইভ rules repo-র সাথে মেলে |
+| ১০ | SHA key | Debug আর team keystore-এর SHA যোগ করা ✅। **Play App Signing-এর SHA-1/SHA-256 এখনো বাকি** (Play Console-এ অ্যাপ বানানোর পরে পাওয়া যায়) |
+| ১১ | RevenueCat webhook secret | শুধু monetization চালু করলে লাগবে |
+| ১২ | Agora (audio call) | ✅ `AGORA_APP_ID` আর `AGORA_APP_CERTIFICATE` secret সেট করা। ফ্রি প্ল্যানে মাসে ১০,০০০ মিনিট |
 
-**ভালো খবর:** অ্যাপ যে ১৫টা callable function কল করে, তার সবগুলো
-`functions/src/index.ts`-এ export করা আছে। অ্যাপ Firestore-এর যেসব path ব্যবহার করে
-(`items`, `messages`, `capsules`, `todos`, `wishes`, `goodnights`, `moods`, `games` ইত্যাদি),
-সবগুলোর rules `firestore.rules`-এ আছে। তাই ব্যাকএন্ডের কোডে কোনো অংশ বাদ পড়েনি,
-শুধু **সেটআপ আর ডিপ্লয়** বাকি। তবে আসল ফোনে এখনো কিছুই টেস্ট হয়নি।
+### টেস্ট
+
+| কী | কীভাবে চালাবেন |
+|---|---|
+| Flutter unit/widget test (১৬৮টা) | `flutter test` |
+| Firestore rules test (২৫টা, emulator-এ) | `tool/test_rules.sh` |
+| Cloud Functions test (emulator-এ) | `tool/test_functions.sh` |
+| App আর server-এর push type মেলে কিনা | `test/push_types_test.dart` (`flutter test`-এর মধ্যেই চলে) |
 
 ---
 
@@ -43,13 +43,15 @@ _চেক করা হয়েছে: ২৭ নভেম্বর ২০২�
 
 | # | সমস্যা | কোথায় |
 |---|-----|--------|
-| ১২ | রিলিজ build এখনো **debug key** দিয়ে sign হয় | `android/app/build.gradle.kts:38-40` (`TODO`)। upload keystore আর `android/key.properties` লাগবে |
-| ১৩ | Privacy policy-তে placeholder | `web/privacy.html:15,18` → `REPLACE_WITH_DATE`, `REPLACE_WITH_LEGAL_ENTITY`, `REPLACE_WITH_ADDRESS` |
+| ১২ | ~~রিলিজ build debug key দিয়ে sign হয়~~ ✅ | এখন `android/key.properties`-এর team keystore দিয়ে sign হয়। Play-তে এটাই upload key হবে |
+| ১৩ | Privacy policy-তে placeholder | `web/privacy.html` → `REPLACE_WITH_…` বাকি আছে। `privacy@closer.app` / `support@closer.app` ইমেইলও বদলাতে হবে (`web/privacy.html`, `web/terms.html`, `web/delete-account.html`)। Privacy policy-তে Agora (call) আর microphone-এর কথাও যোগ করতে হবে |
 | ১৪ | Terms-এ placeholder | `web/terms.html:15` → `REPLACE_WITH_DATE` |
 | ১৫ | App Links-এ Play App Signing-এর SHA-256 নেই | `web/.well-known/assetlinks.json` | টিম keystore আর পুরনো debug key-এর SHA-256 আছে ✅। Play Console-এ App Signing চালু হলে Google-এর দেওয়া signing key-এর SHA-256-ও যোগ করতে হবে, আর Hosting deploy করতে হবে |
 | ১৬ | ~~ইনভাইট ডোমেইন `closer.app`~~ ✅ | `functions/src/pairing.ts`, `AndroidManifest.xml`, `lib/core/models/models.dart`, `settings_screens.dart` | এখন `duosy-f5bc2.web.app`। Hosting আর Functions deploy হলে তবেই লিঙ্ক কাজ করবে। `privacy@`/`support@closer.app` ইমেইল এখনো বদলানো বাকি (#১৩) |
 | ১৭ | ~~প্যাকেজ নাম `app.closer.widget`~~ ✅ | `android/app/build.gradle.kts` | এখন `com.duosy.app`, Firebase-এ এই নামেই রেজিস্টার করা |
-| ১৮ | Play Console অ্যাকাউন্ট, store listing, Data safety form | কোডের বাইরের কাজ |
+| ১৮ | Play Console অ্যাকাউন্ট, store listing, Data safety form | কোডের বাইরের কাজ। Data safety-তে microphone (call) আর ছবি বা ভয়েস আপলোডের কথা বলতে হবে |
+| ১৮ক | App Check enforcement বন্ধ | `firebase_app_check` যোগ করা আছে, কিন্তু Firebase console-এ enforcement চালু করা হয়নি, আর debug token (`app_check.env.json`) এখনো বৈধ। Upload-এর আগে চালু করে debug token বাতিল করতে হবে |
+| ১৮খ | Public repo-তে secret | Agora certificate সহ সব secret public GitHub repo-তে আছে (মালিকের সিদ্ধান্ত)। Store-এ যাওয়ার আগে certificate বদলানো বা repo private করার কথা ভাবুন |
 
 ---
 
@@ -72,9 +74,9 @@ _চেক করা হয়েছে: ২৭ নভেম্বর ২০২�
 | # | সমস্যা | বিস্তারিত |
 |---|-----|---------|
 | ২৬ | **অনুবাদ (de/fr/es)** | `supportedLocales`-এ English, German, French, Spanish আছে (`lib/app/app.dart:124`), কিন্তু সব লেখা সরাসরি ইংরেজিতে কোডে বসানো। ARB/l10n ফাইল নেই। **বাংলাও নেই** |
-| ২৭ | **Analytics / Remote Config / App Check** | Crashlytics যোগ হয়ে গেছে ✅ (release build-এ Flutter আর native crash পাঠায়, `lib/core/services/crash_reporting.dart`)। বাকি তিনটা এখনো যোগ হয়নি |
+| ২৭ | **Analytics / Remote Config** | Crashlytics ✅ আর App Check ✅ (enforcement বন্ধ, #১৮ক) যোগ করা। Analytics আর Remote Config এখনো নেই |
 | ২৮ | **লগইনের অপশন** | শুধু Google sign-in। Email, phone বা Apple sign-in নেই |
-| ২৯ | **ভিডিও** | Chat আর snaps-এ শুধু ছবি, ভয়েস আর টেক্সট |
+| ২৯ | **ভিডিও** | Snap-এ ছোট ভিডিও (১৫ সেকেন্ড) পাঠানো যায় ✅। Video call নেই (Agora-র video module ইচ্ছা করে APK থেকে বাদ দেওয়া, `android/app/build.gradle.kts`) |
 | ৩০ | ডেমো মোডে chat head আর মূল অ্যাপের ডেটা মেলে না | শুধু ডেমো মোডের সমস্যা, Firebase মোডে হবে না |
 
 ---
@@ -92,12 +94,13 @@ _চেক করা হয়েছে: ২৭ নভেম্বর ২০২�
 
 ---
 
-## 🛠 ৬. ডেভেলপমেন্ট পরিবেশ
+## 🛠 ৬. যা এখনো যাচাই হয়নি
 
-| # | সমস্যা |
+| # | বিষয় |
 |---|-----|
-| ৩৭ | লোকাল Flutter SDK পুরোনো (Dart 3.13.5), কিন্তু `pubspec.yaml` চায় `^3.13.7`। `flutter upgrade` আটকে আছে, কারণ Dart process (IDE-র analysis server) চলছে। IDE বন্ধ করে আবার upgrade করুন |
-| ৩৮ | Upgrade না হওয়া পর্যন্ত এই চেকে `flutter test` / `flutter analyze` চালানো যায়নি। **টেস্ট পাস করে কিনা যাচাই হয়নি** |
+| ৩৭ | **আসল ফোনে পরীক্ষা:** lock screen-এ call, battery saver, Bluetooth headset, আর Samsung/Xiaomi-র মতো ফোন যারা background অ্যাপ বন্ধ করে দেয়। এখন পর্যন্ত সব পরীক্ষা emulator-এ |
+| ৩৮ | Chat head বন্ধ থাকলে বা Android ১০ ও তার আগের ফোনে unsend-এর সাধারণ notification মুছে যায় কিনা |
+| ৩৯ | Chat বাটন একবার কাজ করেনি (২ ডিসেম্বর)। এরপর ২০ বারের বেশি চেষ্টায় আবার ঘটানো যায়নি |
 
 ---
 
@@ -123,13 +126,11 @@ _চেক করা হয়েছে: ২৭ নভেম্বর ২০২�
 
 ## ✅ কোন কাজ আগে করবেন
 
-১. Flutter upgrade → `flutter pub get` → `flutter analyze` আর `flutter test`
-২. প্যাকেজ নাম চূড়ান্ত করা (#১৭) আর ইনভাইট ডোমেইন ঠিক করা (#১৬)
-৩. Firebase প্রজেক্ট বানানো → `flutterfire configure` → `TODO(setup)` গুলো ঠিক করা (#১–৬)
-৪. Functions build করে error ঠিক করা → ডিপ্লয় (#৭, #৯)
-৫. SHA key যোগ করা → দুইটা আসল ফোনে টেস্ট (`SETUP_CHECKLIST.md`-এর টেস্ট লিস্ট অনুযায়ী)
-৬. রিলিজ keystore, privacy/terms, assetlinks (#১২–১৫)
-৭. টাইমজোন ঠিক করা (#২৪), অফলাইন queue (#২৫), Crashlytics (#২৭)
-৮. পরে: RevenueCat + AdMob + SSV (#১৯–২৩), অনুবাদ, iOS
+১. দুইটা আসল ফোনে পুরো অ্যাপ পরীক্ষা (#৩৭)
+২. Privacy policy, terms আর ইমেইল ঠিক করা (#১৩, #১৪)
+৩. Play Console-এ অ্যাপ বানানো → Play App Signing-এর SHA Firebase আর `assetlinks.json`-এ যোগ (#১০, #১৫)
+৪. App Check enforcement চালু, debug token বাতিল, secret-এর সিদ্ধান্ত (#১৮ক, #১৮খ)
+৫. Store listing আর Data safety form (#১৮)
+৬. পরে: RevenueCat + AdMob + SSV (#১৯–২৩), অনুবাদ, iOS
 
 > বিস্তারিত ধাপের জন্য `SETUP_CHECKLIST.md` আর `README.md`-র "Not wired yet" অংশ দেখুন।
