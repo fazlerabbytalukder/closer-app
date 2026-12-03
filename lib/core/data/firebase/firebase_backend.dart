@@ -2038,8 +2038,8 @@ class FirebaseBackend implements CloserBackend {
       .map((q) => q.docs.map((d) => Game.fromJson(d.id, d.data())).toList());
 
   @override
-  Future<Game> startGame({GameSource source = GameSource.duosy}) async {
-    final data = await _call('startGame', {'source': source.name});
+  Future<Game> startGame({GameSource source = GameSource.duosy, List<String> questionIds = const []}) async {
+    final data = await _call('startGame', {'source': source.name, if (questionIds.isNotEmpty) 'questionIds': questionIds});
     return Game.fromJson(data['id'] as String, data);
   }
 

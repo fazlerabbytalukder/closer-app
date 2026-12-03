@@ -307,8 +307,10 @@ abstract class CloserBackend {
 
   // ---------------------------------------------------------------- games
   Stream<List<Game>> watchGames(String pairId);
-  /// Starts a game about you, from [source]'s questions.
-  Future<Game> startGame({GameSource source = GameSource.duosy});
+  /// Starts a game about you, from [source]'s questions. With [questionIds]
+  /// (your own, up to 5) those are used; a game is topped up to 5 with
+  /// Duosy's questions.
+  Future<Game> startGame({GameSource source = GameSource.duosy, List<String> questionIds = const []});
 
   /// Your own "How well do you know me?" questions (only yours).
   Stream<List<MyQuestion>> watchMyQuestions(String pairId);

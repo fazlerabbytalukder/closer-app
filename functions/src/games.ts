@@ -106,12 +106,13 @@ export async function createGame(
   guesserUid: string,
   requested: GameSource,
   scheduled = false,
+  pickedIds: string[] = [],
 ): Promise<{id: string; status: "subjectTurn" | "guesserTurn"; source: GameSource; count: number}> {
   const pairId = pairRef.id;
   const mineSnap = await pairRef.collection("myQuestions").where("authorUid", "==", subjectUid).get();
   const mine = mineSnap.docs
-    .map((d) => ({ref: d.ref, q: cleanMyQuestion(d.data()), used: (d.get("lastUsedAt") as Timestamp | null)?.toMillis() ?? 0}))
-    .filter((x): x is {ref: typeof x.ref; q: MyQuestionDoc; used: number} => x.q !== null);
+    .map((d) => ({id: d.id, ref: d.ref, q: cleanMyQuestion(d.data()), used: (d.get("lastUsedAt") as Timestamp | null)?.toMillis() ?? 0}))
+    .filter((x): x is {id: string; ref: typeof x.ref; q: MyQuestionDoc; used: number} => x.q !== null);
 
   let source = requested;
   if (source === "mine" && mine.length === 0) {
@@ -122,12 +123,13 @@ export async function createGame(
   }
   if (source === "mix" && mine.length === 0) source = "duosy";
 
-  // Own questions: least recently used first, ties at random.
+  // Own questions: the ones the subject picked, else least recently used
+  // first (ties at random).
+  const picked = source === "mine" ? mine.filter((m) => pickedIds.includes(m.id)) : [];
   const ownCount = source === "mine" ? Math.min(QUESTIONS_PER_GAME, mine.length) : source === "mix" ? Math.min(MIX_MINE, mine.length) : 0;
-  const own = shuffle(mine)
-    .sort((a, b) => a.used - b.used)
-    .slice(0, ownCount);
-  const duosyCount = source === "mine" ? 0 : QUESTIONS_PER_GAME - own.length;
+  const own = (picked.length > 0 ? picked : shuffle(mine).sort((a, b) => a.used - b.used)).slice(0, ownCount);
+  // A game is always 5 questions: fewer of your own are topped up with ours.
+  const duosyCount = QUESTIONS_PER_GAME - own.length;
 
   const ref = pairRef.collection("games").doc();
   const createdAt = Timestamp.now();
@@ -203,10 +205,15 @@ async function notifyTurn(gameId: string, pairId: string, status: string, subjec
 }
 
 /** Starts a game about the caller. Older apps send only packId. */
-export const startGame = onCall<{pairId?: string; packId?: string; source?: string}>(CALLABLE_OPTS, async (req) => {
+export const startGame = onCall<{pairId?: string; packId?: string; source?: string; questionIds?: unknown}>(
+  CALLABLE_OPTS,
+  async (req) => {
   const uid = requireAuth(req);
   const ctx = await requirePair(uid, req.data?.pairId);
-  const game = await createGame(ctx.pairRef, uid, ctx.partnerUid, parseSource(req.data?.source));
+  const ids = Array.isArray(req.data?.questionIds) ?
+    (req.data!.questionIds as unknown[]).filter((x): x is string => typeof x === "string").slice(0, QUESTIONS_PER_GAME) :
+    [];
+  const game = await createGame(ctx.pairRef, uid, ctx.partnerUid, parseSource(req.data?.source), false, ids);
   await notifyTurn(game.id, ctx.pairId, game.status, uid, ctx.partnerUid, false);
   const snap = await ctx.pairRef.collection("games").doc(game.id).get();
   const data = snap.data() ?? {};
@@ -216,7 +223,8 @@ export const startGame = onCall<{pairId?: string; packId?: string; source?: stri
     createdAt: (data.createdAt as Timestamp | undefined)?.toMillis() ?? Date.now(),
     updatedAt: (data.updatedAt as Timestamp | undefined)?.toMillis() ?? Date.now(),
   };
-});
+  },
+);
 
 /**
  * The subject answers the built-in questions (own ones send -1: their

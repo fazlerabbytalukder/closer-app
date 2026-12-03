@@ -33,7 +33,7 @@ Future<void> startGameFlow(BuildContext context, WidgetRef ref, {bool replace = 
         title: GameSource.mine.label,
         subtitle: mine.isEmpty
             ? 'Write your own questions first'
-            : 'Up to 5 of the ${mine.length} you wrote. No need to answer again',
+            : 'Pick up to 5 of yours. Ours fill the rest',
         tone: SoftTone.pink,
         onTap: () => Navigator.pop(context, GameSource.mine),
       ),
@@ -52,14 +52,87 @@ Future<void> startGameFlow(BuildContext context, WidgetRef ref, {bool replace = 
     await context.push('/games/questions');
     return;
   }
+  var picked = const <String>[];
+  if (source == GameSource.mine) {
+    final ids = await _pickQuestions(context, mine);
+    if (ids == null || !context.mounted) return;
+    picked = ids;
+  }
   Game? game;
-  final ok = await runAction(context, () async => game = await ref.read(backendProvider).startGame(source: source));
+  final ok = await runAction(
+    context,
+    () async => game = await ref.read(backendProvider).startGame(source: source, questionIds: picked),
+  );
   if (!ok || game == null || !context.mounted) return;
   if (replace) {
     context.pushReplacement('/games/${game!.id}');
   } else {
     await context.push('/games/${game!.id}');
   }
+}
+
+/// Lets you tick which of your questions go in this game (up to 5).
+/// Null when closed.
+Future<List<String>?> _pickQuestions(BuildContext context, List<MyQuestion> mine) {
+  const max = 5;
+  // Ready to go: the newest ones are ticked.
+  final chosen = <String>{for (final q in mine.take(max)) q.id};
+  return showModalBottomSheet<List<String>>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setSheet) {
+        final fill = max - chosen.length;
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                  child: Text('Pick up to $max', style: ctx.tt.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                  child: Text(
+                    fill > 0 ? '${chosen.length} picked · $fill of ours make it 5' : '5 picked · all yours',
+                    style: ctx.tt.bodySmall?.copyWith(color: ctx.cc.muted, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final q in mine)
+                        CheckboxListTile(
+                          value: chosen.contains(q.id),
+                          title: Text(q.text, style: ctx.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                          subtitle: Text(q.options.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          // Full: only unticking is possible.
+                          onChanged: !chosen.contains(q.id) && chosen.length >= max
+                              ? null
+                              : (on) => setSheet(() => on == true ? chosen.add(q.id) : chosen.remove(q.id)),
+                        ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                  child: PillButton(
+                    label: chosen.isEmpty ? 'Pick at least one' : 'Start game',
+                    onPressed: chosen.isEmpty ? null : () => Navigator.pop(ctx, chosen.toList()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 // ------------------------------------------------------------ my questions
@@ -174,6 +247,19 @@ class MyQuestionEditor extends ConsumerStatefulWidget {
   ConsumerState<MyQuestionEditor> createState() => _MyQuestionEditorState();
 }
 
+/// Ideas for a first question: tapping one fills in the question and its
+/// options; you still mark your own answer.
+const _examples = <(String, List<String>)>[
+  ('My favourite street food is…', ['Fuchka', 'Chotpoti', 'Jhalmuri', 'Kebab']),
+  ('My dream car is…', ['Something fast', 'Something classic', 'Electric', 'I’d rather not drive']),
+  ('The song stuck in my head lately is…', ['A love song', 'An old classic', 'Something new', 'A movie song']),
+  ('When I can’t sleep I…', ['Scroll my phone', 'Listen to music', 'Overthink', 'Get a snack']),
+  ('My biggest pet peeve is…', ['Loud chewing', 'Being late', 'Slow replies', 'Messy rooms']),
+  ('The first thing I do after waking up is…', ['Check my phone', 'Drink water', 'Snooze', 'Pray or stretch']),
+  ('My favourite childhood memory is about…', ['A holiday', 'School friends', 'Family time', 'A pet']),
+  ('If I could only eat one dish forever…', ['Biryani', 'Pizza', 'Rice and curry', 'Noodles']),
+];
+
 class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
   final _text = TextEditingController();
   final _options = [TextEditingController(), TextEditingController()];
@@ -208,6 +294,21 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
       ..clear()
       ..addAll(q.options.map((o) => TextEditingController(text: o)));
     _answer = q.answer;
+  }
+
+  void _useExample(String text, List<String> options) {
+    hapticSoft();
+    setState(() {
+      _text.text = text;
+      for (final c in _options) {
+        c.dispose();
+      }
+      _options
+        ..clear()
+        ..addAll(options.map((o) => TextEditingController(text: o)));
+      _answer = null;
+    });
+    showToast(context, 'Now tap the answer that’s true for you', icon: Icons.touch_app_rounded, tone: SoftTone.mint);
   }
 
   bool get _valid =>
@@ -287,6 +388,19 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
               children: [
+                if (!editing && _text.text.trim().isEmpty) ...[
+                  Text('Need an idea? Tap one', style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final (text, options) in _examples)
+                        ActionChip(label: Text(text), onPressed: () => _useExample(text, options)),
+                    ],
+                  ),
+                  const SizedBox(height: Space.m),
+                ],
                 TextField(
                   controller: _text,
                   maxLength: MyQuestion.maxText,

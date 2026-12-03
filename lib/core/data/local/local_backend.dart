@@ -1679,7 +1679,8 @@ class LocalBackend implements CloserBackend {
   }
 
   @override
-  Future<Game> startGame({GameSource source = GameSource.duosy}) async => createGame(_pairId, _me);
+  Future<Game> startGame({GameSource source = GameSource.duosy, List<String> questionIds = const []}) async =>
+      createGame(_pairId, _me);
 
   // Own questions are kept, but the offline demo plays built-in ones only.
   @override
