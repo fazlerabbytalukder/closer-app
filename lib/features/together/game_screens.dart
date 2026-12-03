@@ -205,33 +205,41 @@ class GamesScreen extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _SetupCard(
-                        icon: Icons.edit_note_rounded,
-                        tone: SoftTone.pink,
-                        title: 'My questions',
-                        subtitle: switch (myQuestions.length) {
-                          0 => 'Write your own',
-                          1 => '1 written',
-                          final n => '$n written',
-                        },
-                        onTap: () => context.push('/games/questions'),
+                // Same height side by side, whatever the text.
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        child: _SetupCard(
+                          icon: Icons.edit_note_rounded,
+                          tone: SoftTone.pink,
+                          title: 'My questions',
+                          subtitle: switch (myQuestions.length) {
+                            0 => 'Write your own',
+                            1 => '1 written',
+                            final n => '$n written',
+                          },
+                          onTap: () => context.push('/games/questions'),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _SetupCard(
-                        icon: Icons.event_repeat_rounded,
-                        tone: SoftTone.violet,
-                        title: 'Schedule',
-                        subtitle: _nextGameText(context, schedule, me, name),
-                        onTap: () => context.push('/games/schedule'),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _SetupCard(
+                          icon: Icons.event_repeat_rounded,
+                          tone: SoftTone.violet,
+                          title: 'Schedule',
+                          subtitle: _nextGameText(context, schedule, me, name),
+                          onTap: () => context.push('/games/schedule'),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+                if (games.any((g) => g.status == GameStatus.done)) ...[
+                  const SizedBox(height: 12),
+                  _StatsCard(games: games, me: me, name: name),
+                ],
                 const SizedBox(height: 16),
                 if (games.isEmpty)
                   Text(
@@ -298,6 +306,78 @@ class GamesScreen extends ConsumerWidget {
                     ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// How well each of you knows the other, over every finished game.
+class _StatsCard extends StatelessWidget {
+  const _StatsCard({required this.games, required this.me, required this.name});
+
+  final List<Game> games;
+  final String? me;
+  final String name;
+
+  /// Share of right guesses (0–100), or null with no games yet.
+  static int? _percent(Iterable<Game> gs) {
+    var right = 0;
+    var total = 0;
+    for (final g in gs) {
+      right += g.score;
+      total += g.questions.length;
+    }
+    return total == 0 ? null : (right * 100 / total).round();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final done = games.where((g) => g.status == GameStatus.done).toList();
+    final iKnow = _percent(done.where((g) => g.guesserUid == me));
+    final theyKnow = _percent(done.where((g) => g.subjectUid == me));
+    final perfect = done.where((g) => g.questions.isNotEmpty && g.score == g.questions.length).length;
+    Widget stat(String label, int? value, SoftTone tone) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            value == null ? '–' : '$value%',
+            style: context.tt.headlineSmall?.copyWith(color: tone.icon, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+    return _WhiteCard(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const IconTile(icon: Icons.insights_rounded, tone: SoftTone.mint, size: 36, filled: true),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text('Your scores', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              ),
+              Text(
+                '${done.length} game${done.length == 1 ? '' : 's'}${perfect > 0 ? ' · $perfect perfect' : ''}',
+                style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              stat('You know $name', iKnow, SoftTone.pink),
+              Container(width: 1, height: 40, color: context.cs.outlineVariant.withValues(alpha: 0.5)),
+              stat('$name knows you', theyKnow, SoftTone.violet),
+            ],
           ),
         ],
       ),
@@ -417,6 +497,17 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     }
   }
 
+  /// Posts the score in the chat as a normal message.
+  Future<void> _sendToChat(Game g, String guesserName, String verdict, String name) async {
+    final me = ref.read(authUidProvider).value;
+    final about = g.subjectUid == me ? 'me' : name;
+    final who = guesserName == 'You' ? 'I' : guesserName;
+    final text = '🎯 How well do you know me? $who scored ${g.score}/${g.questions.length} about $about. $verdict';
+    final ttl = ref.read(pairProvider).value?.chatTtl;
+    final ok = await runAction(context, () => ref.read(backendProvider).sendMessage(ChatDraft(text: text, ttl: ttl)));
+    if (ok && mounted) showToast(context, 'Sent to the chat', icon: Icons.chat_bubble_rounded, tone: SoftTone.pink);
+  }
+
   Future<void> _cancel(Game g) async {
     final yes = await showSoftDialog(
       context,
@@ -494,9 +585,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        guessing
-                            ? (q.preset ? '$name asked you ✍️' : 'What would $name say?')
-                            : 'About you',
+                        guessing ? (q.preset ? '$name asked you ✍️' : 'What would $name say?') : 'About you',
                         style: context.tt.labelMedium?.copyWith(color: Brand.ink, fontWeight: FontWeight.w800),
                       ),
                       const SizedBox(height: 6),
@@ -676,6 +765,15 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
             final path = await captureToFile(_shareKey, pixelRatio: 2.5);
             await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
           },
+        ),
+        const SizedBox(height: 10),
+        PillButton(
+          label: 'Send to chat',
+          icon: Icons.chat_bubble_outline_rounded,
+          glow: false,
+          color: SoftTone.pink.fill(context),
+          foreground: _deepPink,
+          onPressed: () => _sendToChat(g, guesserName, verdict, name),
         ),
         const SizedBox(height: 10),
         PillButton(

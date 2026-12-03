@@ -446,3 +446,56 @@ export const scheduledGames = onSchedule(
     if (sent > 0) logger.info("scheduledGames sent", {sent});
   },
 );
+
+// --------------------------------------------------------------- reminders
+
+/** A game waiting this long on someone gets one nudge. */
+export const GAME_REMINDER_MS = 12 * 3600 * 1000;
+
+/**
+ * Hourly, for every pair: nudges whoever a game has been waiting on for
+ * 12 hours (once per turn), and closes games left for 2 days.
+ */
+export const gameReminders = onSchedule(
+  {schedule: "every 60 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
+  async () => {
+    const now = Date.now();
+    const open = await db.collectionGroup("games").where("status", "in", OPEN).get();
+    let reminded = 0;
+    let expired = 0;
+    for (const d of open.docs) {
+      const g = d.data() as {status: string; subjectUid: string; guesserUid: string; remindedFor?: string; updatedAt?: Timestamp};
+      const since = now - (g.updatedAt?.toMillis() ?? now);
+      const pairId = d.ref.parent.parent?.id;
+      if (!pairId) continue;
+      try {
+        if (since > GAME_EXPIRY_MS) {
+          if (await closeGame(d.ref, "expired")) expired++;
+          continue;
+        }
+        // One nudge per turn: remindedFor holds the status it was sent for.
+        if (since < GAME_REMINDER_MS || g.remindedFor === g.status) continue;
+        const waitingOn = g.status === "subjectTurn" ? g.subjectUid : g.guesserUid;
+        const otherUid = waitingOn === g.subjectUid ? g.guesserUid : g.subjectUid;
+        const [waiting, other] = await Promise.all([getUser(waitingOn), getUser(otherUid)]);
+        const name = firstName(other);
+        await d.ref.update({remindedFor: g.status});
+        await notify(waitingOn, {
+          channel: "game_turns",
+          type: "game_turn",
+          title: g.status === "subjectTurn" ? "Your game is waiting 🎲" : `${name} is waiting for your guesses 🎯`,
+          body: g.status === "subjectTurn" ?
+            `Answer about yourself so ${name} can guess.` :
+            `How well do you know ${name}? Finish the game.`,
+          data: {route: `/games/${d.id}`, pairId, gameId: d.id},
+          prefKey: "reminders",
+          user: waiting,
+        });
+        reminded++;
+      } catch (e) {
+        logger.error("game reminder failed", {pairId, gameId: d.id, e});
+      }
+    }
+    if (reminded || expired) logger.info("gameReminders", {reminded, expired});
+  },
+);
