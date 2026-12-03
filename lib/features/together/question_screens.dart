@@ -492,9 +492,10 @@ class QuestionPacksScreen extends ConsumerWidget {
     final mode = ref.watch(pairModeProvider);
     // The pack the pair picked (next question comes from it), not the pack of
     // today's question, which was set before any switch today.
-    final current = ref.watch(pairProvider).value?.questionPack ?? ref.watch(todayQuestionProvider).value?.packId;
+    final picked = ref.watch(pairProvider).value?.questionPack;
     final me = ref.watch(meProvider).value;
     final packs = questionPacks.where((p) => p.modes.contains(mode)).toList();
+    final current = packs.any((p) => p.id == picked) ? picked : ref.watch(todayQuestionProvider).value?.packId;
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     Future<void> choose(QuestionPack p, {required bool locked}) async {
