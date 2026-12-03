@@ -391,6 +391,7 @@ describe("unanswered questions and per-timezone notices", () => {
     const again = await todayDoc();
     assert.equal(again.get("questionId"), "ev_001");
     assert.equal(again.get("carried"), true);
+    assert.equal(again.get("dayNumber"), 1, "a carried question keeps its day");
     assert.deepEqual((await pairRef.get()).data().questionCursor, {everyday: 1});
   });
 
@@ -403,6 +404,7 @@ describe("unanswered questions and per-timezone notices", () => {
     const next = await todayDoc();
     assert.equal(next.get("questionId"), "ev_002");
     assert.equal(next.get("carried"), false);
+    assert.equal(next.get("dayNumber"), 2);
   });
 
   test("one answered: the question stays open with that answer, and the other's answer reveals both", async () => {
@@ -415,6 +417,7 @@ describe("unanswered questions and per-timezone notices", () => {
     const kept = await todayDoc();
     assert.equal(kept.get("questionId"), "ev_001");
     assert.deepEqual(kept.get("answeredBy"), [alice.uid]);
+    assert.deepEqual(kept.get("answeredEarlier"), [alice.uid]);
     assert.equal(kept.get("carryDays"), 1);
     assert.deepEqual((await pairRef.get()).data().questionCursor, {everyday: 1});
 
@@ -543,5 +546,89 @@ describe("unanswered questions and per-timezone notices", () => {
     assert.equal(await notifyQuestionMembers(pairRef, pair, new Date("2026-06-01T12:00:00Z")), 1);
     const told = (await pairRef.collection("dailyQuestions").doc("2026-06-01").get()).get("notifiedUids");
     assert.deepEqual(told, [bob.uid]);
+  });
+});
+
+describe("setQuestionPack", () => {
+  beforeEach(async () => {
+    await freshPair();
+    await pairRef.update({questionPlan: QUESTION_PLAN});
+  });
+  const today = async () => {
+    const q = await pairRef.collection("dailyQuestions").get();
+    assert.equal(q.size, 1);
+    return q.docs[0];
+  };
+
+  test("nobody answered yet: today's question switches to the new pack, nobody is told twice", async () => {
+    await assignQuestionForPair(pairRef, {force: true, silent: true});
+    assert.equal((await today()).get("questionId"), "ev_001");
+    const r = await call(alice, "setQuestionPack", {packId: "deep"});
+    assert.equal(r.swapped, true);
+    const q = await today();
+    assert.equal(q.get("questionId"), "dp_001");
+    assert.deepEqual([...q.get("notifiedUids")].sort(), [alice.uid, bob.uid].sort());
+    const pair = (await pairRef.get()).data();
+    assert.equal(pair.questionPack, "deep");
+    // ev_001 went back to Everyday, so it isn't skipped.
+    assert.deepEqual(pair.questionCursor, {everyday: 0, deep: 1});
+
+    await call(alice, "setQuestionPack", {packId: "everyday"});
+    assert.equal((await today()).get("questionId"), "ev_001");
+  });
+
+  test("someone already answered: today's stays, the new pack starts tomorrow", async () => {
+    await assignQuestionForPair(pairRef, {force: true});
+    await call(bob, "submitAnswer", {date: (await today()).id, answer: "B"});
+    const r = await call(alice, "setQuestionPack", {packId: "deep"});
+    assert.equal(r.swapped, false);
+    assert.equal((await today()).get("questionId"), "ev_001");
+    assert.equal((await pairRef.get()).data().questionPack, "deep");
+  });
+
+  test("Spicy needs both partners' 18+ confirmation, and says who to ask", async () => {
+    await db.doc(`users/${alice.uid}`).update({ageConfirmed18: true});
+    await assert.rejects(call(alice, "setQuestionPack", {packId: "spicy"}), (e) => {
+      assert.equal(e.status, "FAILED_PRECONDITION");
+      assert.match(e.message, /Bob needs to confirm/);
+      return true;
+    });
+    await db.doc(`users/${bob.uid}`).update({ageConfirmed18: true});
+    await call(bob, "setQuestionPack", {packId: "spicy"});
+    assert.equal((await pairRef.get()).data().questionPack, "spicy");
+  });
+
+  test("packs that don't exist or don't fit the mode are refused", async () => {
+    await rejects(call(alice, "setQuestionPack", {packId: "nope"}), "INVALID_ARGUMENT");
+    await rejects(call(alice, "setQuestionPack", {packId: "bestFriends"}), "FAILED_PRECONDITION");
+    await rejects(call(alice, "setQuestionPack", {packId: "spicy"}), "FAILED_PRECONDITION");
+    assert.equal((await pairRef.get()).data().questionPack, undefined);
+  });
+});
+
+describe("askAdultConfirm", () => {
+  beforeEach(() => freshPair());
+  // A timezone where it's day (or night) right now, so the test doesn't depend on the clock.
+  const zones = ["Pacific/Kiritimati", "Asia/Tokyo", "Asia/Dhaka", "Europe/London", "America/New_York", "Pacific/Honolulu"];
+  const zone = (day) => zones.find((z) => isDaytime(z) === day);
+
+  test("asks once, from someone who confirmed, and never touches the user docs", async () => {
+    await rejects(call(alice, "askAdultConfirm"), "FAILED_PRECONDITION");
+    await db.doc(`users/${alice.uid}`).update({ageConfirmed18: true});
+    await db.doc(`users/${bob.uid}`).update({timezone: zone(true)});
+
+    assert.deepEqual(await call(alice, "askAdultConfirm"), {sent: true});
+    assert.ok((await pairRef.get()).data().adultAskAt[alice.uid]);
+    assert.equal((await db.doc(`users/${alice.uid}`).get()).data().adultAskAt, undefined);
+    assert.deepEqual(await call(alice, "askAdultConfirm"), {sent: false, reason: "recent"});
+
+    await db.doc(`users/${bob.uid}`).update({ageConfirmed18: true});
+    assert.deepEqual(await call(alice, "askAdultConfirm"), {sent: false, reason: "already"});
+  });
+
+  test("not at the partner's night", async () => {
+    await db.doc(`users/${alice.uid}`).update({ageConfirmed18: true});
+    await db.doc(`users/${bob.uid}`).update({timezone: zone(false)});
+    assert.deepEqual(await call(alice, "askAdultConfirm"), {sent: false, reason: "night"});
   });
 });

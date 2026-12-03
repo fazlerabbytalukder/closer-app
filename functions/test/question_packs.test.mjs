@@ -19,6 +19,7 @@ describe("question packs", () => {
         assert.match(q.id, /^[a-z]{2}_\d{3}$/);
         assert.ok(q.text.trim().length > 8, `too short: ${q.id}`);
         assert.ok(/[?.]$/.test(q.text.trim()), `no ending punctuation: ${q.id}`);
+        assert.ok(typeof q.theme === "string" && q.theme.trim().length > 0, `no theme: ${q.id}`);
       }
     });
   }

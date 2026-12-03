@@ -12,11 +12,26 @@ import 'package:closer_app/features/send/send_screen.dart' show captureToFile;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// Daily question: answer privately, partner's answer stays locked until
 /// both answered, then a flip reveal (F4).
+/// Where a question sits in the pair's year: "Day 72 of 365 · Food & kitchen"
+/// (from year 2: "Year 2 · Day 5 of 365 · …"). [short] drops "of 365".
+/// Empty for questions written before days and themes existed.
+String questionJourney(DailyQuestion q, {bool short = false}) {
+  final perYear = packById(q.packId).questions.length;
+  final plan = q.planDay(perYear: perYear);
+  return [
+    if (plan != null && plan.year > 1) 'Year ${plan.year}',
+    if (plan != null)
+      if (short) 'Day ${plan.day}' else 'Day ${plan.day} of $perYear',
+    ?questionTheme(q.questionId),
+  ].join(' · ');
+}
+
 class QuestionScreen extends ConsumerStatefulWidget {
   const QuestionScreen({super.key});
 
@@ -65,6 +80,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     final partnerUid = q.answeredBy.firstWhere((u) => u != me.uid, orElse: () => '');
     final partnerAnswered = partnerUid.isNotEmpty;
     final pack = packById(q.packId);
+    final journey = questionJourney(q);
 
     final dark = Theme.of(context).brightness == Brightness.dark;
 
@@ -116,7 +132,9 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
                             child: Text(
-                              'QUESTION OF THE DAY',
+                              // Nobody (or only one of them) answered it yesterday,
+                              // so it came back: say so, or it looks like a repeat.
+                              q.carried ? 'STILL OPEN FROM YESTERDAY' : 'QUESTION OF THE DAY',
                               style: context.tt.labelSmall?.copyWith(
                                 color: const Color(0xFFC2185B),
                                 fontWeight: FontWeight.w800,
@@ -132,6 +150,19 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                               style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 22, height: 1.25),
                             ),
                           ),
+                          if (journey.isNotEmpty) ...[
+                            const SizedBox(height: 8),
+                            Padding(
+                              padding: const EdgeInsets.only(right: 80),
+                              child: Text(
+                                journey,
+                                style: context.tt.labelMedium?.copyWith(
+                                  color: const Color(0xFF7A1640),
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
                           if (q.revealed) ...[
                             const SizedBox(height: 14),
                             _AnswerBubble(
@@ -169,7 +200,11 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
               children: [
                 if (!answered) ...[
                   if (partnerAnswered) ...[
-                    _LockedAnswer(label: '$name answered — answer to unlock'),
+                    _LockedAnswer(
+                      label: q.answeredEarlier.contains(partnerUid)
+                          ? '$name answered this earlier — answer to unlock'
+                          : '$name answered — answer to unlock',
+                    ),
                     const SizedBox(height: 12),
                   ],
                   Container(
@@ -253,7 +288,11 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                 ],
                 const SizedBox(height: 16),
                 Text(
-                  partner == null ? '' : 'A new question arrives every morning.',
+                  partner == null
+                      ? ''
+                      : q.carried && !q.revealed
+                      ? 'Unanswered questions stay open for a few days.'
+                      : 'A new question arrives every morning.',
                   textAlign: TextAlign.center,
                   style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
                 ),
@@ -429,6 +468,12 @@ class _ReactionTile extends StatelessWidget {
   }
 }
 
+/// "2026-12-03" → "3 Dec 2026" (left as is if it isn't a date key).
+String _historyDate(String key) {
+  final d = DateTime.tryParse(key);
+  return d == null ? key : DateFormat('d MMM yyyy').format(d);
+}
+
 class QuestionHistoryScreen extends ConsumerWidget {
   const QuestionHistoryScreen({super.key});
 
@@ -456,7 +501,13 @@ class QuestionHistoryScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(q.date, style: context.tt.labelSmall?.copyWith(color: context.cc.muted)),
+                      Text(
+                        // "3 Dec 2026 · Day 72 · Food & kitchen"
+                        [_historyDate(q.date), questionJourney(q, short: true)]
+                            .where((s) => s.isNotEmpty)
+                            .join(' · '),
+                        style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
+                      ),
                       const SizedBox(height: 4),
                       Text(q.text, style: context.tt.titleMedium),
                       const SizedBox(height: Space.s),
@@ -492,8 +543,11 @@ class QuestionPacksScreen extends ConsumerWidget {
     final mode = ref.watch(pairModeProvider);
     // The pack the pair picked (next question comes from it), not the pack of
     // today's question, which was set before any switch today.
-    final picked = ref.watch(pairProvider).value?.questionPack;
+    final pair = ref.watch(pairProvider).value;
+    final picked = pair?.questionPack;
     final me = ref.watch(meProvider).value;
+    final partner = ref.watch(partnerProvider).value;
+    final partnerName = ref.watch(partnerNameProvider);
     final packs = questionPacks.where((p) => p.modes.contains(mode)).toList();
     final current = packs.any((p) => p.id == picked) ? picked : ref.watch(todayQuestionProvider).value?.packId;
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -514,9 +568,31 @@ class QuestionPacksScreen extends ConsumerWidget {
         await ref.read(backendProvider).setAgeConfirmed(confirmed: true);
       }
       if (!context.mounted) return;
+      // Both have to be 18+: if the partner hasn't confirmed, offer to ask them
+      // (a push that opens this screen for them) instead of failing.
+      if (p.adultsOnly && partner != null && !partner.ageConfirmed18) {
+        final ask = await confirm(
+          context,
+          title: '$partnerName needs to confirm too',
+          body: '${p.title} is for adults, so you both confirm you’re 18+. We’ll ask $partnerName to pick it too.',
+          ok: 'Ask $partnerName',
+        );
+        if (!ask || !context.mounted) return;
+        String? reason;
+        final sent = await runAction(context, () async => reason = await ref.read(backendProvider).askAdultConfirm());
+        if (!sent || !context.mounted) return;
+        showToast(context, switch (reason) {
+          'sent' => 'Asked $partnerName 🌶️',
+          'already' => '$partnerName has confirmed. Pick ${p.title} again.',
+          'night' => 'It’s night for $partnerName. Try again in their morning.',
+          _ => 'You already asked $partnerName today.',
+        });
+        return;
+      }
       final done = await runAction(context, () => ref.read(backendProvider).setQuestionPack(p.id));
       if (done && context.mounted) {
-        showToast(context, '${p.title} pack selected — your next question comes from it');
+        // Today's question switches too if neither of them has answered it yet.
+        showToast(context, '${p.title} pack selected');
         context.pop();
       }
     }
@@ -547,6 +623,7 @@ class QuestionPacksScreen extends ConsumerWidget {
                             pack: p,
                             look: _look(p.id),
                             selected: current == p.id,
+                            progress: pair?.packProgress(p.id, perYear: p.questions.length),
                             locked: p.plus && !plus,
                             onTap: () => choose(p, locked: p.plus && !plus),
                           ),
@@ -574,11 +651,15 @@ class _PackRow extends StatelessWidget {
     required this.selected,
     required this.locked,
     required this.onTap,
+    this.progress,
   });
 
   final QuestionPack pack;
   final (IconData, SoftTone) look;
   final bool selected;
+
+  /// Where the pair is in this pack's year; null = not started.
+  final ({int day, int year})? progress;
   final bool locked;
   final VoidCallback onTap;
 
@@ -636,7 +717,11 @@ class _PackRow extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        '${pack.questions.length} questions',
+                        switch (progress) {
+                          null => '${pack.questions.length} questions',
+                          (day: final d, year: 1) => 'Day $d of ${pack.questions.length}',
+                          (day: final d, year: final y) => 'Year $y · Day $d of ${pack.questions.length}',
+                        },
                         style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ),

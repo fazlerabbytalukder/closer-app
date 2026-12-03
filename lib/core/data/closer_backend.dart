@@ -133,6 +133,11 @@ abstract class CloserBackend {
   Future<void> submitAnswer(String text);
   Future<void> setQuestionPack(String packId);
 
+  /// Asks the partner (by push) to confirm they're 18+ for the Spicy pack.
+  /// Returns 'sent', or why not: 'already' (they have), 'night' (it's night
+  /// for them) or 'recent' (asked in the last 12 hours).
+  Future<String> askAdultConfirm();
+
   // ------------------------------------------------- calendar / countdowns
   /// Every calendar event, past and future, sorted by date. Countdowns are
   /// events with `showAsCountdown`.

@@ -548,6 +548,8 @@ class Pair {
     this.chatTtlBy,
     this.gameSchedule = const GameSchedule(),
     this.questionPack = 'everyday',
+    this.questionCursor = const {},
+    this.questionPlan,
   });
 
   factory Pair.fromJson(String id, Map<String, dynamic> j) => Pair(
@@ -572,6 +574,11 @@ class Pair {
     chatTtlBy: j['chatTtlBy'] as String?,
     gameSchedule: j['gameSchedule'] is Map ? GameSchedule.fromJson(_map(j['gameSchedule'])) : const GameSchedule(),
     questionPack: j['questionPack'] as String? ?? 'everyday',
+    questionCursor: {
+      for (final e in _map(j['questionCursor']).entries)
+        if (e.value is num) e.key: (e.value as num).toInt(),
+    },
+    questionPlan: (j['questionPlan'] as num?)?.toInt(),
   );
 
   final String id;
@@ -618,6 +625,20 @@ class Pair {
   /// The daily question pack the pair picked; the next question comes from it.
   final String questionPack;
 
+  /// pack id → how many days of that pack the pair has had (written by the
+  /// server). Only meaningful on [questionPlan] 2, the 365-day packs.
+  final Map<String, int> questionCursor;
+  final int? questionPlan;
+
+  /// Where the pair is in [packId]'s year ("Day 72 of 365"), or null if they
+  /// haven't started it (or are still on the old plan).
+  ({int day, int year})? packProgress(String packId, {int perYear = 365}) {
+    if (questionPlan != 2) return null;
+    final n = questionCursor[packId] ?? 0;
+    if (n < 1) return null;
+    return (day: (n - 1) % perYear + 1, year: (n - 1) ~/ perYear + 1);
+  }
+
   /// Whether [uid] may change the disappearing setting.
   bool canChangeChatTtl(String? uid) => uid != null && (chatTtlBy == null || chatTtlBy == uid);
 
@@ -656,6 +677,8 @@ class Pair {
     'chatTtlBy': chatTtlBy,
     'gameSchedule': gameSchedule.toJson(),
     'questionPack': questionPack,
+    'questionCursor': questionCursor,
+    'questionPlan': ?questionPlan,
   };
 }
 
@@ -917,6 +940,10 @@ class DailyQuestion {
     this.revealed = false,
     this.answers = const {},
     this.myAnswer,
+    this.carried = false,
+    this.carryDays = 0,
+    this.dayNumber,
+    this.answeredEarlier = const [],
   });
 
   factory DailyQuestion.fromJson(String date, Map<String, dynamic> j) => DailyQuestion(
@@ -927,6 +954,10 @@ class DailyQuestion {
     answeredBy: (j['answeredBy'] as List?)?.cast<String>() ?? const [],
     revealed: j['revealed'] as bool? ?? false,
     answers: _map(j['answers']).cast<String, String>(),
+    carried: j['carried'] as bool? ?? false,
+    carryDays: (j['carryDays'] as num?)?.toInt() ?? 0,
+    dayNumber: (j['dayNumber'] as num?)?.toInt(),
+    answeredEarlier: (j['answeredEarlier'] as List?)?.cast<String>() ?? const [],
   );
 
   /// yyyy-mm-dd
@@ -943,6 +974,26 @@ class DailyQuestion {
   /// The current user's private answer (from `private/{uid}`).
   final String? myAnswer;
 
+  /// Same question as the day before, which wasn't answered by both.
+  final bool carried;
+
+  /// Days in a row it has been carried over.
+  final int carryDays;
+
+  /// The pair's day with this pack: 1 = first question of year one. Null on
+  /// questions written before it existed.
+  final int? dayNumber;
+
+  /// Who had answered it before it was carried over (on an earlier day).
+  final List<String> answeredEarlier;
+
+  /// Day within the year (1–[perYear]) and which year, from [dayNumber].
+  ({int day, int year})? planDay({int perYear = 365}) {
+    final n = dayNumber;
+    if (n == null || n < 1) return null;
+    return (day: (n - 1) % perYear + 1, year: (n - 1) ~/ perYear + 1);
+  }
+
   DailyQuestion withMyAnswer(String? a) => DailyQuestion(
     date: date,
     questionId: questionId,
@@ -952,6 +1003,10 @@ class DailyQuestion {
     revealed: revealed,
     answers: answers,
     myAnswer: a,
+    carried: carried,
+    carryDays: carryDays,
+    dayNumber: dayNumber,
+    answeredEarlier: answeredEarlier,
   );
 
   Map<String, dynamic> toJson() => {
@@ -961,6 +1016,10 @@ class DailyQuestion {
     'answeredBy': answeredBy,
     'revealed': revealed,
     'answers': answers,
+    'carried': carried,
+    'carryDays': carryDays,
+    'dayNumber': dayNumber,
+    'answeredEarlier': answeredEarlier,
   };
 }
 

@@ -168,7 +168,15 @@ class LocalBackend implements CloserBackend {
     final d = pairDoc(pairId);
     if (d == null) return null;
     final pack = _col('questionPack')[pairId] as String?;
-    return Pair.fromJson(pairId, {...d, 'questionPack': ?pack});
+    // Like the server's cursors: days had per pack (carried days don't count).
+    final cursor = <String, int>{};
+    for (final v in _sub('questions', pairId).values) {
+      final q = v as Map;
+      if (q['carried'] == true) continue;
+      final id = q['packId'] as String? ?? 'everyday';
+      cursor[id] = (cursor[id] ?? 0) + 1;
+    }
+    return Pair.fromJson(pairId, {...d, 'questionPack': ?pack, 'questionCursor': cursor, 'questionPlan': 2});
   }
 
   bool _isPlus(String pairId) =>
@@ -792,20 +800,19 @@ class LocalBackend implements CloserBackend {
     // Same rotation as the server: a year in order, then a per-pair shuffle.
     // Carried-over days don't move the pack forward.
     final cursor = qs.values.where((v) => (v as Map)['packId'] == pack.id && v['carried'] != true).length;
-    final question = carry
-        ? (id: last['questionId'] as String, text: last['text'] as String)
-        : pack.questions[questionIndex(pairId, pack.id, cursor, pack.questions.length)];
-    qs[_today] = {
-      ...DailyQuestion(
-        date: _today,
-        questionId: question.id,
-        text: question.text,
-        packId: pack.id,
-        answeredBy: carry ? lastAnswered : const [],
-      ).toJson(),
-      'carried': carry,
-      'carryDays': carry ? lastCarryDays + 1 : 0,
-    };
+    final next = pack.questions[questionIndex(pairId, pack.id, cursor, pack.questions.length)];
+    qs[_today] = DailyQuestion(
+      date: _today,
+      questionId: carry ? last['questionId'] as String : next.id,
+      text: carry ? last['text'] as String : next.text,
+      packId: pack.id,
+      answeredBy: carry ? lastAnswered : const [],
+      answeredEarlier: carry ? lastAnswered : const [],
+      carried: carry,
+      carryDays: carry ? lastCarryDays + 1 : 0,
+      // Like the server: the pair's day with this pack; a carried one keeps its day.
+      dayNumber: carry ? (last['dayNumber'] as num?)?.toInt() : cursor + 1,
+    ).toJson();
     if (carry && lastAnswered.isNotEmpty) {
       final kept = _sub('privateAnswers', pairId)[lastKey];
       if (kept is Map) _sub('privateAnswers', pairId)[_today] = Map<String, dynamic>.from(kept);
@@ -881,6 +888,18 @@ class LocalBackend implements CloserBackend {
       _ensureTodayQuestion(pairId);
     }
     _commit();
+  }
+
+  /// Offline demo: the simulated partner confirms right away.
+  @override
+  Future<String> askAdultConfirm() async {
+    final partner = pairOf(_pairId)?.partnerOf(_me);
+    if (partner != null && partner.isNotEmpty) {
+      final u = _col('users')[partner];
+      if (u is Map) u['ageConfirmed18'] = true;
+      _commit();
+    }
+    return 'sent';
   }
 
   // ----------------------------------------------------------- countdowns

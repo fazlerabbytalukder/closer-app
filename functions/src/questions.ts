@@ -15,6 +15,7 @@ import {
   requireAuth,
   requirePair,
   isPremium,
+  limitError,
   userError,
   str,
   firstName,
@@ -76,11 +77,12 @@ const REMINDER_GAP_MS = 2 * 60 * 60 * 1000;
  * "answered — answer to unlock"), for at most [HALF_ANSWERED_EXTRA_DAYS].
  *
  * `silent` marks both members as already told (the first question, written
- * while both are in the app).
+ * while both are in the app); `notified` marks just those (a question that
+ * replaced one they were already told about).
  */
 export async function assignQuestionForPair(
   pairRef: DocumentReference,
-  opts: {force?: boolean; silent?: boolean} = {},
+  opts: {force?: boolean; silent?: boolean; notified?: string[]} = {},
 ): Promise<boolean> {
   const now = new Date();
   let assigned = false as boolean;
@@ -135,12 +137,17 @@ export async function assignQuestionForPair(
       text: question.text,
       packId,
       answeredBy: carry ? lastAnswered : [],
+      // Who had answered before it was carried over (the app says "answered earlier").
+      answeredEarlier: carry ? lastAnswered : [],
       revealed: false,
       answers: {},
       carried: carry,
       carryDays: carry ? lastCarryDays + 1 : 0,
+      // The pair's day with this pack (1 = first question of year one); the
+      // app shows it as "Day 72 of 365". A carried question keeps its day.
+      dayNumber: carry ? last.get("dayNumber") ?? null : cursor + 1,
       ...(carry && last.get("lastAnswerAt") ? {lastAnswerAt: last.get("lastAnswerAt")} : {}),
-      notifiedUids: opts.silent ? pair.memberIds : [],
+      notifiedUids: opts.silent ? pair.memberIds : opts.notified ?? [],
       assignedAt: FieldValue.serverTimestamp(),
     });
     for (const p of keptAnswers) {
@@ -267,6 +274,105 @@ export const assignDailyQuestions = onSchedule(
     logger.info("assignDailyQuestions", {pairs: pairs.size, assigned, told});
   },
 );
+
+/**
+ * Picks the pair's question pack. If nobody has answered today's question
+ * yet, it is swapped for one from the new pack right away (its old pack's
+ * cursor goes back one, so that question isn't skipped). Older app versions
+ * write `questionPack` directly; they just get the new pack from tomorrow.
+ */
+export const setQuestionPack = onCall<{packId?: string}>(CALLABLE_OPTS, async (req) => {
+  const uid = requireAuth(req);
+  const ctx = await requirePair(uid);
+  const packId = str(req.data?.packId, 40);
+  const pack = QUESTION_PACKS[packId];
+  if (!pack) throw userError("invalid-argument", "unknown-pack", "That question pack doesn't exist.");
+  const mode = ctx.pair.mode === "friends" ? "friends" : "couple";
+  if (!pack.modes.includes(mode)) throw userError("failed-precondition", "pack-mode", "That pack isn't for this mode.");
+  if (pack.premium && !isPremium(ctx.pair)) throw limitError("packs", "This pack is part of Duosy Plus");
+  if (pack.adult) {
+    // The caller confirmed in the app just before this; the partner may not have.
+    const partner = ctx.partnerUid ? await getUser(ctx.partnerUid) : undefined;
+    if (ctx.user.ageConfirmed18 !== true) {
+      throw userError("failed-precondition", "adults-only", "Confirm you're 18+ to use this pack.");
+    }
+    if (partner?.ageConfirmed18 !== true) {
+      const who = firstName(partner);
+      throw userError(
+        "failed-precondition",
+        "adults-only-partner",
+        `${who} needs to confirm they're 18+ too. Ask them to pick Spicy in Question packs.`,
+      );
+    }
+  }
+
+  const today = localDateKey(new Date(), ctx.pair.timezone);
+  const qRef = ctx.pairRef.collection("dailyQuestions").doc(today);
+  let swapped = false as boolean;
+  let notified: string[] = [];
+  await db.runTransaction(async (tx) => {
+    const pairSnap = await tx.get(ctx.pairRef);
+    const q = await tx.get(qRef);
+    const pair = pairSnap.data() as PairDoc;
+    tx.update(ctx.pairRef, {questionPack: packId});
+    const untouched =
+      q.exists && q.get("revealed") !== true && ((q.get("answeredBy") as string[] | undefined) ?? []).length === 0;
+    if (!untouched || q.get("packId") === packId) return;
+    const oldPack = String(q.get("packId"));
+    // Give the replaced question back to its pack (a carried one never moved it).
+    if (q.get("carried") !== true && pair.questionPlan === QUESTION_PLAN) {
+      const c = pair.questionCursor?.[oldPack] ?? 0;
+      if (c > 0) tx.update(ctx.pairRef, {[`questionCursor.${oldPack}`]: c - 1});
+    }
+    notified = q.get("notifiedUids") ?? pair.memberIds;
+    tx.delete(qRef);
+    swapped = true;
+  });
+  // Both were told about the old one already: no second "question is here".
+  if (swapped) await assignQuestionForPair(ctx.pairRef, {force: true, notified});
+  return {packId, swapped};
+});
+
+/** How often one partner can ask the other to confirm they're 18+. */
+const ADULT_ASK_GAP_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Asks the partner (by push) to confirm they're 18+, so the 18+ pack
+ * (Spicy) can be turned on: the caller has confirmed, the partner hasn't.
+ * Not at the partner's night, and at most once every 12 hours.
+ */
+export const askAdultConfirm = onCall<{pairId?: string}>(CALLABLE_OPTS, async (req) => {
+  const uid = requireAuth(req);
+  const ctx = await requirePair(uid, req.data?.pairId);
+  if (ctx.user.ageConfirmed18 !== true) {
+    throw userError("failed-precondition", "adults-only", "Confirm you're 18+ first.");
+  }
+  if (!ctx.partnerUid) throw userError("failed-precondition", "not-paired", "You're not connected to anyone yet.");
+  const partner = await getUser(ctx.partnerUid);
+  if (partner.ageConfirmed18 === true) return {sent: false, reason: "already"};
+  if (!isDaytime(partner.timezone ?? ctx.pair.timezone)) return {sent: false, reason: "night"};
+
+  // Kept on the pair doc: the users rules allow only profile keys there, so a
+  // server field on a user doc would block that user's own profile edits.
+  const allowed = await db.runTransaction(async (tx) => {
+    const last = (await tx.get(ctx.pairRef)).get(`adultAskAt.${uid}`) as Timestamp | undefined;
+    if (last && Date.now() - last.toMillis() < ADULT_ASK_GAP_MS) return false;
+    tx.update(ctx.pairRef, {[`adultAskAt.${uid}`]: FieldValue.serverTimestamp()});
+    return true;
+  });
+  if (!allowed) return {sent: false, reason: "recent"};
+
+  await notify(ctx.partnerUid, {
+    user: partner,
+    channel: "daily_question",
+    type: "adult_pack_request",
+    title: `${firstName(ctx.user)} wants to try Spicy 🌶️`,
+    body: "Open Question packs and pick Spicy to confirm you're 18+.",
+    data: {route: "/packs", pairId: ctx.pairId},
+    prefKey: "questions",
+  });
+  return {sent: true};
+});
 
 /**
  * Saves the caller's private answer; when both have answered, copies both

@@ -17,6 +17,8 @@ import spicy from "./packs/spicy.json";
 export interface PackQuestion {
   id: string;
   text: string;
+  /** The monthly theme it belongs to ("Food & kitchen"), shown in the app. */
+  theme: string;
 }
 
 export interface QuestionPack {

@@ -12,7 +12,7 @@ export {onCapsuleCreated, capsuleUnlocks} from "./capsules";
 export {onEventCreated, onTodoCreated, onTodoUpdated, onWishCreated} from "./shared";
 export {onMessageCreated, onSnapOpened, onSavedMessageDeleted, onMessageUnsent, chatCleanup, onMessageDeleted, onGoodnightWritten, goodnightReminders} from "./chat";
 export {makeThumbnail} from "./thumbnails";
-export {submitAnswer, assignDailyQuestions} from "./questions";
+export {submitAnswer, assignDailyQuestions, setQuestionPack, askAdultConfirm} from "./questions";
 export {startGame, submitGameAnswers, cancelGame, setGameSchedule, scheduledGames, gameReminders} from "./games";
 export {updateStreaks, countdownReminders, countdownTimedReminders} from "./streaks";
 export {revenuecatWebhook} from "./premium";

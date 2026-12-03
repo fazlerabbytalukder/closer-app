@@ -947,8 +947,14 @@ class FirebaseBackend implements CloserBackend {
 
   @override
   Future<void> setQuestionPack(String packId) async {
-    final pairId = await _requirePairId();
-    await _db.doc('pairs/$pairId').update({'questionPack': packId});
+    // The function also swaps today's question if nobody has answered it yet.
+    await _call('setQuestionPack', {'packId': packId});
+  }
+
+  @override
+  Future<String> askAdultConfirm() async {
+    final r = await _call('askAdultConfirm', {});
+    return r['sent'] == true ? 'sent' : (r['reason'] as String? ?? 'recent');
   }
 
   // ------------------------------------------------------------ countdowns

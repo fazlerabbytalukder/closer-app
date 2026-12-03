@@ -76,6 +76,14 @@ final questionPacks = <QuestionPack>[
 
 QuestionPack packById(String id) => questionPacks.firstWhere((p) => p.id == id, orElse: () => questionPacks.first);
 
+final _themeById = {
+  for (final qs in questionBank.values)
+    for (final q in qs) q.id: q.theme,
+};
+
+/// The monthly theme of a pack question ("Food & kitchen"), if it is one.
+String? questionTheme(String questionId) => _themeById[questionId];
+
 /// "How well do you know me?" question bank.
 const knowMeQuestions = <GameQuestion>[
   GameQuestion(
