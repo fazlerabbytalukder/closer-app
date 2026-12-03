@@ -42,6 +42,21 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+
+        // Release builds are for phones only: x86_64 is for Intel emulators
+        // and Chromebooks and would add ~60 MB of native code (Agora) to
+        // every APK. Debug builds keep it, so x86_64 emulators still work.
+        // (Set here: Flutter sets this list too, and one on the build type
+        // would only add to it.)
+        // (--split-per-abi builds one APK per CPU type already and refuses
+        // this list.)
+        val releaseBuild = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+        if (releaseBuild && !project.hasProperty("split-per-abi")) {
+            ndk {
+                abiFilters.clear()
+                abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            }
+        }
     }
 
     // Debug and release are both signed with the shared team keystore from
@@ -81,6 +96,28 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+// Audio calls use Agora's core and its noise / echo suppression only. The
+// plugin pulls in Agora's "full-sdk", which also brings video, face,
+// lip-sync, screen-sharing and effect modules: ~30 MB per CPU type that
+// Duosy never loads. If a new call feature needs one, remove it from here.
+configurations.all {
+    listOf(
+        "audio-beauty",
+        "clear-vision",
+        "full-content-inspect",
+        "full-face-capture",
+        "full-face-detect",
+        "full-screen-sharing",
+        "full-video-av1-codec-enc",
+        "full-video-codec-enc",
+        "full-virtual-background",
+        "full-voice-drive",
+        "full-vqa",
+        "screen-capture",
+        "spatial-audio",
+    ).forEach { exclude(group = "io.agora.rtc", module = it) }
 }
 
 dependencies {
