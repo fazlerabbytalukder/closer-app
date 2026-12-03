@@ -426,8 +426,8 @@ class LocalBackend implements CloserBackend {
   }
 
   @override
-  Future<String> exportMemories() async {
-    final pairId = _pairId;
+  Future<String> exportMemories({String? pairId}) async {
+    pairId ??= _pairId;
     final docs = await getApplicationDocumentsDirectory();
     final out = Directory('${docs.path}/closer_export_$_today');
     await out.create(recursive: true);
@@ -893,6 +893,11 @@ class LocalBackend implements CloserBackend {
     }
     _commit();
   }
+
+  /// Offline demo: unpairing deletes everything right away, so there's
+  /// nothing left to save.
+  @override
+  Future<({String pairId, String partnerName, DateTime until})?> recentPair() async => null;
 
   /// Offline demo: the simulated partner confirms right away.
   @override

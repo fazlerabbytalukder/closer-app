@@ -335,8 +335,8 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                       context,
                       title: 'Unpair from $realName?',
                       body:
-                          'Your shared memories, questions, countdowns and plant will be deleted. '
-                          'You can export memories first in Privacy & data. $realName will be notified.',
+                          'Your shared memories, questions, countdowns and plant are deleted after 7 days. '
+                          'Until then you can both still export them. $realName will be notified.',
                       ok: 'Unpair',
                       destructive: true,
                     );

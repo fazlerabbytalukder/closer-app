@@ -16,5 +16,5 @@ export {submitAnswer, assignDailyQuestions, setQuestionPack, askAdultConfirm} fr
 export {startGame, submitGameAnswers, cancelGame, setGameSchedule, scheduledGames, gameReminders} from "./games";
 export {updateStreaks, countdownReminders, countdownTimedReminders} from "./streaks";
 export {revenuecatWebhook} from "./premium";
-export {registerFcmToken, exportMemories, deleteAccount, dailyCleanup} from "./account";
+export {registerFcmToken, exportMemories, recentPair, deleteAccount, dailyCleanup} from "./account";
 export {startCall, callRinging, nudgeCall, answerCall, endCall, callCleanup} from "./calls";

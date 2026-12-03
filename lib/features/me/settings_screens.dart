@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
+import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
@@ -200,6 +201,25 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
   await backend.signOut();
 }
 
+/// Exports the memories (of [pairId], or the current pair) and opens the
+/// download link or the share sheet. Also used after unpairing (pairing_screens).
+Future<void> exportAndShareMemories(BuildContext context, CloserBackend backend, {String? pairId}) async {
+  String? path;
+  final ok = await runAction(context, () async => path = await backend.exportMemories(pairId: pairId));
+  if (!ok || path == null || !context.mounted) return;
+  if (path!.startsWith('http')) {
+    await launchUrl(Uri.parse(path!), mode: LaunchMode.externalApplication);
+    return;
+  }
+  final dir = Directory(path!);
+  final files = dir.existsSync() ? dir.listSync().whereType<File>().map((f) => XFile(f.path)).toList() : <XFile>[];
+  if (files.isEmpty) {
+    showToast(context, 'Nothing to export yet');
+    return;
+  }
+  await SharePlus.instance.share(ShareParams(files: files, text: 'Duosy memories export'));
+}
+
 /// Privacy & data: export, unpair, delete account, sign out (F13, plan 12).
 class PrivacyScreen extends ConsumerWidget {
   const PrivacyScreen({super.key});
@@ -210,22 +230,7 @@ class PrivacyScreen extends ConsumerWidget {
     final name = ref.watch(partnerNameProvider);
     final paired = ref.watch(pairProvider).value != null;
 
-    Future<void> export() async {
-      String? path;
-      final ok = await runAction(context, () async => path = await backend.exportMemories());
-      if (!ok || path == null || !context.mounted) return;
-      if (path!.startsWith('http')) {
-        await launchUrl(Uri.parse(path!), mode: LaunchMode.externalApplication);
-        return;
-      }
-      final dir = Directory(path!);
-      final files = dir.existsSync() ? dir.listSync().whereType<File>().map((f) => XFile(f.path)).toList() : <XFile>[];
-      if (files.isEmpty) {
-        showToast(context, 'Nothing to export yet');
-        return;
-      }
-      await SharePlus.instance.share(ShareParams(files: files, text: 'Duosy memories export'));
-    }
+    Future<void> export() => exportAndShareMemories(context, backend);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Privacy & data')),
@@ -251,13 +256,13 @@ class PrivacyScreen extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.link_off_rounded),
               title: Text('Unpair from $name'),
-              subtitle: const Text('Both of you lose the shared memories'),
+              subtitle: const Text('Shared memories are deleted after 7 days'),
               onTap: () async {
                 final yes = await confirm(
                   context,
                   title: 'Unpair from $name?',
                   body:
-                      'Your shared memories, questions, countdowns and plant will be deleted. You can export your memories first. $name will be notified.',
+                      'Your shared memories, questions, countdowns and plant are deleted after 7 days. Until then you can both still export them. $name will be notified.',
                   ok: 'Unpair',
                   destructive: true,
                 );

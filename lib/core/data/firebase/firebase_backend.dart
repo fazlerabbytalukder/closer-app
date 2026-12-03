@@ -438,9 +438,20 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
-  Future<String> exportMemories() async {
-    final data = await _call('exportMemories', {});
+  Future<String> exportMemories({String? pairId}) async {
+    final data = await _call('exportMemories', {'pairId': ?pairId});
     return data['url'] as String;
+  }
+
+  @override
+  Future<({String pairId, String partnerName, DateTime until})?> recentPair() async {
+    final p = (await _call('recentPair', {}))['pair'];
+    if (p is! Map) return null;
+    return (
+      pairId: p['pairId'] as String,
+      partnerName: p['partnerName'] as String? ?? 'Your person',
+      until: DateTime.fromMillisecondsSinceEpoch((p['until'] as num).toInt()),
+    );
   }
 
   @override

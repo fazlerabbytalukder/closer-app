@@ -21,6 +21,8 @@ import {
   safeTz,
   str,
   logger,
+  getUser,
+  firstName,
 } from "./common";
 import {downloadUrl} from "./thumbnails";
 import {unpairInternal} from "./pairing";
@@ -68,6 +70,37 @@ function tsToIso(v: unknown): unknown {
 }
 
 const plain = (d: QueryDocumentSnapshot<DocumentData>) => ({id: d.id, ...(tsToIso(d.data()) as object)});
+
+/**
+ * The pair the caller left (or was left by) within the last 7 days, whose
+ * memories can still be exported before they're deleted — or null. The app
+ * shows "Save your memories with …" on the pairing screen while it lasts.
+ */
+export const recentPair = onCall(CALLABLE_OPTS, async (req) => {
+  const uid = requireAuth(req);
+  const me = await getUser(uid);
+  if (me.pairId) return {pair: null};
+  // array-contains only (no composite index needed); a user has few pairs.
+  const pairs = await db.collection("pairs").where("memberIds", "array-contains", uid).get();
+  const now = Date.now();
+  const open = pairs.docs
+    .filter((p) => p.get("status") === "unpaired")
+    .filter((p) => ((p.get("deleteAfter") as Timestamp | undefined)?.toMillis() ?? 0) > now)
+    .sort((a, b) => ((b.get("unpairedAt") as Timestamp | undefined)?.toMillis() ?? 0) -
+      ((a.get("unpairedAt") as Timestamp | undefined)?.toMillis() ?? 0));
+  const last = open[0];
+  if (!last) return {pair: null};
+  const partnerUid = ((last.get("memberIds") as string[] | undefined) ?? []).find((m) => m !== uid);
+  // The partner may have deleted their account: then just "your person".
+  const partner = partnerUid ? await getUser(partnerUid).catch(() => undefined) : undefined;
+  return {
+    pair: {
+      pairId: last.id,
+      partnerName: firstName(partner),
+      until: (last.get("deleteAfter") as Timestamp).toMillis(),
+    },
+  };
+});
 
 /**
  * Builds a zip with every memory photo + a memories.json and returns a link

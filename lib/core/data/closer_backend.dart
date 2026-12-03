@@ -57,8 +57,13 @@ abstract class CloserBackend {
   Future<void> unpair();
   Future<void> deleteAccount();
 
-  /// Exports memories; returns a local file path or a download URL.
-  Future<String> exportMemories();
+  /// Exports memories; returns a local file path or a download URL. Pass
+  /// [pairId] for the pair just left (see [recentPair]).
+  Future<String> exportMemories({String? pairId});
+
+  /// The pair left within the last 7 days, whose memories can still be
+  /// exported until `until` — or null.
+  Future<({String pairId, String partnerName, DateTime until})?> recentPair();
 
   Stream<Pair?> watchPair(String pairId);
 

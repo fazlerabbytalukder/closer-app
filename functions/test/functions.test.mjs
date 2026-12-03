@@ -659,3 +659,32 @@ describe("changing an answer", () => {
     assert.equal((await today()).get("answers")[alice.uid], "A");
   });
 });
+
+describe("recentPair (saving memories after unpairing)", () => {
+  beforeEach(() => freshPair());
+
+  test("while paired: nothing to offer", async () => {
+    assert.deepEqual(await call(alice, "recentPair"), {pair: null});
+  });
+
+  test("after unpairing, both get the old pair for 7 days, with the other's name", async () => {
+    await call(alice, "unpair");
+    const a = (await call(alice, "recentPair")).pair;
+    const b = (await call(bob, "recentPair")).pair;
+    assert.equal(a.pairId, pairId);
+    assert.equal(a.partnerName, "Bob");
+    assert.equal(b.partnerName, "Alice");
+    const days = (a.until - Date.now()) / 86_400_000;
+    assert.ok(days > 6.9 && days <= 7, `until is ${days} days away`);
+  });
+
+  test("once the 7 days are over: nothing", async () => {
+    await call(alice, "unpair");
+    // Every pair Alice left (earlier tests' too) is past its 7 days.
+    const all = await db.collection("pairs").where("memberIds", "array-contains", alice.uid).get();
+    for (const p of all.docs) {
+      if (p.get("status") === "unpaired") await p.ref.update({deleteAfter: Timestamp.fromMillis(Date.now() - 1000)});
+    }
+    assert.deepEqual(await call(alice, "recentPair"), {pair: null});
+  });
+});

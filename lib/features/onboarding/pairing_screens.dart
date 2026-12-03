@@ -6,12 +6,23 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/features/me/settings_screens.dart' show exportAndShareMemories;
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
+
+/// The pair left in the last 7 days, whose memories can still be saved.
+final _recentPairProvider = FutureProvider.autoDispose((ref) async {
+  try {
+    return await ref.watch(backendProvider).recentPair();
+  } on Object {
+    return null; // Offline or the call failed: just don't offer it.
+  }
+});
 
 /// Couple or best friends.
 class ModeScreen extends ConsumerStatefulWidget {
@@ -63,6 +74,33 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                 'Duosy is just for two. You can change this later.',
                 style: context.tt.bodyLarge?.copyWith(color: context.cc.muted),
               ),
+              // Just unpaired: the shared memories stay 7 more days, then go.
+              if (ref.watch(_recentPairProvider).value case final past?) ...[
+                const SizedBox(height: Space.l),
+                CloserCard(
+                  color: context.cc.secondaryTint,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Save your memories with ${past.partnerName}', style: context.tt.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        'They’re deleted after ${DateFormat('d MMM').format(past.until)}. '
+                        'Export your photos and answers before then.',
+                        style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+                      ),
+                      const SizedBox(height: Space.s),
+                      CloserButton(
+                        label: 'Export memories',
+                        icon: Icons.download_rounded,
+                        kind: CloserButtonKind.secondary,
+                        onPressed: () =>
+                            exportAndShareMemories(context, ref.read(backendProvider), pairId: past.pairId),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: Space.xl),
               _ModeTile(
                 emoji: '💑',
