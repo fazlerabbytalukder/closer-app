@@ -9,6 +9,7 @@ import {
   REGION,
   CALLABLE_OPTS,
   FieldValue,
+  Timestamp,
   PairDoc,
   UserDoc,
   requireAuth,
@@ -53,12 +54,26 @@ export function isDaytime(tz: unknown, now = new Date()): boolean {
 export const QUESTION_PLAN = 2;
 
 /**
+ * A question one of the two answered stays open this many extra days (with
+ * that answer kept) for the other to answer, then the pair moves on.
+ */
+export const HALF_ANSWERED_EXTRA_DAYS = 2;
+
+/** From this local hour (until [QUESTION_NOTIFY_UNTIL]) the evening reminder goes out. */
+export const REMINDER_HOUR = 19;
+
+/** No evening reminder within this long of the partner's answer (its own push just went). */
+const REMINDER_GAP_MS = 2 * 60 * 60 * 1000;
+
+/**
  * Creates today's question for a pair if it doesn't exist yet. Returns true
  * when a new question was written.
  *
- * If nobody answered the last question and the pack is unchanged, today gets
- * that same question again and the pack's cursor stays put: a year of
- * questions is never used up by days the pair didn't open the app.
+ * If the last question wasn't answered by both and the pack is unchanged,
+ * today gets that same question again and the pack's cursor stays put: a
+ * year of questions is never used up by days the pair didn't open the app.
+ * When one of them did answer, their answer comes along (so the other sees
+ * "answered — answer to unlock"), for at most [HALF_ANSWERED_EXTRA_DAYS].
  *
  * `silent` marks both members as already told (the first question, written
  * while both are in the app).
@@ -97,12 +112,19 @@ export async function assignQuestionForPair(
     const onPlan = pair.questionPlan === QUESTION_PLAN;
     const cursor = onPlan ? pair.questionCursor?.[packId] ?? 0 : 0;
 
+    const lastAnswered: string[] = last?.get("answeredBy") ?? [];
+    const lastCarryDays: number = last?.get("carryDays") ?? 0;
     const carry =
       onPlan &&
       last !== undefined &&
       last.get("packId") === packId &&
       typeof last.get("questionId") === "string" &&
-      ((last.get("answeredBy") as string[] | undefined) ?? []).length === 0;
+      last.get("revealed") !== true &&
+      (lastAnswered.length === 0 || lastCarryDays < HALF_ANSWERED_EXTRA_DAYS);
+    // Answers given to it so far come along to today's copy.
+    const keptAnswers = carry ?
+      await Promise.all(lastAnswered.map((m) => tx.get(last.ref.collection("private").doc(m)))) :
+      [];
     const question = carry ?
       {id: last.get("questionId") as string, text: last.get("text") as string} :
       chosen.questions[questionIndex(pairRef.id, packId, cursor, len)];
@@ -112,13 +134,18 @@ export async function assignQuestionForPair(
       questionId: question.id,
       text: question.text,
       packId,
-      answeredBy: [],
+      answeredBy: carry ? lastAnswered : [],
       revealed: false,
       answers: {},
       carried: carry,
+      carryDays: carry ? lastCarryDays + 1 : 0,
+      ...(carry && last.get("lastAnswerAt") ? {lastAnswerAt: last.get("lastAnswerAt")} : {}),
       notifiedUids: opts.silent ? pair.memberIds : [],
       assignedAt: FieldValue.serverTimestamp(),
     });
+    for (const p of keptAnswers) {
+      if (p.exists) tx.set(qRef.collection("private").doc(p.id), p.data() ?? {});
+    }
     if (!carry) {
       tx.update(
         pairRef,
@@ -134,53 +161,85 @@ export async function assignQuestionForPair(
 }
 
 /**
- * Tells each member who hasn't heard about (or answered) today's question,
- * once it's daytime for them ([QUESTION_HOUR]–[QUESTION_NOTIFY_UNTIL] in
- * their own timezone) and outside their quiet hours, which would otherwise
- * drop the notice for good. Returns how many were told.
+ * Daytime notices for today's question, each member in their own timezone
+ * and outside their quiet hours (which would otherwise drop them for good):
+ *  - the morning notice, once it's [QUESTION_HOUR]–[QUESTION_NOTIFY_UNTIL]
+ *    for them, to members who haven't heard about it or answered it;
+ *  - one evening reminder ([REMINDER_HOUR]–[QUESTION_NOTIFY_UNTIL]) to a
+ *    member whose partner answered and who hasn't yet.
+ * Returns how many notices went out.
  */
 export async function notifyQuestionMembers(
   pairRef: DocumentReference,
   pair: PairDoc,
   now = new Date(),
 ): Promise<number> {
+  type Notice = {uid: string; user: UserDoc; kind: "morning" | "reminder"};
   const qRef = pairRef.collection("dailyQuestions").doc(localDateKey(now, pair.timezone));
   let carried = false;
+  let answererName = "";
   const due = await db.runTransaction(async (tx) => {
     const q = await tx.get(qRef);
     // No notifiedUids: written before per-member notices, when both were
     // told as it was assigned. Nothing more to send for it.
-    if (!q.exists || q.get("notifiedUids") === undefined) return [] as Array<{uid: string; user: UserDoc}>;
+    if (!q.exists || q.get("notifiedUids") === undefined || q.get("revealed") === true) return [] as Notice[];
     carried = q.get("carried") === true;
     const told: string[] = q.get("notifiedUids");
+    const reminded: string[] = q.get("remindedUids") ?? [];
     const answered: string[] = q.get("answeredBy") ?? [];
-    const waiting = pair.memberIds.filter((m) => !told.includes(m) && !answered.includes(m));
+    const lastAnswerAt = q.get("lastAnswerAt") as Timestamp | undefined;
+    const answeredLongAgo = !lastAnswerAt || now.getTime() - lastAnswerAt.toMillis() >= REMINDER_GAP_MS;
+    const mayRemind = answered.length > 0 && answeredLongAgo;
+    // Only members something could still go out to; most hours there are
+    // none, and then no user docs are read.
+    const waiting = pair.memberIds.filter(
+      (m) => !answered.includes(m) && (!told.includes(m) || (mayRemind && !reminded.includes(m))),
+    );
     if (waiting.length === 0) return [];
-    const users = await Promise.all(waiting.map((m) => tx.get(db.doc(`users/${m}`))));
-    const ready = waiting
-      .map((uid, i) => ({uid, user: (users[i].data() ?? {}) as UserDoc}))
-      .filter(({user}) => {
-        const tz = user.timezone ?? pair.timezone;
-        return isDaytime(tz, now) && !inQuietHours(user.notificationPrefs, tz, now);
+    const reads = [...waiting, ...answered.slice(0, 1)];
+    const snaps = await Promise.all(reads.map((m) => tx.get(db.doc(`users/${m}`))));
+    if (answered.length > 0) answererName = firstName((snaps[snaps.length - 1].data() ?? {}) as UserDoc);
+    const notices: Notice[] = [];
+    waiting.forEach((uid, i) => {
+      const user = (snaps[i].data() ?? {}) as UserDoc;
+      const tz = user.timezone ?? pair.timezone;
+      if (!isDaytime(tz, now) || inQuietHours(user.notificationPrefs, tz, now)) return;
+      if (!told.includes(uid)) {
+        notices.push({uid, user, kind: "morning"});
+      } else if (mayRemind && !reminded.includes(uid) && localHour(now, tz) >= REMINDER_HOUR) {
+        notices.push({uid, user, kind: "reminder"});
+      }
+    });
+    const morning = notices.filter((n) => n.kind === "morning").map((n) => n.uid);
+    const evening = notices.filter((n) => n.kind === "reminder").map((n) => n.uid);
+    if (morning.length > 0 || evening.length > 0) {
+      tx.update(qRef, {
+        ...(morning.length > 0 ? {notifiedUids: FieldValue.arrayUnion(...morning)} : {}),
+        ...(evening.length > 0 ? {remindedUids: FieldValue.arrayUnion(...evening)} : {}),
       });
-    if (ready.length > 0) tx.update(qRef, {notifiedUids: FieldValue.arrayUnion(...ready.map((r) => r.uid))});
-    return ready;
+    }
+    return notices;
   });
-  if (due.length === 0) return 0;
   await Promise.all(
-    due.map(({uid, user}) =>
-      notify(uid, {
+    due.map(({uid, user, kind}) => {
+      const [title, body] =
+        kind === "reminder" ?
+          [`${answererName} is waiting for your answer 💬`, "Answer before the day ends to see both answers."] :
+          carried && answererName ?
+            [`${answererName} is waiting for your answer 💬`, "They answered yesterday's question. Answer to see both."] :
+            carried ?
+              ["Your question is still waiting 💬", "Nobody answered it yesterday, so it's still here for you both."] :
+              ["Today's question is here 💬", "Answer it to see what your person said."];
+      return notify(uid, {
         user,
         channel: "daily_question",
-        type: "question",
-        title: carried ? "Your question is still waiting 💬" : "Today's question is here 💬",
-        body: carried ?
-          "Nobody answered it yesterday, so it's still here for you both." :
-          "Answer it to see what your person said.",
+        type: kind === "reminder" ? "question_reminder" : "question",
+        title,
+        body,
         data: {route: "/question", pairId: pairRef.id},
         prefKey: "questions",
-      }),
-    ),
+      });
+    }),
   );
   return due.length;
 }
@@ -250,7 +309,7 @@ export const submitAnswer = onCall<{pairId?: string; date?: string; answer?: str
         answeredAt: FieldValue.serverTimestamp(),
       });
       const all = Array.from(new Set([...answeredBy, uid]));
-      const update: Record<string, unknown> = {answeredBy: all};
+      const update: Record<string, unknown> = {answeredBy: all, lastAnswerAt: FieldValue.serverTimestamp()};
       const everyone = pair.memberIds.every((m) => all.includes(m));
       if (everyone) {
         const answers: Record<string, string> = {[uid]: answer};

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {after, before, beforeEach, describe, test} from "node:test";
 import {initializeApp} from "firebase-admin/app";
-import {getFirestore} from "firebase-admin/firestore";
+import {getFirestore, FieldValue, Timestamp} from "firebase-admin/firestore";
 
 const require = createRequire(import.meta.url);
 const {questionsFor} = require("../lib/content/games.js");
@@ -366,8 +366,13 @@ describe("unanswered questions and per-timezone notices", () => {
   };
   /** Moves today's question into the past, as if a day went by. */
   async function dayPasses(patch = {}) {
-    const d = await only();
-    await pairRef.collection("dailyQuestions").doc("2000-01-0" + (++past)).set({...d.data(), ...patch});
+    const d = await todayDoc();
+    const moved = pairRef.collection("dailyQuestions").doc(`2000-01-${String(++past).padStart(2, "0")}`);
+    await moved.set({...d.data(), ...patch});
+    for (const p of (await d.ref.collection("private").get()).docs) {
+      await moved.collection("private").doc(p.id).set(p.data());
+      await p.ref.delete();
+    }
     await d.ref.delete();
   }
   let past = 0;
@@ -389,16 +394,51 @@ describe("unanswered questions and per-timezone notices", () => {
     assert.deepEqual((await pairRef.get()).data().questionCursor, {everyday: 1});
   });
 
-  test("someone answered: the next question comes", async () => {
+  test("both answered: the next question comes", async () => {
     await freshPair();
     await pairRef.update({questionPlan: QUESTION_PLAN});
     await assign();
-    await pairRef.collection("dailyQuestions").doc((await only()).id).update({answeredBy: [alice.uid]});
-    await dayPasses();
+    await dayPasses({answeredBy: [alice.uid, bob.uid], revealed: true});
     await assign();
     const next = await todayDoc();
     assert.equal(next.get("questionId"), "ev_002");
     assert.equal(next.get("carried"), false);
+  });
+
+  test("one answered: the question stays open with that answer, and the other's answer reveals both", async () => {
+    await freshPair();
+    await pairRef.update({questionPlan: QUESTION_PLAN});
+    await assign();
+    await call(alice, "submitAnswer", {date: (await only()).id, answer: "Alice's answer"});
+    await dayPasses();
+    await assign();
+    const kept = await todayDoc();
+    assert.equal(kept.get("questionId"), "ev_001");
+    assert.deepEqual(kept.get("answeredBy"), [alice.uid]);
+    assert.equal(kept.get("carryDays"), 1);
+    assert.deepEqual((await pairRef.get()).data().questionCursor, {everyday: 1});
+
+    const r = await call(bob, "submitAnswer", {date: kept.id, answer: "Bob's answer"});
+    assert.equal(r.revealed, true);
+    const shown = (await kept.ref.get()).data().answers;
+    assert.deepEqual(shown, {[alice.uid]: "Alice's answer", [bob.uid]: "Bob's answer"});
+  });
+
+  test("a half-answered question stays open 2 extra days, then the pair moves on", async () => {
+    await freshPair();
+    await pairRef.update({questionPlan: QUESTION_PLAN});
+    await assign();
+    await call(alice, "submitAnswer", {date: (await only()).id, answer: "A"});
+    for (let day = 1; day <= 2; day++) {
+      await dayPasses();
+      await assign();
+      assert.equal((await todayDoc()).get("questionId"), "ev_001", `day ${day}`);
+    }
+    await dayPasses();
+    await assign();
+    const next = await todayDoc();
+    assert.equal(next.get("questionId"), "ev_002");
+    assert.deepEqual(next.get("answeredBy"), []);
   });
 
   test("a new pack starts fresh even if the last question went unanswered", async () => {
@@ -465,6 +505,30 @@ describe("unanswered questions and per-timezone notices", () => {
     assert.equal(await notifyQuestionMembers(pairRef, pair, new Date("2026-01-15T07:30:00Z")), 0);
     // 09:30: quiet hours are over, so now he hears about it.
     assert.equal(await notifyQuestionMembers(pairRef, pair, new Date("2026-01-15T09:30:00Z")), 1);
+  });
+
+  test("evening reminder: once, to the one who hasn't answered, not right after the answer", async () => {
+    await freshPair();
+    const pair = (await pairRef.get()).data();
+    const ref = pairRef.collection("dailyQuestions").doc("2026-01-15");
+    const at = (iso) => Timestamp.fromDate(new Date(iso));
+    await ref.set({
+      questionId: "ev_001", text: "Q?", packId: "everyday", answeredBy: [alice.uid],
+      notifiedUids: [alice.uid, bob.uid], lastAnswerAt: at("2026-01-15T10:00:00Z"),
+    });
+    // 18:30 in London: too early.
+    assert.equal(await notifyQuestionMembers(pairRef, pair, new Date("2026-01-15T18:30:00Z")), 0);
+    // 19:30: Bob is reminded; Alice (answered) is not; and only once.
+    assert.equal(await notifyQuestionMembers(pairRef, pair, new Date("2026-01-15T19:30:00Z")), 1);
+    assert.deepEqual((await ref.get()).get("remindedUids"), [bob.uid]);
+    assert.equal(await notifyQuestionMembers(pairRef, pair, new Date("2026-01-15T20:30:00Z")), 0);
+
+    // An answer just now (its own push went out): no reminder on top of it.
+    await ref.update({remindedUids: [], lastAnswerAt: at("2026-01-15T19:00:00Z")});
+    assert.equal(await notifyQuestionMembers(pairRef, pair, new Date("2026-01-15T19:30:00Z")), 0);
+    // Nobody answered: no reminder at all.
+    await ref.update({answeredBy: [], lastAnswerAt: FieldValue.delete()});
+    assert.equal(await notifyQuestionMembers(pairRef, pair, new Date("2026-01-15T21:30:00Z")), 0);
   });
 
   test("no notice late at night, and none for someone who already answered", async () => {

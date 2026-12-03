@@ -777,12 +777,18 @@ class LocalBackend implements CloserBackend {
     // Like the server: a pack doesn't follow the pair into a mode it isn't for.
     final mode = pairOf(pairId)?.mode ?? PairMode.couple;
     final pack = picked.modes.contains(mode) ? picked : packById('everyday');
-    // Like the server: nobody answered the last one and the pack is the same,
-    // so it comes back today instead of being skipped.
+    // Like the server: the last one wasn't answered by both and the pack is
+    // the same, so it comes back today instead of being skipped. An answer
+    // one of them gave comes along, for at most 2 extra days.
     final lastKey = (qs.keys.toList()..sort()).lastOrNull;
     final last = lastKey == null ? null : qs[lastKey] as Map;
+    final lastAnswered = ((last?['answeredBy'] as List?) ?? const []).cast<String>();
+    final lastCarryDays = (last?['carryDays'] as int?) ?? 0;
     final carry =
-        last != null && last['packId'] == pack.id && ((last['answeredBy'] as List?) ?? const []).isEmpty;
+        last != null &&
+        last['packId'] == pack.id &&
+        last['revealed'] != true &&
+        (lastAnswered.isEmpty || lastCarryDays < 2);
     // Same rotation as the server: a year in order, then a per-pair shuffle.
     // Carried-over days don't move the pack forward.
     final cursor = qs.values.where((v) => (v as Map)['packId'] == pack.id && v['carried'] != true).length;
@@ -790,9 +796,20 @@ class LocalBackend implements CloserBackend {
         ? (id: last['questionId'] as String, text: last['text'] as String)
         : pack.questions[questionIndex(pairId, pack.id, cursor, pack.questions.length)];
     qs[_today] = {
-      ...DailyQuestion(date: _today, questionId: question.id, text: question.text, packId: pack.id).toJson(),
+      ...DailyQuestion(
+        date: _today,
+        questionId: question.id,
+        text: question.text,
+        packId: pack.id,
+        answeredBy: carry ? lastAnswered : const [],
+      ).toJson(),
       'carried': carry,
+      'carryDays': carry ? lastCarryDays + 1 : 0,
     };
+    if (carry && lastAnswered.isNotEmpty) {
+      final kept = _sub('privateAnswers', pairId)[lastKey];
+      if (kept is Map) _sub('privateAnswers', pairId)[_today] = Map<String, dynamic>.from(kept);
+    }
     _sim.onNewQuestion(pairId, _today);
   }
 
