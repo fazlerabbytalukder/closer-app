@@ -8,6 +8,7 @@ import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/data/content.dart';
 import 'package:closer_app/core/data/local/partner_simulator.dart';
 import 'package:closer_app/core/data/local/text_repair.dart';
+import 'package:closer_app/core/data/question_order.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/models/streak_rules.dart';
 import 'package:closer_app/core/services/note_renderer.dart';
@@ -771,16 +772,13 @@ class LocalBackend implements CloserBackend {
     if (qs.containsKey(_today)) return;
     final packId = _col('questionPack')[pairId] as String? ?? 'everyday';
     final pack = packById(_isPlus(pairId) ? packId : 'everyday');
-    final asked = qs.values.map((v) => (v as Map)['questionId']).toSet();
-    final remaining = [
-      for (var i = 0; i < pack.questions.length; i++)
-        if (!asked.contains('${pack.id}_$i')) i,
-    ];
-    final idx = remaining.isEmpty ? _rand.nextInt(pack.questions.length) : remaining[_rand.nextInt(remaining.length)];
+    // Same rotation as the server: a year in order, then a per-pair shuffle.
+    final cursor = qs.values.where((v) => (v as Map)['packId'] == pack.id).length;
+    final question = pack.questions[questionIndex(pairId, pack.id, cursor, pack.questions.length)];
     qs[_today] = DailyQuestion(
       date: _today,
-      questionId: '${pack.id}_$idx',
-      text: pack.questions[idx],
+      questionId: question.id,
+      text: question.text,
       packId: pack.id,
     ).toJson();
     _sim.onNewQuestion(pairId, _today);

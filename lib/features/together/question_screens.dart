@@ -480,8 +480,8 @@ class QuestionPacksScreen extends ConsumerWidget {
   static (IconData, SoftTone) _look(String id) => switch (id) {
     'everyday' => (Icons.wb_sunny_outlined, SoftTone.yellow),
     'deep' => (Icons.dark_mode_outlined, SoftTone.blue),
-    'long-distance' => (Icons.flight_outlined, SoftTone.mint),
-    'bff' => (Icons.people_outline_rounded, SoftTone.violet),
+    'longDistance' => (Icons.flight_outlined, SoftTone.mint),
+    'bestFriends' => (Icons.people_outline_rounded, SoftTone.violet),
     'spicy' => (Icons.local_fire_department_outlined, SoftTone.pink),
     _ => (Icons.style_outlined, SoftTone.violet),
   };

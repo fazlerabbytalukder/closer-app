@@ -24,15 +24,10 @@ import {
 } from "./common";
 import {markActivity} from "./streaks";
 import {QUESTION_PACKS, DEFAULT_PACK} from "./content/questions";
+import {questionIndex} from "./questionOrder";
 
 /** Local hour at which the new question appears. */
 export const QUESTION_HOUR = 7;
-
-function hashOffset(s: string, mod: number): number {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  return mod > 0 ? h % mod : 0;
-}
 
 /**
  * Creates today's question for a pair if it doesn't exist yet. Returns true
@@ -62,8 +57,10 @@ export async function assignQuestionForPair(
     }
     const chosen = QUESTION_PACKS[packId];
     const len = chosen.questions.length;
-    const cursor = pair.questionCursor?.[packId] ?? hashOffset(pairRef.id, len);
-    const question = chosen.questions[cursor % len];
+    // Days this pair has had this pack: the first year runs in the pack's
+    // written order, later years in a per-pair shuffle (see questionOrder).
+    const cursor = pair.questionCursor?.[packId] ?? 0;
+    const question = chosen.questions[questionIndex(pairRef.id, packId, cursor, len)];
 
     tx.create(qRef, {
       date: today,
