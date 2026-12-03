@@ -117,6 +117,7 @@
     },
     "questionPack": {"enum": ["everyday", "deep", "longDistance", "bestFriends", "spicy"]},
     "questionCursor": {"type": "object", "additionalProperties": {"type": "integer"}},
+    "questionPlan": {"type": "integer", "description": "Daily-question plan the cursors belong to; older or missing resets them (functions only)."},
     "lastTapByUser": {"type": "object", "additionalProperties": {"$ref": "common.schema.json#/$defs/timestamp"}},
     "unpairedAt": {"$ref": "common.schema.json#/$defs/timestamp"},
     "unpairedBy": {"type": "string"},

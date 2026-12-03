@@ -83,6 +83,8 @@ export interface PairDoc {
   premium?: PremiumState;
   questionPack?: string;
   questionCursor?: Record<string, number>;
+  /** Plan the cursors belong to (see QUESTION_PLAN in questions.ts). */
+  questionPlan?: number;
   streak?: Record<string, unknown>;
   plant?: Record<string, unknown>;
   lastTapByUser?: Record<string, Timestamp>;

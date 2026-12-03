@@ -16,6 +16,8 @@
       "additionalProperties": {"type": "string", "maxLength": 500},
       "description": "Filled only when both answered."
     },
+    "carried": {"type": "boolean", "description": "Same question as the last day, which nobody answered; the pack's cursor didn't move."},
+    "notifiedUids": {"type": "array", "items": {"type": "string"}, "maxItems": 2, "description": "Members already told about this question (each in their own daytime)."},
     "assignedAt": {"$ref": "common.schema.json#/$defs/timestamp"},
     "revealedAt": {"$ref": "common.schema.json#/$defs/timestamp"}
   },

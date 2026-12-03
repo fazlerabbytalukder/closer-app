@@ -773,16 +773,26 @@ class LocalBackend implements CloserBackend {
     final qs = _sub('questions', pairId);
     if (qs.containsKey(_today)) return;
     final packId = _col('questionPack')[pairId] as String? ?? 'everyday';
-    final pack = packById(_isPlus(pairId) ? packId : 'everyday');
+    final picked = packById(_isPlus(pairId) ? packId : 'everyday');
+    // Like the server: a pack doesn't follow the pair into a mode it isn't for.
+    final mode = pairOf(pairId)?.mode ?? PairMode.couple;
+    final pack = picked.modes.contains(mode) ? picked : packById('everyday');
+    // Like the server: nobody answered the last one and the pack is the same,
+    // so it comes back today instead of being skipped.
+    final lastKey = (qs.keys.toList()..sort()).lastOrNull;
+    final last = lastKey == null ? null : qs[lastKey] as Map;
+    final carry =
+        last != null && last['packId'] == pack.id && ((last['answeredBy'] as List?) ?? const []).isEmpty;
     // Same rotation as the server: a year in order, then a per-pair shuffle.
-    final cursor = qs.values.where((v) => (v as Map)['packId'] == pack.id).length;
-    final question = pack.questions[questionIndex(pairId, pack.id, cursor, pack.questions.length)];
-    qs[_today] = DailyQuestion(
-      date: _today,
-      questionId: question.id,
-      text: question.text,
-      packId: pack.id,
-    ).toJson();
+    // Carried-over days don't move the pack forward.
+    final cursor = qs.values.where((v) => (v as Map)['packId'] == pack.id && v['carried'] != true).length;
+    final question = carry
+        ? (id: last['questionId'] as String, text: last['text'] as String)
+        : pack.questions[questionIndex(pairId, pack.id, cursor, pack.questions.length)];
+    qs[_today] = {
+      ...DailyQuestion(date: _today, questionId: question.id, text: question.text, packId: pack.id).toJson(),
+      'carried': carry,
+    };
     _sim.onNewQuestion(pairId, _today);
   }
 

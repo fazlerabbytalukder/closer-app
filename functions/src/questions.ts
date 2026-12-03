@@ -10,6 +10,7 @@ import {
   CALLABLE_OPTS,
   FieldValue,
   PairDoc,
+  UserDoc,
   requireAuth,
   requirePair,
   isPremium,
@@ -30,27 +31,53 @@ import {questionIndex} from "./questionOrder";
 export const QUESTION_HOUR = 7;
 
 /**
+ * Each member hears about the question between [QUESTION_HOUR] and this hour
+ * in their own timezone, so partners in other timezones aren't woken at
+ * night: theirs waits for their morning.
+ */
+export const QUESTION_NOTIFY_UNTIL = 22;
+
+/**
+ * Version of the daily-question plan a pair's `questionCursor` belongs to.
+ * Plan 2 is the 365-day packs. A pair on an older plan (or none) has its
+ * cursors reset on its next question, so everyone starts each pack at day 1.
+ */
+export const QUESTION_PLAN = 2;
+
+/**
  * Creates today's question for a pair if it doesn't exist yet. Returns true
  * when a new question was written.
+ *
+ * If nobody answered the last question and the pack is unchanged, today gets
+ * that same question again and the pack's cursor stays put: a year of
+ * questions is never used up by days the pair didn't open the app.
+ *
+ * `silent` marks both members as already told (the first question, written
+ * while both are in the app).
  */
 export async function assignQuestionForPair(
   pairRef: DocumentReference,
-  opts: {force?: boolean; notifyMembers?: boolean} = {},
+  opts: {force?: boolean; silent?: boolean} = {},
 ): Promise<boolean> {
   const now = new Date();
   let assigned = false as boolean;
-  let members: string[] = [];
   await db.runTransaction(async (tx) => {
     const pair = (await tx.get(pairRef)).data() as PairDoc | undefined;
     if (!pair || pair.status !== "active") return;
     if (!opts.force && localHour(now, pair.timezone) < QUESTION_HOUR) return;
     const today = localDateKey(now, pair.timezone);
-    const qRef = pairRef.collection("dailyQuestions").doc(today);
+    const qCol = pairRef.collection("dailyQuestions");
+    const qRef = qCol.doc(today);
     if ((await tx.get(qRef)).exists) return;
+    const last = (await tx.get(qCol.orderBy("assignedAt", "desc").limit(1))).docs[0];
 
     let packId = pair.questionPack && QUESTION_PACKS[pair.questionPack] ? pair.questionPack : DEFAULT_PACK;
     const pack = QUESTION_PACKS[packId];
-    if (pack.premium && !isPremium(pair)) packId = DEFAULT_PACK;
+    // A pack picked in one mode (e.g. After dark as a couple) doesn't follow
+    // the pair into a mode it isn't made for.
+    const mode = pair.mode === "friends" ? "friends" : "couple";
+    if (!pack.modes.includes(mode)) packId = DEFAULT_PACK;
+    if (QUESTION_PACKS[packId].premium && !isPremium(pair)) packId = DEFAULT_PACK;
     if (QUESTION_PACKS[packId].adult) {
       const users = await Promise.all(pair.memberIds.map((m) => tx.get(db.doc(`users/${m}`))));
       if (!users.every((u) => u.get("ageConfirmed18") === true)) packId = DEFAULT_PACK;
@@ -59,8 +86,18 @@ export async function assignQuestionForPair(
     const len = chosen.questions.length;
     // Days this pair has had this pack: the first year runs in the pack's
     // written order, later years in a per-pair shuffle (see questionOrder).
-    const cursor = pair.questionCursor?.[packId] ?? 0;
-    const question = chosen.questions[questionIndex(pairRef.id, packId, cursor, len)];
+    const onPlan = pair.questionPlan === QUESTION_PLAN;
+    const cursor = onPlan ? pair.questionCursor?.[packId] ?? 0 : 0;
+
+    const carry =
+      onPlan &&
+      last !== undefined &&
+      last.get("packId") === packId &&
+      typeof last.get("questionId") === "string" &&
+      ((last.get("answeredBy") as string[] | undefined) ?? []).length === 0;
+    const question = carry ?
+      {id: last.get("questionId") as string, text: last.get("text") as string} :
+      chosen.questions[questionIndex(pairRef.id, packId, cursor, len)];
 
     tx.create(qRef, {
       date: today,
@@ -70,42 +107,94 @@ export async function assignQuestionForPair(
       answeredBy: [],
       revealed: false,
       answers: {},
+      carried: carry,
+      notifiedUids: opts.silent ? pair.memberIds : [],
       assignedAt: FieldValue.serverTimestamp(),
     });
-    tx.update(pairRef, {[`questionCursor.${packId}`]: cursor + 1});
-    members = pair.memberIds;
+    if (!carry) {
+      tx.update(
+        pairRef,
+        onPlan ?
+          {[`questionCursor.${packId}`]: cursor + 1} :
+          // Older plan: drop every old cursor and start this pack at day 1.
+          {questionCursor: {[packId]: cursor + 1}, questionPlan: QUESTION_PLAN},
+      );
+    }
     assigned = true;
   });
-  if (assigned && opts.notifyMembers) {
-    await notifyMany(members, {
-      channel: "daily_question",
-      type: "question",
-      title: "Today's question is here 💬",
-      body: "Answer it to see what your person said.",
-      data: {route: "/question", pairId: pairRef.id},
-      prefKey: "questions",
-    });
-  }
   return assigned;
 }
 
-/** Hourly: new question at the pair's local morning (catches up if missed). */
+/**
+ * Tells each member who hasn't heard about (or answered) today's question,
+ * once it's daytime for them ([QUESTION_HOUR]–[QUESTION_NOTIFY_UNTIL] in
+ * their own timezone). Returns how many were told.
+ */
+export async function notifyQuestionMembers(
+  pairRef: DocumentReference,
+  pair: PairDoc,
+  now = new Date(),
+): Promise<number> {
+  const qRef = pairRef.collection("dailyQuestions").doc(localDateKey(now, pair.timezone));
+  const due = await db.runTransaction(async (tx) => {
+    const q = await tx.get(qRef);
+    // No notifiedUids: written before per-member notices, when both were
+    // told as it was assigned. Nothing more to send for it.
+    if (!q.exists || q.get("notifiedUids") === undefined) return [] as Array<{uid: string; user: UserDoc}>;
+    const told: string[] = q.get("notifiedUids");
+    const answered: string[] = q.get("answeredBy") ?? [];
+    const waiting = pair.memberIds.filter((m) => !told.includes(m) && !answered.includes(m));
+    if (waiting.length === 0) return [];
+    const users = await Promise.all(waiting.map((m) => tx.get(db.doc(`users/${m}`))));
+    const ready = waiting
+      .map((uid, i) => ({uid, user: (users[i].data() ?? {}) as UserDoc}))
+      .filter(({user}) => {
+        const h = localHour(now, user.timezone ?? pair.timezone);
+        return h >= QUESTION_HOUR && h < QUESTION_NOTIFY_UNTIL;
+      });
+    if (ready.length > 0) tx.update(qRef, {notifiedUids: FieldValue.arrayUnion(...ready.map((r) => r.uid))});
+    return ready;
+  });
+  if (due.length === 0) return 0;
+  const carried = (await qRef.get()).get("carried") === true;
+  await Promise.all(
+    due.map(({uid, user}) =>
+      notify(uid, {
+        user,
+        channel: "daily_question",
+        type: "question",
+        title: carried ? "Your question is still waiting 💬" : "Today's question is here 💬",
+        body: carried ?
+          "Nobody answered it yesterday, so it's still here for you both." :
+          "Answer it to see what your person said.",
+        data: {route: "/question", pairId: pairRef.id},
+        prefKey: "questions",
+      }),
+    ),
+  );
+  return due.length;
+}
+
+/**
+ * Hourly: new question at the pair's local morning (catches up if missed),
+ * then each member is told in their own daytime.
+ */
 export const assignDailyQuestions = onSchedule(
   {schedule: "every 60 minutes", region: REGION, timeoutSeconds: 540, memory: "512MiB"},
   async () => {
     const now = new Date();
     const pairs = await db.collection("pairs").where("status", "==", "active").get();
-    let count = 0;
+    let assigned = 0;
+    let told = 0;
     for (const doc of pairs.docs) {
-      const tz = (doc.get("timezone") as string | undefined) ?? "UTC";
-      if (localHour(now, tz) < QUESTION_HOUR) continue;
       try {
-        if (await assignQuestionForPair(doc.ref, {notifyMembers: true})) count++;
+        if (await assignQuestionForPair(doc.ref)) assigned++;
+        told += await notifyQuestionMembers(doc.ref, doc.data() as PairDoc, now);
       } catch (e) {
-        logger.error("assignQuestionForPair failed", {pairId: doc.id, e});
+        logger.error("daily question failed", {pairId: doc.id, e});
       }
     }
-    logger.info("assignDailyQuestions", {pairs: pairs.size, assigned: count});
+    logger.info("assignDailyQuestions", {pairs: pairs.size, assigned, told});
   },
 );
 

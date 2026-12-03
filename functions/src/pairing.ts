@@ -29,7 +29,7 @@ const LABELS: Record<PairMode, string[]> = {
 };
 import {readPairPremium} from "./premium";
 import {initialStreak, INITIAL_PLANT} from "./streaks";
-import {assignQuestionForPair} from "./questions";
+import {assignQuestionForPair, QUESTION_PLAN} from "./questions";
 
 /** No 0/O/1/I/L to keep codes easy to read aloud. */
 const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
@@ -171,6 +171,7 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
       stats: {itemsSent: 0, questionsAnswered: 0, tapsSent: 0},
       questionPack: "everyday",
       questionCursor: {},
+      questionPlan: QUESTION_PLAN,
       lastTapByUser: {},
     };
     tx.create(pairRef, pair);
@@ -186,7 +187,8 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
 
   if (result.created) {
     try {
-      await assignQuestionForPair(db.doc(`pairs/${result.pairId}`), {force: true});
+      // Both are in the app right now: no "question is here" push for this one.
+      await assignQuestionForPair(db.doc(`pairs/${result.pairId}`), {force: true, silent: true});
     } catch (e) {
       logger.error("first question failed", {pairId: result.pairId, e});
     }
