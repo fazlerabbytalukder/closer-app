@@ -317,6 +317,9 @@ abstract class CloserBackend {
   Future<void> saveMyQuestion(MyQuestion question);
   Future<void> deleteMyQuestion(String id);
 
+  /// Either player calls off an unfinished game.
+  Future<void> cancelGame(String gameId);
+
   /// Sends games on chosen days and time (either partner can change it).
   Future<void> setGameSchedule(GameSchedule schedule);
   Future<void> submitGameAnswers(String gameId, List<int> answers);

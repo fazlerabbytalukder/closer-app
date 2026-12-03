@@ -1290,6 +1290,8 @@ class GameSchedule {
     this.hour = 20,
     this.minute = 0,
     this.source = GameSource.duosy,
+    this.nextSubjectUid,
+    this.lastRunKey,
   });
 
   factory GameSchedule.fromJson(Map<String, dynamic> j) => GameSchedule(
@@ -1298,7 +1300,35 @@ class GameSchedule {
     hour: (j['hour'] as num?)?.toInt() ?? 20,
     minute: (j['minute'] as num?)?.toInt() ?? 0,
     source: GameSource.parse(j['source']),
+    nextSubjectUid: j['nextSubjectUid'] as String?,
+    lastRunKey: j['lastRunKey'] as String?,
   );
+
+  /// Who the next scheduled game is about (set by the server).
+  final String? nextSubjectUid;
+
+  /// The local day ("2026-12-03") a game was last sent or skipped.
+  final String? lastRunKey;
+
+  /// When the next game arrives, from [now] (local time), or null when
+  /// off. A time that has passed today but hasn't run yet is "now": the
+  /// server sends it within 15 minutes.
+  DateTime? nextRun(DateTime now) {
+    if (!enabled || days.isEmpty) return null;
+    for (var offset = 0; offset <= 7; offset++) {
+      final day = DateTime(now.year, now.month, now.day + offset);
+      if (!days.contains(day.weekday % 7)) continue;
+      final at = DateTime(day.year, day.month, day.day, hour, minute);
+      if (offset == 0) {
+        final key =
+            '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+        if (lastRunKey == key) continue;
+        return at.isBefore(now) ? now : at;
+      }
+      return at;
+    }
+    return null;
+  }
 
   final bool enabled;
 
@@ -1314,6 +1344,8 @@ class GameSchedule {
     hour: hour ?? this.hour,
     minute: minute ?? this.minute,
     source: source ?? this.source,
+    nextSubjectUid: nextSubjectUid,
+    lastRunKey: lastRunKey,
   );
 
   Map<String, dynamic> toJson() => {
@@ -1341,7 +1373,12 @@ enum GameStatus {
 
   /// Waiting for the partner to guess.
   guesserTurn,
-  done;
+  done,
+
+  /// Called off by a player, or nobody played it for 2 days ([Game.expired]).
+  cancelled;
+
+  bool get isOpen => this == subjectTurn || this == guesserTurn;
 
   static GameStatus parse(Object? v) => GameStatus.values.firstWhere((s) => s.name == v, orElse: () => subjectTurn);
 }
@@ -1363,6 +1400,7 @@ class Game {
     this.status = GameStatus.subjectTurn,
     this.source = GameSource.duosy,
     this.scheduled = false,
+    this.cancelledBy,
   });
 
   factory Game.fromJson(String id, Map<String, dynamic> j) {
@@ -1380,8 +1418,14 @@ class Game {
       createdAt: _date(j['createdAt']) ?? DateTime.now(),
       source: GameSource.parse(j['source']),
       scheduled: j['scheduled'] == true,
+      cancelledBy: j['cancelledBy'] as String?,
     );
   }
+
+  /// Who called it off, or "expired".
+  final String? cancelledBy;
+
+  bool get expired => cancelledBy == 'expired';
 
   final GameSource source;
 

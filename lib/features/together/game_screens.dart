@@ -226,9 +226,7 @@ class GamesScreen extends ConsumerWidget {
                         icon: Icons.event_repeat_rounded,
                         tone: SoftTone.violet,
                         title: 'Schedule',
-                        subtitle: schedule.enabled
-                            ? '${schedule.daysLabel} · ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: schedule.hour, minute: schedule.minute))}'
-                            : 'Off',
+                        subtitle: _nextGameText(context, schedule, me, name),
                         onTap: () => context.push('/games/schedule'),
                       ),
                     ),
@@ -250,10 +248,16 @@ class GamesScreen extends ConsumerWidget {
                         child: Row(
                           children: [
                             IconTile(
-                              icon: g.status == GameStatus.done
-                                  ? Icons.emoji_events_outlined
-                                  : Icons.hourglass_empty_rounded,
-                              tone: g.status == GameStatus.done ? SoftTone.mint : SoftTone.yellow,
+                              icon: switch (g.status) {
+                                GameStatus.done => Icons.emoji_events_outlined,
+                                GameStatus.cancelled => Icons.block_rounded,
+                                _ => Icons.hourglass_empty_rounded,
+                              },
+                              tone: switch (g.status) {
+                                GameStatus.done => SoftTone.mint,
+                                GameStatus.cancelled => SoftTone.red,
+                                _ => SoftTone.yellow,
+                              },
                               size: 44,
                               filled: true,
                             ),
@@ -329,7 +333,7 @@ class _SetupCard extends StatelessWidget {
           Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           Text(
             subtitle,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
           ),
@@ -347,7 +351,27 @@ String _statusText(Game g, String? me, String name) => switch (g.status) {
   GameStatus.subjectTurn => g.subjectUid == me ? 'Answer about yourself' : 'Waiting for $name to answer',
   GameStatus.guesserTurn => g.guesserUid == me ? 'Guess $name’s answers' : 'Waiting for $name to guess',
   GameStatus.done => 'Score ${g.score}/${g.questions.length}',
+  GameStatus.cancelled when g.expired => 'Expired · nobody played for 2 days',
+  GameStatus.cancelled => g.cancelledBy == me ? 'You cancelled it' : '$name cancelled it',
 };
+
+/// "Next: Today 9:30 PM · about you", or "Off".
+String _nextGameText(BuildContext context, GameSchedule s, String? me, String name) {
+  final now = DateTime.now();
+  final next = s.nextRun(now);
+  if (next == null) return 'Off';
+  final today = DateTime(now.year, now.month, now.day);
+  final day = DateTime(next.year, next.month, next.day).difference(today).inDays;
+  final when = !next.isAfter(now)
+      ? 'Soon'
+      : '${switch (day) {
+          0 => 'Today',
+          1 => 'Tomorrow',
+          _ => GameSchedule.dayNames[next.weekday % 7],
+        }} ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(next))}';
+  final about = s.nextSubjectUid == null ? '' : (s.nextSubjectUid == me ? ' · about you' : ' · about $name');
+  return 'Next: $when$about';
+}
 
 class GamePlayScreen extends ConsumerStatefulWidget {
   const GamePlayScreen({required this.gameId, super.key});
@@ -393,6 +417,20 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     }
   }
 
+  Future<void> _cancel(Game g) async {
+    final yes = await showSoftDialog(
+      context,
+      icon: const Icon(Icons.block_rounded),
+      title: 'Cancel this game?',
+      body: 'Nobody gets a score. You can start a new one any time.',
+      ok: 'Cancel game',
+      cancel: 'Keep playing',
+      tone: SoftTone.red,
+    );
+    if (yes != true || !mounted) return;
+    await runAction(context, () => ref.read(backendProvider).cancelGame(g.id));
+  }
+
   @override
   Widget build(BuildContext context) {
     final games = ref.watch(gamesProvider).value ?? const <Game>[];
@@ -406,7 +444,13 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     final toAsk = _toAsk(g, me);
     final dark = Theme.of(context).brightness == Brightness.dark;
     Widget body;
-    if (g.status == GameStatus.done) {
+    if (g.status == GameStatus.cancelled) {
+      body = EmptyState(
+        emoji: g.expired ? '⌛' : '🚫',
+        title: g.expired ? 'This game expired' : 'Game cancelled',
+        body: _statusText(g, me, name),
+      );
+    } else if (g.status == GameStatus.done) {
       if (!_celebrated && g.questions.isNotEmpty && g.score / g.questions.length >= 0.6) {
         _celebrated = true;
         WidgetsBinding.instance.addPostFrameCallback((_) => _confetti.play());
@@ -498,7 +542,17 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         children: [
           Column(
             children: [
-              PlainPageHeader(title: g.subjectUid == me ? 'About you' : 'About $name'),
+              PlainPageHeader(
+                title: g.subjectUid == me ? 'About you' : 'About $name',
+                actions: [
+                  if (g.status.isOpen)
+                    IconButton(
+                      tooltip: 'Cancel game',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => _cancel(g),
+                    ),
+                ],
+              ),
               Expanded(child: body),
             ],
           ),

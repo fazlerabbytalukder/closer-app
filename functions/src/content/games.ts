@@ -13,6 +13,8 @@ export interface GameQuestion {
 
 export interface DuosyQuestion extends GameQuestion {
   id: string;
+  /** Only for couples (left out in best-friend mode). */
+  coupleOnly: boolean;
 }
 
 export const QUESTIONS_PER_GAME = 5;
@@ -21,7 +23,8 @@ export const QUESTIONS_PER_GAME = 5;
 export const CUSTOM_MIN_OPTIONS = 2;
 export const CUSTOM_MAX_OPTIONS = 4;
 
-type Q = [string, [string, string, string, string]];
+/** [text, options, "couple" when it only fits couples]. */
+type Q = [string, [string, string, string, string], "couple"?];
 
 const BANK: Q[] = [
   // Everyday
@@ -103,13 +106,13 @@ const BANK: Q[] = [
   ["The pet I'd choose is…", ["Cat", "Dog", "Fish", "No pets for me"]],
   // Us
   ["The best way to cheer me up is…", ["Make me laugh", "Bring food", "Just listen", "Leave me be for a bit"]],
-  ["My perfect date is…", ["Dinner out", "Movie night in", "Something adventurous", "A long walk and talk"]],
+  ["My perfect date is…", ["Dinner out", "Movie night in", "Something adventurous", "A long walk and talk"], "couple"],
   ["When we argue I usually…", ["Apologise first", "Need time first", "Want to talk it out now", "Make a joke"]],
   ["What I'd notice first about someone is…", ["Their smile", "Their eyes", "Their style", "How they talk"]],
   ["The way I like to say sorry is…", ["Saying it clearly", "A small gift", "A hug", "Doing something nice"]],
   ["If we had a free weekend I'd plan…", ["A trip away", "Staying in together", "Trying a new place", "Nothing, we'd see"]],
   ["My favourite thing we do together is…", ["Eating out", "Talking for hours", "Watching stuff", "Going places"]],
-  ["I feel most loved when you…", ["Say it", "Make time for me", "Remember small things", "Do things for me"]],
+  ["I feel most loved when you…", ["Say it", "Make time for me", "Remember small things", "Do things for me"], "couple"],
   ["On a long drive I'm the one who…", ["Picks the music", "Falls asleep", "Wants snacks", "Drives"]],
   ["The memory I replay most is…", ["How we met", "A trip together", "A silly moment", "A hard time we got through"]],
   ["I'd describe our vibe as…", ["Best friends", "Partners in crime", "Calm and cosy", "Chaotic fun"]],
@@ -125,7 +128,7 @@ const BANK: Q[] = [
   ["On a rainy day I…", ["Stay in bed", "Dance in the rain", "Drink something hot", "Feel a bit sad"]],
   ["My go-to excuse is…", ["Traffic", "I was sleeping", "My phone died", "I forgot"]],
   ["The game I'd win is…", ["A quiz", "A board game", "A video game", "A sports match"]],
-  ["If I could swap lives for a day it'd be with…", ["A celebrity", "A pet cat", "A billionaire", "My partner"]],
+  ["If I could swap lives for a day it'd be with…", ["A celebrity", "A pet cat", "A billionaire", "You"]],
   ["My reaction to a scary movie is…", ["Hide behind a pillow", "Laugh at it", "Can't sleep after", "Love every second"]],
   ["The app I open first in the morning is…", ["Messages", "Social media", "News", "Alarm, then back to sleep"]],
   ["The thing I'd save in a fire is…", ["My phone", "Photos", "My pet", "Nothing, just me"]],
@@ -133,8 +136,14 @@ const BANK: Q[] = [
   ["The weather I love most is…", ["Sunny and hot", "Cool and breezy", "Rainy", "Snowy"]],
 ];
 
-export const DUOSY_QUESTIONS: DuosyQuestion[] = BANK.map(([text, options], i) => ({
+export const DUOSY_QUESTIONS: DuosyQuestion[] = BANK.map(([text, options, only], i) => ({
   id: `d${String(i + 1).padStart(3, "0")}`,
   text,
   options,
+  coupleOnly: only === "couple",
 }));
+
+/** The questions that fit this pair's mode. */
+export function questionsFor(mode: string | undefined): DuosyQuestion[] {
+  return mode === "friends" ? DUOSY_QUESTIONS.filter((q) => !q.coupleOnly) : DUOSY_QUESTIONS;
+}

@@ -2079,6 +2079,11 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
+  Future<void> cancelGame(String gameId) async {
+    await _call('cancelGame', {'gameId': gameId});
+  }
+
+  @override
   Future<void> setGameSchedule(GameSchedule schedule) async {
     await _call('setGameSchedule', schedule.toJson());
   }

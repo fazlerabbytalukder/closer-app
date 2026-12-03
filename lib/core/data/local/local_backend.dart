@@ -1711,6 +1711,15 @@ class LocalBackend implements CloserBackend {
   }
 
   @override
+  Future<void> cancelGame(String gameId) async {
+    final raw = _sub('games', _pairId)[gameId] as Map<String, dynamic>?;
+    if (raw == null) return;
+    raw['status'] = GameStatus.cancelled.name;
+    raw['cancelledBy'] = _me;
+    _commit();
+  }
+
+  @override
   Future<void> setGameSchedule(GameSchedule schedule) async {
     final pair = pairDoc(_pairId);
     if (pair == null) return;

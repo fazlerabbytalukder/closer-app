@@ -13,7 +13,7 @@ export {onEventCreated, onTodoCreated, onTodoUpdated, onWishCreated} from "./sha
 export {onMessageCreated, onSnapOpened, onSavedMessageDeleted, chatCleanup, onMessageDeleted, onGoodnightWritten, goodnightReminders} from "./chat";
 export {makeThumbnail} from "./thumbnails";
 export {submitAnswer, assignDailyQuestions} from "./questions";
-export {startGame, submitGameAnswers, setGameSchedule, scheduledGames} from "./games";
+export {startGame, submitGameAnswers, cancelGame, setGameSchedule, scheduledGames} from "./games";
 export {updateStreaks, countdownReminders, countdownTimedReminders} from "./streaks";
 export {revenuecatWebhook} from "./premium";
 export {registerFcmToken, exportMemories, deleteAccount, dailyCleanup} from "./account";

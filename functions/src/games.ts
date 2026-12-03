@@ -38,7 +38,7 @@ import {
   zoned,
   PairDoc,
 } from "./common";
-import {CUSTOM_MAX_OPTIONS, CUSTOM_MIN_OPTIONS, DUOSY_QUESTIONS, QUESTIONS_PER_GAME} from "./content/games";
+import {CUSTOM_MAX_OPTIONS, CUSTOM_MIN_OPTIONS, QUESTIONS_PER_GAME, questionsFor} from "./content/games";
 
 export type GameSource = "duosy" | "mine" | "mix";
 
@@ -137,10 +137,11 @@ export async function createGame(
 
     // Built-in: ones this pair hasn't had yet; start over once all are used.
     let used = new Set(pair.gameQuestionsUsed ?? []);
-    let fresh = DUOSY_QUESTIONS.filter((q) => !used.has(q.id));
+    const pool = questionsFor(pair.mode);
+    let fresh = pool.filter((q) => !used.has(q.id));
     if (fresh.length < duosyCount) {
       used = new Set();
-      fresh = DUOSY_QUESTIONS;
+      fresh = pool;
     }
     const duosy = shuffle(fresh).slice(0, duosyCount);
     for (const q of duosy) used.add(q.id);
@@ -292,7 +293,60 @@ export const submitGameAnswers = onCall<{pairId?: string; gameId?: string; answe
   },
 );
 
+// ------------------------------------------------------- cancel / expiry
+
+/** An unfinished game nobody touched for this long is closed. */
+export const GAME_EXPIRY_MS = 48 * 3600 * 1000;
+
+const OPEN = ["subjectTurn", "guesserTurn"];
+
+/** Closes an open game ("cancelled"; [by] is who, or "expired"). */
+async function closeGame(ref: DocumentReference<DocumentData>, by: string): Promise<boolean> {
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || !OPEN.includes(String(snap.get("status")))) return false;
+    tx.update(ref, {status: "cancelled", cancelledBy: by, updatedAt: FieldValue.serverTimestamp()});
+    tx.delete(ref.collection("private").doc("subject"));
+    return true;
+  });
+}
+
+/** Closes the pair's games left unplayed for [GAME_EXPIRY_MS]. */
+async function expireStaleGames(pairRef: DocumentReference<DocumentData>, now = Date.now()): Promise<number> {
+  const open = await pairRef.collection("games").where("status", "in", OPEN).get();
+  let closed = 0;
+  for (const d of open.docs) {
+    const at = (d.get("updatedAt") as Timestamp | undefined)?.toMillis() ?? 0;
+    if (now - at > GAME_EXPIRY_MS && (await closeGame(d.ref, "expired"))) closed++;
+  }
+  return closed;
+}
+
+/** Either player can call off an unfinished game. */
+export const cancelGame = onCall<{gameId?: string}>(CALLABLE_OPTS, async (req) => {
+  const uid = requireAuth(req);
+  const ctx = await requirePair(uid);
+  const gameId = str(req.data?.gameId, 40);
+  if (!gameId) throw userError("invalid-argument", "bad-game", "Missing game.");
+  const ref = ctx.pairRef.collection("games").doc(gameId);
+  const game = (await ref.get()).data();
+  if (!game || (game.subjectUid !== uid && game.guesserUid !== uid)) {
+    throw userError("not-found", "bad-game", "That game doesn't exist.");
+  }
+  if (!(await closeGame(ref, uid))) throw userError("failed-precondition", "game-over", "This game is already over.");
+  return {status: "cancelled"};
+});
+
 // ---------------------------------------------------------------- schedule
+
+/** "every day at 9:30 AM", "on Mon, Fri at 8:00 PM". */
+function scheduleSentence(s: GameSchedule): string {
+  const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const h12 = s.hour % 12 === 0 ? 12 : s.hour % 12;
+  const time = `${h12}:${String(s.minute).padStart(2, "0")} ${s.hour < 12 ? "AM" : "PM"}`;
+  const days = s.days.length === 7 ? "every day" : `on ${[1, 2, 3, 4, 5, 6, 0].filter((d) => s.days.includes(d)).map((d) => names[d]).join(", ")}`;
+  return `${days} at ${time}`;
+}
 
 /** Saves (or turns off) the pair's game schedule. Either partner may. */
 export const setGameSchedule = onCall<{enabled?: boolean; days?: unknown; hour?: unknown; minute?: unknown; source?: string}>(
@@ -324,6 +378,23 @@ export const setGameSchedule = onCall<{enabled?: boolean; days?: unknown; hour?:
       updatedBy: uid,
     };
     await ctx.pairRef.update({gameSchedule: schedule});
+    // Tell the partner, unless nothing they'd notice changed.
+    const changed =
+      !old || old.enabled !== schedule.enabled ||
+      (schedule.enabled && (old.hour !== hour || old.minute !== minute || old.source !== schedule.source ||
+        old.days.join() !== days.join()));
+    if (changed && ctx.partnerUid) {
+      const name = firstName(ctx.user);
+      await notify(ctx.partnerUid, {
+        channel: "game_turns",
+        type: "game_schedule",
+        title: schedule.enabled ? `${name} scheduled your games 🎲` : `${name} turned off scheduled games`,
+        body: schedule.enabled ?
+          `How well do you know me? arrives ${scheduleSentence(schedule)}.` :
+          "Games won't arrive on their own any more.",
+        data: {route: "/games", pairId: ctx.pairId},
+      });
+    }
     return schedule;
   },
 );
@@ -355,7 +426,9 @@ export const scheduledGames = onSchedule(
       const z = zoned(now, tz);
       if (z.hour * 60 + z.minute < s.hour * 60 + s.minute) continue;
       try {
-        const open = await doc.ref.collection("games").where("status", "in", ["subjectTurn", "guesserTurn"]).limit(1).get();
+        // A game left unplayed for 2 days doesn't hold the schedule up.
+        await expireStaleGames(doc.ref, now.getTime());
+        const open = await doc.ref.collection("games").where("status", "in", OPEN).limit(1).get();
         if (!open.empty) {
           await doc.ref.update({"gameSchedule.lastRunKey": today});
           continue;
