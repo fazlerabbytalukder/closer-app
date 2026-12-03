@@ -490,7 +490,9 @@ class QuestionPacksScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final plus = ref.watch(isPlusProvider);
     final mode = ref.watch(pairModeProvider);
-    final current = ref.watch(todayQuestionProvider).value?.packId;
+    // The pack the pair picked (next question comes from it), not the pack of
+    // today's question, which was set before any switch today.
+    final current = ref.watch(pairProvider).value?.questionPack ?? ref.watch(todayQuestionProvider).value?.packId;
     final me = ref.watch(meProvider).value;
     final packs = questionPacks.where((p) => p.modes.contains(mode)).toList();
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -513,7 +515,7 @@ class QuestionPacksScreen extends ConsumerWidget {
       if (!context.mounted) return;
       final done = await runAction(context, () => ref.read(backendProvider).setQuestionPack(p.id));
       if (done && context.mounted) {
-        showToast(context, '${p.title} pack selected — new questions from tomorrow (or today, if nobody answered yet)');
+        showToast(context, '${p.title} pack selected — your next question comes from it');
         context.pop();
       }
     }

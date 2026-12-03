@@ -547,6 +547,7 @@ class Pair {
     this.chatTtl = ChatTtl.fallback,
     this.chatTtlBy,
     this.gameSchedule = const GameSchedule(),
+    this.questionPack = 'everyday',
   });
 
   factory Pair.fromJson(String id, Map<String, dynamic> j) => Pair(
@@ -570,6 +571,7 @@ class Pair {
     chatTtl: ChatTtl.parse(j['chatTtl']),
     chatTtlBy: j['chatTtlBy'] as String?,
     gameSchedule: j['gameSchedule'] is Map ? GameSchedule.fromJson(_map(j['gameSchedule'])) : const GameSchedule(),
+    questionPack: j['questionPack'] as String? ?? 'everyday',
   );
 
   final String id;
@@ -613,6 +615,9 @@ class Pair {
   /// "How well do you know me?" games sent on a schedule.
   final GameSchedule gameSchedule;
 
+  /// The daily question pack the pair picked; the next question comes from it.
+  final String questionPack;
+
   /// Whether [uid] may change the disappearing setting.
   bool canChangeChatTtl(String? uid) => uid != null && (chatTtlBy == null || chatTtlBy == uid);
 
@@ -650,6 +655,7 @@ class Pair {
     'chatTtl': chatTtl.name,
     'chatTtlBy': chatTtlBy,
     'gameSchedule': gameSchedule.toJson(),
+    'questionPack': questionPack,
   };
 }
 

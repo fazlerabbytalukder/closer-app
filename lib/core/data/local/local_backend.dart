@@ -166,7 +166,9 @@ class LocalBackend implements CloserBackend {
 
   Pair? pairOf(String pairId) {
     final d = pairDoc(pairId);
-    return d == null ? null : Pair.fromJson(pairId, d);
+    if (d == null) return null;
+    final pack = _col('questionPack')[pairId] as String?;
+    return Pair.fromJson(pairId, {...d, 'questionPack': ?pack});
   }
 
   bool _isPlus(String pairId) =>

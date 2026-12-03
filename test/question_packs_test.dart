@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:closer_app/core/data/content.dart';
 import 'package:closer_app/core/data/question_order.dart';
+import 'package:closer_app/core/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -20,6 +21,12 @@ void main() {
         final bundled = [for (final q in p.questions) (q.id, q.text)];
         expect(bundled, server, reason: '${p.id}: re-run node tool/gen_question_packs.mjs');
       }
+    });
+
+    test('the pair carries the picked pack (defaults to everyday)', () {
+      expect(Pair.fromJson('p', const {}).questionPack, 'everyday');
+      expect(Pair.fromJson('p', const {'questionPack': 'deep'}).questionPack, 'deep');
+      expect(Pair.fromJson('p', const {'questionPack': 'deep'}).toJson()['questionPack'], 'deep');
     });
 
     test('pack ids are the ones the server and rules accept', () {
