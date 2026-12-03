@@ -1516,6 +1516,9 @@ class LocalBackend implements CloserBackend {
   Future<void> endCall(String callId, {bool timeout = false, bool failed = false, bool decline = false}) async {}
 
   @override
+  Future<void> nudgeCall(String callId) async {}
+
+  @override
   Stream<Call?> watchCall(String callId) => Stream.value(null);
 
   @override

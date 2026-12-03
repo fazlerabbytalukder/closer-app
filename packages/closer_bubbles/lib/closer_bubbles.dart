@@ -43,6 +43,11 @@ abstract final class ChatBubbles {
     'silent': silent,
   }).then((v) => v ?? false);
 
+  /// The partner deleted [messageId]: if the chat notification still shows
+  /// it, that line becomes "Message deleted". False if it wasn't there.
+  static Future<bool> unsend(String messageId) =>
+      _call<bool>('unsend', {'messageId': messageId}).then((v) => v ?? false);
+
   /// Removes the bubble and the conversation shortcut (e.g. after unpairing).
   static Future<void> dismiss() => _call<void>('dismiss');
 

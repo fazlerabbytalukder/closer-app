@@ -46,6 +46,12 @@ final class Bubbles {
     static final int NOTIFICATION_ID = 1007;
     private static final String PREFS = "closer_bubbles";
     private static final String LAST_ID = "last_message_id";
+    /** "id:time,id:time…": which line of the notification each message is. */
+    private static final String SHOWN = "shown_messages";
+    private static final String LAST_NAME = "last_name";
+    private static final String LAST_AVATAR = "last_avatar";
+    private static final int MAX_SHOWN = 25;
+    static final String DELETED_TEXT = "🚫 Message deleted";
 
     static boolean isSupported() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.R;
@@ -161,12 +167,23 @@ final class Bubbles {
         }
         if (style == null) style = new NotificationCompat.MessagingStyle(me);
         if (message != null && !message.isEmpty()) {
-            style.addMessage(message, System.currentTimeMillis(), partner);
+            long time = System.currentTimeMillis();
+            style.addMessage(message, time, partner);
+            if (messageId != null) remember(prefs, messageId, time);
         } else if (style.getMessages().isEmpty()) {
             style.addMessage("Tap to chat 💬", System.currentTimeMillis(), (Person) null);
         }
 
+        prefs.edit().putString(LAST_NAME, name).putString(LAST_AVATAR, avatarPath).apply();
         String text = message != null && !message.isEmpty() ? message : "Tap to chat 💬";
+        return post(c, name, icon, partner, style, text, meta, contentIntent, silent || message == null, message == null);
+    }
+
+    private static boolean post(Context c, String name, IconCompat icon, Person partner,
+                                NotificationCompat.MessagingStyle style, String text,
+                                NotificationCompat.BubbleMetadata meta, PendingIntent contentIntent,
+                                boolean silent, boolean onlyOnce) {
+        LocusIdCompat locus = new LocusIdCompat(SHORTCUT);
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(smallIcon(c))
                 .setContentTitle(name)
@@ -180,8 +197,8 @@ final class Bubbles {
                 .setContentIntent(contentIntent)
                 .setAutoCancel(true)
                 .addPerson(partner)
-                .setSilent(silent || message == null)
-                .setOnlyAlertOnce(message == null);
+                .setSilent(silent)
+                .setOnlyAlertOnce(onlyOnce);
         try {
             NotificationManagerCompat.from(c).notify(NOTIFICATION_ID, b.build());
             return true;
@@ -191,11 +208,88 @@ final class Bubbles {
         }
     }
 
+    private static void remember(SharedPreferences prefs, String messageId, long time) {
+        String old = prefs.getString(SHOWN, "");
+        StringBuilder out = new StringBuilder(messageId).append(':').append(time);
+        int n = 1;
+        for (String part : old.split(",")) {
+            if (part.isEmpty() || n >= MAX_SHOWN) continue;
+            out.append(',').append(part);
+            n++;
+        }
+        prefs.edit().putString(SHOWN, out.toString()).apply();
+    }
+
+    private static long shownAt(SharedPreferences prefs, String messageId) {
+        for (String part : prefs.getString(SHOWN, "").split(",")) {
+            int i = part.lastIndexOf(':');
+            if (i > 0 && part.substring(0, i).equals(messageId)) {
+                try {
+                    return Long.parseLong(part.substring(i + 1));
+                } catch (NumberFormatException e) {
+                    return -1;
+                }
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * The partner deleted a message: if the chat notification (bubble or not)
+     * still shows it, its line becomes "Message deleted", quietly. Returns
+     * true if it was there.
+     */
+    static boolean unsend(Context c, String messageId) {
+        SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        long time = shownAt(prefs, messageId);
+        if (time < 0) return false;
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm == null) return false;
+        android.app.Notification current = null;
+        for (StatusBarNotification sbn : nm.getActiveNotifications()) {
+            if (sbn.getId() == NOTIFICATION_ID && sbn.getTag() == null) current = sbn.getNotification();
+        }
+        if (current == null) return false;
+        NotificationCompat.MessagingStyle old = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(current);
+        if (old == null) return false;
+        String name = prefs.getString(LAST_NAME, "");
+        IconCompat icon = IconCompat.createWithAdaptiveBitmap(avatar(prefs.getString(LAST_AVATAR, null), name));
+        Person partner = new Person.Builder().setName(name).setKey("partner").setIcon(icon).setImportant(true).build();
+        NotificationCompat.MessagingStyle style = new NotificationCompat.MessagingStyle(old.getUser());
+        boolean found = false;
+        CharSequence last = null;
+        for (NotificationCompat.MessagingStyle.Message m : old.getMessages()) {
+            CharSequence text = m.getText();
+            if (m.getTimestamp() == time) {
+                text = DELETED_TEXT;
+                found = true;
+            }
+            style.addMessage(text, m.getTimestamp(), m.getPerson() == null ? null : partner);
+            last = text;
+        }
+        if (!found) return false;
+        int mutable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? PendingIntent.FLAG_MUTABLE : 0;
+        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse("closer://chat"))
+                .setPackage(c.getPackageName())
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent bubble = new Intent(c, ChatBubbleActivity.class)
+                .setAction(Intent.ACTION_VIEW)
+                .setData(Uri.parse("closer://chat/bubble"));
+        PendingIntent bubbleIntent = PendingIntent.getActivity(c, 1, bubble, PendingIntent.FLAG_UPDATE_CURRENT | mutable);
+        PendingIntent contentIntent = PendingIntent.getActivity(c, 2, open,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        NotificationCompat.BubbleMetadata meta = new NotificationCompat.BubbleMetadata.Builder(bubbleIntent, icon)
+                .setDesiredHeight(640)
+                .build();
+        return post(c, name, icon, partner, style, last == null ? DELETED_TEXT : last.toString(),
+                meta, contentIntent, true, true);
+    }
+
     /** Removes the bubble, its notification and the conversation shortcut. */
     static void dismiss(Context c) {
         NotificationManagerCompat.from(c).cancel(NOTIFICATION_ID);
         ShortcutManagerCompat.removeLongLivedShortcuts(c, Collections.singletonList(SHORTCUT));
-        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(LAST_ID).apply();
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(LAST_ID).remove(SHOWN).apply();
     }
 
     private static void ensureChannel(@Nullable NotificationManager nm) {

@@ -26,6 +26,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
+import 'package:closer_bubbles/closer_bubbles.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -135,10 +136,18 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
         // Showing it from both would banner every message twice.
       case 'call':
         // Rings even with the app open: the phone's own incoming-call screen.
+        await cancelCallNudge();
         await CallRinger.ring(data);
       case 'call_end':
+        await cancelCallNudge();
         final callId = '${data['callId'] ?? ''}';
         if (callId.isNotEmpty) await CallRinger.stop(callId);
+      case 'chat_unsend':
+        // Their message is gone: take its text out of the notification.
+        await _handleUnsend('${data['messageId'] ?? ''}');
+      case 'call_nudge':
+        // "is calling you": Android shows it in the background. With the app
+        // open the ringing push got here too, so it's said already.
       case 'unpaired':
         await _handleUnpaired();
       default:
@@ -262,6 +271,16 @@ Future<void> _markDelivered(String pairId) async {
   }
 }
 
+/// Clears the "is calling you" notification (the server's nudgeCall;
+/// Android posts it with id 0 and this tag) once the call rings or ends.
+Future<void> cancelCallNudge() async {
+  try {
+    await FlutterLocalNotificationsPlugin().cancel(id: 0, tag: 'call_nudge');
+  } on Object catch (e) {
+    debugPrint('Duosy FCM: cancel nudge failed: $e');
+  }
+}
+
 /// The "Call back" button on a missed call notification (see
 /// NotificationService for what a tap on it does).
 const callBackAction = 'call_back';
@@ -279,10 +298,30 @@ Future<void> showMissedCallNotification(String name) => _show(
   actions: const [AndroidNotificationAction(callBackAction, 'Call back', showsUserInterface: true)],
 );
 
+/// Which message the plain chat notification (no chat head) shows.
+const _plainChatIdKey = 'plain_chat_notice_id';
+
+Future<void> _handleUnsend(String messageId) async {
+  if (messageId.isEmpty) return;
+  if (await ChatBubbles.unsend(messageId)) return;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.reload();
+  if (prefs.getString(_plainChatIdKey) != messageId) return;
+  await prefs.remove(_plainChatIdKey);
+  try {
+    await FlutterLocalNotificationsPlugin().cancel(id: 1007);
+  } on Object catch (e) {
+    debugPrint('Duosy FCM: cancel chat notice failed: $e');
+  }
+}
+
 Future<void> _handleChat(Map<String, dynamic> data) async {
   final title = '${data['title'] ?? 'Your person'}';
   final body = '${data['body'] ?? ''}';
-  if (data['callBack'] == '1') return await showMissedCallNotification(title);
+  if (data['callBack'] == '1') {
+    await cancelCallNudge();
+    return await showMissedCallNotification(title);
+  }
   final prefs = await SharedPreferences.getInstance();
   final bubbled = await ChatHeads.notify(
     prefs,
@@ -292,6 +331,7 @@ Future<void> _handleChat(Map<String, dynamic> data) async {
     messageId: '${data['messageId'] ?? ''}',
   );
   if (bubbled) return;
+  await prefs.setString(_plainChatIdKey, '${data['messageId'] ?? ''}');
   await _show(
     id: 1007, // same slot as the in-app chat notification
     channelId: CloserChannels.chat,

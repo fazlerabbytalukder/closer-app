@@ -155,6 +155,7 @@ class NotificationService {
     String? route,
     String? imagePath,
     int? id,
+    String? tag,
     List<AndroidNotificationAction>? actions,
   }) async {
     if (!_ready) return;
@@ -167,7 +168,10 @@ class NotificationService {
         : null;
     try {
       await _plugin.show(
-        id: id ?? DateTime.now().millisecondsSinceEpoch.remainder(1 << 30),
+        // With a tag: id 0, like the server's own push of the same event
+        // (Android shows it as id 0 + its type as tag), so one replaces the
+        // other instead of both showing.
+        id: tag != null ? 0 : id ?? DateTime.now().millisecondsSinceEpoch.remainder(1 << 30),
         title: title,
         body: body,
         payload: route,
@@ -183,6 +187,7 @@ class NotificationService {
             styleInformation: style,
             color: const Color(0xFFFF6B8A),
             actions: actions,
+            tag: tag,
           ),
         ),
       );

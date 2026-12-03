@@ -271,6 +271,10 @@ abstract class CloserBackend {
   /// ringing screen's Decline (ignored for a call answered elsewhere).
   Future<void> endCall(String callId, {bool timeout = false, bool failed = false, bool decline = false});
 
+  /// Their phone hasn't confirmed it rings a while in: send an ordinary
+  /// "is calling you" notification, which Android shows even then.
+  Future<void> nudgeCall(String callId);
+
   /// Follows one call (null once it's gone).
   Stream<Call?> watchCall(String callId);
 

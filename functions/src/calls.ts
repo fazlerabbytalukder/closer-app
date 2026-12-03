@@ -200,6 +200,49 @@ export const callRinging = onCall({...CALLABLE_OPTS, invoker: "public"}, async (
   return {ringing};
 });
 
+/** Tag of the "is calling you" notification, so the app can clear it. */
+export const NUDGE_TAG = "call_nudge";
+
+/**
+ * The caller still sees "Calling…" a while in: the ringing push may have
+ * been held back (battery saver, a phone just back online). Sends an
+ * ordinary notification, which Android shows on its own even then. Once
+ * per call, and only while nobody's phone has confirmed it rings.
+ */
+export const nudgeCall = onCall(CALLABLE_OPTS, async (req) => {
+  const uid = requireAuth(req);
+  const ctx = await requirePair(uid);
+  const callId = str(req.data?.callId, 64);
+  if (!callId) throw userError("invalid-argument", "bad-call", "That call doesn't exist.");
+  const callRef = ctx.pairRef.collection("calls").doc(callId);
+  const send = await db.runTransaction(async (tx) => {
+    const call = (await tx.get(callRef)).data() as (CallDoc & {nudgedAt?: Timestamp}) | undefined;
+    if (!call || call.callerId !== uid || call.status !== "ringing" || call.ringingAt || call.nudgedAt) return null;
+    tx.update(callRef, {nudgedAt: FieldValue.serverTimestamp()});
+    return call.calleeId;
+  });
+  if (!send) return {sent: false};
+  const tokens = await getTokens(send);
+  if (tokens.length === 0) return {sent: false};
+  const name = firstName(ctx.user);
+  try {
+    await getMessaging().sendEachForMulticast({
+      tokens,
+      notification: {title: `${name} is calling you`, body: "Open Duosy to answer"},
+      data: {type: NUDGE_TAG, callId, pairId: ctx.pairId, route: "/chat"},
+      android: {
+        priority: "high",
+        // Stale after the ring time: then the "Missed call" one says it.
+        ttl: RING_MS,
+        notification: {channelId: "chat", tag: NUDGE_TAG},
+      },
+    });
+  } catch (e) {
+    logger.error("call nudge error", {uid, e});
+  }
+  return {sent: true};
+});
+
 export const answerCall = onCall(CALL_OPTS, async (req) => {
   const uid = requireAuth(req);
   const ctx = await requirePair(uid);

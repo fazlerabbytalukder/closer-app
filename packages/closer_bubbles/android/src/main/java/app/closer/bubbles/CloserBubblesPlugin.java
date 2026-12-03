@@ -67,6 +67,11 @@ public class CloserBubblesPlugin implements FlutterPlugin, MethodChannel.MethodC
                             silent != null && silent));
                     break;
                 }
+                case "unsend": {
+                    String id = call.argument("messageId");
+                    result.success(id != null && Bubbles.isSupported() && Bubbles.unsend(context, id));
+                    break;
+                }
                 case "dismiss":
                     Bubbles.dismiss(context);
                     result.success(null);

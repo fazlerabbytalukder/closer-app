@@ -282,7 +282,7 @@ export async function getTokens(uid: string): Promise<string[]> {
   return Array.isArray(tokens) ? tokens.filter((t): t is string => typeof t === "string") : [];
 }
 
-async function sendMulticast(uid: string, message: Omit<MulticastMessage, "tokens">): Promise<void> {
+export async function sendMulticast(uid: string, message: Omit<MulticastMessage, "tokens">): Promise<void> {
   const tokens = await getTokens(uid);
   if (tokens.length === 0) return;
   try {

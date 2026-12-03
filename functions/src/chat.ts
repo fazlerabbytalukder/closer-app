@@ -12,7 +12,7 @@ import {onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritt
 import {FieldValue, QueryDocumentSnapshot, Timestamp} from "firebase-admin/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {onSchedule} from "firebase-functions/v2/scheduler";
-import {db, REGION, PairDoc, getUser, firstName, notify, notifyChat, localDateKey, localHour, logger} from "./common";
+import {db, REGION, PairDoc, getUser, firstName, notify, notifyChat, localDateKey, localHour, logger, sendMulticast} from "./common";
 import {markActivity} from "./streaks";
 
 /** Local hour the goodnight reminder goes out. */
@@ -120,6 +120,27 @@ export const onSavedMessageDeleted = onDocumentUpdated(
       saved: FieldValue.delete(),
       savedBy: FieldValue.delete(),
       savedFrom: FieldValue.delete(),
+    });
+  },
+);
+
+/**
+ * A message its sender deleted ("unsend"): the partner's chat head or chat
+ * notification may still show its text, so tell their phone to take it out.
+ */
+export const onMessageUnsent = onDocumentUpdated(
+  {document: "pairs/{pairId}/messages/{messageId}", region: REGION},
+  async (event) => {
+    const before = event.data?.before.data();
+    const after = event.data?.after.data();
+    if (!before || !after || before.deletedAt != null || after.deletedAt == null) return;
+    const pairId = event.params.pairId;
+    const pair = (await db.doc(`pairs/${pairId}`).get()).data() as PairDoc | undefined;
+    const partner = pair?.memberIds?.find((u) => u !== after.senderId);
+    if (!partner) return;
+    await sendMulticast(partner, {
+      data: {type: "chat_unsend", pairId, messageId: event.params.messageId},
+      android: {priority: "high", ttl: 24 * 3600 * 1000},
     });
   },
 );

@@ -56,6 +56,7 @@ class LiveSync {
   static const _kMiss = 'notified_miss';
   static const _kCapsules = 'notified_capsules';
   static const _kChat = 'notified_chat';
+  static const _kChatAt = 'notified_chat_at';
   static const _kGoodnight = 'notified_goodnight';
 
   void onChange() {
@@ -201,7 +202,7 @@ class LiveSync {
           title: 'Answers revealed! 👀',
           body: 'See what $name said to “${question.text}”',
           route: '/question',
-          id: 1003,
+          tag: 'question_revealed',
         );
       }
     }
@@ -220,7 +221,7 @@ class LiveSync {
             title: miss.revealed ? 'Miss-o-meter revealed 🥺' : 'How much do you miss $name?',
             body: miss.revealed ? 'See who misses who more' : '$name already answered. Answer to see theirs 👀',
             route: '/miss-meter',
-            id: 1005,
+            tag: miss.revealed ? 'miss_meter_revealed' : 'miss_meter_answered',
           );
         }
       }
@@ -257,7 +258,14 @@ class LiveSync {
             ),
             CapsuleKind.surprise => ('$name sent you a surprise 🎁', 'Tap to unwrap it', '/surprises'),
           };
-          await notif.show(channel: Channels.partnerItems, title: title, body: body, route: route, id: 1006);
+          // Same slot as the server's push for it ("…_unlocked").
+          await notif.show(
+            channel: Channels.partnerItems,
+            title: title,
+            body: body,
+            route: route,
+            tag: '${c.kind.name}_unlocked',
+          );
         }
       }
     }
@@ -265,17 +273,24 @@ class LiveSync {
     // New chat messages (not while the chat is open).
     final partnerUid = pair.partnerOf(me);
     final messages = _ref.read(messagesProvider).value ?? const <ChatMessage>[];
+    // Deleted ones count too: when they unsend their newest message, the
+    // one before it isn't new (it was told already), so nothing to show.
     final lastFromPartner = messages.lastWhere(
-      (m) => m.senderId == partnerUid && !m.isDeleted,
+      (m) => m.senderId == partnerUid,
       orElse: () => ChatMessage(id: '', senderId: '', createdAt: DateTime(0)),
     );
     if (lastFromPartner.id.isNotEmpty && prefs.getString(_kChat) != lastFromPartner.id) {
       final first = prefs.getString(_kChat) == null;
+      // Older than the last one told: the newer ones are gone (deleted, or
+      // "after viewing" ones cleared), so this one isn't news.
+      final toldAt = prefs.getInt(_kChatAt);
+      final older = toldAt != null && lastFromPartner.createdAt.millisecondsSinceEpoch <= toldAt;
       await prefs.setString(_kChat, lastFromPartner.id);
+      if (!older) await prefs.setInt(_kChatAt, lastFromPartner.createdAt.millisecondsSinceEpoch);
       // It reached this phone: "Delivered" on their side.
       unawaited(_ref.read(backendProvider).markChatDelivered().catchError((Object e) => debugPrint('delivered: $e')));
       // A call you were just on doesn't need telling, only a missed one.
-      if (!first && !lastFromPartner.isQuietCall && !ChatScreen.isOpen && prefsN.chat && !quiet) {
+      if (!first && !older && !lastFromPartner.isDeleted && !lastFromPartner.isQuietCall && !ChatScreen.isOpen && prefsN.chat && !quiet) {
         if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
           // App in front: a banner in the app, not a notification or chat
           // head on top of it (the push stays quiet then, see fcm_background).
@@ -287,6 +302,7 @@ class LiveSync {
         } else if (lastFromPartner.isMissedCall) {
           // Not fcm_background's helper: in the running app that would set up
           // the notification plugin again and lose its tap handling.
+          await cancelCallNudge();
           await NotificationService.instance.showMissedCall(name);
         } else {
           // As a chat head when allowed (same notification id, so the push
@@ -321,7 +337,7 @@ class LiveSync {
           title: '$name said goodnight 🌙',
           body: tonight.doneBy(me) ? 'Sweet dreams, you two 💫' : 'Say goodnight back',
           route: '/goodnight',
-          id: 1008,
+          tag: 'goodnight',
         );
       }
     }
@@ -347,7 +363,7 @@ class LiveSync {
                 ? 'They got ${g.score}/${g.questions.length}. See results'
                 : 'How well do you know them?',
             route: '/games/${g.id}',
-            id: 1004,
+            tag: 'game_turn',
           );
         }
       }

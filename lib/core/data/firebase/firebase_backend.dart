@@ -1834,6 +1834,11 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
+  Future<void> nudgeCall(String callId) async {
+    await _call('nudgeCall', {'callId': callId});
+  }
+
+  @override
   Stream<Call?> watchCall(String callId) {
     final pairId = _pairId;
     if (pairId == null) return Stream.value(null);

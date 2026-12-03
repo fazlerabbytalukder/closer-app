@@ -309,7 +309,10 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       unawaited(CallRinger.outgoing(join.callId, _name).catchError((Object e) => debugPrint('callkit: $e')));
       // No ring confirmed after a while: say their phone may be off.
       _slowTimer = Timer(const Duration(seconds: 15), () {
-        if (mounted && _phase == _Phase.ringing && !_delivered) setState(() => _slow = true);
+        if (!mounted || _phase != _Phase.ringing || _delivered) return;
+        setState(() => _slow = true);
+        // The ringing push may be held back: an ordinary notification too.
+        unawaited(_backend.nudgeCall(join.callId).catchError((Object e) => CallLog.problem('nudge', e)));
       });
       // Nobody picked up in time.
       _ringTimeout = Timer(Duration(milliseconds: join.ringMs), () {

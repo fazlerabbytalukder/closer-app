@@ -1,0 +1,262 @@
+// Firestore security rules (../firestore.rules), against the emulator.
+// Run from the repo root: tool/test_rules.sh
+import {readFileSync} from "node:fs";
+import {after, before, beforeEach, describe, test} from "node:test";
+import {assertFails, assertSucceeds, initializeTestEnvironment} from "@firebase/rules-unit-testing";
+import {
+  deleteDoc,
+  doc,
+  getDoc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
+
+const PAIR = "p1";
+let env;
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: "demo-duosy-rules",
+    firestore: {rules: readFileSync(new URL("../firestore.rules", import.meta.url), "utf8")},
+  });
+});
+
+after(() => env?.cleanup());
+
+const alice = () => env.authenticatedContext("alice").firestore();
+const bob = () => env.authenticatedContext("bob").firestore();
+const eve = () => env.authenticatedContext("eve").firestore();
+const nobody = () => env.unauthenticatedContext().firestore();
+
+function textMessage(senderId, extra = {}) {
+  return {
+    senderId,
+    type: "text",
+    text: "hi",
+    mediaPath: null,
+    durationMs: 0,
+    replyTo: null,
+    reactions: {},
+    deletedAt: null,
+    viewLimit: 0,
+    views: 0,
+    ttl: "day",
+    createdAt: serverTimestamp(),
+    ...extra,
+  };
+}
+
+function question(authorUid, extra = {}) {
+  return {
+    authorUid,
+    text: "My favourite season?",
+    options: ["Spring", "Summer", "Autumn", "Winter"],
+    answer: 2,
+    createdAt: serverTimestamp(),
+    ...extra,
+  };
+}
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, `pairs/${PAIR}`), {memberIds: ["alice", "bob"], status: "active", mode: "couple"});
+    await setDoc(doc(db, "users/alice"), {displayName: "Alice", pairId: PAIR});
+    await setDoc(doc(db, "users/bob"), {displayName: "Bob", pairId: PAIR});
+    await setDoc(doc(db, "users/eve"), {displayName: "Eve", pairId: null});
+    await setDoc(doc(db, `pairs/${PAIR}/messages/m1`), {...textMessage("alice"), createdAt: new Date()});
+    await setDoc(doc(db, `pairs/${PAIR}/calls/c1`), {callerId: "alice", calleeId: "bob", status: "ringing"});
+    await setDoc(doc(db, `pairs/${PAIR}/games/g1`), {status: "subjectTurn"});
+    await setDoc(doc(db, `pairs/${PAIR}/games/g1/private/answers`), {answers: [1, 2, 3]});
+    await setDoc(doc(db, `pairs/${PAIR}/myQuestions/q1`), {...question("alice"), createdAt: new Date()});
+  });
+});
+
+describe("users", () => {
+  test("you and your partner can read your profile, others can't", async () => {
+    await assertSucceeds(getDoc(doc(alice(), "users/alice")));
+    await assertSucceeds(getDoc(doc(bob(), "users/alice")));
+    await assertFails(getDoc(doc(eve(), "users/alice")));
+    await assertFails(getDoc(doc(nobody(), "users/alice")));
+  });
+
+  test("nobody can put themselves in a pair", async () => {
+    await assertFails(updateDoc(doc(eve(), "users/eve"), {pairId: PAIR}));
+    await assertSucceeds(updateDoc(doc(eve(), "users/eve"), {displayName: "Evelyn"}));
+  });
+
+  test("you can't edit someone else's profile", async () => {
+    await assertFails(updateDoc(doc(bob(), "users/alice"), {displayName: "Hacked"}));
+  });
+});
+
+describe("pairs", () => {
+  test("only members read the pair", async () => {
+    await assertSucceeds(getDoc(doc(alice(), `pairs/${PAIR}`)));
+    await assertFails(getDoc(doc(eve(), `pairs/${PAIR}`)));
+  });
+
+  test("members change settings, not membership", async () => {
+    await assertSucceeds(updateDoc(doc(alice(), `pairs/${PAIR}`), {mode: "friends"}));
+    await assertFails(updateDoc(doc(alice(), `pairs/${PAIR}`), {memberIds: ["alice", "eve"]}));
+    await assertFails(updateDoc(doc(alice(), `pairs/${PAIR}`), {status: "ended"}));
+    await assertFails(updateDoc(doc(eve(), `pairs/${PAIR}`), {mode: "friends"}));
+  });
+
+  test("the disappearing setting belongs to whoever set it", async () => {
+    await assertSucceeds(updateDoc(doc(alice(), `pairs/${PAIR}`), {chatTtl: "week", chatTtlBy: "alice"}));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}`), {chatTtl: "never", chatTtlBy: "bob"}));
+  });
+});
+
+describe("messages", () => {
+  test("only members read messages", async () => {
+    await assertSucceeds(getDoc(doc(bob(), `pairs/${PAIR}/messages/m1`)));
+    await assertFails(getDoc(doc(eve(), `pairs/${PAIR}/messages/m1`)));
+  });
+
+  test("you send as yourself only", async () => {
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/messages/m2`), textMessage("alice")));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/messages/m3`), textMessage("bob")));
+    await assertFails(setDoc(doc(eve(), `pairs/${PAIR}/messages/m4`), textMessage("eve")));
+  });
+
+  test("no empty texts, no fake reactions or call lines", async () => {
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/messages/m2`), textMessage("alice", {text: ""})));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/messages/m3`), textMessage("alice", {reactions: {bob: "❤️"}})));
+    await assertFails(
+      setDoc(doc(alice(), `pairs/${PAIR}/messages/m4`), textMessage("alice", {type: "event", event: "call", text: "ended"})),
+    );
+  });
+
+  test("an ended pair can't send", async () => {
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), `pairs/${PAIR}`), {status: "ended"}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/messages/m2`), textMessage("alice")));
+  });
+
+  test("each member sets only their own reaction", async () => {
+    await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/messages/m1`), {"reactions.bob": "❤️"}));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/messages/m1`), {"reactions.alice": "❤️"}));
+  });
+
+  test("only the sender deletes (unsends) a message", async () => {
+    const unsend = {text: "", mediaPath: null, deletedAt: serverTimestamp()};
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/messages/m1`), unsend));
+    await assertSucceeds(updateDoc(doc(alice(), `pairs/${PAIR}/messages/m1`), unsend));
+  });
+
+  test("the partner can't edit your text", async () => {
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/messages/m1`), {text: "changed"}));
+    await assertFails(updateDoc(doc(alice(), `pairs/${PAIR}/messages/m1`), {text: "changed"}));
+  });
+
+  test("timed messages can't be deleted by hand", async () => {
+    await assertFails(deleteDoc(doc(alice(), `pairs/${PAIR}/messages/m1`)));
+  });
+});
+
+describe("chat state", () => {
+  test("you write only your own", async () => {
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {readAt: serverTimestamp()}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/bob`), {readAt: serverTimestamp()}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {other: 1}));
+  });
+});
+
+describe("calls", () => {
+  test("members follow a call; nobody writes it from the app", async () => {
+    await assertSucceeds(getDoc(doc(bob(), `pairs/${PAIR}/calls/c1`)));
+    await assertFails(getDoc(doc(eve(), `pairs/${PAIR}/calls/c1`)));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/calls/c1`), {status: "accepted"}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/calls/c2`), {callerId: "alice", calleeId: "bob", status: "ringing"}));
+  });
+});
+
+describe("my questions", () => {
+  test("only the author sees them (the partner meets them in a game)", async () => {
+    await assertSucceeds(getDoc(doc(alice(), `pairs/${PAIR}/myQuestions/q1`)));
+    await assertFails(getDoc(doc(bob(), `pairs/${PAIR}/myQuestions/q1`)));
+    await assertFails(getDoc(doc(eve(), `pairs/${PAIR}/myQuestions/q1`)));
+  });
+
+  test("a valid question can be written, as yourself", async () => {
+    await assertSucceeds(setDoc(doc(bob(), `pairs/${PAIR}/myQuestions/q2`), question("bob")));
+    await assertFails(setDoc(doc(bob(), `pairs/${PAIR}/myQuestions/q3`), question("alice")));
+  });
+
+  test("bad questions are refused", async () => {
+    const path = `pairs/${PAIR}/myQuestions/q2`;
+    await assertFails(setDoc(doc(bob(), path), question("bob", {options: ["Only one"], answer: 0})));
+    await assertFails(setDoc(doc(bob(), path), question("bob", {options: ["a", "b", "c", "d", "e"], answer: 0})));
+    await assertFails(setDoc(doc(bob(), path), question("bob", {answer: 4})));
+    await assertFails(setDoc(doc(bob(), path), question("bob", {text: "x".repeat(141)})));
+    await assertFails(setDoc(doc(bob(), path), question("bob", {options: ["", "b"], answer: 0})));
+    await assertFails(setDoc(doc(bob(), path), question("bob", {extra: true})));
+  });
+
+  test("only the author edits or deletes", async () => {
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/myQuestions/q1`), {answer: 0}));
+    await assertFails(deleteDoc(doc(bob(), `pairs/${PAIR}/myQuestions/q1`)));
+    await assertSucceeds(updateDoc(doc(alice(), `pairs/${PAIR}/myQuestions/q1`), {answer: 0}));
+    await assertSucceeds(deleteDoc(doc(alice(), `pairs/${PAIR}/myQuestions/q1`)));
+  });
+});
+
+describe("games", () => {
+  test("members read a game, but never the hidden answers", async () => {
+    await assertSucceeds(getDoc(doc(bob(), `pairs/${PAIR}/games/g1`)));
+    await assertFails(getDoc(doc(bob(), `pairs/${PAIR}/games/g1/private/answers`)));
+    await assertFails(getDoc(doc(alice(), `pairs/${PAIR}/games/g1/private/answers`)));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/games/g1`), {status: "done"}));
+  });
+});
+
+describe("time capsules", () => {
+  async function seedCapsule(id, unlockAt) {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `pairs/${PAIR}/capsules/${id}`), {
+        kind: "letter", authorId: "alice", forUid: "bob", title: "For later", surpriseType: null,
+        createdAt: new Date(), unlockAt, openedAt: null, notified: false,
+      });
+      await setDoc(doc(db, `pairs/${PAIR}/capsules/${id}/content/main`), {text: "secret", photoPath: null, giftId: null});
+    });
+  }
+
+  test("the letter stays sealed until it unlocks", async () => {
+    await seedCapsule("later", new Date(Date.now() + 86_400_000));
+    await assertSucceeds(getDoc(doc(bob(), `pairs/${PAIR}/capsules/later`)));
+    await assertFails(getDoc(doc(bob(), `pairs/${PAIR}/capsules/later/content/main`)));
+    await assertSucceeds(getDoc(doc(alice(), `pairs/${PAIR}/capsules/later/content/main`)));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/capsules/later`), {openedAt: serverTimestamp()}));
+  });
+
+  test("once unlocked, the receiver reads and opens it", async () => {
+    await seedCapsule("now", new Date(Date.now() - 60_000));
+    await assertSucceeds(getDoc(doc(bob(), `pairs/${PAIR}/capsules/now/content/main`)));
+    await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/capsules/now`), {openedAt: serverTimestamp()}));
+    await assertFails(getDoc(doc(eve(), `pairs/${PAIR}/capsules/now/content/main`)));
+  });
+
+  test("you can't move the unlock date or write as your partner", async () => {
+    await seedCapsule("later", new Date(Date.now() + 86_400_000));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/capsules/later`), {unlockAt: new Date()}));
+    await assertFails(
+      setDoc(doc(bob(), `pairs/${PAIR}/capsules/fake`), {
+        kind: "letter", authorId: "alice", forUid: "bob", title: "x", surpriseType: null,
+        createdAt: serverTimestamp(), unlockAt: new Date(), openedAt: null, notified: false,
+      }),
+    );
+  });
+});
+
+describe("function-only data", () => {
+  test("invites, devices and entitlements stay closed", async () => {
+    await assertFails(getDoc(doc(alice(), "invites/ABC123")));
+    await assertFails(setDoc(doc(alice(), "invites/ABC123"), {pairId: PAIR}));
+    await assertFails(getDoc(doc(alice(), "devices/alice")));
+    await assertFails(setDoc(doc(alice(), "entitlements/alice"), {premium: true}));
+  });
+});

@@ -10,11 +10,11 @@ export {sendItem, sendTap, grantRewardedSends, reactItem, revealAdmirer} from ".
 export {submitMissMeter} from "./missMeter";
 export {onCapsuleCreated, capsuleUnlocks} from "./capsules";
 export {onEventCreated, onTodoCreated, onTodoUpdated, onWishCreated} from "./shared";
-export {onMessageCreated, onSnapOpened, onSavedMessageDeleted, chatCleanup, onMessageDeleted, onGoodnightWritten, goodnightReminders} from "./chat";
+export {onMessageCreated, onSnapOpened, onSavedMessageDeleted, onMessageUnsent, chatCleanup, onMessageDeleted, onGoodnightWritten, goodnightReminders} from "./chat";
 export {makeThumbnail} from "./thumbnails";
 export {submitAnswer, assignDailyQuestions} from "./questions";
 export {startGame, submitGameAnswers, cancelGame, setGameSchedule, scheduledGames, gameReminders} from "./games";
 export {updateStreaks, countdownReminders, countdownTimedReminders} from "./streaks";
 export {revenuecatWebhook} from "./premium";
 export {registerFcmToken, exportMemories, deleteAccount, dailyCleanup} from "./account";
-export {startCall, callRinging, answerCall, endCall, callCleanup} from "./calls";
+export {startCall, callRinging, nudgeCall, answerCall, endCall, callCleanup} from "./calls";
