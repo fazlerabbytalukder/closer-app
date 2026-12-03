@@ -68,8 +68,6 @@ class PartnerSimulator {
     if (_b.simState['seededLove'] != true) _later(3, () => _seedLove(id));
     if (_b.simState['seededPlan'] != true) _later(4, () => _seedPlan(id));
     if (_b.simState['seededMoods'] != true) _later(5, () => _seedMoods(id));
-    // They look after the pet once a day too.
-    _later(30, () => onPetChanged(id));
   }
 
   void onInviteCreated(Invite invite) {
@@ -489,17 +487,6 @@ class PartnerSimulator {
         dayKey(now.subtract(Duration(days: i))),
       );
     }
-  }
-
-  void onPetChanged(String pairId) {
-    if (!_partnerInPair) return;
-    _later(12, () {
-      final pet = _b.pairOf(pairId)?.pet;
-      final now = DateTime.now();
-      if (pet == null) return;
-      if (!pet.fedBy(partnerUid, now)) _b.petCare(pairId, partnerUid, 'feed');
-      if (!pet.playedBy(partnerUid, now)) _later(20, () => _b.petCare(pairId, partnerUid, 'play'));
-    });
   }
 
   void onMyReaction(Item item) {

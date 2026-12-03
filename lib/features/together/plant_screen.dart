@@ -117,7 +117,6 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                   ),
                 ),
                 const SizedBox(height: 14),
-                _PetLink(plantStage: plant.stage),
                 for (final b in _banners(
                   s,
                   plant,
@@ -636,12 +635,11 @@ class _Banner extends StatelessWidget {
 /// Rounded card used across this screen: white with a soft shadow, or a
 /// flat tint when [color] is given.
 class _WhiteCard extends StatelessWidget {
-  const _WhiteCard({required this.child, this.color, this.padding = const EdgeInsets.all(16), this.onTap});
+  const _WhiteCard({required this.child, this.color, this.padding = const EdgeInsets.all(16)});
 
   final Widget child;
   final Color? color;
   final EdgeInsets padding;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -653,13 +651,7 @@ class _WhiteCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: dark || color != null ? null : softCardShadow,
       ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
-        ),
-      ),
+      child: Padding(padding: padding, child: child),
     );
   }
 }
@@ -756,54 +748,6 @@ class _MilestonePill extends StatelessWidget {
             style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w800),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// The pet that grows out of the plant: an egg until stage 3, then the pet.
-/// Pink card with a white icon tile (Figma "At a 7-day streak...").
-class _PetLink extends ConsumerWidget {
-  const _PetLink({required this.plantStage});
-
-  final int plantStage;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pet = ref.watch(pairProvider).value?.pet;
-    final ready = plantStage >= Pet.hatchStage;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: _WhiteCard(
-        onTap: () => context.push('/pet'),
-        color: SoftTone.pink.fill(context),
-        padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-        child: Row(
-          children: [
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(14)),
-              alignment: Alignment.center,
-              child: pet != null
-                  ? Text(pet.info.emoji, style: const TextStyle(fontSize: 24))
-                  : Icon(Icons.egg_outlined, size: 24, color: SoftTone.pink.icon),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                pet != null
-                    ? '${pet.name} lives here. Visit their home'
-                    : ready
-                    ? 'Your plant grew an egg! Tap to hatch it 🐣'
-                    : 'At a ${Plant.milestones[Pet.hatchStage - 1]}-day streak your plant grows a surprise…',
-                style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.3),
-              ),
-            ),
-            const SizedBox(width: 6),
-            const Icon(Icons.chevron_right_rounded),
-          ],
-        ),
       ),
     );
   }

@@ -1974,53 +1974,6 @@ class FirebaseBackend implements CloserBackend {
     }, SetOptions(merge: true));
   }
 
-  // ------------------------------------------------------------ pet & home
-
-  Future<Pair> _pair() async {
-    final pairId = await _requirePairId();
-    final snap = await _db.doc('pairs/$pairId').get();
-    return Pair.fromJson(snap.id, snap.data() ?? {});
-  }
-
-  @override
-  Future<void> savePet(Pet pet) async {
-    final pair = await _pair();
-    checkPet(pet, pair);
-    if (pair.pet != null) {
-      // Renaming: only the name changes (feeding times belong to each member).
-      await _db.doc('pairs/${pair.id}').update({'pet.name': _clip(pet.name.trim(), Pet.maxName)});
-      return;
-    }
-    await _db.doc('pairs/${pair.id}').update({
-      'pet': {
-        'species': pet.species,
-        'name': _clip(pet.name.trim(), Pet.maxName),
-        'hatchedAt': Timestamp.fromDate(pet.hatchedAt),
-        'lastFed': pet.lastFed.map((k, v) => MapEntry(k, Timestamp.fromDate(v))),
-        'lastPlayed': pet.lastPlayed.map((k, v) => MapEntry(k, Timestamp.fromDate(v))),
-      },
-    });
-  }
-
-  @override
-  Future<void> careForPet(String action) async {
-    final pairId = await _requirePairId();
-    final field = action == 'feed' ? 'lastFed' : 'lastPlayed';
-    try {
-      await _db.doc('pairs/$pairId').update({'pet.$field.$_uid': FieldValue.serverTimestamp()});
-    } on FirebaseException catch (e) {
-      if (e.code == 'not-found' || e.code == 'failed-precondition') throw const CloserException('Hatch your pet first');
-      rethrow;
-    }
-  }
-
-  @override
-  Future<void> saveHome(PetHome home) async {
-    final pair = await _pair();
-    checkHome(pair.home, home, pair);
-    await _db.doc('pairs/${pair.id}').update({'home': home.toJson()});
-  }
-
   // -------------------------------------------------------------- insights
 
   @override

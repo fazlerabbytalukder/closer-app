@@ -1608,53 +1608,6 @@ class LocalBackend implements CloserBackend {
     return raw == null ? null : Goodnight.fromJson(night, Map<String, dynamic>.from(raw as Map));
   }
 
-  // ------------------------------------------------------------ pet & home
-  @override
-  Future<void> savePet(Pet pet) async {
-    final pairId = _pairId;
-    checkPet(pet, pairOf(pairId)!);
-    putPet(
-      pairId,
-      Pet(
-        species: pet.species,
-        name: pet.name.trim(),
-        hatchedAt: pet.hatchedAt,
-        lastFed: pet.lastFed,
-        lastPlayed: pet.lastPlayed,
-      ),
-    );
-    _sim.onPetChanged(pairId);
-  }
-
-  void putPet(String pairId, Pet pet) {
-    pairDoc(pairId)!['pet'] = pet.toJson();
-    _commit();
-  }
-
-  @override
-  Future<void> careForPet(String action) async => petCare(_pairId, _me, action);
-
-  void petCare(String pairId, String uid, String action) {
-    final pet = pairOf(pairId)?.pet;
-    if (pet == null) throw const CloserException('Hatch your pet first');
-    final now = DateTime.now();
-    putPet(
-      pairId,
-      action == 'feed'
-          ? pet.copyWith(lastFed: {...pet.lastFed, uid: now})
-          : pet.copyWith(lastPlayed: {...pet.lastPlayed, uid: now}),
-    );
-  }
-
-  @override
-  Future<void> saveHome(PetHome home) async {
-    final pairId = _pairId;
-    final pair = pairOf(pairId)!;
-    checkHome(pair.home, home, pair);
-    pairDoc(pairId)!['home'] = home.toJson();
-    _commit();
-  }
-
   // -------------------------------------------------------------- insights
   @override
   Stream<List<MoodEntry>> watchMoodLog(String pairId) => _watch(() {

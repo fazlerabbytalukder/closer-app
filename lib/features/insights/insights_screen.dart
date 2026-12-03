@@ -164,10 +164,6 @@ class InsightsScreen extends ConsumerWidget {
                       style: context.tt.titleSmall?.copyWith(color: Colors.white),
                     ),
                     Text('best ${d.pair.streak.best}', style: context.tt.bodySmall?.copyWith(color: Colors.white70)),
-                    Text(
-                      '💗 ${d.pair.lovePointsEarned} love points',
-                      style: context.tt.bodySmall?.copyWith(color: Colors.white70),
-                    ),
                   ],
                 ),
               ],
@@ -268,12 +264,6 @@ class _Milestones extends StatelessWidget {
         '50 daily questions',
         d.pair.stats.questionsAnswered >= 50,
         '${math.min(d.pair.stats.questionsAnswered, 50)} / 50',
-      ),
-      (
-        '🐣',
-        'Pet hatched',
-        d.pair.pet != null,
-        d.pair.pet == null ? 'Grow your plant' : DateFormat('d MMM yyyy').format(d.pair.pet!.hatchedAt),
       ),
     ];
     final done = list.where((m) => m.$3).length;

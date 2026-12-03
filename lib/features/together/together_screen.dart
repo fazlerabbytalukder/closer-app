@@ -152,7 +152,6 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
           onTap: () => context.push('/question'),
         ),
         _MissMeterTile(name: name, me: me),
-        const _PetTile(),
         _Tile(
           icon: Icons.psychology_alt_outlined,
           tone: _Tone.violet,
@@ -460,31 +459,6 @@ class _CountBadge extends StatelessWidget {
         label,
         style: context.tt.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
       ),
-    );
-  }
-}
-
-/// The pet that grows from the plant (or the egg it's growing).
-class _PetTile extends ConsumerWidget {
-  const _PetTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pair = ref.watch(pairProvider).value;
-    if (pair == null) return const SizedBox.shrink();
-    final pet = pair.pet;
-    final now = ref.watch(clockProvider).value ?? DateTime.now();
-    final ready = pair.plant.stage >= Pet.hatchStage;
-    final mood = pet?.mood(now, plant: pair.plant.health, members: pair.memberIds);
-    return _Tile(
-      icon: Icons.pets_rounded,
-      tone: _Tone.mint,
-      title: pet == null ? 'Your plant’s secret' : '${pet.name} the ${pet.info.name.toLowerCase()}',
-      subtitle: pet == null
-          ? (ready ? 'Your plant grew an egg! Hatch it together 🐣' : 'Keep your streak going. Something is growing…')
-          : '${mood!.emoji} ${pet.name} ${mood.text} · 💗 ${pair.lovePoints}',
-      badge: (pet == null && ready) || mood == PetMood.hungry ? '!' : null,
-      onTap: () => context.push('/pet'),
     );
   }
 }

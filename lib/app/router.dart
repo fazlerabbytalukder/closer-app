@@ -22,7 +22,6 @@ import 'package:closer_app/features/memories/memories_screen.dart';
 import 'package:closer_app/features/onboarding/intro_screens.dart';
 import 'package:closer_app/features/onboarding/onboarding_screens.dart';
 import 'package:closer_app/features/onboarding/pairing_screens.dart';
-import 'package:closer_app/features/pet/pet_screen.dart';
 import 'package:closer_app/features/plan/calendar_screens.dart';
 import 'package:closer_app/features/plan/date_planner_screen.dart';
 import 'package:closer_app/features/plan/todo_screen.dart';
@@ -251,7 +250,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         builder: (_, s) => CallScreen(callId: s.pathParameters['id']),
       ),
-      GoRoute(path: '/pet', parentNavigatorKey: _rootKey, builder: (_, _) => const PetScreen()),
       GoRoute(path: '/insights', parentNavigatorKey: _rootKey, builder: (_, _) => const InsightsScreen()),
       GoRoute(path: '/goodnight', parentNavigatorKey: _rootKey, builder: (_, _) => const GoodnightScreen()),
       GoRoute(path: '/todos', parentNavigatorKey: _rootKey, builder: (_, _) => const TodoScreen()),

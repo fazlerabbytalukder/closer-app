@@ -293,18 +293,6 @@ abstract class CloserBackend {
   /// Media paths in [entry] are local files; the backend uploads them.
   Future<void> sendGoodnight(GoodnightEntry entry);
 
-  // ------------------------------------------------------------ pet & home
-  /// Hatches the pet from the plant (plant stage ≥ [Pet.hatchStage]) or
-  /// renames it.
-  Future<void> savePet(Pet pet);
-
-  /// 'feed' or 'play' — records that the caller cared for the pet today.
-  Future<void> careForPet(String action);
-
-  /// Buys (adds to owned and to spent), places or moves decorations and
-  /// sets the wallpaper.
-  Future<void> saveHome(PetHome home);
-
   // -------------------------------------------------------------- insights
   /// Daily moods of both members (from `updateMood`), newest first.
   Stream<List<MoodEntry>> watchMoodLog(String pairId);
@@ -453,20 +441,4 @@ void checkGoodnight(GoodnightEntry e) {
     throw const CloserException('That’s a bit long for a goodnight');
   }
   if (e.voiceMs > ChatMessage.maxVoiceMs) throw const CloserException('Voice notes can be up to 5 minutes');
-}
-
-/// Checks a home update against the previous one: love points are only
-/// spent (never refunded) and you can't spend more than you've earned.
-void checkHome(PetHome before, PetHome after, Pair pair) {
-  if (after.spent < before.spent) throw const CloserException('Love points can’t be refunded');
-  if (after.spent > pair.lovePointsEarned) throw const CloserException('Not enough love points yet 💗');
-  if (after.placed.length > PetHome.maxPlaced) throw const CloserException('The room is full!');
-}
-
-void checkPet(Pet pet, Pair pair) {
-  if (pair.plant.stage < Pet.hatchStage && pair.pet == null) {
-    throw const CloserException('Your plant hasn’t grown an egg yet');
-  }
-  if (pet.name.trim().isEmpty) throw const CloserException('Give your pet a name');
-  if (pet.name.length > Pet.maxName) throw const CloserException('That name is a bit long');
 }

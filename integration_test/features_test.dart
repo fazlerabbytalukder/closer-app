@@ -53,7 +53,6 @@ void main() {
     await backend.updateProfile(displayName: 'Tess');
     await backend.setPendingMode(PairMode.couple);
     await backend.acceptInvite('TEST01');
-    final pairId = backend.myPairId!;
 
     await tester.pumpWidget(
       ProviderScope(
@@ -334,27 +333,7 @@ void main() {
     await shot('goodnight');
     await back();
 
-    // ------------------------------------------------ Phase 5: pet & insights
-    _step = 'pet';
-    backend.pairDoc(pairId)!['plant'] = {'stage': 5, 'health': 'healthy', 'species': 'sprout'};
-    backend.commit();
-    await go('/pet');
-    await shot('pet_egg');
-    await tap(find.text('Hatch the egg'));
-    await tap(find.text('Fox'));
-    await type(find.byType(TextField).last, 'Ziggy');
-    await tap(find.text('Hatch!'));
-    await wait(2000);
-    await tap(find.text('Feed'));
-    await shot('pet_home');
-    await tap(find.text('Decorate the home'));
-    await tap(find.text('Cozy rug'), what: 'buy rug');
-    await tap(find.text('Heart box'), what: 'reward decor');
-    tester.state<NavigatorState>(find.byType(Navigator).last).pop();
-    await wait(800);
-    await shot('pet_decorated');
-    await back();
-
+    // ------------------------------------------------ Phase 5: insights
     await backend.updateMood(Mood(emoji: '🥰', label: 'Loved', updatedAt: DateTime.now()));
     await go('/insights');
     await shot('insights_top');

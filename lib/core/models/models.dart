@@ -544,8 +544,6 @@ class Pair {
     this.nicknames = const {},
     this.lastMetAt,
     this.dateGoal,
-    this.pet,
-    this.home = const PetHome(),
     this.chatTtl = ChatTtl.fallback,
     this.chatTtlBy,
     this.gameSchedule = const GameSchedule(),
@@ -569,8 +567,6 @@ class Pair {
     nicknames: _map(j['nicknames']).cast<String, String>(),
     lastMetAt: _date(j['lastMetAt']),
     dateGoal: j['dateGoal'] == null ? null : DateGoal.fromJson(_map(j['dateGoal'])),
-    pet: j['pet'] == null ? null : Pet.fromJson(_map(j['pet'])),
-    home: PetHome.fromJson(_map(j['home'])),
     chatTtl: ChatTtl.parse(j['chatTtl']),
     chatTtlBy: j['chatTtlBy'] as String?,
     gameSchedule: j['gameSchedule'] is Map ? GameSchedule.fromJson(_map(j['gameSchedule'])) : const GameSchedule(),
@@ -607,12 +603,6 @@ class Pair {
   /// "2 dates a month" — shared, set by either member.
   final DateGoal? dateGoal;
 
-  /// The pet that hatched from your plant (null until it hatches).
-  final Pet? pet;
-
-  /// The pet's shared home: wallpaper, decorations, love points spent.
-  final PetHome home;
-
   /// Disappearing messages for new chat messages (default: 24 hours).
   final ChatTtl chatTtl;
 
@@ -625,13 +615,6 @@ class Pair {
 
   /// Whether [uid] may change the disappearing setting.
   bool canChangeChatTtl(String? uid) => uid != null && (chatTtlBy == null || chatTtlBy == uid);
-
-  /// Love points earned so far, from the server-written stats, the best
-  /// streak and the plant (so they can't be made up on the device).
-  int get lovePointsEarned =>
-      stats.itemsSent * 3 + stats.tapsSent + stats.questionsAnswered * 5 + streak.best * 10 + plant.stage * 25;
-
-  int get lovePoints => (lovePointsEarned - home.spent).clamp(0, 1 << 30);
 
   String partnerOf(String uid) => memberIds.firstWhere((m) => m != uid, orElse: () => '');
 
@@ -664,8 +647,6 @@ class Pair {
     'nicknames': nicknames,
     'lastMetAt': _ms(lastMetAt),
     'dateGoal': dateGoal?.toJson(),
-    'pet': pet?.toJson(),
-    'home': home.toJson(),
     'chatTtl': chatTtl.name,
     'chatTtlBy': chatTtlBy,
     'gameSchedule': gameSchedule.toJson(),
@@ -2754,245 +2735,6 @@ class Goodnight {
   static bool isEvening(DateTime now) => now.hour >= opensAtHour || now.hour < nightEndsHour;
 
   Map<String, dynamic> toJson() => {'entries': entries.map((k, v) => MapEntry(k, v.toJson()))};
-}
-
-// ----------------------------------------------------------- pet & home
-
-@immutable
-class PetSpecies {
-  const PetSpecies(this.id, this.emoji, this.name);
-
-  final String id;
-  final String emoji;
-  final String name;
-
-  static const all = [
-    PetSpecies('bunny', '🐰', 'Bunny'),
-    PetSpecies('kitten', '🐱', 'Kitten'),
-    PetSpecies('puppy', '🐶', 'Puppy'),
-    PetSpecies('fox', '🦊', 'Fox'),
-    PetSpecies('panda', '🐼', 'Panda'),
-    PetSpecies('chick', '🐥', 'Chick'),
-    PetSpecies('koala', '🐨', 'Koala'),
-    PetSpecies('frog', '🐸', 'Frog'),
-  ];
-
-  static PetSpecies byId(String? id) => all.firstWhere((s) => s.id == id, orElse: () => all.first);
-}
-
-enum PetMood {
-  sleepy('😴', 'is sleepy. Water the plant together to wake them up'),
-  hungry('🍎', 'is hungry'),
-  bored('🎾', 'wants to play'),
-  happy('😊', 'is happy'),
-  overjoyed('🥰', 'is over the moon. You both took care of them today');
-
-  PetMood(this.emoji, this.text);
-
-  final String emoji;
-  final String text;
-}
-
-/// The pet that grows from your plant. Its size follows the plant (no
-/// separate rewards), its mood follows the plant's health and your care.
-/// Stored on the pair as `pet`.
-@immutable
-class Pet {
-  const Pet({
-    required this.species,
-    required this.name,
-    required this.hatchedAt,
-    this.lastFed = const {},
-    this.lastPlayed = const {},
-  });
-
-  factory Pet.fromJson(Map<String, dynamic> j) => Pet(
-    species: j['species'] as String? ?? 'bunny',
-    name: j['name'] as String? ?? '',
-    hatchedAt: _date(j['hatchedAt']) ?? DateTime.now(),
-    lastFed: _map(j['lastFed']).map((k, v) => MapEntry(k, _date(v) ?? DateTime(0))),
-    lastPlayed: _map(j['lastPlayed']).map((k, v) => MapEntry(k, _date(v) ?? DateTime(0))),
-  );
-
-  /// The plant grows an egg at this stage (a 7-day streak).
-  static const hatchStage = 3;
-  static const maxName = 20;
-
-  final String species;
-  final String name;
-  final DateTime hatchedAt;
-
-  /// uid → when they last fed / played.
-  final Map<String, DateTime> lastFed;
-  final Map<String, DateTime> lastPlayed;
-
-  PetSpecies get info => PetSpecies.byId(species);
-
-  /// 0 baby · 1 little · 2 grown · 3 legendary, from the plant's stage.
-  static int lifeStage(int plantStage) => switch (plantStage) {
-    < 5 => 0,
-    < 7 => 1,
-    < 8 => 2,
-    _ => 3,
-  };
-
-  static const lifeStageNames = ['Baby', 'Little', 'Grown', 'Legendary'];
-
-  static bool _today(DateTime? t, DateTime now) =>
-      t != null && t.year == now.year && t.month == now.month && t.day == now.day;
-
-  bool fedToday(DateTime now) => lastFed.values.any((t) => _today(t, now));
-  bool playedToday(DateTime now) => lastPlayed.values.any((t) => _today(t, now));
-  bool fedBy(String uid, DateTime now) => _today(lastFed[uid], now);
-  bool playedBy(String uid, DateTime now) => _today(lastPlayed[uid], now);
-
-  PetMood mood(DateTime now, {required PlantHealth plant, required List<String> members}) {
-    if (plant == PlantHealth.wilted) return PetMood.sleepy;
-    if (!fedToday(now)) return PetMood.hungry;
-    if (!playedToday(now)) return PetMood.bored;
-    final both = members.isNotEmpty && members.every((m) => _today(lastFed[m], now) || _today(lastPlayed[m], now));
-    return both ? PetMood.overjoyed : PetMood.happy;
-  }
-
-  Pet copyWith({String? name, Map<String, DateTime>? lastFed, Map<String, DateTime>? lastPlayed}) => Pet(
-    species: species,
-    name: name ?? this.name,
-    hatchedAt: hatchedAt,
-    lastFed: lastFed ?? this.lastFed,
-    lastPlayed: lastPlayed ?? this.lastPlayed,
-  );
-
-  Map<String, dynamic> toJson() => {
-    'species': species,
-    'name': name,
-    'hatchedAt': _ms(hatchedAt),
-    'lastFed': lastFed.map((k, v) => MapEntry(k, _ms(v))),
-    'lastPlayed': lastPlayed.map((k, v) => MapEntry(k, _ms(v))),
-  };
-}
-
-/// A decoration for the pet's home. [unlockStage] > 0 means it's a reward:
-/// free once your plant reaches that stage.
-@immutable
-class Decor {
-  const Decor(this.id, this.emoji, this.name, {this.cost = 0, this.unlockStage = 0});
-
-  final String id;
-  final String emoji;
-  final String name;
-  final int cost;
-  final int unlockStage;
-
-  bool get isReward => unlockStage > 0;
-
-  static const all = [
-    Decor('rug', '🧶', 'Cozy rug', cost: 30),
-    Decor('sofa', '🛋️', 'Sofa', cost: 60),
-    Decor('bed', '🛏️', 'Pet bed', cost: 50),
-    Decor('lamp', '🪔', 'Lamp', cost: 30),
-    Decor('books', '📚', 'Bookshelf', cost: 40),
-    Decor('painting', '🖼️', 'Painting', cost: 50),
-    Decor('candles', '🕯️', 'Candles', cost: 25),
-    Decor('teddy', '🧸', 'Teddy', cost: 35),
-    Decor('guitar', '🎸', 'Guitar', cost: 70),
-    Decor('aquarium', '🐠', 'Aquarium', cost: 90),
-    Decor('balloons', '🎈', 'Balloons', cost: 20),
-    Decor('disco', '🪩', 'Disco ball', cost: 120),
-    Decor('lantern', '🏮', 'Lantern', cost: 45),
-    Decor('cactus', '🌵', 'Cactus', cost: 20),
-    Decor('tree', '🎄', 'Little tree', cost: 80),
-    Decor('heart', '💝', 'Heart box', unlockStage: 3),
-    Decor('rainbow', '🌈', 'Rainbow', unlockStage: 5),
-    Decor('crown', '👑', 'Crown', unlockStage: 7),
-    Decor('castle', '🏰', 'Castle', unlockStage: 8),
-  ];
-
-  static Decor? byId(String id) => all.where((d) => d.id == id).firstOrNull;
-}
-
-@immutable
-class Wallpaper {
-  const Wallpaper(this.id, this.name, this.top, this.bottom, {this.cost = 0});
-
-  final String id;
-  final String name;
-
-  /// ARGB colours.
-  final int top;
-  final int bottom;
-  final int cost;
-
-  static const all = [
-    Wallpaper('peach', 'Peach', 0xFFFFE3D3, 0xFFFFF4EC),
-    Wallpaper('lavender', 'Lavender dream', 0xFFE6E0FF, 0xFFF6F3FF, cost: 40),
-    Wallpaper('mint', 'Mint', 0xFFD6F5E6, 0xFFF0FBF5, cost: 40),
-    Wallpaper('sky', 'Blue sky', 0xFFCFE6FF, 0xFFF0F7FF, cost: 50),
-    Wallpaper('sunset', 'Sunset', 0xFFFFC2A8, 0xFFFFE6D6, cost: 70),
-    Wallpaper('night', 'Starry night', 0xFF2D2760, 0xFF5A3F84, cost: 100),
-  ];
-
-  static Wallpaper byId(String? id) => all.firstWhere((w) => w.id == id, orElse: () => all.first);
-}
-
-@immutable
-class PlacedDecor {
-  const PlacedDecor(this.id, this.x, this.y);
-
-  factory PlacedDecor.fromJson(Map<String, dynamic> j) => PlacedDecor(
-    j['id'] as String? ?? '',
-    ((j['x'] as num?)?.toDouble() ?? 0.5).clamp(0.0, 1.0),
-    ((j['y'] as num?)?.toDouble() ?? 0.5).clamp(0.0, 1.0),
-  );
-
-  final String id;
-
-  /// Position in the room, 0..1 from the left / top.
-  final double x;
-  final double y;
-
-  Map<String, dynamic> toJson() => {'id': id, 'x': x, 'y': y};
-}
-
-/// The pet's home, shared by both. Stored on the pair as `home`.
-@immutable
-class PetHome {
-  const PetHome({this.wallpaper = 'peach', this.owned = const [], this.placed = const [], this.spent = 0});
-
-  factory PetHome.fromJson(Map<String, dynamic> j) => PetHome(
-    wallpaper: j['wallpaper'] as String? ?? 'peach',
-    owned: (j['owned'] as List?)?.cast<String>() ?? const [],
-    placed: (j['placed'] as List?)?.map((p) => PlacedDecor.fromJson(_map(p))).toList() ?? const [],
-    spent: (j['spent'] as num?)?.toInt() ?? 0,
-  );
-
-  static const maxPlaced = 30;
-
-  final String wallpaper;
-
-  /// Bought decorations and wallpapers (ids).
-  final List<String> owned;
-  final List<PlacedDecor> placed;
-
-  /// Love points spent so far (only ever goes up).
-  final int spent;
-
-  bool ownsDecor(Decor d, int plantStage) => owned.contains(d.id) || (d.isReward && plantStage >= d.unlockStage);
-
-  bool ownsWallpaper(Wallpaper w) => w.cost == 0 || owned.contains(w.id);
-
-  PetHome copyWith({String? wallpaper, List<String>? owned, List<PlacedDecor>? placed, int? spent}) => PetHome(
-    wallpaper: wallpaper ?? this.wallpaper,
-    owned: owned ?? this.owned,
-    placed: placed ?? this.placed,
-    spent: spent ?? this.spent,
-  );
-
-  Map<String, dynamic> toJson() => {
-    'wallpaper': wallpaper,
-    'owned': owned,
-    'placed': placed.map((p) => p.toJson()).toList(),
-    'spent': spent,
-  };
 }
 
 // --------------------------------------------------------------- mood log

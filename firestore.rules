@@ -12,7 +12,7 @@ rules_version = '2';
 //   capsules (reasons / letters / surprises), the timeline, their own
 //   shrine, to-dos, the wishlist (and their own secret gift claims), chat
 //   messages, their own chat state and goodnight entry, and a few pair
-//   settings (incl. the shared date goal, the pet and its home), and their
+//   settings (incl. the shared date goal), and their
 //   own daily mood log.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -141,39 +141,6 @@ service cloud.firestore {
           && (!(request.auth.uid in n) || (n[request.auth.uid] is string && n[request.auth.uid].size() <= 24));
       }
 
-      // The pet hatches from the plant (stage 3+). Each member records only
-      // their own feeding / playing.
-      function validPet() {
-        let p = request.resource.data.get('pet', null);
-        let old = resource.data.get('pet', null);
-        let oldFed = old == null ? {} : old.get('lastFed', {});
-        let oldPlayed = old == null ? {} : old.get('lastPlayed', {});
-        return p == null || (p.keys().hasOnly(['species', 'name', 'hatchedAt', 'lastFed', 'lastPlayed'])
-          && p.species in ['bunny', 'kitten', 'puppy', 'fox', 'panda', 'chick', 'koala', 'frog']
-          && p.name is string && p.name.size() > 0 && p.name.size() <= 20
-          && p.hatchedAt is timestamp
-          && p.lastFed is map && p.lastPlayed is map
-          && p.lastFed.diff(oldFed).affectedKeys().hasOnly([request.auth.uid])
-          && p.lastPlayed.diff(oldPlayed).affectedKeys().hasOnly([request.auth.uid])
-          && (old != null || resource.data.get('plant', {}).get('stage', 0) >= 3));
-      }
-
-      // Love points are earned from function-written stats, so spending is
-      // checked here: spent only grows and never exceeds what was earned
-      // (keep in sync with Pair.lovePointsEarned).
-      function validHome() {
-        let h = request.resource.data.get('home', null);
-        let oldSpent = resource.data.get('home', {}).get('spent', 0);
-        let st = resource.data.get('stats', {});
-        let earned = st.get('itemsSent', 0) * 3 + st.get('tapsSent', 0) + st.get('questionsAnswered', 0) * 5
-          + resource.data.get('streak', {}).get('best', 0) * 10 + resource.data.get('plant', {}).get('stage', 0) * 25;
-        return h == null || (h.keys().hasOnly(['wallpaper', 'owned', 'placed', 'spent'])
-          && h.wallpaper is string && h.wallpaper.size() <= 24
-          && h.owned is list && h.owned.size() <= 64
-          && h.placed is list && h.placed.size() <= 30
-          && h.spent is int && h.spent >= oldSpent && h.spent <= earned);
-      }
-
       function validDateGoal() {
         let g = request.resource.data.get('dateGoal', null);
         return g == null || (g.keys().hasOnly(['count', 'per'])
@@ -197,7 +164,7 @@ service cloud.firestore {
         && resource.data.status == 'active'
         && changedOnly(['widgetTheme', 'questionPack', 'timezone',
                         'mode', 'anniversary', 'relationLabels', 'nicknames',
-                        'lastMetAt', 'dateGoal', 'pet', 'home', 'chatTtl', 'chatTtlBy'])
+                        'lastMetAt', 'dateGoal', 'chatTtl', 'chatTtlBy'])
         // Disappearing messages: whoever set it last owns it (chatTtlBy);
         // only they (or anyone, before it's ever been set) can change it.
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['chatTtl', 'chatTtlBy'])
@@ -210,8 +177,6 @@ service cloud.firestore {
         && validAnniversary()
         && validLastMet()
         && validDateGoal()
-        && validPet()
-        && validHome()
         && request.resource.data.get('mode', 'couple') in ['couple', 'friends']
         && request.resource.data.get('questionPack', 'everyday')
              in ['everyday', 'deep', 'longDistance', 'bestFriends', 'spicy']

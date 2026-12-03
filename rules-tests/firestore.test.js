@@ -105,6 +105,11 @@ describe("pairs", () => {
     await assertFails(updateDoc(doc(eve(), `pairs/${PAIR}`), {mode: "friends"}));
   });
 
+  test("the removed pet feature can't be written any more", async () => {
+    await assertFails(updateDoc(doc(alice(), `pairs/${PAIR}`), {pet: {species: "fox", name: "Ziggy"}}));
+    await assertFails(updateDoc(doc(alice(), `pairs/${PAIR}`), {home: {spent: 0}}));
+  });
+
   test("the disappearing setting belongs to whoever set it", async () => {
     await assertSucceeds(updateDoc(doc(alice(), `pairs/${PAIR}`), {chatTtl: "week", chatTtlBy: "alice"}));
     await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}`), {chatTtl: "never", chatTtlBy: "bob"}));
