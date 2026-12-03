@@ -363,7 +363,8 @@ class LiveSync {
                 ? 'They got ${g.score}/${g.questions.length}. See results'
                 : 'How well do you know them?',
             route: '/games/${g.id}',
-            tag: 'game_turn',
+            // The server's push for the same turn (see games.ts).
+            tag: g.status == GameStatus.done ? 'game_done' : 'game_turn',
           );
         }
       }
