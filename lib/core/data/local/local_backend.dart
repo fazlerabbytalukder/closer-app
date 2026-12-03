@@ -853,6 +853,10 @@ class LocalBackend implements CloserBackend {
   void answerQuestion(String pairId, String uid, String text) {
     _ensureTodayQuestion(pairId);
     final q = _sub('questions', pairId)[_today] as Map<String, dynamic>;
+    // Like the server: an answer can be changed until both are revealed.
+    if (q['revealed'] == true && (q['answeredBy'] as List? ?? const []).contains(uid)) {
+      throw const CloserException('Your answers are already revealed.');
+    }
     final priv = (_sub('privateAnswers', pairId)[_today] ??= <String, dynamic>{}) as Map<String, dynamic>;
     priv[uid] = text;
     final answeredBy = (q['answeredBy'] as List? ?? []).cast<String>().toSet()..add(uid);

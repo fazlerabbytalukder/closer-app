@@ -632,3 +632,30 @@ describe("askAdultConfirm", () => {
     assert.deepEqual(await call(alice, "askAdultConfirm"), {sent: false, reason: "night"});
   });
 });
+
+describe("changing an answer", () => {
+  beforeEach(async () => {
+    await freshPair();
+    await pairRef.update({questionPlan: QUESTION_PLAN});
+    await assignQuestionForPair(pairRef, {force: true});
+  });
+  const today = async () => (await pairRef.collection("dailyQuestions").get()).docs[0];
+
+  test("can be changed until the partner answers, and the new one is what gets revealed", async () => {
+    const date = (await today()).id;
+    await call(alice, "submitAnswer", {date, answer: "First try"});
+    await call(alice, "submitAnswer", {date, answer: "Better answer"});
+    assert.deepEqual((await today()).get("answeredBy"), [alice.uid]);
+    const r = await call(bob, "submitAnswer", {date, answer: "Bob"});
+    assert.equal(r.revealed, true);
+    assert.equal((await today()).get("answers")[alice.uid], "Better answer");
+  });
+
+  test("can't be changed once both are revealed", async () => {
+    const date = (await today()).id;
+    await call(alice, "submitAnswer", {date, answer: "A"});
+    await call(bob, "submitAnswer", {date, answer: "B"});
+    await rejects(call(alice, "submitAnswer", {date, answer: "Changed"}), "FAILED_PRECONDITION");
+    assert.equal((await today()).get("answers")[alice.uid], "A");
+  });
+});

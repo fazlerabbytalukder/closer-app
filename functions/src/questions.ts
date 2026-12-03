@@ -409,6 +409,11 @@ export const submitAnswer = onCall<{pairId?: string; date?: string; answer?: str
       const otherPrivate = await Promise.all(others.map((m) => tx.get(qRef.collection("private").doc(m))));
       const alreadyRevealed = qSnap.get("revealed") === true;
       firstTime = !answeredBy.includes(uid);
+      // An answer can be changed until the partner answers too; once both are
+      // revealed they stay as they were seen.
+      if (alreadyRevealed && !firstTime) {
+        throw userError("failed-precondition", "already-revealed", "Your answers are already revealed.");
+      }
 
       tx.set(qRef.collection("private").doc(uid), {
         answer,

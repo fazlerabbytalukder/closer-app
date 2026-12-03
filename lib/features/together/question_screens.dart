@@ -44,6 +44,9 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   final _shareKey = GlobalKey();
   bool _busy = false;
 
+  /// Changing a locked-in answer (allowed until the partner answers too).
+  bool _editing = false;
+
   @override
   void dispose() {
     _ctrl.dispose();
@@ -52,6 +55,8 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
 
   Future<void> _submit() async {
     if (_ctrl.text.trim().isEmpty) return;
+    final current = ref.read(todayQuestionProvider).value;
+    final wasAnswered = current != null && current.myAnswer != null && !current.revealed;
     setState(() => _busy = true);
     final ok = await runAction(context, () => ref.read(backendProvider).submitAnswer(_ctrl.text));
     if (!mounted) return;
@@ -59,6 +64,11 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     if (ok) {
       hapticMedium();
       FocusScope.of(context).unfocus();
+      // An edit only if an answer was already locked in (a stale flag from a
+      // revealed question doesn't count); either way editing is over.
+      final wasEditing = _editing && wasAnswered;
+      setState(() => _editing = false);
+      if (wasEditing) showToast(context, 'Answer updated');
     }
   }
 
@@ -79,6 +89,8 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     final answered = q.myAnswer != null;
     final partnerUid = q.answeredBy.firstWhere((u) => u != me.uid, orElse: () => '');
     final partnerAnswered = partnerUid.isNotEmpty;
+    // Editing ends by itself if the partner answers meanwhile (then it's revealed).
+    final editing = _editing && answered && !q.revealed;
     final pack = packById(q.packId);
     final journey = questionJourney(q);
 
@@ -198,8 +210,8 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (!answered) ...[
-                  if (partnerAnswered) ...[
+                if (!answered || editing) ...[
+                  if (partnerAnswered && !editing) ...[
                     _LockedAnswer(
                       label: q.answeredEarlier.contains(partnerUid)
                           ? '$name answered this earlier — answer to unlock'
@@ -248,14 +260,33 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                   ),
                   const SizedBox(height: 14),
                   PillButton(
-                    label: 'Lock in my answer',
-                    icon: Icons.lock_outline_rounded,
+                    label: editing ? 'Update my answer' : 'Lock in my answer',
+                    icon: editing ? Icons.check_rounded : Icons.lock_outline_rounded,
                     loading: _busy,
                     onPressed: _ctrl.text.trim().isEmpty ? null : _submit,
                   ),
+                  if (editing)
+                    TextButton(
+                      onPressed: () => setState(() => _editing = false),
+                      child: const Text('Cancel'),
+                    ),
                 ] else if (!q.revealed) ...[
                   _AnswerBubble(name: 'You', text: q.myAnswer!, mine: true, onPage: true),
-                  const SizedBox(height: 12),
+                  // Changeable until $name answers; then both are revealed as they are.
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () => setState(() {
+                        _editing = true;
+                        _ctrl
+                          ..text = q.myAnswer!
+                          ..selection = TextSelection.collapsed(offset: q.myAnswer!.length);
+                      }),
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      label: const Text('Edit my answer'),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
                   _LockedAnswer(label: 'Waiting for $name', icon: Icons.hourglass_top_rounded),
                   const SizedBox(height: 14),
                   PillButton(

@@ -948,7 +948,18 @@ class FirebaseBackend implements CloserBackend {
   @override
   Future<void> setQuestionPack(String packId) async {
     // The function also swaps today's question if nobody has answered it yet.
-    await _call('setQuestionPack', {'packId': packId});
+    try {
+      // Capped so a dead connection doesn't keep the picker spinning (a late
+      // success just writes the same pack twice).
+      await _call('setQuestionPack', {'packId': packId}).timeout(const Duration(seconds: 10));
+    } on Object catch (e) {
+      if (e is! NetworkException && e is! TimeoutException) rethrow;
+      // Offline: save the pick the old way (Firestore queues it until the
+      // connection is back), so the new pack starts with the next question.
+      // Not awaited: an offline write only completes once it reaches the server.
+      final pairId = await _requirePairId();
+      unawaited(_db.doc('pairs/$pairId').update({'questionPack': packId}));
+    }
   }
 
   @override
