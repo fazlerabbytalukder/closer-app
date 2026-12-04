@@ -498,6 +498,8 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       _countdown = e.showAsCountdown;
       _virtual = e.isVirtual;
       _remind = e.remindMinutesBefore;
+      // Its saved reminder was chosen: changing the category keeps it.
+      _remindPicked = true;
     } else {
       _category = widget.category ?? EventCategory.other;
       _emoji = widget.emoji ?? _category.emoji;
@@ -634,6 +636,13 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
         _remindPicked = true;
       });
     }
+  }
+
+  /// Turned all-day with a reminder in minutes or hours: it now goes by
+  /// whole days, so say what it became instead of changing it quietly.
+  void _sayWholeDays() {
+    if (_remind % Countdown.minutesPerDay == 0) return;
+    showToast(context, 'All-day reminders are in whole days: ${Countdown.describeRemind(_effectiveRemind, hasTime: false)}');
   }
 
   Future<void> _pickCustomRemind() async {
@@ -820,7 +829,12 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                         leading: Text(c.emoji, style: const TextStyle(fontSize: 15)),
                         label: c.label,
                         selected: _category == c,
-                        onTap: () => setState(() => _applyCategoryDefaults(c)),
+                        onTap: () {
+                          final wasAllDay = _isAllDay;
+                          setState(() => _applyCategoryDefaults(c));
+                          // Birthdays, anniversaries and trips are all-day.
+                          if (_isAllDay && !wasAllDay) _sayWholeDays();
+                        },
                       ),
                   ],
                 ),
@@ -939,17 +953,26 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                       _ToggleRow(
                         title: 'All day',
                         value: _allDay || _endDate != null,
-                        onChanged: _endDate != null ? null : (v) => setState(() => _allDay = v),
+                        onChanged: _endDate != null
+                            ? null
+                            : (v) {
+                                setState(() => _allDay = v);
+                                if (v) _sayWholeDays();
+                              },
                       ),
                       const _Hairline(),
                       _ToggleRow(
                         title: 'Lasts several days',
                         subtitle: 'Trips, holidays, visits',
                         value: _endDate != null,
-                        onChanged: (v) => setState(() {
-                          _endDate = v ? _date.add(const Duration(days: 2)) : null;
-                          if (v) _allDay = true;
-                        }),
+                        onChanged: (v) {
+                          final wasAllDay = _isAllDay;
+                          setState(() {
+                            _endDate = v ? _date.add(const Duration(days: 2)) : null;
+                            if (v) _allDay = true;
+                          });
+                          if (v && !wasAllDay) _sayWholeDays();
+                        },
                       ),
                       const _Hairline(),
                       _ToggleRow(
