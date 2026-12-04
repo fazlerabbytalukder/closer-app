@@ -47,10 +47,27 @@ abstract final class ChatMediaCache {
   /// photo in the image cache.
   static bool isReady(String? ref) => ref != null && (_photosReady.contains(ref) || cached(ref) != null);
 
-  /// Downloads [ref] now if it isn't here or on its way (after a failed
-  /// try: no connection then). Photos go to the image cache.
-  static void ensure(CloserBackend backend, String? ref, {required bool photo}) {
+  /// When the last download of each ref failed (no connection, gone).
+  static final _failedAt = <String, DateTime>{};
+
+  /// The last try failed and nothing is on its way: the chat offers a retry.
+  static bool failed(String? ref) => ref != null && _failedAt.containsKey(ref) && !isLoading(ref);
+
+  static void _noteResult(String ref, {required bool ok}) {
+    if (ok) {
+      _failedAt.remove(ref);
+    } else {
+      _failedAt[ref] = DateTime.now();
+    }
+  }
+
+  /// Downloads [ref] now if it isn't here or on its way. Photos go to the
+  /// image cache. After a failed try it waits a little before trying again
+  /// by itself (no busy loop while offline); [force] (a tap) tries at once.
+  static void ensure(CloserBackend backend, String? ref, {required bool photo, bool force = false}) {
     if (ref == null || isReady(ref) || isLoading(ref)) return;
+    final failedAt = _failedAt[ref];
+    if (!force && failedAt != null && DateTime.now().difference(failedAt) < const Duration(seconds: 30)) return;
     unawaited(photo ? _warmPhoto(backend, ref) : fetch(backend, ref));
   }
 
@@ -128,6 +145,8 @@ abstract final class ChatMediaCache {
         return null;
       } finally {
         _progress.remove(ref);
+        // Every successful path keeps its copy in _files.
+        _noteResult(ref, ok: _files.containsKey(ref));
         unawaited(
           Future<void>(() {
             unawaited(_inFlight.remove(ref));
@@ -172,10 +191,11 @@ abstract final class ChatMediaCache {
         continue;
       }
       final theirs = m.senderId != me;
+      // (A failed one isn't hammered: it's tried again after a pause.)
       if (m.type == MessageType.voice || (m.isSnap && theirs)) {
-        unawaited(fetch(backend, ref));
+        ensure(backend, ref, photo: false);
       } else if (m.type == MessageType.photo && theirs) {
-        unawaited(_warmPhoto(backend, ref));
+        ensure(backend, ref, photo: true);
       }
     }
     if (now.difference(_lastPrune) > const Duration(minutes: 10) && messages.isNotEmpty) {
@@ -235,6 +255,7 @@ abstract final class ChatMediaCache {
       debugPrint('chat photo warm-up ($ref): $e');
     } finally {
       _progress.remove(ref);
+      _noteResult(ref, ok: _photosReady.contains(ref));
       _changed();
     }
   }

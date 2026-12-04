@@ -541,7 +541,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // Opens only once it's on the phone, so it plays at once (the tile
     // shows how far it is meanwhile).
     if (m.uploading || !ChatMediaCache.isReady(m.mediaPath)) {
-      if (!m.uploading) ChatMediaCache.ensure(_backend, m.mediaPath, photo: false);
+      // A tap tries the download again at once (e.g. after no connection).
+      if (!m.uploading) ChatMediaCache.ensure(_backend, m.mediaPath, photo: false, force: true);
       return;
     }
     hapticSoft();
@@ -1514,7 +1515,11 @@ class _SnapTile extends StatelessWidget {
       sub = 'Sending…';
     } else if (loading != null) {
       title = kind;
-      sub = loading > 0 ? 'Loading… ${(loading * 100).round()}%' : 'Loading…';
+      sub = ChatMediaCache.failed(m.mediaPath)
+          ? 'Couldn’t load · tap to retry'
+          : loading > 0
+          ? 'Loading… ${(loading * 100).round()}%'
+          : 'Loading…';
     } else {
       title = video ? 'Tap to view' : 'Tap to view photo';
       sub = m.isSaved ? 'Saved · opens any time' : '${m.views}/${m.viewLimit} seen · $leftText';
@@ -1951,21 +1956,40 @@ class _PhotoGate extends ConsumerWidget {
       valueListenable: ChatMediaCache.changes,
       builder: (context, _, _) {
         final ready = !m.uploading && ChatMediaCache.isReady(m.mediaPath);
+        final backend = ref.read(backendProvider);
         if (!ready && !m.uploading && !ChatMediaCache.isLoading(m.mediaPath)) {
-          // Not on its way (a restart, or no connection last time): now.
-          final backend = ref.read(backendProvider);
+          // Not on its way (a restart, older than the recent ones): now.
+          // After a failed try this waits a little (no loop while offline).
           WidgetsBinding.instance.addPostFrameCallback((_) => ChatMediaCache.ensure(backend, m.mediaPath, photo: true));
         }
+        final url = ref.read(imageUrlProvider(m.mediaPath));
+        if (ready && !url.isLoading && url.value == null) {
+          // Its address failed to load earlier (offline) and that's
+          // remembered: look it up again now that the photo is here.
+          WidgetsBinding.instance.addPostFrameCallback((_) => ref.invalidate(imageUrlProvider(m.mediaPath)));
+        }
+        // Couldn't download (no connection): a tap tries again.
+        final failed = !ready && !m.uploading && ChatMediaCache.failed(m.mediaPath);
         return GestureDetector(
-          onTap: ready ? onOpen : null,
+          onTap: ready
+              ? onOpen
+              : failed
+              ? () => ChatMediaCache.ensure(backend, m.mediaPath, photo: true, force: true)
+              : null,
           onLongPress: onLongPress,
           child: Stack(
             fit: StackFit.expand,
             children: [
-              child,
+              // Built afresh once it's here, so a photo that failed to load
+              // while offline loads now (from the image cache).
+              KeyedSubtree(key: ValueKey(ready), child: child),
               if (!ready) ...[
                 const ColoredBox(color: Color(0x33000000)),
-                Center(child: _MediaRing(progress: ChatMediaCache.progressOf(m.mediaPath))),
+                Center(
+                  child: failed
+                      ? const Icon(Icons.refresh_rounded, color: Colors.white, size: 30)
+                      : _MediaRing(progress: ChatMediaCache.progressOf(m.mediaPath)),
+                ),
               ],
             ],
           ),
