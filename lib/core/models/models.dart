@@ -1366,8 +1366,7 @@ class GameSchedule {
       if (!days.contains(day.weekday % 7)) continue;
       final at = DateTime(day.year, day.month, day.day, hour, minute);
       if (offset == 0) {
-        final key =
-            '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+        final key = '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
         if (lastRunKey == key) continue;
         return at.isBefore(now) ? now : at;
       }
@@ -1409,7 +1408,10 @@ class GameSchedule {
     if (days.length == 7) return 'Every day';
     if (days.length == 2 && days.containsAll(const {0, 6})) return 'Weekends';
     if (days.length == 5 && !days.contains(0) && !days.contains(6)) return 'Weekdays';
-    return [for (final d in [1, 2, 3, 4, 5, 6, 0]) if (days.contains(d)) dayNames[d]].join(', ');
+    return [
+      for (final d in [1, 2, 3, 4, 5, 6, 0])
+        if (days.contains(d)) dayNames[d],
+    ].join(', ');
   }
 }
 
@@ -1604,6 +1606,10 @@ class UploadControl {
 
   /// Set by the backend once it picked the message id.
   String? messageId;
+
+  /// The message is in the chat already, marked as uploading
+  /// (`announceMessages`): the send fills in its file instead of writing it.
+  bool announced = false;
 
   bool _cancelled = false;
   void Function()? _stop;
@@ -2449,6 +2455,8 @@ class ChatMessage {
     this.unsavedAt,
     this.pending = false,
     this.thumb,
+    this.album,
+    this.uploading = false,
   });
 
   factory ChatMessage.fromJson(String id, Map<String, dynamic> j, {bool pending = false}) => ChatMessage(
@@ -2474,9 +2482,36 @@ class ChatMessage {
     createdAt: _date(j['createdAt']) ?? DateTime.now(),
     pending: pending,
     thumb: PhotoThumb.parse(j['thumb']),
+    album: j['album'] as String?,
+    uploading: j['uploading'] == true,
   );
 
   static const maxText = 2000;
+
+  /// In the chat already while its photo, video or voice file is still
+  /// uploading from the sender's phone: it shows at once (like Messenger)
+  /// and opens once the file is up.
+  final bool uploading;
+
+  /// Photos sent together (picked at once): `<albumId>.<index>`. The chat
+  /// shows a run of them as one grid, like Messenger. Each photo is still its
+  /// own message (delete, save and reply work per photo).
+  final String? album;
+
+  /// The album this photo belongs to, if any.
+  String? get albumId {
+    final a = album;
+    if (a == null || type != MessageType.photo) return null;
+    final dot = a.lastIndexOf('.');
+    return dot <= 0 ? null : a.substring(0, dot);
+  }
+
+  /// Its place in the album (0 = first picked).
+  int get albumIndex {
+    final a = album;
+    final dot = a?.lastIndexOf('.') ?? -1;
+    return dot < 0 ? 0 : int.tryParse(a!.substring(dot + 1)) ?? 0;
+  }
 
   /// Photos: a tiny blurred stand-in and the photo's shape, shown while the
   /// real photo loads (never on snaps: that would give them away).
@@ -2550,7 +2585,7 @@ class ChatMessage {
   /// Text, photos, voice and snaps can be saved (events, deleted messages
   /// and used-up snaps have nothing to keep). A saved snap skips the
   /// schedule and keeps its photo: it opens any time without using a view.
-  bool get canSave => !isDeleted && !pending && type != MessageType.event && !snapUsedUp;
+  bool get canSave => !isDeleted && !pending && !uploading && type != MessageType.event && !snapUsedUp;
   bool get isSnap => type == MessageType.snap;
 
   /// A video snap (the ghost button). Other snaps are view-limited photos
@@ -2570,7 +2605,7 @@ class ChatMessage {
   /// Snap opened as many times as allowed (or its file is gone). A saved
   /// snap keeps its photo, so views don't use it up (an older app may
   /// still count them).
-  bool get snapUsedUp => isSnap && (mediaPath == null || (!isSaved && views >= viewLimit));
+  bool get snapUsedUp => isSnap && !uploading && (mediaPath == null || (!isSaved && views >= viewLimit));
   int get snapViewsLeft => isSnap ? (viewLimit - views).clamp(0, maxSnapViews) : 0;
 
   /// One-line summary for replies and notifications.
@@ -2603,8 +2638,7 @@ class ChatMessage {
       MessageType.event => switch (event) {
         ChatEvent.screenshot =>
           replyTo == null ? '📸 Took a screenshot of the chat' : '📸 Took a screenshot of your $what',
-        ChatEvent.recording =>
-          replyTo == null ? '🔴 Recorded the chat screen' : '🔴 Recorded the screen on your $what',
+        ChatEvent.recording => replyTo == null ? '🔴 Recorded the chat screen' : '🔴 Recorded the screen on your $what',
         ChatEvent.saved => '⬇️ Saved your photo',
         ChatEvent.ttlRequest => '⏱️ Asked you to change disappearing messages',
         ChatEvent.call when CallStatus.parse(text) == CallStatus.missed => 'Missed call',
@@ -2630,6 +2664,8 @@ class ChatMessage {
     if (savedBy != null) ...{'saved': true, 'savedBy': savedBy, 'savedFrom': savedFrom?.name ?? ChatTtl.never.name},
     if (unsavedAt != null) 'unsavedAt': _ms(unsavedAt),
     'createdAt': _ms(createdAt),
+    'album': ?album,
+    if (uploading) 'uploading': true,
   };
 }
 
@@ -2646,11 +2682,15 @@ class ChatDraft {
     this.viewLimit = 0,
     this.event,
     this.ttl,
+    this.album,
   });
 
   final MessageType type;
   final String text;
   final String? localPath;
+
+  /// Photos picked together: `<albumId>.<index>` (see [ChatMessage.album]).
+  final String? album;
   final int durationMs;
   final ReplyRef? replyTo;
 
@@ -2672,6 +2712,7 @@ class ChatDraft {
     viewLimit: viewLimit,
     event: event,
     ttl: t,
+    album: album,
   );
 
   /// Photos and photo snaps upload as a jpg.
@@ -2838,7 +2879,6 @@ class MoodEntry {
 
   Map<String, dynamic> toJson() => {'uid': uid, 'date': date, 'emoji': emoji, 'label': label};
 }
-
 
 // ------------------------------------------------------------------ calls
 

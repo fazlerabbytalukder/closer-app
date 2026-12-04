@@ -4,6 +4,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/firebase/fcm_background.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/always_with_me.dart';
+import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
@@ -31,6 +32,9 @@ final liveSyncProvider = Provider<LiveSync>((ref) {
     ..listen(missMetersProvider, (_, _) => sync.onChange())
     ..listen(capsulesProvider, (_, _) => sync.onChange())
     ..listen(messagesProvider, (_, _) => sync.onChange())
+    // Voice notes, snaps and photos download as soon as they arrive (not
+    // after the widget/notification work, which can wait on the network).
+    ..listen(messagesProvider, (_, _) => sync.syncMedia(), fireImmediately: true)
     ..listen(goodnightsProvider, (_, _) => sync.onChange())
     ..listen(authUidProvider, (prev, next) {
       if (prev?.value != null && next.value == null) {
@@ -38,7 +42,12 @@ final liveSyncProvider = Provider<LiveSync>((ref) {
       }
     });
   // Heart badge expiry needs a redraw even without data changes.
-  final timer = Timer.periodic(const Duration(minutes: 5), (_) => sync.onChange());
+  // (Also retries media downloads that failed for want of a connection.)
+  final timer = Timer.periodic(const Duration(minutes: 5), (_) {
+    sync
+      ..onChange()
+      ..syncMedia();
+  });
   ref.onDispose(timer.cancel);
   return sync;
 });
@@ -59,6 +68,15 @@ class LiveSync {
   static const _kChat = 'notified_chat';
   static const _kChatAt = 'notified_chat_at';
   static const _kGoodnight = 'notified_goodnight';
+
+  /// Downloads the chat's voice notes, snaps and photos as they arrive, so a
+  /// tap plays or opens them at once.
+  void syncMedia() {
+    final me = _ref.read(authUidProvider).value;
+    final messages = _ref.read(messagesProvider).value;
+    if (me == null || messages == null) return;
+    ChatMediaCache.sync(_ref.read(backendProvider), messages, me);
+  }
 
   void onChange() {
     _debounce?.cancel();
@@ -291,7 +309,13 @@ class LiveSync {
       // It reached this phone: "Delivered" on their side.
       unawaited(_ref.read(backendProvider).markChatDelivered().catchError((Object e) => debugPrint('delivered: $e')));
       // A call you were just on doesn't need telling, only a missed one.
-      if (!first && !older && !lastFromPartner.isDeleted && !lastFromPartner.isQuietCall && !ChatScreen.isOpen && prefsN.chat && !quiet) {
+      if (!first &&
+          !older &&
+          !lastFromPartner.isDeleted &&
+          !lastFromPartner.isQuietCall &&
+          !ChatScreen.isOpen &&
+          prefsN.chat &&
+          !quiet) {
         if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
           // App in front: a banner in the app, not a notification or chat
           // head on top of it (the push stays quiet then, see fcm_background).

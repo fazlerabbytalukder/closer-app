@@ -466,7 +466,14 @@ service cloud.firestore {
         function validMessage(d) {
           return d.keys().hasOnly(['senderId', 'type', 'text', 'mediaPath', 'durationMs', 'replyTo',
                                    'reactions', 'deletedAt', 'viewLimit', 'views', 'event', 'ttl', 'createdAt',
-                                   'thumb'])
+                                   'thumb', 'album', 'uploading'])
+            // In the chat at once while its file uploads (no file yet); the
+            // sender fills it in after.
+            && (d.get('uploading', null) == null
+                || (d.uploading == true && d.mediaPath == null && d.type in ['photo', 'voice', 'snap']))
+            // Photos picked together: "<albumId>.<index>", shown as one grid.
+            && (d.get('album', null) == null
+                || (d.type == 'photo' && d.album is string && d.album.matches('^[A-Za-z0-9]{4,24}[.][0-9]{1,2}$')))
             // A plain photo's tiny blurred preview ("WxH;base64"); never on snaps.
             && (d.get('thumb', null) == null
                 || (d.type == 'photo' && d.thumb is string && d.thumb.size() <= 4000))
@@ -474,7 +481,7 @@ service cloud.firestore {
             && d.type in ['text', 'photo', 'voice', 'snap', 'event']
             && d.text is string && d.text.size() <= 2000
             && (d.type != 'text' || d.text.size() > 0)
-            && (d.type in ['text', 'event'] || d.mediaPath != null)
+            && (d.type in ['text', 'event'] || d.mediaPath != null || d.get('uploading', false) == true)
             // Snaps and view-limited photos open 1 to 3 times; nothing else
             // has a view limit.
             && (d.type == 'snap'
@@ -507,8 +514,18 @@ service cloud.firestore {
             && (!(request.auth.uid in request.resource.data.reactions)
                 || (request.resource.data.reactions[request.auth.uid] is string
                     && request.resource.data.reactions[request.auth.uid].size() <= 16)))
+          // The sender fills in the file of a message sent while it
+          // uploaded: the file only (and the "uploading" mark goes).
+          || (resource.data.senderId == request.auth.uid
+            && resource.data.get('uploading', false) == true
+            && resource.data.get('deletedAt', null) == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mediaPath', 'uploading'])
+            && !('uploading' in request.resource.data)
+            && request.resource.data.mediaPath != null
+            && validMedia(request.resource.data))
           // The partner opens a snap: one view at a time, up to the limit.
           || (resource.data.type == 'snap'
+            && resource.data.get('uploading', false) != true
             && resource.data.senderId != request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
             && request.resource.data.views == resource.data.get('views', 0) + 1
@@ -517,6 +534,7 @@ service cloud.firestore {
           // never disappears: its ttl becomes "never" and the old one is kept.
           || (resource.data.type in ['text', 'photo', 'voice', 'snap']
             && resource.data.get('deletedAt', null) == null
+            && resource.data.get('uploading', false) != true
             // A used-up snap has no photo left to keep.
             && (resource.data.type != 'snap' || resource.data.get('mediaPath', null) != null)
             && resource.data.get('saved', false) == false
@@ -560,8 +578,14 @@ service cloud.firestore {
         // "After viewing" messages: either member deletes them on leaving
         // the chat once both have seen them (saved ones have ttl 'never').
         // Timed ones are deleted by the chatCleanup function.
-        allow delete: if isMember(pairId)
-          && resource.data.get('ttl', null) == 'viewed';
+        allow delete: if (isMember(pairId)
+            && resource.data.get('ttl', null) == 'viewed'
+            // Never one still uploading (its sender fills it in next).
+            && resource.data.get('uploading', false) != true)
+          // The sender takes back one whose upload they stopped.
+          || (isMember(pairId)
+            && resource.data.senderId == request.auth.uid
+            && resource.data.get('uploading', false) == true);
       }
 
       // Last read time and "typing…" — each member writes their own.

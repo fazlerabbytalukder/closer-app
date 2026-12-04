@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -182,7 +183,17 @@ class VoicePlayer extends ConsumerStatefulWidget {
     this.color,
     this.onDark = false,
     this.seed = 0,
+    this.sending = false,
+    this.waitForDownload = false,
   });
+
+  /// Still uploading on the sender's phone: a ring, nothing to play yet.
+  final bool sending;
+
+  /// Plays only from the phone's copy (downloaded as it arrived, see
+  /// ChatMediaCache): until it's here, a ring shows how far it is, so a tap
+  /// always plays at once.
+  final bool waitForDownload;
 
   final String? mediaPath;
   final int durationMs;
@@ -249,16 +260,25 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
     try {
       var player = _player;
       if (player == null) {
-        setState(() => _loading = true);
-        final src = await ref.read(backendProvider).resolveImage(widget.mediaPath);
-        if (src == null) throw const FileSystemException('missing');
+        final backend = ref.read(backendProvider);
+        // Downloaded as it arrived (ChatMediaCache): plays from the phone at
+        // once. Otherwise stream it now and keep a copy for next time.
+        final saved = ChatMediaCache.cached(widget.mediaPath);
         final created = AudioPlayer();
         player = created;
         _player = created;
-        if (src.startsWith('http')) {
-          await created.setUrl(src);
+        if (saved != null) {
+          await created.setFilePath(saved.path);
         } else {
-          await created.setFilePath(src);
+          setState(() => _loading = true);
+          final src = await backend.resolveImage(widget.mediaPath);
+          if (src == null) throw const FileSystemException('missing');
+          if (src.startsWith('http')) {
+            await created.setUrl(src);
+            unawaited(ChatMediaCache.fetch(backend, widget.mediaPath!));
+          } else {
+            await created.setFilePath(src);
+          }
         }
         await created.setSpeed(_speed);
         _posSub = created.positionStream.listen((p) {
@@ -291,6 +311,13 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
     }
   }
 
+  Widget _playButton(Color fg) => IconButton(
+    padding: EdgeInsets.zero,
+    tooltip: _playing ? 'Pause' : 'Play voice message',
+    icon: Icon(_playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, color: fg, size: 36),
+    onPressed: widget.mediaPath == null ? null : _toggle,
+  );
+
   @override
   Widget build(BuildContext context) {
     final total = Duration(milliseconds: widget.durationMs);
@@ -303,21 +330,37 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
         SizedBox(
           width: 40,
           height: 40,
-          child: _loading
+          child: widget.sending || (widget.waitForDownload && _player == null)
+              ? ValueListenableBuilder<int>(
+                  valueListenable: ChatMediaCache.changes,
+                  builder: (context, _, _) {
+                    final path = widget.mediaPath;
+                    if (!widget.sending && ChatMediaCache.isReady(path)) return _playButton(fg);
+                    if (!widget.sending && !ChatMediaCache.isLoading(path) && path != null) {
+                      // Not on its way (a restart, or no connection last time): now.
+                      final backend = ref.read(backendProvider);
+                      WidgetsBinding.instance.addPostFrameCallback(
+                        (_) => ChatMediaCache.ensure(backend, path, photo: false),
+                      );
+                    }
+                    final p = widget.sending ? null : ChatMediaCache.progressOf(path);
+                    return Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: CircularProgressIndicator(
+                        value: p == null || p <= 0 ? null : p,
+                        strokeWidth: 2.4,
+                        color: fg,
+                        backgroundColor: fg.withValues(alpha: 0.2),
+                      ),
+                    );
+                  },
+                )
+              : _loading
               ? Padding(
                   padding: const EdgeInsets.all(10),
                   child: CircularProgressIndicator(strokeWidth: 2, color: fg),
                 )
-              : IconButton(
-                  padding: EdgeInsets.zero,
-                  tooltip: _playing ? 'Pause' : 'Play voice message',
-                  icon: Icon(
-                    _playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
-                    color: fg,
-                    size: 36,
-                  ),
-                  onPressed: widget.mediaPath == null ? null : _toggle,
-                ),
+              : _playButton(fg),
         ),
         const SizedBox(width: 6),
         SizedBox(

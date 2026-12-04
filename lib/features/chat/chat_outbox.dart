@@ -48,17 +48,16 @@ class OutboxEntry {
     bool clearError = false,
     UploadControl? control,
     bool? started,
-  }) =>
-      OutboxEntry(
-        key: key,
-        draft: draft,
-        control: control ?? this.control,
-        pairId: pairId,
-        progress: progress ?? this.progress,
-        preparing: preparing ?? this.preparing,
-        error: clearError ? null : (error ?? this.error),
-        started: started ?? this.started,
-      );
+  }) => OutboxEntry(
+    key: key,
+    draft: draft,
+    control: control ?? this.control,
+    pairId: pairId,
+    progress: progress ?? this.progress,
+    preparing: preparing ?? this.preparing,
+    error: clearError ? null : (error ?? this.error),
+    started: started ?? this.started,
+  );
 }
 
 /// Chat uploads in progress. App-wide (not the chat screen's), so leaving
@@ -77,19 +76,48 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
   /// order they were picked (and share the connection instead of racing).
   Future<void> _line = Future.value();
 
-  void _enqueue(OutboxEntry entry) {
-    _line = _line.then((_) => _run(entry));
+  void _enqueue(OutboxEntry entry, [Future<void>? ready]) {
+    _line = _line.then((_) async {
+      await ready;
+      await _run(entry);
+    });
   }
 
-  void send(ChatDraft draft) {
-    final entry = OutboxEntry(
-      key: 'out${_seq++}',
-      draft: draft,
-      control: UploadControl(),
-      pairId: ref.read(pairIdProvider),
-    );
-    state = [...state, entry];
-    _enqueue(entry);
+  void send(ChatDraft draft) => sendAll([draft]);
+
+  /// Several at once (photos picked together): they're put in the chat
+  /// together right away (one grid on the partner's phone, while they
+  /// upload), then uploaded one after another.
+  void sendAll(List<ChatDraft> drafts) {
+    if (drafts.isEmpty) return;
+    final pairId = ref.read(pairIdProvider);
+    final entries = [
+      for (final d in drafts) OutboxEntry(key: 'out${_seq++}', draft: d, control: UploadControl(), pairId: pairId),
+    ];
+    state = [...state, ...entries];
+    final ready = _announce(entries);
+    for (final e in entries) {
+      _enqueue(e, ready);
+    }
+  }
+
+  /// In the chat at once, marked as uploading (see announceMessages).
+  Future<void> _announce(List<OutboxEntry> entries) async {
+    try {
+      final ids = await ref.read(backendProvider).announceMessages([for (final e in entries) e.draft]);
+      if (ids.length != entries.length) return;
+      for (final (i, e) in entries.indexed) {
+        e.control
+          ..messageId = ids[i]
+          ..announced = true;
+        // Your own photo shows from the phone, not loaded back.
+        final path = e.draft.localPath;
+        if (path != null && e.draft.isImage) sentFiles[ids[i]] = path;
+      }
+    } on Object catch (e) {
+      // They still go out, just without showing first.
+      debugPrint('chat announce: $e');
+    }
   }
 
   /// Tries a failed one again with the same file.
@@ -99,7 +127,10 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
     // Paired with someone else since: it was meant for the old chat.
     if (old.pairId != ref.read(pairIdProvider)) return _remove(key);
     final again = old.copyWith(
-      control: UploadControl(),
+      // The same message (already in the chat, uploading).
+      control: UploadControl()
+        ..messageId = old.control.announced ? old.control.messageId : null
+        ..announced = old.control.announced,
       progress: 0,
       preparing: false,
       clearError: true,
@@ -113,7 +144,11 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
   void cancel(String key) {
     final entry = _find(key);
     entry?.control.cancel();
-    if (entry?.control.messageId case final id?) cancelledIds.add(id);
+    if (entry?.control.messageId case final id?) {
+      cancelledIds.add(id);
+      // Shown in the chat as uploading: take it back.
+      if (entry!.control.announced) unawaited(ref.read(backendProvider).discardAnnounced(id));
+    }
     _remove(key);
   }
 
@@ -171,7 +206,10 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
       if (x.key == e.key) e else x,
   ];
 
-  void _remove(String key) => state = [for (final x in state) if (x.key != key) x];
+  void _remove(String key) => state = [
+    for (final x in state)
+      if (x.key != key) x,
+  ];
 }
 
 final chatOutboxProvider = NotifierProvider<ChatOutbox, List<OutboxEntry>>(ChatOutbox.new);

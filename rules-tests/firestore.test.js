@@ -5,8 +5,10 @@ import {after, before, beforeEach, describe, test} from "node:test";
 import {assertFails, assertSucceeds, initializeTestEnvironment} from "@firebase/rules-unit-testing";
 import {
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
+  increment,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -134,6 +136,51 @@ describe("messages", () => {
     await assertFails(
       setDoc(doc(alice(), `pairs/${PAIR}/messages/m4`), textMessage("alice", {type: "event", event: "call", text: "ended"})),
     );
+  });
+
+  test("photos picked together carry their album (photos only, well-formed)", async () => {
+    const photo = (album) =>
+      textMessage("alice", {type: "photo", text: "", mediaPath: `pairs/${PAIR}/media/alice/p1.jpg`, album});
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/messages/a1`), photo("k3x9q2abcd.0")));
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/messages/a2`), photo("k3x9q2abcd.9")));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/messages/a3`), photo("no-dots")));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/messages/a4`), photo("x.1")));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/messages/a5`), photo({id: "k3x9q2abcd"})));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/messages/a6`), textMessage("alice", {album: "k3x9q2abcd.0"})));
+  });
+
+  test("media shows at once as uploading, then only its sender fills in the file", async () => {
+    const path = (p) => doc(alice(), `pairs/${PAIR}/messages/${p}`);
+    const up = (extra) => textMessage("alice", {type: "photo", text: "", uploading: true, ...extra});
+    await assertSucceeds(setDoc(path("u1"), up({})));
+    await assertSucceeds(setDoc(path("u2"), up({type: "snap", viewLimit: 1})));
+    await assertSucceeds(setDoc(path("u3"), up({type: "voice", durationMs: 3000})));
+    // Not on text, not with a file already, only `true`.
+    await assertFails(setDoc(path("u4"), up({type: "text", text: "hi"})));
+    await assertFails(setDoc(path("u5"), up({mediaPath: `pairs/${PAIR}/media/alice/p1.jpg`})));
+    await assertFails(setDoc(path("u6"), up({uploading: false})));
+    // No file and not uploading: still refused.
+    await assertFails(setDoc(path("u7"), textMessage("alice", {type: "photo", text: ""})));
+
+    // The partner can't fill it in, open the snap yet, or delete it.
+    const file = {mediaPath: `pairs/${PAIR}/media/alice/u1.jpg`, uploading: deleteField()};
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/messages/u1`), file));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/messages/u2`), {views: 1}));
+    await assertFails(deleteDoc(doc(bob(), `pairs/${PAIR}/messages/u1`)));
+    // The sender: the file only, a valid one of their own, uploading gone.
+    await assertFails(updateDoc(path("u1"), {...file, text: "sneaky"}));
+    await assertFails(updateDoc(path("u1"), {mediaPath: `pairs/${PAIR}/media/bob/u1.jpg`, uploading: deleteField()}));
+    await assertFails(updateDoc(path("u1"), {mediaPath: `pairs/${PAIR}/media/alice/u1.jpg`}));
+    await assertSucceeds(updateDoc(path("u1"), file));
+    // Filled in: no second time, and it can't be deleted as "uploading".
+    await assertFails(updateDoc(path("u1"), {mediaPath: `pairs/${PAIR}/media/alice/x.jpg`}));
+    await assertFails(deleteDoc(path("u1")));
+    // A stopped upload: its sender takes it back.
+    await assertSucceeds(deleteDoc(path("u3")));
+    // Once the snap's video is up, the partner opens it.
+    await assertSucceeds(updateDoc(path("u2"), {mediaPath: `pairs/${PAIR}/media/alice/u2.mp4`, uploading: deleteField()}));
+    await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/messages/u2`), {views: increment(1)}));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/messages/u2`), {views: increment(1)}));
   });
 
   test("an ended pair can't send", async () => {

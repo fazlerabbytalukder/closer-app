@@ -53,7 +53,9 @@ class QueuedSend {
               imagePath: file!,
               caption: j['caption'] as String? ?? '',
               text: j['text'] as String?,
-              noteStyle: j['noteStyle'] == null ? null : NoteStyle.fromJson((j['noteStyle'] as Map).cast<String, dynamic>()),
+              noteStyle: j['noteStyle'] == null
+                  ? null
+                  : NoteStyle.fromJson((j['noteStyle'] as Map).cast<String, dynamic>()),
               geo: j['geo'] == null ? null : GeoTag.fromJson((j['geo'] as Map).cast<String, dynamic>()),
               saveToMemories: j['saveToMemories'] as bool? ?? true,
               secret: j['secret'] as bool? ?? false,
@@ -85,6 +87,7 @@ class QueuedSend {
     viewLimit: data['viewLimit'] as int? ?? 0,
     event: data['event'] == null ? null : ChatEvent.values.byName(data['event'] as String),
     ttl: data['ttl'] == null ? null : ChatTtl.parse(data['ttl']),
+    album: data['album'] as String?,
   );
 
   /// For [QueuedKind.tap].
@@ -296,7 +299,9 @@ class SendQueue {
       pairId: pairId,
       uid: uid,
       kind: QueuedKind.chat,
-      file: source == null ? null : await _copy(source, messageId, fallbackExt: draft.isImage ? '.jpg' : (draft.isVideo ? '.mp4' : '.m4a')),
+      file: source == null
+          ? null
+          : await _copy(source, messageId, fallbackExt: draft.isImage ? '.jpg' : (draft.isVideo ? '.mp4' : '.m4a')),
       data: {
         'type': draft.type.name,
         'text': draft.text,
@@ -305,6 +310,7 @@ class SendQueue {
         'viewLimit': draft.viewLimit,
         'event': draft.event?.name,
         'ttl': draft.ttl?.name,
+        'album': ?draft.album,
       },
       queuedAt: DateTime.now(),
     );

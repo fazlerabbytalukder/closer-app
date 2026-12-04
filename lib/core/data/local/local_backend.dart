@@ -1328,6 +1328,13 @@ class LocalBackend implements CloserBackend {
     return list.length > limit ? list.sublist(list.length - limit) : list;
   });
 
+  /// Offline demo: files are on the phone, nothing to wait for.
+  @override
+  Future<List<String>> announceMessages(List<ChatDraft> drafts) async => const [];
+
+  @override
+  Future<void> discardAnnounced(String messageId) async {}
+
   @override
   Future<void> sendMessage(ChatDraft draft, {UploadControl? control}) async {
     checkMessage(draft);
@@ -1352,6 +1359,7 @@ class LocalBackend implements CloserBackend {
       event: draft.event,
       ttl: draft.ttl ?? ChatTtl.parse(pairDoc(pairId)?['chatTtl']),
       createdAt: DateTime.now(),
+      album: draft.type == MessageType.photo ? draft.album : null,
     );
     _sub('messages', pairId)[m.id] = m.toJson();
     // Sending also counts as reading.
@@ -1564,8 +1572,7 @@ class LocalBackend implements CloserBackend {
   Future<CallJoin> startCall() async => throw const CloserException('Calls need an internet connection.');
 
   @override
-  Future<CallJoin> answerCall(String callId) async =>
-      throw const CloserException('Calls need an internet connection.');
+  Future<CallJoin> answerCall(String callId) async => throw const CloserException('Calls need an internet connection.');
 
   @override
   Future<void> endCall(String callId, {bool timeout = false, bool failed = false, bool decline = false}) async {}
@@ -1696,11 +1703,10 @@ class LocalBackend implements CloserBackend {
   // Own questions are kept, but the offline demo plays built-in ones only.
   @override
   Stream<List<MyQuestion>> watchMyQuestions(String pairId) => _watch(
-    () =>
-        _sub('myQuestions', pairId).entries
-            .map((e) => MyQuestion.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)))
-            .where((q) => q.authorUid == _me)
-            .toList(),
+    () => _sub('myQuestions', pairId).entries
+        .map((e) => MyQuestion.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)))
+        .where((q) => q.authorUid == _me)
+        .toList(),
   );
 
   @override

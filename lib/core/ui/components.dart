@@ -122,7 +122,14 @@ class AppImage extends StatelessWidget {
         // Sized like the plain placeholder (fills what it's given), just
         // shimmering while it loads.
         placeholder: (_, _) => loading ?? Shimmer(child: placeholder),
-        errorWidget: (_, _, _) => placeholder,
+        errorWidget: (_, url, error) {
+          debugPrint('AppImage failed ($url): $error');
+          // A download cut off by a bad connection can leave an empty file in
+          // the cache, served from then on. Drop it, so the next showing
+          // downloads it again instead of staying blank.
+          CachedNetworkImage.evictFromCache(url).ignore();
+          return placeholder;
+        },
       );
     }
     return Image.file(File(s), fit: fit, gaplessPlayback: true, errorBuilder: (_, _, _) => placeholder);

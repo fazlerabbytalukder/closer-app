@@ -133,26 +133,23 @@ class FirebaseBackend implements CloserBackend {
         .doc('users/${user.uid}')
         // Metadata changes too, to see the server confirm a missing doc.
         .snapshots(includeMetadataChanges: true)
-        .listen(
-          (snap) {
-            // Sign-in made offline couldn't create the profile; do it now.
-            // But the profile also disappears when the account is deleted
-            // (another phone, an admin): check the account first, or this
-            // would bring a deleted user's profile back.
-            if (!snap.exists && !snap.metadata.isFromCache) {
-              unawaited(
-                _stillValid(user)
-                    .then((ok) => ok ? _ensureUserDoc(user) : null)
-                    .catchError((Object e) => debugPrint('FirebaseBackend user doc: $e')),
-              );
-            }
-            final first = _pairId == null;
-            _pairId = snap.data()?['pairId'] as String?;
-            // Sends queued in an earlier session go out once we know the pair.
-            if (first && _pairId != null) unawaited(_flushQueue());
-          },
-          onError: (Object e) => debugPrint('FirebaseBackend user stream: $e'),
-        );
+        .listen((snap) {
+          // Sign-in made offline couldn't create the profile; do it now.
+          // But the profile also disappears when the account is deleted
+          // (another phone, an admin): check the account first, or this
+          // would bring a deleted user's profile back.
+          if (!snap.exists && !snap.metadata.isFromCache) {
+            unawaited(
+              _stillValid(user)
+                  .then((ok) => ok ? _ensureUserDoc(user) : null)
+                  .catchError((Object e) => debugPrint('FirebaseBackend user doc: $e')),
+            );
+          }
+          final first = _pairId == null;
+          _pairId = snap.data()?['pairId'] as String?;
+          // Sends queued in an earlier session go out once we know the pair.
+          if (first && _pairId != null) unawaited(_flushQueue());
+        }, onError: (Object e) => debugPrint('FirebaseBackend user stream: $e'));
   }
 
   Future<void> _ensureGoogle() => _googleInit ??= GoogleSignIn.instance.initialize();
@@ -578,7 +575,11 @@ class FirebaseBackend implements CloserBackend {
   Stream<List<QueuedChat>> watchQueuedChat() => _forCurrentUser((uid) => _queue.watchChat(uid, _pairId));
 
   @override
-  Future<void> discardQueuedChat(String id) => _queue.remove(id);
+  Future<void> discardQueuedChat(String id) async {
+    await _queue.remove(id);
+    // Its "uploading" stand-in in the chat goes too.
+    await discardAnnounced(id);
+  }
 
   @override
   Future<void> retryQueuedChat(String id) async {
@@ -1508,7 +1509,8 @@ class FirebaseBackend implements CloserBackend {
   Future<void> sendMessage(ChatDraft draft, {UploadControl? control}) async {
     checkMessage(draft);
     final pairId = await _requirePairId();
-    final messageId = _db.collection('pairs/$pairId/messages').doc().id;
+    // Announced already (in the chat as "uploading"): fill in that one.
+    final messageId = control?.messageId ?? _db.collection('pairs/$pairId/messages').doc().id;
     control?.messageId = messageId;
     if (draft.localPath == null) {
       // Text and events: Firestore keeps the write offline by itself.
@@ -1573,8 +1575,6 @@ class FirebaseBackend implements CloserBackend {
     Future<bool> Function()? stillWanted,
   }) async {
     final path = draft.localPath!;
-    // Plain photos get a tiny preview; snaps never (it would show them).
-    final thumb = draft.type == MessageType.photo ? await _thumbFor(path) : null;
     final media = draft.isImage
         ? await _uploadPhotoAs(pairId, messageId, path, control: control)
         : draft.isVideo
@@ -1590,39 +1590,108 @@ class FirebaseBackend implements CloserBackend {
       debugPrint('Offline queue: $messageId was thrown away while uploading, not sent');
       return;
     }
-    // From the queue: the app may have died right after writing it last
-    // time. Writing again would reset it (a snap's views, reactions).
-    if (stillWanted != null && await _messageExists(pairId, messageId)) return;
+    // In the chat already as "uploading": fill in its file.
+    if (control?.announced ?? false) return _finishMessage(pairId, messageId, draft, media);
+    if (stillWanted != null) {
+      // From the queue: it may be announced, or the app may have died right
+      // after writing it last time (writing again would reset a snap's
+      // views, reactions).
+      final existing = await _existingMessage(pairId, messageId);
+      if (existing != null) {
+        if (existing['uploading'] == true) _finishMessage(pairId, messageId, draft, media);
+        return;
+      }
+    }
+    // Plain photos get a tiny preview; snaps never (it would show them).
+    final thumb = draft.type == MessageType.photo ? await _thumbFor(path) : null;
     _writeMessage(pairId, messageId, draft, media, thumb: thumb);
   }
 
-  Future<bool> _messageExists(String pairId, String messageId) async {
+  Future<Map<String, dynamic>?> _existingMessage(String pairId, String messageId) async {
     try {
-      return (await _db.doc('pairs/$pairId/messages/$messageId').get()).exists;
+      return (await _db.doc('pairs/$pairId/messages/$messageId').get()).data();
     } on Object catch (_) {
-      return false;
+      return null;
     }
   }
+
+  @override
+  Future<List<String>> announceMessages(List<ChatDraft> drafts) async {
+    if (drafts.isEmpty || drafts.any((d) => d.localPath == null)) return const [];
+    final pairId = await _requirePairId();
+    final col = _db.collection('pairs/$pairId/messages');
+    final ids = [for (final _ in drafts) col.doc().id];
+    // The blurred previews make the partner's grid look like the photos
+    // straight away.
+    final thumbs = await Future.wait([
+      for (final d in drafts)
+        if (d.type == MessageType.photo) _thumbFor(d.localPath!) else Future<PhotoThumb?>.value(),
+    ]);
+    // One write: photos picked together arrive together (one grid).
+    final batch = _db.batch();
+    for (var i = 0; i < drafts.length; i++) {
+      batch.set(col.doc(ids[i]), _messageData(drafts[i], null, thumb: thumbs[i], uploading: true));
+    }
+    batch.set(_db.doc('pairs/$pairId/chatState/$_uid'), {
+      'readAt': FieldValue.serverTimestamp(),
+      'typingUntil': null,
+    }, SetOptions(merge: true));
+    unawaited(batch.commit().catchError((Object e) => debugPrint('announceMessages: $e')));
+    return ids;
+  }
+
+  @override
+  Future<void> discardAnnounced(String messageId) async {
+    final pairId = _pairId;
+    if (pairId == null) return;
+    // Only an "uploading" one of yours can go (the rules check it).
+    unawaited(
+      _db
+          .doc('pairs/$pairId/messages/$messageId')
+          .delete()
+          .catchError((Object e) => debugPrint('discardAnnounced: $e')),
+    );
+  }
+
+  /// Fills in the file of an announced message: it opens for the partner.
+  void _finishMessage(String pairId, String messageId, ChatDraft draft, String media) {
+    final ref = _db.doc('pairs/$pairId/messages/$messageId');
+    unawaited(
+      ref.update({'mediaPath': media, 'uploading': FieldValue.delete()}).catchError((Object e) async {
+        // Gone meanwhile (taken back, or never written): send it whole.
+        debugPrint('finish message $messageId: $e');
+        if (await _existingMessage(pairId, messageId) == null) {
+          final thumb = draft.type == MessageType.photo ? await _thumbFor(draft.localPath!) : null;
+          _writeMessage(pairId, messageId, draft, media, thumb: thumb);
+        }
+      }),
+    );
+  }
+
+  Map<String, dynamic> _messageData(ChatDraft draft, String? media, {PhotoThumb? thumb, bool uploading = false}) => {
+    'senderId': _uid,
+    'type': draft.type.name,
+    'text': _clip(draft.text.trim(), ChatMessage.maxText),
+    'mediaPath': media,
+    'durationMs': draft.durationMs,
+    'replyTo': draft.replyTo?.toJson(),
+    'reactions': <String, String>{},
+    'deletedAt': null,
+    'viewLimit': draft.type == MessageType.snap ? draft.viewLimit : 0,
+    'views': 0,
+    'event': draft.event?.name,
+    'ttl': (draft.ttl ?? ChatTtl.fallback).name,
+    'createdAt': FieldValue.serverTimestamp(),
+    'thumb': ?thumb?.encode(),
+    // Photos picked together show as one grid (see ChatMessage.album).
+    if (draft.type == MessageType.photo) 'album': ?draft.album,
+    if (uploading) 'uploading': true,
+  };
 
   void _writeMessage(String pairId, String messageId, ChatDraft draft, String? media, {PhotoThumb? thumb}) {
     final ref = _db.doc('pairs/$pairId/messages/$messageId');
     final batch = _db.batch()
-      ..set(ref, {
-        'senderId': _uid,
-        'type': draft.type.name,
-        'text': _clip(draft.text.trim(), ChatMessage.maxText),
-        'mediaPath': media,
-        'durationMs': draft.durationMs,
-        'replyTo': draft.replyTo?.toJson(),
-        'reactions': <String, String>{},
-        'deletedAt': null,
-        'viewLimit': draft.type == MessageType.snap ? draft.viewLimit : 0,
-        'views': 0,
-        'event': draft.event?.name,
-        'ttl': (draft.ttl ?? ChatTtl.fallback).name,
-        'createdAt': FieldValue.serverTimestamp(),
-        'thumb': ?thumb?.encode(),
-      })
+      ..set(ref, _messageData(draft, media, thumb: thumb))
       ..set(_db.doc('pairs/$pairId/chatState/$_uid'), {
         'readAt': FieldValue.serverTimestamp(),
         'typingUntil': null,
@@ -1686,15 +1755,24 @@ class FirebaseBackend implements CloserBackend {
   Future<void> openSnap(String messageId) async {
     final pairId = await _requirePairId();
     final ref = _db.doc('pairs/$pairId/messages/$messageId');
-    await _db.runTransaction((tx) async {
-      final snap = await tx.get(ref);
-      final m = ChatMessage.fromJson(snap.id, snap.data() ?? const {});
-      if (!m.isSnap || m.senderId == _uid) return;
-      if (m.snapUsedUp) throw const CloserException('This snap has already been opened');
-      // A saved snap opens any time; its views (and photo) stay as they are.
-      if (m.isSaved) return;
-      tx.update(ref, {'views': m.views + 1});
-    });
+    // The chat has it on the phone already: checked there, so it opens at
+    // once (the server only if it isn't).
+    DocumentSnapshot<Map<String, dynamic>> snap;
+    try {
+      snap = await ref.get(const GetOptions(source: Source.cache));
+    } on Object catch (_) {
+      snap = await ref.get();
+    }
+    final m = ChatMessage.fromJson(snap.id, snap.data() ?? const {});
+    if (!m.isSnap || m.senderId == _uid) return;
+    if (m.uploading) throw const CloserException('Still on its way. Try again in a moment.');
+    if (m.snapUsedUp) throw const CloserException('This snap has already been opened');
+    // A saved snap opens any time; its views (and photo) stay as they are.
+    if (m.isSaved) return;
+    // Counted on the phone straight away (offline too, so it can't be
+    // replayed), sent to the server as soon as it can be. The rules allow one
+    // view at a time, up to the limit.
+    unawaited(ref.update({'views': FieldValue.increment(1)}).catchError((Object e) => debugPrint('openSnap: $e')));
   }
 
   @override
@@ -1782,7 +1860,8 @@ class FirebaseBackend implements CloserBackend {
     for (final d in q.docs) {
       if (d.metadata.hasPendingWrites) continue;
       final m = ChatMessage.fromJson(d.id, d.data());
-      if (m.isSaved || m.createdAt.isAfter(now)) continue;
+      // Still uploading: its sender fills in the file next.
+      if (m.isSaved || m.uploading || m.createdAt.isAfter(now)) continue;
       // Each side's messages go once the other one has read them.
       final readBy = m.senderId == uid ? partnerRead : myRead;
       if (readBy == null || readBy.isBefore(m.createdAt)) continue;
@@ -2025,7 +2104,10 @@ class FirebaseBackend implements CloserBackend {
 
   @override
   Future<Game> startGame({GameSource source = GameSource.duosy, List<String> questionIds = const []}) async {
-    final data = await _call('startGame', {'source': source.name, if (questionIds.isNotEmpty) 'questionIds': questionIds});
+    final data = await _call('startGame', {
+      'source': source.name,
+      if (questionIds.isNotEmpty) 'questionIds': questionIds,
+    });
     return Game.fromJson(data['id'] as String, data);
   }
 

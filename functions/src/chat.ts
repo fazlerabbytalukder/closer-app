@@ -219,7 +219,8 @@ async function cleanupSeenMessages(): Promise<number> {
     const due: QueryDocumentSnapshot[] = [];
     for (const d of q.docs) {
       const pairRef = d.ref.parent.parent;
-      if (!pairRef || d.get("saved") === true) continue;
+      // Still uploading: its sender fills in the file next.
+      if (!pairRef || d.get("saved") === true || d.get("uploading") === true) continue;
       let byUid = states.get(pairRef.id);
       if (!byUid) {
         byUid = new Map();

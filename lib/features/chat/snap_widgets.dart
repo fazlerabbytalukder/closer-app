@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/services/screen_guard.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -282,35 +283,61 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
   File? _videoFile;
   String? _error;
 
+  /// Opening is taking a while (not from the phone): show a spinner.
+  bool _slow = false;
+  Timer? _slowTimer;
+
+  /// This opening counted (a view was used).
+  bool _opened = false;
+
   bool get _isVideo => widget.message.isVideoSnap;
 
   @override
   void initState() {
     super.initState();
     SnapViewer.showing = widget.message;
+    // Counting this view marks the snap used up; its copy must stay until
+    // the viewer closes.
+    final ref = widget.message.mediaPath;
+    if (ref != null) ChatMediaCache.inUse.add(ref);
     unawaited(ScreenGuard.secure());
     unawaited(_load());
+    // It opens from the phone at once: a spinner only if that takes a while.
+    _slowTimer = Timer(const Duration(milliseconds: 600), () {
+      if (mounted) setState(() => _slow = true);
+    });
   }
 
   Future<void> _load() async {
     final backend = ref.read(backendProvider);
+    // Downloaded as it arrived (ChatMediaCache): opens at once from the phone.
+    final saved = ChatMediaCache.cached(widget.message.mediaPath);
     try {
-      // Fetch first: the last opening deletes the file.
-      final bytes = await loadChatMedia(backend, widget.message.mediaPath);
       if (_isVideo) {
-        final file = File('${(await getTemporaryDirectory()).path}/snap_${widget.message.id}.mp4');
-        await file.writeAsBytes(bytes, flush: true);
-        _videoFile = file;
+        final File file;
+        if (saved != null) {
+          file = saved;
+        } else {
+          // Fetch first: the last opening deletes the file.
+          final bytes = await loadChatMedia(backend, widget.message.mediaPath);
+          file = File('${(await getTemporaryDirectory()).path}/snap_${widget.message.id}.mp4');
+          await file.writeAsBytes(bytes, flush: true);
+          _videoFile = file;
+        }
         final video = VideoPlayerController.file(file);
         try {
           await video.initialize();
           if (!mounted) throw StateError('closed');
+          // The view is counted on the phone at once (the server follows),
+          // so going offline can't replay a snap.
           await backend.openSnap(widget.message.id);
+          _opened = true;
         } on Object {
           unawaited(video.dispose());
           if (!mounted) {
-            // Closed while loading: nothing was shown, drop the temp copy.
-            unawaited(file.delete().then((_) {}, onError: (Object _) {}));
+            // Closed while loading: nothing was shown, drop the temp copy
+            // (the downloaded one stays for the next opening).
+            if (_videoFile != null) unawaited(file.delete().then((_) {}, onError: (Object _) {}));
             return;
           }
           rethrow;
@@ -319,9 +346,14 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
         setState(() => _video = video);
         await video.play();
       } else {
+        // Fetch first: the last opening deletes the file.
+        final bytes = saved != null
+            ? await saved.readAsBytes()
+            : await loadChatMedia(backend, widget.message.mediaPath);
         // Closed before it loaded: they never saw it, so don't use a view.
         if (!mounted) return;
         await backend.openSnap(widget.message.id);
+        _opened = true;
         if (mounted) setState(() => _bytes = bytes);
       }
     } on Object catch (e) {
@@ -343,11 +375,16 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
   @override
   void dispose() {
     if (SnapViewer.showing?.id == widget.message.id) SnapViewer.showing = null;
+    _slowTimer?.cancel();
     unawaited(ScreenGuard.release());
     _video?.removeListener(_onVideo);
     unawaited(_video?.dispose());
     final f = _videoFile;
     if (f != null) unawaited(f.delete().then((_) {}, onError: (Object _) {}));
+    // That was its last view: the phone's copy goes too, like the original.
+    final m = widget.message;
+    ChatMediaCache.inUse.remove(m.mediaPath);
+    if (_opened && !m.isSaved && m.snapViewsLeft <= 1) unawaited(ChatMediaCache.forget(m.mediaPath));
     super.dispose();
   }
 
@@ -381,7 +418,7 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
             else
               Center(
                 child: _error == null
-                    ? const CircularProgressIndicator(color: Colors.white)
+                    ? (_slow ? const CircularProgressIndicator(color: Colors.white) : const SizedBox.shrink())
                     : Padding(
                         padding: const EdgeInsets.all(Space.l),
                         child: Text(
@@ -405,7 +442,8 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
                           return ClipRRect(
                             borderRadius: BorderRadius.circular(4),
                             child: LinearProgressIndicator(
-                              value: total <= 0 ? 0 : 1 - (v.position.inMilliseconds / total).clamp(0.0, 1.0),
+                              // Fills left to right as it plays.
+                              value: total <= 0 ? 0 : (v.position.inMilliseconds / total).clamp(0.0, 1.0),
                               minHeight: 3,
                               color: Colors.white,
                               backgroundColor: Colors.white24,

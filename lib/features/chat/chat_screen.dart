@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/call_alerts.dart';
+import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/screen_guard.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -19,6 +21,7 @@ import 'package:closer_app/features/call/call_alerts_help.dart';
 import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_app/features/chat/chat_outbox.dart';
+import 'package:closer_app/features/chat/chat_photos.dart';
 import 'package:closer_app/features/chat/snap_widgets.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:closer_bubbles/closer_bubbles.dart';
@@ -434,6 +437,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
   }
 
+  static final _rand = math.Random();
+
+  /// A short random id for photos sent together (see [ChatMessage.album]).
+  static String _albumId() {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    return String.fromCharCodes(List.generate(10, (_) => chars.codeUnitAt(_rand.nextInt(chars.length))));
+  }
+
   /// Several photos from the gallery: plain photos (no view limit), in the
   /// order picked; the typed caption and the reply go with the first.
   void _sendPhotos(List<XFile> photos) {
@@ -441,16 +452,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _text.clear();
     final reply = _replyTo;
     final outbox = ref.read(chatOutboxProvider.notifier);
-    for (var i = 0; i < photos.length; i++) {
-      outbox.send(
+    // One album: the chat shows them as a single grid, in the order picked.
+    final album = _albumId();
+    outbox.sendAll([
+      for (var i = 0; i < photos.length; i++)
         ChatDraft(
           type: MessageType.photo,
           localPath: photos[i].path,
           text: i == 0 ? caption : '',
           replyTo: i == 0 ? reply : null,
+          album: '$album.$i',
         ).withTtl(_ttl),
-      );
-    }
+    ]);
     // One buzz for the lot.
     setState(() => _replyTo = null);
     hapticSoft();
@@ -523,6 +536,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
     if (m.snapUsedUp) {
       showToast(context, m.isVideoSnap ? 'This snap is gone 👻' : 'You’ve seen this photo. It’s locked 🔒');
+      return;
+    }
+    // Opens only once it's on the phone, so it plays at once (the tile
+    // shows how far it is meanwhile).
+    if (m.uploading || !ChatMediaCache.isReady(m.mediaPath)) {
+      if (!m.uploading) ChatMediaCache.ensure(_backend, m.mediaPath, photo: false);
       return;
     }
     hapticSoft();
@@ -729,25 +748,44 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final loading = !loaded.hasValue && !loaded.hasError;
     final messages = [
       for (final m in loaded.value ?? const <ChatMessage>[])
-        if (!m.isExpired(DateTime.now())) m,
+        // Stopped with ✕ while uploading: it's being taken back.
+        if (!m.isExpired(DateTime.now()) && !(m.uploading && ChatOutbox.cancelledIds.contains(m.id))) m,
     ];
     // Sends on their way: waiting for internet (saved on the phone), then
     // uploading now. Newest last, like messages.
     final outbox = ref.watch(chatOutboxProvider);
-    // A send uploading now is in the queue too (so it survives the app
-    // dying): show it once, with its progress.
-    final shownIds = {
-      for (final m in messages) m.id,
-      for (final e in outbox) ?e.control.messageId,
-      // Stopped with ✕: its queue copy is removed a moment later.
-      ...ChatOutbox.cancelledIds,
-    };
-    final outgoing = <_Pending>[
+    final outboxIds = {for (final e in outbox) ?e.control.messageId};
+    final pending = [
+      // A send uploading now is in the queue too (so it survives the app
+      // dying): show it once, with its progress.
       for (final q in ref.watch(queuedChatProvider).value ?? const <QueuedChat>[])
-        if (!shownIds.contains(q.id)) _Pending(key: 'q${q.id}', draft: q.draft, queuedId: q.id, queuedError: q.error),
+        if (!outboxIds.contains(q.id) && !ChatOutbox.cancelledIds.contains(q.id))
+          _Pending(key: 'q${q.id}', draft: q.draft, queuedId: q.id, queuedError: q.error),
       for (final e in outbox)
         if (e.pairId == pair?.id) _Pending(key: e.key, draft: e.draft, entry: e),
-    ].reversed.toList();
+    ];
+    // In the chat already (announced, uploading): shown in its place, with
+    // its progress, so an album is one grid all along, as your partner sees.
+    final uploadingIds = {
+      for (final m in messages)
+        if (m.uploading) m.id,
+    };
+    final sentIds = {
+      for (final m in messages)
+        if (!m.uploading) m.id,
+    };
+    final inPlace = {
+      for (final p in pending)
+        if (p.messageId case final id? when uploadingIds.contains(id)) id: p,
+    };
+    // Not in the chat yet: at the bottom (photos sent together as one grid,
+    // newest row first).
+    final outgoing = _groupPending([
+      for (final p in pending)
+        if (!sentIds.contains(p.messageId) && !inPlace.containsKey(p.messageId)) p,
+    ]).reversed.toList();
+    // A run of photos sent together is one row (one Messenger-style grid).
+    final rows = groupChatAlbums(messages);
     final partnerState = partnerUid == null ? null : states[partnerUid];
     final typing = partnerState?.isTyping(DateTime.now()) ?? false;
     final partnerRead = partnerState?.readAt;
@@ -856,53 +894,93 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                 : ListView.builder(
                     reverse: true,
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    itemCount: messages.length + outgoing.length + (typing ? 1 : 0) + 1,
+                    itemCount: rows.length + outgoing.length + (typing ? 1 : 0) + 1,
                     itemBuilder: (context, i) {
+                      final outbox = ref.read(chatOutboxProvider.notifier);
+                      void retry(_Pending o) {
+                        final q = o.queuedId;
+                        if (q != null) {
+                          unawaited(_backend.retryQueuedChat(q));
+                        } else {
+                          outbox.retry(o.key);
+                        }
+                      }
+
+                      void cancel(_Pending o) {
+                        final q = o.queuedId;
+                        if (q != null) {
+                          ChatOutbox.cancelledIds.add(q);
+                          unawaited(_backend.discardQueuedChat(q));
+                        } else {
+                          outbox.cancel(o.key);
+                        }
+                      }
+
                       // Newest end: uploads in progress, then "typing…".
                       if (i < outgoing.length) {
-                        final o = outgoing[i];
-                        final outbox = ref.read(chatOutboxProvider.notifier);
+                        final group = outgoing[i];
+                        if (group.length > 1) {
+                          return _OutgoingAlbum(
+                            key: ValueKey(group.first.key),
+                            items: group,
+                            onRetry: retry,
+                            onCancel: cancel,
+                          );
+                        }
+                        final o = group.single;
                         return _OutgoingBubble(
                           key: ValueKey(o.key),
                           item: o,
-                          onRetry: () {
-                            final q = o.queuedId;
-                            if (q != null) {
-                              unawaited(_backend.retryQueuedChat(q));
-                            } else {
-                              outbox.retry(o.key);
-                            }
-                          },
-                          onCancel: () {
-                            final q = o.queuedId;
-                            if (q != null) {
-                              unawaited(_backend.discardQueuedChat(q));
-                            } else {
-                              outbox.cancel(o.key);
-                            }
-                          },
+                          onRetry: () => retry(o),
+                          onCancel: () => cancel(o),
                         );
                       }
                       final extra = outgoing.length + (typing ? 1 : 0);
                       if (typing && i == outgoing.length) return const _TypingBubble();
                       // Oldest end of the list: what the disappearing setting is.
-                      if (i == messages.length + extra) return _TtlBanner(ttl: ttl, onTap: _pickTtl);
-                      final idx = messages.length - 1 - (i - extra);
-                      final m = messages[idx];
-                      final prev = idx > 0 ? messages[idx - 1] : null;
-                      final next = idx < messages.length - 1 ? messages[idx + 1] : null;
+                      if (i == rows.length + extra) return _TtlBanner(ttl: ttl, onTap: _pickTtl);
+                      final idx = rows.length - 1 - (i - extra);
+                      final row = rows[idx];
+                      final m = row.first;
+                      final last = row.last;
+                      final prev = idx > 0 ? rows[idx - 1].last : null;
+                      final next = idx < rows.length - 1 ? rows[idx + 1].first : null;
                       final newDay = prev == null || !_sameDay(prev.createdAt, m.createdAt);
                       final groupedWithNext =
                           next != null &&
                           !next.isEvent &&
-                          next.senderId == m.senderId &&
-                          next.createdAt.difference(m.createdAt).inMinutes < 3;
-                      final seen = m.id == lastMine.id && partnerRead != null && !partnerRead.isBefore(m.createdAt);
+                          next.senderId == last.senderId &&
+                          next.createdAt.difference(last.createdAt).inMinutes < 3;
+                      // An album's "Seen" goes by its last photo.
+                      final lastIsMine = row.any((p) => p.id == lastMine.id);
+                      final seen = lastIsMine && partnerRead != null && !partnerRead.isBefore(last.createdAt);
                       final delivered =
-                          m.id == lastMine.id &&
-                          !seen &&
-                          partnerDelivered != null &&
-                          !partnerDelivered.isBefore(m.createdAt);
+                          lastIsMine && !seen && partnerDelivered != null && !partnerDelivered.isBefore(last.createdAt);
+                      // Yours, uploading from here now: in its place, with
+                      // its progress (✕ to stop, tap to retry).
+                      final uploading = [for (final p in row) ?inPlace[p.id]];
+                      if (uploading.isNotEmpty) {
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (newDay) _DaySeparator(day: m.createdAt, now: now),
+                            if (row.length > 1)
+                              _OutgoingAlbum(
+                                key: ValueKey('up${m.id}'),
+                                items: [for (final p in row) inPlace[p.id] ?? _Pending.sent(p)],
+                                onRetry: retry,
+                                onCancel: cancel,
+                              )
+                            else
+                              _OutgoingBubble(
+                                key: ValueKey('up${m.id}'),
+                                item: uploading.single,
+                                onRetry: () => retry(uploading.single),
+                                onCancel: () => cancel(uploading.single),
+                              ),
+                          ],
+                        );
+                      }
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -913,7 +991,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               mine: m.senderId == me,
                               name: name,
                               current: ttl,
-                              outcome: _outcomeOf(messages, idx),
+                              // Events are never in an album: their row is one message.
+                              outcome: _outcomeOf(messages, messages.indexOf(m)),
                               canAccept: pair?.canChangeChatTtl(me) ?? false,
                               onAccept: () => _acceptTtl(ChatTtl.parse(m.text)),
                               onDecline: () => _declineTtl(m),
@@ -943,8 +1022,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               delivered: delivered,
                               onLongPress: () => _actions(m, me),
                               onSwipeReply: () => _reply(m),
-                              onSwipeSave: m.canSave ? () => _toggleSave(m) : null,
+                              // An album saves photo by photo (long-press one).
+                              onSwipeSave: row.length == 1 && m.canSave ? () => _toggleSave(m) : null,
                               onOpenSnap: () => _openSnap(m, me, name),
+                              album: row.length > 1 ? row : null,
+                              onLongPressPhoto: (p) => _actions(p, me),
                             ),
                         ],
                       );
@@ -1390,6 +1472,23 @@ class _SnapTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = message;
+    // Theirs: opens once it's on the phone (it downloads as it comes), so
+    // it plays at once; meanwhile a ring shows how far it is.
+    if (!mine && !m.snapUsedUp) {
+      return ValueListenableBuilder<int>(
+        valueListenable: ChatMediaCache.changes,
+        builder: (context, _, _) {
+          if (m.uploading) return _tile(context, sending: true);
+          if (ChatMediaCache.isReady(m.mediaPath)) return _tile(context);
+          return _tile(context, loading: ChatMediaCache.progressOf(m.mediaPath) ?? 0);
+        },
+      );
+    }
+    return _tile(context, sending: m.uploading);
+  }
+
+  Widget _tile(BuildContext context, {bool sending = false, double? loading}) {
+    final m = message;
     final gone = m.snapUsedUp;
     final video = m.isVideoSnap;
     final kind = video ? 'Snap' : 'Photo';
@@ -1400,6 +1499,7 @@ class _SnapTile extends StatelessWidget {
     if (mine) {
       title = kind;
       sub = switch (m.views) {
+        _ when sending => 'Sending…',
         _ when m.isSaved && !gone => m.views == 0 ? 'Saved · not opened yet' : 'Saved · opened',
         0 when m.pending => 'Sending…',
         0 => 'Delivered · opens ${m.viewLimit == 1 ? 'once' : (m.viewLimit == 2 ? 'twice' : '${m.viewLimit} times')}',
@@ -1409,11 +1509,18 @@ class _SnapTile extends StatelessWidget {
     } else if (gone) {
       title = kind;
       sub = video ? 'Opened' : 'Seen · locked';
+    } else if (sending) {
+      title = kind;
+      sub = 'Sending…';
+    } else if (loading != null) {
+      title = kind;
+      sub = loading > 0 ? 'Loading… ${(loading * 100).round()}%' : 'Loading…';
     } else {
       title = video ? 'Tap to view' : 'Tap to view photo';
       sub = m.isSaved ? 'Saved · opens any time' : '${m.views}/${m.viewLimit} seen · $leftText';
     }
-    final active = !mine && !gone;
+    final waiting = sending || loading != null;
+    final active = !mine && !gone && !waiting;
     final icon = gone ? (video ? '✓' : '🔒') : (video ? '👻' : '📷');
     return InkWell(
       onTap: onTap,
@@ -1430,7 +1537,12 @@ class _SnapTile extends StatelessWidget {
               color: active ? context.cc.accent : fg.withValues(alpha: 0.12),
               border: gone ? Border.all(color: fg.withValues(alpha: 0.4), width: 1.5) : null,
             ),
-            child: Text(icon, style: TextStyle(fontSize: 16, color: fg)),
+            child: waiting
+                ? Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: _MediaRing(progress: loading, size: 22, color: fg),
+                  )
+                : Text(icon, style: TextStyle(fontSize: 16, color: fg)),
           ),
           const SizedBox(width: 10),
           Column(
@@ -1455,7 +1567,15 @@ class _SnapTile extends StatelessWidget {
 /// A send not in the chat yet: uploading ([entry]) or saved on the phone
 /// until there's internet ([queuedId]).
 class _Pending {
-  const _Pending({required this.key, required this.draft, this.entry, this.queuedId, this.queuedError});
+  const _Pending({required this.key, required this.draft, this.entry, this.queuedId, this.queuedError}) : sent = null;
+
+  /// Already up (an album photo whose siblings still upload).
+  const _Pending.sent(ChatMessage this.sent)
+    : key = 'sent',
+      draft = const ChatDraft(type: MessageType.photo),
+      entry = null,
+      queuedId = null,
+      queuedError = null;
 
   final String key;
   final ChatDraft draft;
@@ -1464,6 +1584,132 @@ class _Pending {
 
   /// Kept on the phone after it failed: "Tap to retry".
   final String? queuedError;
+
+  final ChatMessage? sent;
+
+  /// The chat message it becomes (known once the send picked it).
+  String? get messageId => queuedId ?? entry?.control.messageId;
+
+  bool get failed => (entry?.failed ?? false) || queuedError != null;
+  bool get queued => queuedId != null && !failed;
+}
+
+/// Sends on their way (oldest first) in rows: photos of one album, picked
+/// together, share a row (one grid); everything else is a row of its own.
+List<List<_Pending>> _groupPending(List<_Pending> items) {
+  final rows = <List<_Pending>>[];
+  for (final p in items) {
+    final id = p.draft.type == MessageType.photo ? albumIdOf(p.draft.album) : null;
+    if (id != null && rows.isNotEmpty && albumIdOf(rows.last.first.draft.album) == id) {
+      rows.last.add(p);
+    } else {
+      rows.add([p]);
+    }
+  }
+  return rows;
+}
+
+/// Photos picked together, uploading: one grid like the sent album, each
+/// photo with its own progress ring (✕ to stop it, tap to retry if it failed).
+class _OutgoingAlbum extends StatelessWidget {
+  const _OutgoingAlbum({required this.items, required this.onRetry, required this.onCancel, super.key});
+
+  final List<_Pending> items;
+  final void Function(_Pending item) onRetry;
+  final void Function(_Pending item) onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = chatPhotoMaxWidth(MediaQuery.sizeOf(context).width);
+    final failed = items.where((p) => p.failed).length;
+    final going = items.where((p) => p.sent == null).toList();
+    final waiting = going.every((p) => p.queued);
+    final status = failed > 0
+        ? (failed == 1 ? '1 photo didn’t send · tap it to retry' : '$failed photos didn’t send · tap to retry')
+        : waiting
+        ? 'Waiting for internet'
+        : going.length == items.length
+        ? 'Sending ${items.length} photos…'
+        : 'Sending ${items.length - going.length + 1} of ${items.length}…';
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 2, bottom: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ChatPhotoGrid(
+              count: items.length,
+              width: width,
+              radius: 20,
+              tile: (context, i) {
+                final p = items[i];
+                // Up already: just the photo.
+                if (p.sent case final m?) return _ChatPhoto(message: m);
+                final progress = p.entry?.progress ?? 0;
+                return GestureDetector(
+                  onTap: p.failed ? () => onRetry(p) : null,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (p.draft.localPath != null)
+                        Image.file(File(p.draft.localPath!), fit: BoxFit.cover, gaplessPlayback: true),
+                      ColoredBox(color: p.failed ? const Color(0xB3D64560) : const Color(0x55000000)),
+                      Center(
+                        child: SizedBox(
+                          width: 26,
+                          height: 26,
+                          child: p.queued
+                              ? const Icon(Icons.schedule_rounded, color: Colors.white, size: 24)
+                              : p.failed
+                              ? const Icon(Icons.refresh_rounded, color: Colors.white, size: 24)
+                              : CircularProgressIndicator(
+                                  value: progress == 0 ? null : progress,
+                                  strokeWidth: 2.6,
+                                  color: Colors.white,
+                                  backgroundColor: Colors.white24,
+                                ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: Semantics(
+                          button: true,
+                          label: p.failed || p.entry == null ? 'Remove' : 'Stop sending',
+                          child: GestureDetector(
+                            onTap: () => onCancel(p),
+                            behavior: HitTestBehavior.opaque,
+                            child: Container(
+                              width: 24,
+                              height: 24,
+                              decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
+                              child: const Icon(Icons.close_rounded, color: Colors.white, size: 16),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4, right: 4),
+              child: Text(
+                status,
+                style: context.tt.labelSmall?.copyWith(
+                  color: failed > 0 ? const Color(0xFFD64560) : context.cc.muted,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ).animate().fadeIn(duration: 180.ms);
+  }
 }
 
 /// Your photo, snap or voice message on its way: how far the upload is
@@ -1529,10 +1775,12 @@ class _OutgoingBubble extends StatelessWidget {
     final Widget content;
     final visual = d.isImage || d.isVideo;
     if (visual && d.localPath != null) {
+      // The same box a sent photo gets, so it doesn't jump in size once sent.
+      final maxW = chatPhotoMaxWidth(MediaQuery.sizeOf(context).width);
       content = ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 240, maxHeight: 300),
+          constraints: BoxConstraints(maxWidth: maxW, maxHeight: maxW * 4 / 3),
           child: Stack(
             alignment: Alignment.center,
             children: [
@@ -1651,9 +1899,79 @@ class _ChatPhoto extends StatelessWidget {
           );
     final photo = local != null && File(local).existsSync()
         ? Image.file(File(local), fit: BoxFit.cover, gaplessPlayback: true)
+        : m.mediaPath == null
+        // Still uploading on their phone: its blurred preview meanwhile.
+        ? (loading ?? ColoredBox(color: context.cc.accent.withValues(alpha: 0.15)))
         : StoredImage(m.mediaPath, loading: loading == null ? null : SizedBox.expand(child: loading));
-    if (thumb == null) return photo;
-    return AspectRatio(aspectRatio: thumb.aspectRatio.clamp(0.5, 2.0), child: photo);
+    // The parent sizes it (its own shape, or a square album tile): fill that.
+    return SizedBox.expand(child: photo);
+  }
+}
+
+/// A ring showing how far a download (or the sender's upload) is.
+class _MediaRing extends StatelessWidget {
+  const _MediaRing({required this.progress, this.size = 30, this.color = Colors.white});
+
+  /// 0..1, or null while it's not known yet.
+  final double? progress;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    height: size,
+    child: CircularProgressIndicator(
+      value: progress == null || progress! <= 0 ? null : progress,
+      strokeWidth: size > 24 ? 3 : 2.2,
+      color: color,
+      backgroundColor: color.withValues(alpha: 0.25),
+    ),
+  );
+}
+
+/// One of your partner's chat photos: while it's still uploading on their
+/// phone or downloading here, a ring shows how far it is and it doesn't
+/// open yet; once it's here, a tap opens it at once.
+class _PhotoGate extends ConsumerWidget {
+  const _PhotoGate({required this.message, required this.mine, required this.child, this.onOpen, this.onLongPress});
+
+  final ChatMessage message;
+  final bool mine;
+  final Widget child;
+  final VoidCallback? onOpen;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final m = message;
+    // Yours: from this phone (or already loaded when you sent it).
+    if (mine && !m.uploading) return GestureDetector(onTap: onOpen, onLongPress: onLongPress, child: child);
+    return ValueListenableBuilder<int>(
+      valueListenable: ChatMediaCache.changes,
+      builder: (context, _, _) {
+        final ready = !m.uploading && ChatMediaCache.isReady(m.mediaPath);
+        if (!ready && !m.uploading && !ChatMediaCache.isLoading(m.mediaPath)) {
+          // Not on its way (a restart, or no connection last time): now.
+          final backend = ref.read(backendProvider);
+          WidgetsBinding.instance.addPostFrameCallback((_) => ChatMediaCache.ensure(backend, m.mediaPath, photo: true));
+        }
+        return GestureDetector(
+          onTap: ready ? onOpen : null,
+          onLongPress: onLongPress,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              child,
+              if (!ready) ...[
+                const ColoredBox(color: Color(0x33000000)),
+                Center(child: _MediaRing(progress: ChatMediaCache.progressOf(m.mediaPath))),
+              ],
+            ],
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -1732,7 +2050,15 @@ class _Bubble extends StatefulWidget {
     required this.onSwipeSave,
     required this.onOpenSnap,
     this.delivered = false,
+    this.album,
+    this.onLongPressPhoto,
   });
+
+  /// Photos sent together ([message] is the first): shown as one grid.
+  final List<ChatMessage>? album;
+
+  /// Long-press on one photo of an [album]: that photo's actions.
+  final void Function(ChatMessage photo)? onLongPressPhoto;
 
   final ChatMessage message;
   final bool mine;
@@ -1766,10 +2092,16 @@ class _BubbleState extends State<_Bubble> {
   @override
   Widget build(BuildContext context) {
     final m = widget.message;
+    final album = widget.album;
+    final all = album ?? [m];
     final mine = widget.mine;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // Messenger-size photos: about two thirds of the screen.
+    final photoWidth = chatPhotoMaxWidth(MediaQuery.sizeOf(context).width);
+    // Every emoji on any photo of an album shows once, under the grid.
+    final reactions = {for (final p in all) ...p.reactions.values};
     // Saved messages get a warm amber bubble (both sides) so they stand out.
-    final saved = m.isSaved && !m.isDeleted;
+    final saved = all.any((p) => p.isSaved) && !m.isDeleted;
     final onBrand = mine && !saved;
     final fg = onBrand ? Colors.white : context.cs.onSurface;
     final bubbleColor = saved
@@ -1785,6 +2117,33 @@ class _BubbleState extends State<_Bubble> {
         '🚫 Message deleted',
         style: TextStyle(color: fg.withValues(alpha: 0.7), fontStyle: FontStyle.italic),
       );
+    } else if (album != null) {
+      final paths = [for (final p in album) ?p.mediaPath];
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ChatPhotoGrid(
+            count: album.length,
+            width: photoWidth,
+            radius: m.text.isEmpty && m.replyTo == null ? 20 : 14,
+            tile: (context, i) => _PhotoGate(
+              message: album[i],
+              mine: mine,
+              onOpen: () => openChatPhotos(context, paths, initial: paths.indexOf(album[i].mediaPath ?? '')),
+              onLongPress: widget.onLongPressPhoto == null ? null : () => widget.onLongPressPhoto!(album[i]),
+              child: _ChatPhoto(message: album[i]),
+            ),
+          ),
+          if (m.text.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: Text(m.text, style: context.tt.bodyLarge?.copyWith(color: fg)),
+            ),
+          ],
+        ],
+      );
     } else {
       content = switch (m.type) {
         MessageType.text => Text(
@@ -1796,19 +2155,25 @@ class _BubbleState extends State<_Bubble> {
           durationMs: m.durationMs,
           onDark: onBrand,
           seed: m.id.hashCode,
+          sending: m.uploading,
+          // Theirs plays once it's on the phone (it downloads as it comes).
+          waitForDownload: !mine,
         ),
         MessageType.snap => _SnapTile(message: m, mine: mine, fg: fg, onTap: widget.onOpenSnap),
         MessageType.event => const SizedBox.shrink(),
         MessageType.photo => Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            GestureDetector(
-              onTap: () => _openPhoto(context, m.mediaPath),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(m.text.isEmpty && m.replyTo == null ? 20 : 14),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 240, maxHeight: 300),
-                  child: m.mediaPath == null ? const SizedBox(width: 200, height: 150) : _ChatPhoto(message: m),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(m.text.isEmpty && m.replyTo == null ? 20 : 14),
+              // Its own shape (from the preview), like Messenger.
+              child: SizedBox.fromSize(
+                size: chatPhotoSize(m.thumb?.aspectRatio, photoWidth),
+                child: _PhotoGate(
+                  message: m,
+                  mine: mine,
+                  onOpen: m.mediaPath == null ? null : () => openChatPhotos(context, [m.mediaPath!]),
+                  child: _ChatPhoto(message: m),
                 ),
               ),
             ),
@@ -1821,7 +2186,7 @@ class _BubbleState extends State<_Bubble> {
       };
     }
 
-    final photo = m.type == MessageType.photo && !m.isDeleted;
+    final photo = (m.type == MessageType.photo || album != null) && !m.isDeleted;
     // A photo on its own needs no frame around it: just the picture. With a
     // caption or a reply (text to sit on) or saved (the gold edge), it keeps
     // its bubble.
@@ -1940,10 +2305,10 @@ class _BubbleState extends State<_Bubble> {
                   clipBehavior: Clip.none,
                   children: [
                     Padding(
-                      padding: EdgeInsets.only(bottom: m.reactions.isEmpty ? 0 : 14),
+                      padding: EdgeInsets.only(bottom: reactions.isEmpty ? 0 : 14),
                       child: bubble,
                     ),
-                    if (m.reactions.isNotEmpty)
+                    if (reactions.isNotEmpty)
                       Positioned(
                         bottom: 0,
                         right: mine ? null : -4,
@@ -1955,7 +2320,7 @@ class _BubbleState extends State<_Bubble> {
                             borderRadius: BorderRadius.circular(999),
                             boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 4, offset: Offset(0, 1))],
                           ),
-                          child: Text(m.reactions.values.toSet().join(), style: const TextStyle(fontSize: 13)),
+                          child: Text(reactions.join(), style: const TextStyle(fontSize: 13)),
                         ).animate().scale(duration: 250.ms, curve: Curves.easeOutBack),
                       ),
                   ],
@@ -2026,24 +2391,6 @@ class _BubbleState extends State<_Bubble> {
         ],
       ),
     );
-  }
-
-  void _openPhoto(BuildContext context, String? path) {
-    if (path == null) return;
-    FocusManager.instance.primaryFocus?.unfocus();
-    Navigator.of(context)
-        .push(
-          MaterialPageRoute<void>(
-            builder: (_) => Scaffold(
-              backgroundColor: Colors.black,
-              appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
-              body: InteractiveViewer(
-                child: Center(child: StoredImage(path, fit: BoxFit.contain)),
-              ),
-            ),
-          ),
-        )
-        .ignore();
   }
 }
 

@@ -223,6 +223,17 @@ abstract class CloserBackend {
   /// Uploads the photo / voice file (if any) and sends the message.
   /// [control] follows the upload's progress and can cancel it.
   Future<void> sendMessage(ChatDraft draft, {UploadControl? control});
+
+  /// Puts photos, snaps and voice messages in the chat right away, marked as
+  /// still uploading, so the partner sees them at once (photos with their
+  /// blurred preview; several together in one write, so an album shows as
+  /// one grid from the start). Returns their message ids, in order, for
+  /// [UploadControl.messageId] (with [UploadControl.announced]) of the sends
+  /// that fill in the files. Empty when this backend doesn't need it.
+  Future<List<String>> announceMessages(List<ChatDraft> drafts);
+
+  /// Takes back an announced message whose upload was stopped or dropped.
+  Future<void> discardAnnounced(String messageId);
   Future<void> reactToMessage(String messageId, String? emoji);
 
   /// Sender only: replaces the message with "Deleted message". A saved one
@@ -309,6 +320,7 @@ abstract class CloserBackend {
 
   // ---------------------------------------------------------------- games
   Stream<List<Game>> watchGames(String pairId);
+
   /// Starts a game about you, from [source]'s questions. With [questionIds]
   /// (your own, up to 5) those are used; a game is topped up to 5 with
   /// Duosy's questions.
