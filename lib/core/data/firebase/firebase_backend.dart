@@ -680,6 +680,8 @@ class FirebaseBackend implements CloserBackend {
         await _queue.fail(e, _failureReason(err));
       }
     }
+    // Online and the queue gone through: clear up uploads left behind.
+    await _sweepStrandedUploads(uid);
   }
 
   void _scheduleRetry() {
@@ -1632,6 +1634,7 @@ class FirebaseBackend implements CloserBackend {
     for (var i = 0; i < drafts.length; i++) {
       batch.set(col.doc(ids[i]), _messageData(drafts[i], null, thumb: thumbs[i], uploading: true));
     }
+    _announced.addAll(ids);
     batch.set(_db.doc('pairs/$pairId/chatState/$_uid'), {
       'readAt': FieldValue.serverTimestamp(),
       'typingUntil': null,
@@ -1640,8 +1643,52 @@ class FirebaseBackend implements CloserBackend {
     return ids;
   }
 
+  /// Announced in this run and still on their way (their sends know them).
+  final _announced = <String>{};
+  Timer? _sweepTimer;
+
+  /// Your "uploading" messages nothing will fill in anymore: the app was
+  /// closed or killed before their upload started (photos of an album wait
+  /// their turn), so there's no copy on the phone to send. Taken back, so
+  /// they don't say "Sending…" forever in your partner's chat. Ones saved in
+  /// the queue, or sent in this run, are left alone.
+  Future<void> _sweepStrandedUploads(String uid) async {
+    final pairId = _pairId;
+    if (pairId == null) return;
+    try {
+      final q = await _db
+          .collection('pairs/$pairId/messages')
+          .where('senderId', isEqualTo: uid)
+          .where('uploading', isEqualTo: true)
+          .get();
+      if (q.docs.isEmpty) return;
+      final queued = {for (final e in await _queue.items()) e.itemId};
+      // Just put in the chat: its send may not have reached the queue yet.
+      final recent = DateTime.now().subtract(const Duration(minutes: 2));
+      var lookAgain = false;
+      for (final d in q.docs) {
+        if (_announced.contains(d.id) || queued.contains(d.id) || _sending.contains(d.id)) continue;
+        final m = ChatMessage.fromJson(d.id, d.data());
+        if (d.metadata.hasPendingWrites || m.createdAt.isAfter(recent)) {
+          lookAgain = true;
+          continue;
+        }
+        debugPrint('Taking back stranded upload ${d.id}');
+        unawaited(d.reference.delete().catchError((Object e) => debugPrint('stranded upload ${d.id}: $e')));
+      }
+      // Too new to judge yet: look again once it isn't.
+      if (lookAgain) {
+        _sweepTimer?.cancel();
+        _sweepTimer = Timer(const Duration(minutes: 2, seconds: 30), () => unawaited(_sweepStrandedUploads(uid)));
+      }
+    } on Object catch (e) {
+      debugPrint('sweep stranded uploads: $e');
+    }
+  }
+
   @override
   Future<void> discardAnnounced(String messageId) async {
+    _announced.remove(messageId);
     final pairId = _pairId;
     if (pairId == null) return;
     // Only an "uploading" one of yours can go (the rules check it).
@@ -1655,6 +1702,7 @@ class FirebaseBackend implements CloserBackend {
 
   /// Fills in the file of an announced message: it opens for the partner.
   void _finishMessage(String pairId, String messageId, ChatDraft draft, String media) {
+    _announced.remove(messageId);
     final ref = _db.doc('pairs/$pairId/messages/$messageId');
     unawaited(
       ref.update({'mediaPath': media, 'uploading': FieldValue.delete()}).catchError((Object e) async {

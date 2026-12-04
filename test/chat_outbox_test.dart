@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:closer_app/app/providers.dart';
@@ -19,6 +20,31 @@ class _FakeBackend implements CloserBackend {
     control?.report(0.4);
     if (!ok) throw const CloserException('Upload failed');
     control?.messageId = 'm$calls';
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+/// Announces (when [announce] completes) and records what's sent/discarded.
+class _AnnouncingBackend implements CloserBackend {
+  final announce = Completer<List<String>>();
+  final sent = <String>[];
+  final discarded = <String>[];
+  CloserException? failWith;
+
+  @override
+  Future<List<String>> announceMessages(List<ChatDraft> drafts) => announce.future;
+
+  @override
+  Future<void> discardAnnounced(String messageId) async => discarded.add(messageId);
+
+  @override
+  Future<void> sendMessage(ChatDraft draft, {UploadControl? control}) async {
+    if (control?.cancelled ?? false) throw const SendCancelledException();
+    if (failWith case final e?) throw e;
+    control?.messageId ??= 'new';
+    sent.add(control!.messageId!);
   }
 
   @override
@@ -120,6 +146,52 @@ void main() {
     await pumpEventQueue();
     expect(c.read(chatOutboxProvider), isEmpty);
     expect(backend.calls, 1);
+  });
+
+  test('photos picked together are announced together and filled in, in order', () async {
+    final backend = _AnnouncingBackend();
+    final c = ProviderContainer(overrides: [backendProvider.overrideWithValue(backend)]);
+    addTearDown(c.dispose);
+    c.read(chatOutboxProvider.notifier).sendAll(const [
+      ChatDraft(type: MessageType.photo, localPath: '/a.jpg', album: 'abcd.0'),
+      ChatDraft(type: MessageType.photo, localPath: '/b.jpg', album: 'abcd.1'),
+    ]);
+    backend.announce.complete(['m1', 'm2']);
+    await pumpEventQueue();
+    expect(backend.sent, ['m1', 'm2']);
+    expect(backend.discarded, isEmpty);
+    expect(c.read(chatOutboxProvider), isEmpty);
+  });
+
+  test('✕ while it is being put in the chat takes the stand-in back', () async {
+    final backend = _AnnouncingBackend();
+    final c = ProviderContainer(overrides: [backendProvider.overrideWithValue(backend)]);
+    addTearDown(c.dispose);
+    c.read(chatOutboxProvider.notifier)
+      ..send(const ChatDraft(type: MessageType.voice, localPath: '/v.m4a', durationMs: 3000))
+      ..cancel(c.read(chatOutboxProvider).single.key);
+    backend.announce.complete(['m1']);
+    await pumpEventQueue();
+    expect(backend.discarded, ['m1']);
+    expect(backend.sent, isEmpty);
+  });
+
+  test('a send that fails before it gets going takes its stand-in back; a retry sends it fresh', () async {
+    final backend = _AnnouncingBackend()..failWith = const CloserException('Too long');
+    final c = ProviderContainer(overrides: [backendProvider.overrideWithValue(backend)]);
+    addTearDown(c.dispose);
+    final outbox = c.read(chatOutboxProvider.notifier)
+      ..send(const ChatDraft(type: MessageType.voice, localPath: '/v.m4a', durationMs: 3000));
+    backend.announce.complete(['m1']);
+    await pumpEventQueue();
+    expect(backend.discarded, ['m1']);
+    final failed = c.read(chatOutboxProvider).single;
+    expect(failed.control.announced, isFalse);
+    backend.failWith = null;
+    outbox.retry(failed.key);
+    await pumpEventQueue();
+    // Not the taken-back id: a new message.
+    expect(backend.sent, ['new']);
   });
 
   test('chat state knows when their phone got your messages', () {

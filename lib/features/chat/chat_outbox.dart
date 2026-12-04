@@ -107,6 +107,12 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
       final ids = await ref.read(backendProvider).announceMessages([for (final e in entries) e.draft]);
       if (ids.length != entries.length) return;
       for (final (i, e) in entries.indexed) {
+        // ✕ tapped while it was being put in the chat: take it back.
+        if (e.control.cancelled) {
+          cancelledIds.add(ids[i]);
+          unawaited(ref.read(backendProvider).discardAnnounced(ids[i]));
+          continue;
+        }
         e.control
           ..messageId = ids[i]
           ..announced = true;
@@ -195,6 +201,16 @@ class ChatOutbox extends Notifier<List<OutboxEntry>> {
   }
 
   void _fail(OutboxEntry entry, String why) {
+    // It never got going (nothing kept on the phone): its "uploading"
+    // stand-in must not sit in your partner's chat meanwhile. A retry sends
+    // it fresh.
+    final c = entry.control;
+    if (c.announced && c.messageId != null) {
+      unawaited(ref.read(backendProvider).discardAnnounced(c.messageId!));
+      c
+        ..messageId = null
+        ..announced = false;
+    }
     final now = _find(entry.key);
     if (now != null && identical(now.control, entry.control)) _replace(now.copyWith(error: why));
   }

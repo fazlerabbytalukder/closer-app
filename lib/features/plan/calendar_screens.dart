@@ -426,6 +426,10 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   bool _countdown = false;
   bool _virtual = false;
   int _remind = 60; // minutes before
+
+  /// The reminder was picked by hand: a category's default no longer
+  /// replaces it.
+  bool _remindPicked = false;
   Countdown? _existing;
   bool _busy = false;
 
@@ -506,19 +510,21 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   void _applyCategoryDefaults(EventCategory c, {bool keepEmoji = false}) {
     _category = c;
     if (!keepEmoji) _emoji = c.emoji;
+    // A reminder picked by hand (a custom one too) stays as it is.
+    final keepRemind = _remindPicked;
     switch (c) {
       case EventCategory.birthday || EventCategory.anniversary:
         _yearly = true;
         _allDay = true;
         _countdown = true;
-        _remind = Countdown.minutesPerDay;
+        if (!keepRemind) _remind = Countdown.minutesPerDay;
       case EventCategory.trip:
         _allDay = true;
         _countdown = true;
-        _remind = Countdown.minutesPerDay;
+        if (!keepRemind) _remind = Countdown.minutesPerDay;
       case EventCategory.date || EventCategory.meetup || EventCategory.call:
         _allDay = false;
-        _remind = 60;
+        if (!keepRemind) _remind = 60;
       case EventCategory.other:
         break;
     }
@@ -568,6 +574,8 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   /// "Remind us" choices as a soft bottom sheet: one card per option, the
   /// current one ringed and ticked, then "Custom…".
   Future<void> _pickRemind(List<int> values, int current) async {
+    // Not one of the presets: it was set with "Custom…".
+    final custom = !values.contains(current);
     IconData iconFor(int m) => switch (m) {
       0 => Icons.notifications_active_outlined,
       < 60 => Icons.timer_outlined,
@@ -607,7 +615,11 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
             icon: Icons.tune_rounded,
             tone: SoftTone.yellow,
             title: 'Custom…',
-            subtitle: 'Pick minutes, hours or days',
+            // A custom time is the one in use: say so, ticked.
+            subtitle: custom
+                ? Countdown.describeRemind(current, hasTime: !_isAllDay)
+                : (_isAllDay ? 'Pick how many days before' : 'Pick minutes, hours or days'),
+            selected: custom,
             onTap: () => Navigator.pop(ctx, _customRemind),
           ),
         ),
@@ -617,19 +629,23 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     if (picked == _customRemind) {
       await _pickCustomRemind();
     } else {
-      setState(() => _remind = picked);
+      setState(() {
+        _remind = picked;
+        _remindPicked = true;
+      });
     }
   }
 
   Future<void> _pickCustomRemind() async {
     final picked = await showDialog<int>(
       context: context,
-      builder: (_) => _CustomRemindDialog(initialMinutes: _remind),
+      builder: (_) => _CustomRemindDialog(initialMinutes: _effectiveRemind, daysOnly: _isAllDay),
     );
-    if (picked != null) setState(() => _remind = picked);
-    if (picked != null && _isAllDay && picked % Countdown.minutesPerDay != 0 && mounted) {
-      showToast(context, 'All-day reminders are in whole days');
-    }
+    if (picked == null || !mounted) return;
+    setState(() {
+      _remind = picked;
+      _remindPicked = true;
+    });
   }
 
   /// Date / time row: white card, tinted icon tile, bold text, pencil.
@@ -655,7 +671,8 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   Widget build(BuildContext context) {
     final presets = _isAllDay ? _dayPresets : _remindPresets;
     final remind = _effectiveRemind;
-    final remindValues = [...presets, if (!presets.contains(remind)) remind];
+    // A custom time shows on the "Custom…" option (ticked), not as a preset.
+    final remindValues = presets;
     final plus = ref.watch(isPlusProvider);
     final countdownsUsed = (ref.watch(countdownsProvider).value ?? const <Countdown>[]).length;
     final countdownLocked =
@@ -1213,9 +1230,13 @@ class _FieldCard extends StatelessWidget {
 
 /// "Remind us 45 minutes / 6 hours / 10 days before".
 class _CustomRemindDialog extends StatefulWidget {
-  const _CustomRemindDialog({required this.initialMinutes});
+  const _CustomRemindDialog({required this.initialMinutes, this.daysOnly = false});
 
   final int initialMinutes;
+
+  /// All-day events are reminded in whole days (by the daily job): only
+  /// days to pick, so nothing gets rounded away behind your back.
+  final bool daysOnly;
 
   @override
   State<_CustomRemindDialog> createState() => _CustomRemindDialogState();
@@ -1227,17 +1248,27 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
   late final TextEditingController _amount;
   late String _unit;
 
+  Map<String, int> get _choices => widget.daysOnly ? const {'days': Countdown.minutesPerDay} : _units;
+
   @override
   void initState() {
     super.initState();
     final m = widget.initialMinutes;
-    _unit = m > 0 && m % Countdown.minutesPerDay == 0
-        ? 'days'
-        : m > 0 && m % 60 == 0
-        ? 'hours'
-        : 'minutes';
-    final n = m <= 0 ? 30 : m ~/ _units[_unit]!;
-    _amount = TextEditingController(text: '$n');
+    if (widget.daysOnly) {
+      _unit = 'days';
+      final days = m ~/ Countdown.minutesPerDay;
+      _amount = TextEditingController(text: '${days <= 0 ? 1 : days}');
+    } else {
+      _unit = m > 0 && m % Countdown.minutesPerDay == 0
+          ? 'days'
+          : m > 0 && m % 60 == 0
+          ? 'hours'
+          : 'minutes';
+      final n = m <= 0 ? 30 : m ~/ _units[_unit]!;
+      _amount = TextEditingController(text: '$n');
+    }
+    // Ready to type over (no deleting the old number first).
+    _amount.selection = TextSelection(baseOffset: 0, extentOffset: _amount.text.length);
   }
 
   @override
@@ -1265,11 +1296,13 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SoftSheetHeader(
-              icon: Icon(Icons.tune_rounded),
+            SoftSheetHeader(
+              icon: const Icon(Icons.tune_rounded),
               tone: SoftTone.yellow,
               title: 'Remind us before',
-              subtitle: 'How long before should we both get a nudge?',
+              subtitle: widget.daysOnly
+                  ? 'How many days before should we both get a nudge?'
+                  : 'How long before should we both get a nudge?',
               centered: true,
             ),
             const SizedBox(height: 20),
@@ -1285,7 +1318,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
             const SizedBox(height: 14),
             Row(
               children: [
-                for (final (i, u) in _units.keys.indexed) ...[
+                for (final (i, u) in _choices.keys.indexed) ...[
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
                     child: _ChoicePill(
