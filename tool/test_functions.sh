@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the Cloud Functions tests (functions/test/) against the emulators
-# (auth, firestore, functions). Needs Java 21+; Android Studio's own Java is
+# (auth, firestore, functions, storage). Needs Java 21+; Android Studio's own Java is
 # used if the one on the PATH is older.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -23,5 +23,5 @@ fi
 trap '[ "$made_secret" = 1 ] && rm -f "$secret"' EXIT
 
 npm --prefix functions run build
-npx -y firebase-tools@latest emulators:exec --only auth,firestore,functions --project demo-duosy-fns \
+npx -y firebase-tools@latest emulators:exec --only auth,firestore,functions,storage --project demo-duosy-fns \
   "node --test functions/test/*.test.mjs"
