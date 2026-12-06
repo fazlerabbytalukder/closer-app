@@ -27,6 +27,9 @@ abstract final class PushTypes {
   static const callNudge = 'call_nudge';
   static const unpaired = 'unpaired';
 
+  /// A calendar event that rings as an alarm changed: set alarms again.
+  static const eventAlarm = 'event_alarm';
+
   /// Every name above, for the test.
   static List<String> get all => [
     questionRevealed,
@@ -44,5 +47,6 @@ abstract final class PushTypes {
     callEnd,
     callNudge,
     unpaired,
+    eventAlarm,
   ];
 }

@@ -57,7 +57,16 @@ abstract final class EventAlarms {
 
   /// Sets this phone's alarms to match [events]: new and moved ones set,
   /// removed ones (and ones turned off) cancelled.
-  static Future<void> sync(List<Countdown> events, SharedPreferences prefs, {DateTime? now}) async {
+  static Future<void> sync(List<Countdown> events, SharedPreferences prefs, {DateTime? now}) {
+    // One at a time: two at once would cancel each other's alarms.
+    return _queue = _queue.then((_) => _sync(events, prefs, now: now)).catchError((Object e) {
+      debugPrint('EventAlarms: $e');
+    });
+  }
+
+  static Future<void> _queue = Future.value();
+
+  static Future<void> _sync(List<Countdown> events, SharedPreferences prefs, {DateTime? now}) async {
     if (!Platform.isAndroid) return;
     final at = now ?? DateTime.now();
     final wanted = plan(events, at);
@@ -68,9 +77,14 @@ abstract final class EventAlarms {
     try {
       final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       await android?.createNotificationChannel(channel);
+      // The app closed may have set them meanwhile (a push): read afresh.
+      await prefs.reload();
       final old = prefs.getStringList(_idsKey) ?? const [];
-      for (final id in old) {
-        await _plugin.cancel(id: int.parse(id));
+      for (final entry in old) {
+        final [id, ms] = [...entry.split('@'), '0'].take(2).map(int.parse).toList();
+        // Rung already: cancelling would silence an alarm ringing right now.
+        if (ms > 0 && ms <= at.millisecondsSinceEpoch) continue;
+        await _plugin.cancel(id: id);
       }
       if (wanted.isEmpty) {
         await prefs.remove(_idsKey);
@@ -108,8 +122,10 @@ abstract final class EventAlarms {
           ),
         );
       }
-      await prefs.setStringList(_idsKey, [for (final w in wanted) '${w.$1}']);
+      await prefs.setStringList(_idsKey, [for (final w in wanted) '${w.$1}@${w.$2.millisecondsSinceEpoch}']);
     } on Object catch (e) {
+      // Tried again on the next change.
+      _lastSig = null;
       debugPrint('EventAlarms: $e');
     }
   }

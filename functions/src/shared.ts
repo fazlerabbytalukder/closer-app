@@ -6,7 +6,7 @@
 import {onDocumentCreated, onDocumentUpdated, onDocumentWritten} from "firebase-functions/v2/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {DocumentData} from "firebase-admin/firestore";
-import {db, REGION, PairDoc, getUser, firstName, notify, safeTz, logger} from "./common";
+import {db, REGION, PairDoc, getUser, firstName, notify, safeTz, logger, sendMulticast} from "./common";
 
 /** The other member of [pairId], or "" if the pair isn't active. */
 async function partnerOf(pairId: string, uid: string): Promise<string> {
@@ -56,6 +56,35 @@ export const onEventCreated = onDocumentCreated(
     } catch (e) {
       logger.warn("onEventCreated notify failed", {pairId, e});
     }
+  },
+);
+
+/** What decides when a calendar alarm rings, and what it says. */
+const ALARM_FIELDS = ["alarm", "date", "dateKey", "hasTime", "remindMinutesBefore", "repeatsYearly", "done", "title", "emoji"];
+
+/** Whether an event write changes either phone's alarms. */
+export function alarmChanged(before: DocumentData | undefined, after: DocumentData | undefined): boolean {
+  if (before?.alarm !== true && after?.alarm !== true) return false;
+  if (!before || !after) return true;
+  return ALARM_FIELDS.some((k) => JSON.stringify(before[k] ?? null) !== JSON.stringify(after[k] ?? null));
+}
+
+/**
+ * An event that rings as an alarm was added, moved or removed: both phones
+ * set their alarms again (a silent push, so it works with the app closed;
+ * fcm_background.dart reads the pair's alarm events).
+ */
+export const onEventAlarmWritten = onDocumentWritten(
+  {document: "pairs/{pairId}/countdowns/{eventId}", region: REGION},
+  async (event) => {
+    if (!alarmChanged(event.data?.before.data(), event.data?.after.data())) return;
+    const pairId = event.params.pairId;
+    const pair = (await db.doc(`pairs/${pairId}`).get()).data() as PairDoc | undefined;
+    if (!pair || pair.status !== "active") return;
+    await Promise.all(pair.memberIds.map((uid) => sendMulticast(uid, {
+      data: {type: "event_alarm", pairId},
+      android: {priority: "high", ttl: 7 * 86_400_000, collapseKey: "event_alarm"},
+    })));
   },
 );
 

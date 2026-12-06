@@ -25,6 +25,7 @@ import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/emoji_support.dart';
+import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
@@ -153,6 +154,9 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
         // open the ringing push got here too, so it's said already.
       case PushTypes.unpaired:
         await _handleUnpaired();
+      case PushTypes.eventAlarm:
+        // App open: LiveSync sets them from the events it watches.
+        if (!foreground) await _syncEventAlarms('${data['pairId'] ?? ''}');
       default:
         // Notification messages are shown by Android in the background. In
         // the foreground Android shows nothing, so hand them to the app.
@@ -428,6 +432,34 @@ Future<void> _download(String url, File target) async {
 final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
 bool _pluginReady = false;
 
+/// Background isolate only: the main isolate initialises the plugin itself
+/// (with its tap callback), so we never re-initialise there.
+Future<void> _ensurePlugin() async {
+  if (_pluginReady) return;
+  await _plugin.initialize(
+    settings: const InitializationSettings(android: AndroidInitializationSettings(_notificationIcon)),
+  );
+  _pluginReady = true;
+}
+
+/// Sets this phone's calendar alarms from the pair's alarm events, with the
+/// app closed (the partner added or moved one).
+Future<void> _syncEventAlarms(String pairId) async {
+  if (pairId.isEmpty || FirebaseAuth.instance.currentUser == null) return;
+  try {
+    final q = await FirebaseFirestore.instance
+        .collection('pairs/$pairId/countdowns')
+        .where('alarm', isEqualTo: true)
+        .get();
+    await _ensurePlugin();
+    await EventAlarms.sync([
+      for (final d in q.docs) Countdown.fromJson(d.id, d.data()),
+    ], await SharedPreferences.getInstance());
+  } on Object catch (e) {
+    debugPrint('Duosy FCM: event alarms failed: $e');
+  }
+}
+
 Future<void> _show({
   required int id,
   required String channelId,
@@ -442,14 +474,7 @@ Future<void> _show({
   List<AndroidNotificationAction>? actions,
 }) async {
   try {
-    if (!_pluginReady) {
-      // Background isolate only: the main isolate initialises the plugin
-      // itself (with its tap callback), so we never re-initialise there.
-      await _plugin.initialize(
-        settings: const InitializationSettings(android: AndroidInitializationSettings(_notificationIcon)),
-      );
-      _pluginReady = true;
-    }
+    await _ensurePlugin();
     final details = AndroidNotificationDetails(
       channelId,
       CloserChannels.names[channelId] ?? channelId,

@@ -826,3 +826,17 @@ describe("emoji older phones can't draw", () => {
     assert.equal(forPhone(same, ""), same);
   });
 });
+
+describe("calendar alarms", () => {
+  test("only writes that move an alarm wake the phones", () => {
+    const {alarmChanged} = require("../lib/shared.js");
+    const e = {title: "Dinner", alarm: true, date: 1, remindMinutesBefore: 30};
+    assert.equal(alarmChanged(undefined, e), true);
+    assert.equal(alarmChanged(e, undefined), true);
+    assert.equal(alarmChanged(e, {...e, remindMinutesBefore: 60}), true);
+    assert.equal(alarmChanged(e, {...e, alarm: false}), true);
+    // A note or a rating changes no alarm.
+    assert.equal(alarmChanged(e, {...e, note: "bring flowers"}), false);
+    assert.equal(alarmChanged({...e, alarm: false}, {...e, alarm: false, date: 2}), false);
+  });
+});

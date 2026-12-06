@@ -9,7 +9,7 @@ export {createInvite, acceptInvite, unpair} from "./pairing";
 export {sendItem, sendTap, grantRewardedSends, reactItem, revealAdmirer} from "./items";
 export {submitMissMeter} from "./missMeter";
 export {onCapsuleCreated, capsuleUnlocks} from "./capsules";
-export {onEventCreated, onTodoCreated, onTodoUpdated, onWishCreated, onWishWritten} from "./shared";
+export {onEventCreated, onEventAlarmWritten, onTodoCreated, onTodoUpdated, onWishCreated, onWishWritten} from "./shared";
 export {onMessageCreated, onSnapOpened, onSavedMessageDeleted, onMessageUnsent, chatCleanup, onMessageDeleted, onGoodnightWritten, goodnightReminders} from "./chat";
 export {makeThumbnail} from "./thumbnails";
 export {submitAnswer, assignDailyQuestions, setQuestionPack, askAdultConfirm} from "./questions";
