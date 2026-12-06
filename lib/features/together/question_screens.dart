@@ -513,6 +513,9 @@ class QuestionHistoryScreen extends ConsumerWidget {
     final past = ref.watch(pastQuestionsProvider).value ?? const <DailyQuestion>[];
     final me = ref.watch(meProvider).value;
     final name = ref.watch(partnerNameProvider);
+    // A full page: older ones may remain (loaded at the end of the list).
+    final window = ref.watch(pastQuestionsWindowProvider);
+    final more = past.length >= window;
     return Scaffold(
       appBar: AppBar(title: const Text('Past questions')),
       body: past.isEmpty
@@ -523,9 +526,10 @@ class QuestionHistoryScreen extends ConsumerWidget {
             )
           : ListView.separated(
               padding: const EdgeInsets.all(Space.m),
-              itemCount: past.length,
+              itemCount: past.length + (more ? 1 : 0),
               separatorBuilder: (_, _) => const SizedBox(height: Space.m),
               itemBuilder: (context, i) {
+                if (i == past.length) return _LoadOlderQuestions(key: ValueKey(window));
                 final q = past[i];
                 final partnerUid = q.answers.keys.firstWhere((k) => k != me?.uid, orElse: () => '');
                 return CloserCard(
@@ -552,6 +556,33 @@ class QuestionHistoryScreen extends ConsumerWidget {
             ),
     );
   }
+}
+
+/// End of the history while older questions may remain: asks for the next
+/// page once built.
+class _LoadOlderQuestions extends ConsumerStatefulWidget {
+  const _LoadOlderQuestions({super.key});
+
+  @override
+  ConsumerState<_LoadOlderQuestions> createState() => _LoadOlderQuestionsState();
+}
+
+class _LoadOlderQuestionsState extends ConsumerState<_LoadOlderQuestions> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final loaded = ref.read(pastQuestionsProvider).value?.length ?? 0;
+      if (loaded >= ref.read(pastQuestionsWindowProvider)) ref.read(pastQuestionsWindowProvider.notifier).grow();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 16),
+    child: Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))),
+  );
 }
 
 /// Pack picker (Plus). Spicy requires the 18+ confirmation.

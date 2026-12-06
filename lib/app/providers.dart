@@ -288,10 +288,27 @@ final todayQuestionProvider = StreamProvider<DailyQuestion?>((ref) {
   return ref.watch(backendProvider).watchTodayQuestion(id);
 });
 
+/// How many past questions [pastQuestionsProvider] loads; the history
+/// screen asks for more as you scroll down.
+class PastQuestionsWindow extends Notifier<int> {
+  static const first = 120;
+  static const page = 120;
+
+  @override
+  int build() {
+    ref.watch(pairIdProvider);
+    return first;
+  }
+
+  void grow() => state += page;
+}
+
+final pastQuestionsWindowProvider = NotifierProvider<PastQuestionsWindow, int>(PastQuestionsWindow.new);
+
 final pastQuestionsProvider = StreamProvider<List<DailyQuestion>>((ref) {
   final id = ref.watch(pairIdProvider);
   if (id == null) return Stream.value(const []);
-  return ref.watch(backendProvider).watchPastQuestions(id);
+  return ref.watch(backendProvider).watchPastQuestions(id, limit: ref.watch(pastQuestionsWindowProvider));
 });
 
 /// Every calendar event (past and future), sorted by date.

@@ -180,7 +180,7 @@ class _Hero extends ConsumerWidget {
     final countdowns = ref.watch(countdownsProvider).value ?? const <Countdown>[];
     final c = countdowns.firstOrNull;
     final days = c?.daysLeft(DateTime.now());
-    final mood = partner?.mood;
+    final mood = Mood.current(partner?.mood, DateTime.now());
     final status = partner?.status;
     final first = me.displayName.trim().split(' ').first;
     final hour = DateTime.now().hour;

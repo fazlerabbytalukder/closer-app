@@ -280,7 +280,8 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
               SendRequest(
                 type: _type,
                 imagePath: path,
-                caption: _type == ItemType.note ? '' : _caption.text.trim(),
+                // Only the photo and location tabs have a caption field.
+                caption: _type == ItemType.note || _type == ItemType.doodle ? '' : _caption.text.trim(),
                 text: _type == ItemType.note ? _note.text.trim() : null,
                 noteStyle: _type == ItemType.note ? NoteStyle(bg: _noteBg, font: _noteFont) : null,
                 geo: _type == ItemType.location ? _geo : null,

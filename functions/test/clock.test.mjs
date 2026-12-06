@@ -56,3 +56,17 @@ test("a freeze left in the month covers its last day, and December still gets it
   assert.equal(s.streak.freezesLeft, 1, "a fresh one for December");
   assert.deepEqual(s.streak.notice, {kind: "frozen", days: 1, sentTo: []});
 });
+
+const {quietSince, IN_CALL_MS} = createRequire(import.meta.url)("../lib/calls.js");
+
+test("a call whose phones both went quiet ends at the last sign of life", () => {
+  const answered = Date.parse("2026-12-06T10:00:00Z");
+  const now = Date.parse("2026-12-06T10:30:00Z");
+  // Last "on the call" from either phone at 10:12 (lasting 3 minutes).
+  const marks = [Date.parse("2026-12-06T10:10:00Z") + IN_CALL_MS, Date.parse("2026-12-06T10:12:00Z") + IN_CALL_MS];
+  assert.equal(new Date(quietSince(answered, marks, now)).toISOString(), "2026-12-06T10:12:00.000Z");
+  // One phone still on it: not over.
+  assert.equal(quietSince(answered, [...marks, now + 60_000], now), null);
+  // Only marks from an earlier call (older apps): unknown.
+  assert.equal(quietSince(answered, [answered - 1], now), null);
+});

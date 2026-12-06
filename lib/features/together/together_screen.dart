@@ -634,16 +634,11 @@ class _StreakCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final now = wallClockIn(timezone);
     final today = DateTime(now.year, now.month, now.day);
-    final last = DateTime.tryParse(streak.lastBothActiveDate ?? '');
-    bool done(DateTime d) {
-      if (last == null || streak.count == 0) return false;
-      final diff = last.difference(d).inDays;
-      return diff >= 0 && diff < streak.count;
-    }
+    final counted = streak.countedDays();
+    bool done(DateTime d) => counted.contains(dayKey(d));
 
-    // Week starting Sunday.
-    final start = today.subtract(Duration(days: today.weekday % 7));
-    final week = [for (var i = 0; i < 7; i++) start.add(Duration(days: i))];
+    // Week starting Sunday, in calendar days (not 24-hour steps).
+    final week = [for (var i = 0; i < 7; i++) DateTime(today.year, today.month, today.day - today.weekday % 7 + i)];
     const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     final hot = streak.count > 0;
     final dark = Theme.of(context).brightness == Brightness.dark;

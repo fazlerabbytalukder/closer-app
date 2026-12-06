@@ -381,7 +381,8 @@ export const COUNTDOWN_HOUR = 8;
 
 /**
  * Hourly: at 08:00 in each member's own timezone, remind them
- * [remindDaysBefore] days before a countdown and on the day itself. Uses the
+ * [remindDaysBefore] days before a countdown and on the day itself, and of
+ * to-dos due that day. Uses the
  * `dateKey` (yyyy-mm-dd) written by the app, falling back to the `date`
  * Timestamp in the pair's timezone. Days are counted in the member's time.
  */
@@ -435,9 +436,48 @@ export const countdownReminders = onSchedule(
           await c.ref.update({...update, lastRemindedAt: FieldValue.serverTimestamp()});
         }
       }
+      await remindTodosDue(pairDoc.ref, pair, morning, now);
     }
   },
 );
+
+/**
+ * To-dos due today (in each member's own time) and not done yet: a
+ * reminder to whoever it's assigned to, or to both when it's nobody's.
+ */
+async function remindTodosDue(
+  pairRef: FirebaseFirestore.DocumentReference,
+  pair: PairDoc,
+  morning: {uid: string; user: Awaited<ReturnType<typeof getUser>>}[],
+  now: Date,
+): Promise<void> {
+  const open = await pairRef.collection("todos").where("doneBy", "==", null).get();
+  for (const t of open.docs) {
+    const data = t.data();
+    const due = data.due;
+    const dueKey: string | null = typeof data.dueKey === "string" ?
+      data.dueKey :
+      due instanceof Timestamp ? localDateKey(due.toDate(), pair.timezone) : null;
+    if (!dueKey) continue;
+    const sent = (data.remindedFor ?? {}) as Record<string, string>;
+    const update: Record<string, string> = {};
+    for (const {uid, user} of morning) {
+      if (typeof data.assignee === "string" && data.assignee !== uid) continue;
+      if (localDateKey(now, user.timezone ?? pair.timezone) !== dueKey || sent[uid] === dueKey) continue;
+      await notify(uid, {
+        channel: "countdowns",
+        type: "todo_due",
+        title: "📝 Due today",
+        body: String(data.text ?? "A to-do"),
+        data: {route: "/todos", todoId: t.id, pairId: pairRef.id},
+        prefKey: "reminders",
+        user,
+      });
+      update[`remindedFor.${uid}`] = dueKey;
+    }
+    if (Object.keys(update).length > 0) await t.ref.update(update);
+  }
+}
 
 /** "15 minutes", "2 hours", "3 days" (largest whole unit). */
 export function describeLead(ms: number): string {

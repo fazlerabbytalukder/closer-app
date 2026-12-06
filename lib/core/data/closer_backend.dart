@@ -107,6 +107,7 @@ abstract class CloserBackend {
 
   /// One item, live (null once deleted).
   Stream<Item?> watchItem(String pairId, String itemId);
+
   /// Today's sends, net of rewarded bonus sends, and when the count resets
   /// (null: no sends yet).
   Stream<SendsToday> watchSendsToday();
@@ -139,7 +140,7 @@ abstract class CloserBackend {
 
   // ----------------------------------------------------- daily question
   Stream<DailyQuestion?> watchTodayQuestion(String pairId);
-  Stream<List<DailyQuestion>> watchPastQuestions(String pairId);
+  Stream<List<DailyQuestion>> watchPastQuestions(String pairId, {int limit = 120});
   Future<void> submitAnswer(String text);
   Future<void> setQuestionPack(String packId);
 
@@ -281,6 +282,10 @@ abstract class CloserBackend {
   /// Marks the chat as on your screen (call about every minute while it
   /// is) or not, so "after viewing" messages aren't deleted under you.
   Future<void> setChatOpen({required bool open});
+
+  /// While a call is live (about every minute): this phone is still on it.
+  /// If both phones die, the call ends at the last of these, not hours later.
+  Future<void> markInCall({required bool on});
 
   /// uid → read / typing state.
   Stream<Map<String, ChatState>> watchChatState(String pairId);

@@ -223,9 +223,33 @@ export const chatCleanup = onSchedule(
       }
     }
     deleted += await cleanupSeenMessages();
+    deleted += await cleanupStuckUploads();
     if (deleted > 0) logger.info("chatCleanup", {deleted});
   },
 );
+
+/** An upload that hasn't finished in this long isn't coming. */
+export const STUCK_UPLOAD_MS = 24 * 3600 * 1000;
+
+/**
+ * A photo / voice / snap shown as "Sending…" whose upload never finished
+ * (the sender's app was closed for good, or the send failed and was never
+ * retried): taken out of the partner's chat. A retry from the sender's
+ * phone sends it afresh.
+ */
+async function cleanupStuckUploads(): Promise<number> {
+  const cutoff = Timestamp.fromMillis(Date.now() - STUCK_UPLOAD_MS);
+  const q = await db.collectionGroup("messages")
+    .where("uploading", "==", true)
+    .where("createdAt", "<", cutoff)
+    .limit(400)
+    .get();
+  if (q.empty) return 0;
+  const batch = db.batch();
+  q.docs.forEach((d) => batch.delete(d.ref));
+  await batch.commit();
+  return q.size;
+}
 
 /**
  * Backup for "after viewing" chats. The app deletes seen messages when a

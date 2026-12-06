@@ -839,7 +839,7 @@ class LocalBackend implements CloserBackend {
   Stream<DailyQuestion?> watchTodayQuestion(String pairId) => _watch(() => readTodayQuestion(pairId));
 
   @override
-  Stream<List<DailyQuestion>> watchPastQuestions(String pairId) => _watch(() {
+  Stream<List<DailyQuestion>> watchPastQuestions(String pairId, {int limit = 120}) => _watch(() {
     final list =
         _sub('questions', pairId).entries
             .where((e) => e.key != _today)
@@ -847,7 +847,7 @@ class LocalBackend implements CloserBackend {
             .where((q) => q.revealed)
             .toList()
           ..sort((a, b) => b.date.compareTo(a.date));
-    return list;
+    return list.take(limit).toList();
   });
 
   @override
@@ -1516,6 +1516,10 @@ class LocalBackend implements CloserBackend {
       ),
     );
   }
+
+  /// Offline demo: no server to end a call for you.
+  @override
+  Future<void> markInCall({required bool on}) async {}
 
   /// The simulated partner never has the chat open, so nothing to track.
   @override

@@ -950,12 +950,13 @@ class FirebaseBackend implements CloserBackend {
 
   /// Revealed questions, newest first (includes today's once revealed).
   @override
-  Stream<List<DailyQuestion>> watchPastQuestions(String pairId) => _db
+  Stream<List<DailyQuestion>> watchPastQuestions(String pairId, {int limit = 120}) => _db
       .collection('pairs/$pairId/dailyQuestions')
+      .where('revealed', isEqualTo: true)
       .orderBy('assignedAt', descending: true)
-      .limit(120)
+      .limit(limit)
       .snapshots()
-      .map((q) => q.docs.map((d) => DailyQuestion.fromJson(d.id, d.data())).where((d) => d.revealed).toList());
+      .map((q) => q.docs.map((d) => DailyQuestion.fromJson(d.id, d.data())).toList());
 
   @override
   Future<void> submitAnswer(String text) async {
@@ -1934,6 +1935,16 @@ class FirebaseBackend implements CloserBackend {
       if (++n == 450) break;
     }
     if (n > 0) await batch.commit();
+  }
+
+  @override
+  Future<void> markInCall({required bool on}) async {
+    final uid = currentUid;
+    final pairId = _pairId;
+    if (uid == null || pairId == null) return;
+    await _db.doc('pairs/$pairId/chatState/$uid').set({
+      'inCallUntil': on ? Timestamp.fromDate(DateTime.now().add(const Duration(minutes: 3))) : null,
+    }, SetOptions(merge: true));
   }
 
   @override

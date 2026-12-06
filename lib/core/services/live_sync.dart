@@ -125,7 +125,10 @@ class LiveSync {
         latestCaption: latest?.caption ?? '',
         latestSentAt: latest?.sentAt,
         heartUntil: heartUntil != null && heartUntil.isAfter(DateTime.now()) ? heartUntil : null,
-        partnerMood: partner?.mood == null ? '' : '${partner!.mood!.emoji} ${partner.mood!.label}',
+        partnerMood: switch (Mood.current(partner?.mood, DateTime.now())) {
+          final m? => '${m.emoji} ${m.label}',
+          null => '',
+        },
         themeId: pair.widgetTheme[me] ?? WidgetThemes.classic,
         countdown: countdowns.isEmpty ? null : countdowns.first,
         nextCountdown: countdowns.length < 2 ? null : countdowns[1],

@@ -104,6 +104,14 @@ class Mood {
   final String label;
   final DateTime updatedAt;
 
+  /// How long a mood is shown to the partner: a feeling from days ago isn't
+  /// how they feel now.
+  static const shownFor = Duration(hours: 24);
+
+  /// [mood] if it was set within [shownFor] of [now], else null.
+  static Mood? current(Mood? mood, DateTime now) =>
+      mood != null && now.difference(mood.updatedAt) < shownFor ? mood : null;
+
   Map<String, dynamic> toJson() => {'emoji': emoji, 'label': label, 'updatedAt': _ms(updatedAt)};
 }
 
@@ -387,6 +395,21 @@ class Streak {
   /// Length of the streak that last broke, and the day it broke.
   final int lostCount;
   final String? brokeDate;
+
+  /// The days (yyyy-mm-dd) the running streak counts: [count] days back
+  /// from the last day you both showed up. A day a freeze covered isn't one
+  /// of them, so the streak reaches back past it.
+  Set<String> countedDays() {
+    final last = parseDayKey(lastBothActiveDate);
+    if (last == null || count <= 0) return const {};
+    final days = <String>{};
+    // Calendar days, not 24-hour steps (daylight saving).
+    for (var back = 0; days.length < count && back < count + 31; back++) {
+      final key = dayKey(DateTime(last.year, last.month, last.day - back));
+      if (key != lastFrozeDate) days.add(key);
+    }
+    return days;
+  }
 
   /// Who has shown up on [today]; empty if [activeToday] is from another day.
   List<String> activeOn(String today) => activeDate == null || activeDate == today ? activeToday : const [];

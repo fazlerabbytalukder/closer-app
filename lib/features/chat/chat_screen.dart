@@ -782,6 +782,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final name = ref.watch(partnerNameProvider);
     final states = ref.watch(chatStateProvider).value ?? const <String, ChatState>{};
     final now = ref.watch(clockProvider).value ?? DateTime.now();
+    final partnerMood = Mood.current(partner?.mood, now);
     final pair = ref.watch(pairProvider).value;
     final ttl = _ttl = pair?.chatTtl ?? ChatTtl.fallback;
     // Timed messages vanish on time, before the hourly cleanup deletes them.
@@ -891,9 +892,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                       fontWeight: FontWeight.w700,
                                     ),
                                   )
-                                : partner?.mood != null
+                                : partnerMood != null
                                 ? Text(
-                                    '${partner!.mood!.emoji} ${partner.mood!.label}',
+                                    '${partnerMood.emoji} ${partnerMood.label}',
                                     key: const ValueKey('m'),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,

@@ -329,6 +329,20 @@ describe("day keys (all-day dates both partners read the same)", () => {
     await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/c2`), {...event, endDateKey: "soon"}));
   });
 
+  test("a to-do the reminder job has marked can still be ticked off", async () => {
+    const todo = {listId: "", text: "Book tickets", assignee: null, due: new Date(2026, 11, 25),
+      dueKey: "2026-12-25", doneBy: null, doneAt: null, createdBy: "alice", createdAt: new Date(),
+      remindedFor: {alice: "2026-12-25"}};
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `pairs/${PAIR}/todos/t9`), todo));
+    await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/todos/t9`), {doneBy: "bob", doneAt: new Date()}));
+  });
+
+  test("a phone may say it's on a call", async () => {
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {inCallUntil: new Date()}, {merge: true}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {inCallUntil: "soon"}, {merge: true}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/bob`), {inCallUntil: new Date()}, {merge: true}));
+  });
+
   test("an event the reminder job has marked can still be edited", async () => {
     const event = {title: "Trip", date: new Date(2026, 11, 25), dateKey: "2026-12-25", createdBy: "alice",
       createdAt: new Date(), updatedAt: new Date(), remindedFor: {alice: "2026-12-25:1"}};

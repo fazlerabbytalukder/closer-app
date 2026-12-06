@@ -469,6 +469,9 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   bool _busy = false;
   bool _celebrated = false;
 
+  /// Answers sent: wait for the partner.
+  bool _sent = false;
+
   @override
   void dispose() {
     _confetti.dispose();
@@ -482,25 +485,33 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
       if (g.guesserUid == me || !g.questions[i].preset) i,
   ];
 
-  Future<void> _choose(Game g, List<int> toAsk, int option) async {
+  void _choose(int option) {
     hapticSoft();
     setState(() => _answers.add(option));
-    if (_answers.length == toAsk.length) {
-      // Full list in question order; own questions send -1.
-      final all = List<int>.filled(g.questions.length, -1);
-      for (var k = 0; k < toAsk.length; k++) {
-        all[toAsk[k]] = _answers[k];
-      }
-      setState(() => _busy = true);
-      final ok = await runAction(context, () => ref.read(backendProvider).submitGameAnswers(g.id, all));
-      if (!mounted) return;
-      setState(() {
-        _busy = false;
-        // Not sent: ask the last question again, so picking an answer retries
-        // (otherwise the screen sat on "Waiting for …" for good).
-        if (!ok) _answers.removeLast();
-      });
+  }
+
+  /// Back to the previous question (a wrong tap), its answer cleared.
+  void _back() {
+    if (_answers.isEmpty) return;
+    hapticSoft();
+    setState(_answers.removeLast);
+  }
+
+  /// All answered and checked: sent. Not sent (no connection), they stay
+  /// on screen to send again.
+  Future<void> _submit(Game g, List<int> toAsk) async {
+    // Full list in question order; own questions send -1.
+    final all = List<int>.filled(g.questions.length, -1);
+    for (var k = 0; k < toAsk.length; k++) {
+      all[toAsk[k]] = _answers[k];
     }
+    setState(() => _busy = true);
+    final ok = await runAction(context, () => ref.read(backendProvider).submitGameAnswers(g.id, all));
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _sent = ok;
+    });
   }
 
   /// Posts the score in the chat as a normal message.
@@ -553,8 +564,25 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         WidgetsBinding.instance.addPostFrameCallback((_) => _confetti.play());
       }
       body = _results(g, me, name);
-    } else if (!myTurn || _busy || _answers.length >= toAsk.length) {
+    } else if (!myTurn || _busy || _sent) {
       body = EmptyState(emoji: '⏳', title: _busy ? 'Sending…' : 'Waiting for $name', body: _statusText(g, me, name));
+    } else if (_answers.length >= toAsk.length) {
+      // Last chance to fix a wrong tap before the answers go.
+      body = ListView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+        children: [
+          const EmptyState(emoji: '✅', title: 'All answered', body: 'Send them, or go back to change your last one.'),
+          const SizedBox(height: Space.m),
+          CloserButton(label: 'Send my answers', icon: Icons.send_rounded, onPressed: () => _submit(g, toAsk)),
+          const SizedBox(height: Space.s),
+          CloserButton(
+            label: 'Change my last answer',
+            icon: Icons.undo_rounded,
+            kind: CloserButtonKind.secondary,
+            onPressed: _back,
+          ),
+        ],
+      );
     } else {
       final step = _answers.length;
       final i = toAsk[step];
@@ -610,7 +638,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: _WhiteCard(
-                onTap: () => _choose(g, toAsk, o),
+                onTap: () => _choose(o),
                 padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
                 child: Row(
                   children: [
@@ -627,6 +655,14 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                     ),
                   ],
                 ),
+              ),
+            ),
+          if (step > 0)
+            Center(
+              child: TextButton.icon(
+                onPressed: _back,
+                icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                label: const Text('Previous question'),
               ),
             ),
         ],

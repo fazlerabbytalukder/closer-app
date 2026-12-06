@@ -101,7 +101,12 @@ async function pushCall(uid: string, data: Record<string, string>, ttlMs: number
  * Moves a call to its final status (once: a second call does nothing),
  * writes its chat line and tells the other phone to stop ringing.
  */
-async function finish(pairId: string, callId: string, decide: (c: CallDoc) => CallStatus | null): Promise<CallStatus | null> {
+async function finish(
+  pairId: string,
+  callId: string,
+  decide: (c: CallDoc) => CallStatus | null,
+  endedAtMs?: number,
+): Promise<CallStatus | null> {
   const pairRef = db.doc(`pairs/${pairId}`);
   const callRef = pairRef.collection("calls").doc(callId);
   const result = await db.runTransaction(async (tx) => {
@@ -110,7 +115,7 @@ async function finish(pairId: string, callId: string, decide: (c: CallDoc) => Ca
     if (!call || (call.status !== "ringing" && call.status !== "accepted")) return null;
     const status = decide(call);
     if (!status) return null;
-    const now = Date.now();
+    const now = endedAtMs ?? Date.now();
     const durationMs = status === "ended" && call.answeredAt ? Math.max(0, now - call.answeredAt.toMillis()) : 0;
     tx.update(callRef, {status, endedAt: FieldValue.serverTimestamp(), durationMs});
     const ttl = String(pairSnap.data()?.chatTtl ?? "day");
@@ -284,21 +289,50 @@ export const endCall = onCall(CALL_OPTS, async (req) => {
   return {status};
 });
 
+/** How long an "I'm on the call" from the app lasts (it's sent every minute). */
+export const IN_CALL_MS = 3 * 60_000;
+
+/**
+ * When a live call really ended, from the phones' "I'm on the call" marks
+ * (chatState.inCallUntil): null while a phone may still be on it, or when
+ * neither phone sent any (older apps: the token's life decides).
+ */
+export function quietSince(answeredAtMs: number, inCallUntil: number[], now: number): number | null {
+  const marks = inCallUntil.filter((t) => t > answeredAtMs);
+  if (marks.length === 0) return null;
+  const last = Math.max(...marks);
+  if (last > now) return null;
+  // The last mark was sent IN_CALL_MS before it ran out.
+  return Math.max(answeredAtMs, last - IN_CALL_MS);
+}
+
 /** Calls left open by phones that died mid-call. */
 export const callCleanup = onSchedule(
-  {schedule: "every 30 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
+  {schedule: "every 15 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
   async () => {
     const now = Date.now();
     const open = await db.collectionGroup("calls").where("status", "in", ["ringing", "accepted"]).get();
     let closed = 0;
     for (const d of open.docs) {
       const c = d.data() as CallDoc;
+      const pairRef = d.ref.parent.parent;
+      if (!pairRef) continue;
       const since = (c.answeredAt ?? c.createdAt)?.toMillis() ?? 0;
-      const stale = c.status === "ringing" ? now - since > 2 * RING_MS : now - since > TOKEN_SECONDS * 1000;
-      if (!stale) continue;
-      const pairId = d.ref.parent.parent?.id;
-      if (!pairId) continue;
-      if (await finish(pairId, d.id, (x) => (x.status === "accepted" ? "ended" : "missed"))) closed++;
+      let endedAt: number | undefined;
+      if (c.status === "ringing") {
+        if (now - since <= 2 * RING_MS) continue;
+      } else {
+        const states = await pairRef.collection("chatState").get();
+        const marks = states.docs
+          .map((s) => (s.get("inCallUntil") as Timestamp | null | undefined)?.toMillis() ?? 0);
+        const quiet = quietSince(since, marks, now);
+        if (quiet !== null) {
+          endedAt = quiet;
+        } else if (marks.some((t) => t > since) || now - since <= TOKEN_SECONDS * 1000) {
+          continue;
+        }
+      }
+      if (await finish(pairRef.id, d.id, (x) => (x.status === "accepted" ? "ended" : "missed"), endedAt)) closed++;
     }
     if (closed > 0) logger.info("callCleanup closed calls", {closed});
   },

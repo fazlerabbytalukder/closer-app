@@ -351,7 +351,8 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                         label: const Text('Copy code'),
                       ),
                       Text(
-                        'Expires in 48 hours',
+                        // A code still in use is reused, so it may have less than 48 hours left.
+                        'Expires in ${inviteTimeLeft(inv.expiresAt.difference(DateTime.now()))}',
                         style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                       ),
                     ],
@@ -493,4 +494,12 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
       ),
     );
   }
+}
+
+/// What's left of an invite code: "48 hours", "3 hours", "20 minutes".
+@visibleForTesting
+String inviteTimeLeft(Duration left) {
+  final hours = (left.inMinutes / 60).ceil();
+  if (hours <= 1) return left.inMinutes <= 1 ? 'a minute' : '${left.inMinutes.clamp(1, 60)} minutes';
+  return '$hours hours';
 }

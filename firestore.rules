@@ -381,7 +381,10 @@ service cloud.firestore {
 
       match /todos/{todoId} {
         function validTodo(d) {
-          return d.keys().hasOnly(['listId', 'text', 'assignee', 'due', 'dueKey', 'doneBy', 'doneAt', 'createdBy', 'createdAt'])
+          return d.keys().hasOnly(['listId', 'text', 'assignee', 'due', 'dueKey', 'doneBy', 'doneAt', 'createdBy', 'createdAt',
+                                   'remindedFor'])
+            // Written by countdownReminders: the due day each member was reminded of.
+            && (!('remindedFor' in d) || (d.remindedFor is map && d.remindedFor.size() <= 2))
             && d.listId is string && d.listId.size() <= 64
             && d.text is string && d.text.size() > 0 && d.text.size() <= 200
             && (d.assignee == null || d.assignee in pairData(pairId).memberIds)
@@ -617,7 +620,10 @@ service cloud.firestore {
       match /chatState/{uid} {
         allow read: if isMember(pairId);
         allow write: if isSelf(uid) && isActiveMember(pairId)
-          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil', 'deliveredAt'])
+          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil', 'deliveredAt', 'inCallUntil'])
+          // Live on a call until then (callCleanup ends calls whose phones went quiet).
+          && (!('inCallUntil' in request.resource.data) || request.resource.data.inCallUntil == null
+              || request.resource.data.inCallUntil is timestamp)
           && (!('readAt' in request.resource.data) || request.resource.data.readAt == null
               || request.resource.data.readAt is timestamp)
           // When this phone last got the partner's messages ("Delivered").

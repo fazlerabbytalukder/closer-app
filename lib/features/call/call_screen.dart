@@ -205,6 +205,9 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   StreamSubscription<Call?>? _watch;
   Timer? _ringTimeout;
   Timer? _tick;
+
+  /// [_beat] every minute while live.
+  Timer? _alive;
   Timer? _dropTimer;
   Timer? _connectTimer;
 
@@ -372,6 +375,8 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
         _liveSince = DateTime.now();
       });
       _tick = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
+      _beat();
+      _alive = Timer.periodic(const Duration(seconds: 60), (_) => _beat());
     }
     if (_phase != _Phase.live) return;
     if (here && online) {
@@ -465,10 +470,21 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     );
   }
 
+  /// Live: tells the server this phone is still on the call.
+  void _beat() => unawaited(_backend.markInCall(on: true).catchError((Object e) => CallLog.problem('in call', e)));
+
+  void _stopBeat() {
+    if (_alive == null) return;
+    _alive?.cancel();
+    _alive = null;
+    unawaited(_backend.markInCall(on: false).catchError((Object e) => CallLog.problem('in call', e)));
+  }
+
   /// Leaves the audio, shows how it ended for a moment, then closes.
   Future<void> _finish(String text) async {
     if (_closing) return;
     _closing = true;
+    _stopBeat();
     CallLog.step('call ${_callId ?? widget.callId ?? '-'} over: $text (phase ${_phase.name})');
     _publish(); // the bar elsewhere goes away
     _ringTimeout?.cancel();
@@ -522,6 +538,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     _slowTimer?.cancel();
     _ringTimeout?.cancel();
     _tick?.cancel();
+    _stopBeat();
     _dropTimer?.cancel();
     _connectTimer?.cancel();
     unawaited(_watch?.cancel());
