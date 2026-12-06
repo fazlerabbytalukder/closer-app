@@ -329,3 +329,21 @@ describe("day keys (all-day dates both partners read the same)", () => {
     await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/c2`), {...event, endDateKey: "soon"}));
   });
 });
+
+describe("wish photos", () => {
+  const wish = (photoPath) => ({title: "Trip", category: "travel", note: "", url: "", price: "", photoPath,
+    ownerUid: null, createdBy: "alice", doneAt: null, createdAt: serverTimestamp()});
+
+  test("a wish may only get a photo from its editor's own uploads", async () => {
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/wishes/w1`), wish(`pairs/${PAIR}/media/alice/a1.jpg`)));
+    // Pointing at the partner's photo would let deleting the wish delete it.
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/wishes/w2`), wish(`pairs/${PAIR}/media/bob/b1.jpg`)));
+  });
+
+  test("the partner edits a shared wish: the photo stays, or becomes one of theirs", async () => {
+    await setDoc(doc(alice(), `pairs/${PAIR}/wishes/w3`), wish(`pairs/${PAIR}/media/alice/a1.jpg`));
+    await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/wishes/w3`), {note: "yes!"}));
+    await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/wishes/w3`), {photoPath: `pairs/${PAIR}/media/bob/b2.jpg`}));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/wishes/w3`), {photoPath: `pairs/${PAIR}/media/alice/a9.jpg`}));
+  });
+});

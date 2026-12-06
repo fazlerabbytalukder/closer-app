@@ -722,22 +722,10 @@ class FirebaseBackend implements CloserBackend {
       .map((q) => q.docs.map((d) => Item.fromJson(d.id, d.data())).toList());
 
   @override
-  Future<List<Item>> fetchItemsBefore(String pairId, DateTime before, {int limit = 100}) async {
-    final q = await _db
-        .collection('pairs/$pairId/items')
-        .orderBy('createdAt', descending: true)
-        .where('createdAt', isLessThan: Timestamp.fromDate(before))
-        .limit(limit)
-        .get();
-    return q.docs.map((d) => Item.fromJson(d.id, d.data())).toList();
-  }
-
-  @override
-  Future<Item?> fetchItem(String pairId, String itemId) async {
-    final d = await _db.doc('pairs/$pairId/items/$itemId').get();
-    final data = d.data();
-    return data == null ? null : Item.fromJson(d.id, data);
-  }
+  Stream<Item?> watchItem(String pairId, String itemId) => _db
+      .doc('pairs/$pairId/items/$itemId')
+      .snapshots()
+      .map((d) => d.data() == null ? null : Item.fromJson(d.id, d.data()!));
 
   /// Reads the caller's latest usage doc (`usage/{uid}_{date}`); it carries
   /// `expiresAt` = next local midnight in the pair's timezone, so the app

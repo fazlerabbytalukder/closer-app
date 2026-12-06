@@ -641,17 +641,11 @@ class LocalBackend implements CloserBackend {
     return items.take(limit).toList();
   });
 
-  List<Item> _items(String pairId) =>
-      _sub('items', pairId).entries.map((e) => Item.fromJson(e.key, Map<String, dynamic>.from(e.value as Map))).toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
   @override
-  Future<List<Item>> fetchItemsBefore(String pairId, DateTime before, {int limit = 100}) async =>
-      _items(pairId).where((i) => i.createdAt.isBefore(before)).take(limit).toList();
-
-  @override
-  Future<Item?> fetchItem(String pairId, String itemId) async =>
-      _items(pairId).where((i) => i.id == itemId).firstOrNull;
+  Stream<Item?> watchItem(String pairId, String itemId) => _watch(() {
+    final raw = _sub('items', pairId)[itemId];
+    return raw == null ? null : Item.fromJson(itemId, Map<String, dynamic>.from(raw as Map));
+  });
 
   @override
   Future<String?> resolveImage(String? ref) async => ref;

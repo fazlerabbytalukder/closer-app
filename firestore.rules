@@ -420,14 +420,22 @@ service cloud.firestore {
         function canEdit() {
           return resource.data.ownerUid == null || resource.data.ownerUid == request.auth.uid;
         }
+        // A new photo must be one of your own uploads: the server deletes a
+        // wish's photo with it, so it can't point at your partner's files.
+        function ownPhoto(d) {
+          return d.photoPath == null || d.photoPath.matches('^pairs/' + pairId + '/media/' + request.auth.uid + '/.*');
+        }
         allow read: if isMember(pairId);
         allow create: if isActiveMember(pairId)
           && validWish(request.resource.data)
           && request.resource.data.createdBy == request.auth.uid
-          && request.resource.data.createdAt == request.time;
+          && request.resource.data.createdAt == request.time
+          && ownPhoto(request.resource.data);
         allow update: if isActiveMember(pairId)
           && canEdit()
           && validWish(request.resource.data)
+          && (request.resource.data.get('photoPath', null) == resource.data.get('photoPath', null)
+              || ownPhoto(request.resource.data))
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.ownerUid == resource.data.ownerUid
           && (request.resource.data.category == resource.data.category

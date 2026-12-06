@@ -105,12 +105,8 @@ abstract class CloserBackend {
   Future<void> dismissFailedSends();
   Stream<List<Item>> watchItems(String pairId, {int limit = 200});
 
-  /// Items older than the live [watchItems] window: up to [limit] sent
-  /// before [before], newest first.
-  Future<List<Item>> fetchItemsBefore(String pairId, DateTime before, {int limit = 100});
-
-  /// One item by id (for links to an item older than the live window).
-  Future<Item?> fetchItem(String pairId, String itemId);
+  /// One item, live (null once deleted).
+  Stream<Item?> watchItem(String pairId, String itemId);
   Stream<int> watchSendsToday();
 
   /// Grants +3 sends today after a rewarded ad (server-verified in prod).

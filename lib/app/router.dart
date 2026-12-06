@@ -44,9 +44,18 @@ class PendingInvite extends Notifier<String?> {
   @override
   String? build() => null;
 
-  // A setter would read oddly at call sites; keep it a method.
-  // ignore: use_setters_to_change_properties
-  void set(String? code) => state = code;
+  /// The link came while they looked paired: the code screen waits for a
+  /// tap on Connect instead of connecting by itself (after an unpair it
+  /// would pair them with that person without asking).
+  bool get needsConfirm => _needsConfirm;
+  bool _needsConfirm = false;
+
+  void set(String? code) {
+    _needsConfirm = false;
+    state = code;
+  }
+
+  void markNeedsConfirm() => _needsConfirm = true;
 }
 
 final pendingInviteProvider = NotifierProvider<PendingInvite, String?>(PendingInvite.new);
@@ -115,9 +124,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (ref.read(pendingInviteProvider) != null) return '/code';
         return '/mode';
       }
-      // Paired. An invite link opened now is not for later: after an unpair
-      // it would connect them to that person without asking.
-      if (ref.read(pendingInviteProvider) != null) ref.read(pendingInviteProvider.notifier).set(null);
+      // Paired (or so the cached profile says on a cold start): an invite
+      // link opened now is kept, but only connects on a tap.
+      if (ref.read(pendingInviteProvider) != null) ref.read(pendingInviteProvider.notifier).markNeedsConfirm();
       final flags = ref.read(onboardingFlagsProvider);
       if (!flags.contains(OnboardingFlags.widgetTutorial)) {
         // A call can come in before the widget steps are done: let it open.

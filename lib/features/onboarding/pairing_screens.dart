@@ -413,7 +413,9 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
     final pending = ref.read(pendingInviteProvider);
     if (pending != null) {
       _ctrl.text = pending.toUpperCase();
-      WidgetsBinding.instance.addPostFrameCallback((_) => _submit());
+      if (!ref.read(pendingInviteProvider.notifier).needsConfirm) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _submit());
+      }
     }
   }
 
