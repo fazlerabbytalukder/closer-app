@@ -57,6 +57,10 @@ class ChatScreen extends ConsumerStatefulWidget {
   static var _openCount = 0;
   static var _coveredCount = 0;
 
+  /// Some copy of the chat is in view. Every copy reports this one answer
+  /// (the one left under a call and the one opened over it share a flag).
+  static bool get _shown => _openCount > _coveredCount;
+
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
 }
@@ -118,10 +122,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// Chat on screen: mark it open, then clear what you'd both already seen
   /// (a leave that never ran, e.g. the app was killed) before reading.
   void _enter() {
-    _setOpen(!_covered);
+    _setOpen(ChatScreen._shown);
     unawaited(NotificationService.instance.cancelChat());
     _openBeat?.cancel();
-    _openBeat = Timer.periodic(const Duration(seconds: 60), (_) => _setOpen(!_covered));
+    _openBeat = Timer.periodic(const Duration(seconds: 60), (_) => _setOpen(ChatScreen._shown));
     unawaited(
       _backend
           .clearViewedMessages()
@@ -335,7 +339,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _covered = covered;
     ChatScreen._coveredCount += covered ? 1 : -1;
     if (_away) return;
-    _setOpen(!covered);
+    _setOpen(ChatScreen._shown);
     // Back from the call: what came in meanwhile is on screen now.
     if (!covered) _markRead();
   }
@@ -345,7 +349,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     ChatScreen._openCount--;
     if (_covered) ChatScreen._coveredCount--;
     WidgetsBinding.instance.removeObserver(this);
-    if (!_away) _leave();
+    if (!_away) {
+      if (ChatScreen._shown) {
+        // Another copy is still in view (the chat opened over a call): it
+        // does the leaving when it goes.
+        _openBeat?.cancel();
+        _readDebounce?.cancel();
+      } else {
+        _leave();
+      }
+    }
     unawaited(_screenshots?.cancel());
     unawaited(_recordings?.cancel());
     _typingIdle?.cancel();
