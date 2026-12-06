@@ -147,7 +147,7 @@ class SendQueue {
 
   Future<SharedPreferences> get _prefs {
     final p = _prefsOverride;
-    return p != null ? Future.value(p) : SharedPreferences.getInstance();
+    return p != null ? Future.syncValue(p) : SharedPreferences.getInstance();
   }
 
   Future<List<QueuedSend>> _load() async {

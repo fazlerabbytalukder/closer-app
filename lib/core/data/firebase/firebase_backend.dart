@@ -165,7 +165,6 @@ class FirebaseBackend implements CloserBackend {
   /// The session restored from the phone on launch is checked once (see
   /// [_stillValid]); later sign-ins come straight from the server.
   // Starts once from the first auth event (see _sessionOk), never reset.
-  // ignore: use_late_for_private_fields_and_variables
   Future<bool>? _savedSession;
   String? _savedSessionUid;
   bool _startupSeen = false;
@@ -180,8 +179,8 @@ class FirebaseBackend implements CloserBackend {
         _savedSession = _stillValid(u);
       }
     }
-    if (u == null) return Future.value(false);
-    return u.uid == _savedSessionUid ? _savedSession! : Future.value(true);
+    if (u == null) return Future.syncValue(false);
+    return u.uid == _savedSessionUid ? _savedSession! : Future.syncValue(true);
   }
 
   /// The account saved on the phone may have been deleted (on another phone,
@@ -747,11 +746,11 @@ class FirebaseBackend implements CloserBackend {
 
   @override
   Future<String?> resolveImage(String? ref) {
-    if (ref == null || ref.isEmpty) return Future.value();
+    if (ref == null || ref.isEmpty) return Future.syncValue(null);
     if (ref.startsWith('http://') || ref.startsWith('https://')) {
-      return Future.value(emulatorStorageUrl(ref));
+      return Future.syncValue(emulatorStorageUrl(ref));
     }
-    if (File(ref).isAbsolute && File(ref).existsSync()) return Future.value(ref);
+    if (File(ref).isAbsolute && File(ref).existsSync()) return Future.syncValue(ref);
     return _urlCache.putIfAbsent(ref, () async {
       try {
         return await _storage.ref(ref).getDownloadURL();

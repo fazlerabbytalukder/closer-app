@@ -92,7 +92,7 @@ abstract final class ChatMediaCache {
   /// when it can't be had (gone, or no connection).
   static Future<File?> fetch(CloserBackend backend, String ref) {
     final hit = cached(ref);
-    if (hit != null) return Future.value(hit);
+    if (hit != null) return Future.syncValue(hit);
     return _inFlight.putIfAbsent(ref, () async {
       try {
         final dir = await _folder();
