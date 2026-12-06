@@ -298,7 +298,9 @@ class LiveSync {
       (m) => m.senderId == partnerUid,
       orElse: () => ChatMessage(id: '', senderId: '', createdAt: DateTime(0)),
     );
-    if (lastFromPartner.id.isNotEmpty && prefs.getString(_kChat) != lastFromPartner.id) {
+    // A photo / voice still uploading waits: it is told once the file is
+    // there (and never if the upload is cancelled), like the server's push.
+    if (lastFromPartner.id.isNotEmpty && !lastFromPartner.uploading && prefs.getString(_kChat) != lastFromPartner.id) {
       final first = prefs.getString(_kChat) == null;
       // Older than the last one told: the newer ones are gone (deleted, or
       // "after viewing" ones cleared), so this one isn't news.
@@ -324,6 +326,8 @@ class LiveSync {
                 ? ForegroundNotice(title: name, body: 'Missed call', route: '/call', action: 'Call back')
                 : ForegroundNotice(title: name, body: lastFromPartner.noticeText, route: '/chat'),
           );
+        } else if (!await claimChatNotice(lastFromPartner.id)) {
+          // The push handler announced it already (app in the background).
         } else if (lastFromPartner.isMissedCall) {
           // Not fcm_background's helper: in the running app that would set up
           // the notification plugin again and lose its tap handling.
@@ -340,6 +344,7 @@ class LiveSync {
             messageId: lastFromPartner.id,
           );
           if (!bubbled) {
+            await rememberPlainChatNotice(prefs, lastFromPartner.id);
             await notif.show(
               channel: Channels.chat,
               title: name,

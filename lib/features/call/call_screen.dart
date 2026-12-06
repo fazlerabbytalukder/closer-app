@@ -350,6 +350,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       final mine = call.callerId == ref.read(authUidProvider).value;
       unawaited(_finish(switch (call.status) {
         CallStatus.declined => mine ? '$_name is busy' : 'Call declined',
+        CallStatus.missed when call.answeredAt != null => 'Call didn’t connect',
         CallStatus.missed => mine ? 'No answer' : 'Missed call',
         _ => 'Call ended',
       }));

@@ -2503,6 +2503,7 @@ class ChatMessage {
     this.thumb,
     this.album,
     this.uploading = false,
+    this.callAnswered = false,
   });
 
   factory ChatMessage.fromJson(String id, Map<String, dynamic> j, {bool pending = false}) => ChatMessage(
@@ -2528,6 +2529,7 @@ class ChatMessage {
     createdAt: _date(j['createdAt']) ?? DateTime.now(),
     pending: pending,
     thumb: PhotoThumb.parse(j['thumb']),
+    callAnswered: j['answered'] == true,
     album: j['album'] as String?,
     uploading: j['uploading'] == true,
   );
@@ -2622,10 +2624,15 @@ class ChatMessage {
 
   /// A call line nobody needs telling about (answered or declined): only a
   /// missed call counts as unread or makes a notice.
-  bool get isQuietCall => event == ChatEvent.call && CallStatus.parse(text) != CallStatus.missed;
+  bool get isQuietCall => event == ChatEvent.call && !isMissedCall;
 
-  /// A call from the partner nobody picked up: worth a "Call back".
-  bool get isMissedCall => event == ChatEvent.call && CallStatus.parse(text) == CallStatus.missed;
+  /// A call from the partner nobody picked up: worth a "Call back". One that
+  /// was picked up but never connected isn't missed.
+  bool get isMissedCall => event == ChatEvent.call && CallStatus.parse(text) == CallStatus.missed && !callAnswered;
+
+  /// A call line for a call that was picked up (set by the server), even if
+  /// the audio never connected.
+  final bool callAnswered;
   bool get isSaved => savedBy != null;
 
   /// Text, photos, voice and snaps can be saved (events, deleted messages
@@ -2667,7 +2674,7 @@ class ChatMessage {
       ChatEvent.ttl => '⏱️ Changed disappearing messages',
       ChatEvent.ttlRequest => '⏱️ Asked to change disappearing messages',
       ChatEvent.ttlDecline => '⏱️ Kept disappearing messages as they are',
-      ChatEvent.call => CallStatus.parse(text) == CallStatus.ended ? 'Call' : 'Missed call',
+      ChatEvent.call => CallStatus.parse(text) == CallStatus.ended || callAnswered ? 'Call' : 'Missed call',
       null => '✨ Update the app to see this',
     },
     MessageType.text => text.length > 80 ? '${text.substring(0, 79)}…' : text,
@@ -2687,7 +2694,7 @@ class ChatMessage {
         ChatEvent.recording => replyTo == null ? '🔴 Recorded the chat screen' : '🔴 Recorded the screen on your $what',
         ChatEvent.saved => '⬇️ Saved your photo',
         ChatEvent.ttlRequest => '⏱️ Asked you to change disappearing messages',
-        ChatEvent.call when CallStatus.parse(text) == CallStatus.missed => 'Missed call',
+        ChatEvent.call when isMissedCall => 'Missed call',
         _ => preview,
       },
       _ => preview,
@@ -2712,6 +2719,7 @@ class ChatMessage {
     'createdAt': _ms(createdAt),
     'album': ?album,
     if (uploading) 'uploading': true,
+    if (callAnswered) 'answered': true,
   };
 }
 

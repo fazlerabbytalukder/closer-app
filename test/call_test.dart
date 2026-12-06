@@ -32,6 +32,15 @@ void main() {
     expect(_callLine('ended', ms: 5000).isMissedCall, isFalse);
   });
 
+  test('picked up but never connected: not a missed call', () {
+    final m = ChatMessage.fromJson('m', {..._callLine('missed').toJson(), 'answered': true});
+    expect(m.callAnswered, isTrue);
+    expect(m.isMissedCall, isFalse);
+    expect(m.isQuietCall, isTrue);
+    expect(m.preview, 'Call');
+    expect(m.noticeText, isNot('Missed call'));
+  });
+
   test('only a missed call counts as unread', () {
     expect(_callLine('missed').isQuietCall, isFalse);
     expect(_callLine('ended', ms: 5000).isQuietCall, isTrue);

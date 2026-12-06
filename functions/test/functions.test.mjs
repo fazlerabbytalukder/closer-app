@@ -267,6 +267,21 @@ describe("calls", () => {
     assert.equal((await callLines())[0].text, "missed");
   });
 
+  test("answered but never connected: missed, marked answered (no 'missed call' alert)", async () => {
+    const {callId} = await call(alice, "startCall");
+    await call(bob, "answerCall", {callId});
+    await call(alice, "endCall", {callId, reason: "failed"});
+    const [line] = await callLines();
+    assert.equal(line.text, "missed");
+    assert.equal(line.answered, true);
+  });
+
+  test("never answered: not marked answered", async () => {
+    const {callId} = await call(alice, "startCall");
+    await call(alice, "endCall", {callId, reason: "timeout"});
+    assert.equal((await callLines())[0].answered, undefined);
+  });
+
   test("only the person called can answer", async () => {
     const {callId} = await call(alice, "startCall");
     await rejects(call(alice, "answerCall", {callId}), "FAILED_PRECONDITION");

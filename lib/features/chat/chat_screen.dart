@@ -1254,6 +1254,8 @@ class _EventLine extends StatelessWidget {
       ChatEvent.ttlDecline => '$who kept auto-delete as is',
       // The sender is whoever called.
       ChatEvent.call => switch (CallStatus.parse(message.text)) {
+        // Picked up, but the audio never connected: nobody missed it.
+        CallStatus.missed when message.callAnswered => 'Call didn’t connect',
         // The caller may have hung up before it was answered, so not "missed".
         CallStatus.missed => mine ? 'Call · No answer' : 'Missed call',
         CallStatus.declined => mine ? '$name declined the call' : 'You declined the call',

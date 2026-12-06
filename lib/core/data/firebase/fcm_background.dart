@@ -302,6 +302,28 @@ Future<void> showMissedCallNotification(String name) => _show(
 /// Which message the plain chat notification (no chat head) shows.
 const _plainChatIdKey = 'plain_chat_notice_id';
 
+/// Records which message the plain chat notification shows (so unsending it
+/// can take the notification down). Also used by the running app.
+Future<void> rememberPlainChatNotice(SharedPreferences prefs, String messageId) =>
+    prefs.setString(_plainChatIdKey, messageId);
+
+/// The chat message (or missed call) last announced on this phone.
+const _announcedChatKey = 'announced_chat_id';
+
+/// True the first time [messageId] is announced on this phone. With the app
+/// in the background but still running, both the push handler and the app's
+/// own listener see a new message: whichever comes second stays quiet, so
+/// it sounds once (a chat head already de-duplicates; a plain notification
+/// and a missed call didn't).
+Future<bool> claimChatNotice(String messageId) async {
+  if (messageId.isEmpty) return true;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.reload();
+  if (prefs.getString(_announcedChatKey) == messageId) return false;
+  await prefs.setString(_announcedChatKey, messageId);
+  return true;
+}
+
 Future<void> _handleUnsend(String messageId) async {
   if (messageId.isEmpty) return;
   if (await ChatBubbles.unsend(messageId)) return;
@@ -319,6 +341,7 @@ Future<void> _handleUnsend(String messageId) async {
 Future<void> _handleChat(Map<String, dynamic> data) async {
   final title = '${data['title'] ?? 'Your person'}';
   final body = '${data['body'] ?? ''}';
+  if (!await claimChatNotice('${data['messageId'] ?? ''}')) return;
   if (data['callBack'] == '1') {
     await cancelCallNudge();
     return await showMissedCallNotification(title);
@@ -332,7 +355,7 @@ Future<void> _handleChat(Map<String, dynamic> data) async {
     messageId: '${data['messageId'] ?? ''}',
   );
   if (bubbled) return;
-  await prefs.setString(_plainChatIdKey, '${data['messageId'] ?? ''}');
+  await rememberPlainChatNotice(prefs, '${data['messageId'] ?? ''}');
   await _show(
     id: 1007, // same slot as the in-app chat notification
     channelId: CloserChannels.chat,

@@ -121,6 +121,9 @@ async function finish(pairId: string, callId: string, decide: (c: CallDoc) => Ca
       text: status,
       mediaPath: null,
       durationMs,
+      // Picked up, even if it never connected: not "missed" for the callee
+      // (no "Missed call" notification, the line says it didn't connect).
+      ...(call.answeredAt ? {answered: true} : {}),
       replyTo: null,
       reactions: {},
       deletedAt: null,

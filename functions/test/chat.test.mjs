@@ -97,3 +97,20 @@ test("miss meter: partners whose own dates differ still share one day and reveal
   const docs = await pairRef.collection("missMeters").get();
   assert.equal(docs.size, 1);
 });
+
+test("a photo still uploading counts once it lands, not before", async () => {
+  const pairRef = db.collection("pairs").doc();
+  await pairRef.set({memberIds: ["pa", "pb"], status: "active", mode: "couple", pairedAt: Timestamp.now()});
+  const active = async () => (await pairRef.get()).get("streak.activeToday") ?? [];
+
+  const msg = await pairRef.collection("messages").add({
+    senderId: "pa", type: "photo", text: "", uploading: true, createdAt: Timestamp.now(),
+  });
+  // The create trigger has had time to run: nothing announced yet.
+  await new Promise((r) => setTimeout(r, 3000));
+  assert.deepEqual(await active(), [], "a placeholder isn't announced");
+
+  await msg.update({uploading: FieldValue.delete(), mediaPath: `pairs/${pairRef.id}/media/pa/x.jpg`});
+  const after = await eventually(async () => ((await active()).includes("pa") ? await active() : null));
+  assert.deepEqual(after, ["pa"], "announced when the upload finishes");
+});

@@ -51,38 +51,46 @@ export const onMessageCreated = onDocumentCreated(
   async (event) => {
     const d = event.data?.data();
     if (!d) return;
-    const pairId = event.params.pairId;
-    const sender = String(d.senderId ?? "");
-    const pair = (await db.doc(`pairs/${pairId}`).get()).data() as PairDoc | undefined;
-    if (!pair || pair.status !== "active") return;
-    const to = pair.memberIds.find((m) => m !== sender);
-    // Screenshot / save notices aren't "talking" for the streak.
-    if (d.type !== "event") {
-      try {
-        await markActivity(pairId, sender);
-      } catch (e) {
-        logger.warn("markActivity failed for chat", {pairId, e});
-      }
-    }
-    if (!to) return;
-    // A call rang already: only a missed one is worth a notification.
-    if (d.type === "event" && d.event === "call" && d.text !== "missed") return;
-    const user = await getUser(sender);
-    // The app shows it as a chat head (Android) or iOS shows the alert.
-    await notifyChat(to, {
-      title: firstName(user),
-      body: preview(d),
-      data: {
-        route: "/chat",
-        pairId,
-        messageId: event.params.messageId,
-        senderPhoto: user.photoUrl ?? "",
-        // A missed call: the app shows it with a "Call back" button.
-        callBack: d.type === "event" && d.event === "call" ? "1" : "",
-      },
-    });
+    // A photo / voice / snap still uploading: told when the file is there
+    // (onMessageUnsent sees the "uploading" mark go). A cancelled upload is
+    // never announced.
+    if (d.uploading === true) return;
+    await announceMessage(event.params.pairId, event.params.messageId, d);
   },
 );
+
+/** Counts a new message for the streak and tells the partner. */
+async function announceMessage(pairId: string, messageId: string, d: FirebaseFirestore.DocumentData): Promise<void> {
+  const sender = String(d.senderId ?? "");
+  const pair = (await db.doc(`pairs/${pairId}`).get()).data() as PairDoc | undefined;
+  if (!pair || pair.status !== "active") return;
+  const to = pair.memberIds.find((m) => m !== sender);
+  // Screenshot / save notices aren't "talking" for the streak.
+  if (d.type !== "event") {
+    try {
+      await markActivity(pairId, sender);
+    } catch (e) {
+      logger.warn("markActivity failed for chat", {pairId, e});
+    }
+  }
+  if (!to) return;
+  // A call rang already: only a missed one is worth a notification.
+  if (d.type === "event" && d.event === "call" && (d.text !== "missed" || d.answered === true)) return;
+  const user = await getUser(sender);
+  // The app shows it as a chat head (Android) or iOS shows the alert.
+  await notifyChat(to, {
+    title: firstName(user),
+    body: preview(d),
+    data: {
+      route: "/chat",
+      pairId,
+      messageId,
+      senderPhoto: user.photoUrl ?? "",
+      // A missed call: the app shows it with a "Call back" button.
+      callBack: d.type === "event" && d.event === "call" ? "1" : "",
+    },
+  });
+}
 
 /**
  * A snap that has been opened as many times as allowed: delete the photo
@@ -136,7 +144,14 @@ export const onMessageUnsent = onDocumentUpdated(
   async (event) => {
     const before = event.data?.before.data();
     const after = event.data?.after.data();
-    if (!before || !after || before.deletedAt != null || after.deletedAt == null) return;
+    if (!before || !after) return;
+    // Also here (one trigger for updates): a photo / voice / snap whose file
+    // finished uploading is announced now (onMessageCreated waited).
+    if (before.uploading === true && after.uploading !== true && after.deletedAt == null) {
+      await announceMessage(event.params.pairId, event.params.messageId, after);
+      return;
+    }
+    if (before.deletedAt != null || after.deletedAt == null) return;
     const pairId = event.params.pairId;
     const messageId = event.params.messageId;
     // Replies keep a short copy of the message they answer (replyTo.preview):
