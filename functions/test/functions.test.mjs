@@ -459,6 +459,28 @@ describe("unanswered questions and per-timezone notices", () => {
     assert.deepEqual(next.get("answeredBy"), []);
   });
 
+  test("answered after days nobody did: still 2 extra days from that answer", async () => {
+    await freshPair();
+    await pairRef.update({questionPlan: QUESTION_PLAN});
+    await assign();
+    for (let day = 1; day <= 2; day++) {
+      await dayPasses();
+      await assign();
+    }
+    // Day 3 of the same question (carryDays 2): now Alice answers.
+    await call(alice, "submitAnswer", {date: (await todayDoc()).id, answer: "A"});
+    for (let day = 1; day <= 2; day++) {
+      await dayPasses();
+      await assign();
+      const kept = await todayDoc();
+      assert.equal(kept.get("questionId"), "ev_001", `extra day ${day}`);
+      assert.deepEqual(kept.get("answeredBy"), [alice.uid]);
+    }
+    await dayPasses();
+    await assign();
+    assert.equal((await todayDoc()).get("questionId"), "ev_002");
+  });
+
   test("a new pack starts fresh even if the last question went unanswered", async () => {
     await freshPair();
     await pairRef.update({questionPlan: QUESTION_PLAN});

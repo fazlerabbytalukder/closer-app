@@ -116,13 +116,18 @@ export async function assignQuestionForPair(
 
     const lastAnswered: string[] = last?.get("answeredBy") ?? [];
     const lastCarryDays: number = last?.get("carryDays") ?? 0;
+    // Days it has stayed open since one of them answered (carryDays also
+    // counts days nobody did). Older docs lack it: if they came with an
+    // answer already, it was answered by then.
+    const lastEarlier: string[] = last?.get("answeredEarlier") ?? [];
+    const lastHalfDays: number = last?.get("halfAnsweredDays") ?? (lastEarlier.length > 0 ? lastCarryDays : 0);
     const carry =
       onPlan &&
       last !== undefined &&
       last.get("packId") === packId &&
       typeof last.get("questionId") === "string" &&
       last.get("revealed") !== true &&
-      (lastAnswered.length === 0 || lastCarryDays < HALF_ANSWERED_EXTRA_DAYS);
+      (lastAnswered.length === 0 || lastHalfDays < HALF_ANSWERED_EXTRA_DAYS);
     // Answers given to it so far come along to today's copy.
     const keptAnswers = carry ?
       await Promise.all(lastAnswered.map((m) => tx.get(last.ref.collection("private").doc(m)))) :
@@ -143,6 +148,7 @@ export async function assignQuestionForPair(
       answers: {},
       carried: carry,
       carryDays: carry ? lastCarryDays + 1 : 0,
+      halfAnsweredDays: carry && lastAnswered.length > 0 ? lastHalfDays + 1 : 0,
       // The pair's day with this pack (1 = first question of year one); the
       // app shows it as "Day 72 of 365". A carried question keeps its day.
       dayNumber: carry ? last.get("dayNumber") ?? null : cursor + 1,

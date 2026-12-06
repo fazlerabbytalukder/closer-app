@@ -252,8 +252,11 @@ export function tzOffsetMs(date: Date, tz: unknown): number {
 /** The next local midnight in [tz] after [date]. */
 export function nextLocalMidnight(date: Date, tz: unknown): Date {
   const z = zoned(date, tz);
-  const offset = tzOffsetMs(date, tz);
-  return new Date(Date.UTC(z.year, z.month - 1, z.day + 1) - offset);
+  const wall = Date.UTC(z.year, z.month - 1, z.day + 1);
+  // The offset at midnight itself: on a daylight-saving change day it isn't
+  // the one in force now.
+  const guess = new Date(wall - tzOffsetMs(date, tz));
+  return new Date(wall - tzOffsetMs(guess, tz));
 }
 
 export function inQuietHours(prefs: NotificationPrefs | undefined, tz: unknown, now = new Date()): boolean {

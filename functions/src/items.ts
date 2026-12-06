@@ -62,7 +62,7 @@ export const sendItem = onCall<SendItemInput>(
     const uid = requireAuth(req);
     const input = req.data ?? {};
     const ctx = await requirePair(uid, input.pairId);
-    const {pairId, pairRef, partnerUid} = ctx;
+    const {pairId, pairRef} = ctx;
 
     const itemId = str(input.itemId, 40);
     if (!ID_RE.test(itemId)) throw userError("invalid-argument", "bad-item", "Invalid item id.");
@@ -77,121 +77,165 @@ export const sendItem = onCall<SendItemInput>(
         } :
         null;
     const geo = type === "location" ? parseGeo(input.geo) : null;
-    if (type === "location" && !geo) throw userError("invalid-argument", "bad-geo", "Missing location.");
     const saveToMemories = input.saveToMemories !== false;
     const secret = input.secret === true;
 
-    const raw = bucket().file(rawPath(pairId, itemId));
-    const [rawExists] = await raw.exists();
-    if (!rawExists) throw userError("failed-precondition", "upload-missing", "The upload didn't finish. Try again.");
-
-    // Idempotent retries (offline queue): return the existing item.
-    const itemRef = pairRef.collection("items").doc(itemId);
-    const existing = await itemRef.get();
-    if (existing.exists) return serializeItem(itemId, existing.data() ?? {});
-
-    // Fast-fail on the limit before doing image work.
-    const premiumNow = isPremium(ctx.pair);
-    const now = new Date();
-    const today = localDateKey(now, ctx.pair.timezone);
-    const usageSnap = await usageRef(uid, today).get();
-    const sends = Number(usageSnap.get("sends") ?? 0);
-    const bonus = Number(usageSnap.get("bonusSends") ?? 0);
-    const max = premiumNow ? FREE.plusSendsPerDay : FREE.sendsPerDay + bonus;
-    if (sends >= max) {
-      await raw.delete({ignoreNotFound: true});
-      throw limitError("sends", "You've used today's free sends.", {used: sends, max});
-    }
-
-    let thumb: {thumbPath: string; thumbUrl: string};
     try {
-      thumb = await ensureThumbnail(pairId, itemId);
+      if (type === "location" && !geo) throw userError("invalid-argument", "bad-geo", "Missing location.");
+      return await deliverItem(uid, ctx, itemId, {type, caption, text, noteStyle, geo, saveToMemories, secret});
     } catch (e) {
-      logger.error("ensureThumbnail failed", {pairId, itemId, e});
-      throw new HttpsError("internal", "Couldn't process that image.");
+      // Refused for good (limit, unpaired, bad input): its upload and
+      // thumbnail would be left in Storage with nothing pointing at them.
+      // A retry can't help a refusal; network trouble isn't one.
+      if (e instanceof HttpsError && PERMANENT.has(e.code)) await discardUpload(pairRef, pairId, itemId);
+      throw e;
     }
-
-    const createdAt = Timestamp.fromDate(now);
-    const item = {
-      type,
-      senderId: uid,
-      storagePath: rawPath(pairId, itemId),
-      thumbPath: thumb.thumbPath,
-      caption,
-      text,
-      noteStyle,
-      geo,
-      saveToMemories,
-      reactions: {},
-      secret,
-      revealedAt: null,
-      createdAt,
-    };
-
-    await db.runTransaction(async (tx) => {
-      const pairSnap = await tx.get(pairRef);
-      const pair = pairSnap.data() as PairDoc | undefined;
-      if (!pair || pair.status !== "active") {
-        throw userError("failed-precondition", "not-paired", "You're not connected to anyone yet.");
-      }
-      const itemSnap = await tx.get(itemRef);
-      if (itemSnap.exists) return;
-      const uRef = usageRef(uid, today);
-      const u = await tx.get(uRef);
-      const used = Number(u.get("sends") ?? 0);
-      const extra = Number(u.get("bonusSends") ?? 0);
-      const premium = isPremium(pair);
-      const limit = premium ? FREE.plusSendsPerDay : FREE.sendsPerDay + extra;
-      if (used >= limit) throw limitError("sends", "You've used today's free sends.", {used, max: limit});
-      tx.set(
-        uRef,
-        {
-          uid,
-          date: today,
-          sends: used + 1,
-          expiresAt: Timestamp.fromDate(nextLocalMidnight(now, pair.timezone)),
-          updatedAt: FieldValue.serverTimestamp(),
-        },
-        {merge: true},
-      );
-      tx.create(itemRef, item);
-      tx.update(pairRef, {
-        [`latestItemByUser.${uid}`]: {
-          itemId,
-          type,
-          thumbPath: thumb.thumbPath,
-          caption,
-          secret,
-          sentAt: createdAt,
-        },
-        "stats.itemsSent": FieldValue.increment(1),
-      });
-    });
-
-    await markActivity(pairId, uid);
-
-    if (partnerUid) {
-      const partner = await getUser(partnerUid);
-      await sendWidgetData(
-        partnerUid,
-        {
-          type: "item",
-          pairId,
-          itemId,
-          itemType: type,
-          thumbUrl: thumb.thumbUrl,
-          caption,
-          senderName: secret ? ADMIRER_NAME : firstName(ctx.user),
-          secret: secret ? "1" : "0",
-          sentAt: String(createdAt.toMillis()),
-        },
-        {user: partner},
-      );
-    }
-
-    return serializeItem(itemId, item);
   },
 );
+
+/** Error codes a retry of sendItem won't change. */
+const PERMANENT = new Set(["resource-exhausted", "failed-precondition", "invalid-argument", "permission-denied"]);
+
+/** Deletes an item's uploaded files when no item was made from them. */
+async function discardUpload(pairRef: FirebaseFirestore.DocumentReference, pairId: string, itemId: string) {
+  try {
+    if ((await pairRef.collection("items").doc(itemId).get()).exists) return;
+    await Promise.all([
+      bucket().file(rawPath(pairId, itemId)).delete({ignoreNotFound: true}),
+      bucket().file(thumbPath(pairId, itemId)).delete({ignoreNotFound: true}),
+    ]);
+  } catch (e) {
+    logger.warn("discardUpload failed", {pairId, itemId, e});
+  }
+}
+
+type ItemFields = {
+  type: ItemType;
+  caption: string;
+  text: string | null;
+  noteStyle: {bg: string; font: string} | null;
+  geo: {lat: number; lng: number; place: string} | null;
+  saveToMemories: boolean;
+  secret: boolean;
+};
+
+async function deliverItem(
+  uid: string,
+  ctx: Awaited<ReturnType<typeof requirePair>>,
+  itemId: string,
+  fields: ItemFields,
+) {
+  const {pairId, pairRef, partnerUid} = ctx;
+  const {type, caption, text, noteStyle, geo, saveToMemories, secret} = fields;
+  const raw = bucket().file(rawPath(pairId, itemId));
+  const [rawExists] = await raw.exists();
+  if (!rawExists) throw userError("failed-precondition", "upload-missing", "The upload didn't finish. Try again.");
+
+  // Idempotent retries (offline queue): return the existing item.
+  const itemRef = pairRef.collection("items").doc(itemId);
+  const existing = await itemRef.get();
+  if (existing.exists) return serializeItem(itemId, existing.data() ?? {});
+
+  // Fast-fail on the limit before doing image work.
+  const premiumNow = isPremium(ctx.pair);
+  const now = new Date();
+  const today = localDateKey(now, ctx.pair.timezone);
+  const usageSnap = await usageRef(uid, today).get();
+  const sends = Number(usageSnap.get("sends") ?? 0);
+  const bonus = Number(usageSnap.get("bonusSends") ?? 0);
+  const max = premiumNow ? FREE.plusSendsPerDay : FREE.sendsPerDay + bonus;
+  if (sends >= max) {
+    throw limitError("sends", "You've used today's free sends.", {used: sends, max});
+  }
+
+  let thumb: {thumbPath: string; thumbUrl: string};
+  try {
+    thumb = await ensureThumbnail(pairId, itemId);
+  } catch (e) {
+    logger.error("ensureThumbnail failed", {pairId, itemId, e});
+    throw new HttpsError("internal", "Couldn't process that image.");
+  }
+
+  const createdAt = Timestamp.fromDate(now);
+  const item = {
+    type,
+    senderId: uid,
+    storagePath: rawPath(pairId, itemId),
+    thumbPath: thumb.thumbPath,
+    caption,
+    text,
+    noteStyle,
+    geo,
+    saveToMemories,
+    reactions: {},
+    secret,
+    revealedAt: null,
+    createdAt,
+  };
+
+  await db.runTransaction(async (tx) => {
+    const pairSnap = await tx.get(pairRef);
+    const pair = pairSnap.data() as PairDoc | undefined;
+    if (!pair || pair.status !== "active") {
+      throw userError("failed-precondition", "not-paired", "You're not connected to anyone yet.");
+    }
+    const itemSnap = await tx.get(itemRef);
+    if (itemSnap.exists) return;
+    const uRef = usageRef(uid, today);
+    const u = await tx.get(uRef);
+    const used = Number(u.get("sends") ?? 0);
+    const extra = Number(u.get("bonusSends") ?? 0);
+    const premium = isPremium(pair);
+    const limit = premium ? FREE.plusSendsPerDay : FREE.sendsPerDay + extra;
+    if (used >= limit) throw limitError("sends", "You've used today's free sends.", {used, max: limit});
+    tx.set(
+      uRef,
+      {
+        uid,
+        date: today,
+        sends: used + 1,
+        expiresAt: Timestamp.fromDate(nextLocalMidnight(now, pair.timezone)),
+        updatedAt: FieldValue.serverTimestamp(),
+      },
+      {merge: true},
+    );
+    tx.create(itemRef, item);
+    tx.update(pairRef, {
+      [`latestItemByUser.${uid}`]: {
+        itemId,
+        type,
+        thumbPath: thumb.thumbPath,
+        caption,
+        secret,
+        sentAt: createdAt,
+      },
+      "stats.itemsSent": FieldValue.increment(1),
+    });
+  });
+
+  await markActivity(pairId, uid);
+
+  if (partnerUid) {
+    const partner = await getUser(partnerUid);
+    await sendWidgetData(
+      partnerUid,
+      {
+        type: "item",
+        pairId,
+        itemId,
+        itemType: type,
+        thumbUrl: thumb.thumbUrl,
+        caption,
+        senderName: secret ? ADMIRER_NAME : firstName(ctx.user),
+        secret: secret ? "1" : "0",
+        sentAt: String(createdAt.toMillis()),
+      },
+      {user: partner},
+    );
+  }
+
+  return serializeItem(itemId, item);
+}
 
 /** Validates {lat, lng, place} from the app; null when unusable. */
 function parseGeo(g: SendItemInput["geo"]): {lat: number; lng: number; place: string} | null {

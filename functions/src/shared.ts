@@ -3,7 +3,8 @@
  * events, to-dos and wishes directly (rules-checked); these triggers tell
  * the other person when something lands for them.
  */
-import {onDocumentCreated, onDocumentUpdated} from "firebase-functions/v2/firestore";
+import {onDocumentCreated, onDocumentUpdated, onDocumentWritten} from "firebase-functions/v2/firestore";
+import {getStorage} from "firebase-admin/storage";
 import {DocumentData} from "firebase-admin/firestore";
 import {db, REGION, PairDoc, getUser, firstName, notify, safeTz, logger} from "./common";
 
@@ -99,6 +100,21 @@ export const onTodoUpdated = onDocumentUpdated(
       data: {route: "/todos", pairId: event.params.pairId, todoId: event.params.todoId},
       prefKey: "reminders",
     });
+  },
+);
+
+/** A wish deleted, or given another photo: its old photo file goes. */
+export const onWishWritten = onDocumentWritten(
+  {document: "pairs/{pairId}/wishes/{wishId}", region: REGION},
+  async (event) => {
+    const before = event.data?.before.data()?.photoPath;
+    const after = event.data?.after.data()?.photoPath;
+    if (typeof before !== "string" || !before.startsWith(`pairs/${event.params.pairId}/`) || before === after) return;
+    try {
+      await getStorage().bucket().file(before).delete({ignoreNotFound: true});
+    } catch (e) {
+      logger.warn("wish photo delete failed", {path: before, e});
+    }
   },
 );
 

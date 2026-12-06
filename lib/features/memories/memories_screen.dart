@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
@@ -25,7 +27,8 @@ class MemoriesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final itemsAsync = ref.watch(itemsProvider);
+    final itemsAsync = ref.watch(allItemsProvider);
+    final older = ref.watch(olderItemsProvider);
     if (!itemsAsync.hasValue) {
       return const Scaffold(backgroundColor: Colors.transparent, body: SafeArea(child: SkeletonGrid()));
     }
@@ -121,6 +124,9 @@ class MemoriesScreen extends ConsumerWidget {
                 ),
               ),
             ],
+            // Past the live window: the next page loads as this comes into view.
+            if (!older.done && (ref.watch(itemsProvider).value?.length ?? 0) >= liveItemsLimit)
+              SliverToBoxAdapter(child: _LoadOlder(key: ValueKey(items.length))),
             const SliverToBoxAdapter(child: SizedBox(height: 120)),
           ],
         ],
@@ -130,6 +136,41 @@ class MemoriesScreen extends ConsumerWidget {
 
   /// Small alternating tilts (radians) so the grid reads like a scrapbook.
   static const _tilts = [-0.035, 0.03, 0.025, -0.03];
+}
+
+/// Shown at the end of the grid while older memories remain: asks for the
+/// next page once built, and offers a retry if that page failed.
+class _LoadOlder extends ConsumerStatefulWidget {
+  const _LoadOlder({super.key});
+
+  @override
+  ConsumerState<_LoadOlder> createState() => _LoadOlderState();
+}
+
+class _LoadOlderState extends ConsumerState<_LoadOlder> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(ref.read(olderItemsProvider.notifier).loadMore());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final loading = ref.watch(olderItemsProvider).loading;
+    return Padding(
+      padding: const EdgeInsets.only(top: 28),
+      child: Center(
+        child: loading
+            ? const SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 2.5))
+            : TextButton(
+                onPressed: () => ref.read(olderItemsProvider.notifier).loadMore(),
+                child: const Text('Show older memories'),
+              ),
+      ),
+    );
+  }
 }
 
 /// White month label pill (Figma: "November 2026" on the header edge).
@@ -213,8 +254,8 @@ class ItemViewerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = ref.watch(itemsProvider).value ?? const <Item>[];
-    final item = items.where((i) => i.id == itemId).firstOrNull;
+    final found = ref.watch(itemByIdProvider(itemId));
+    final item = found.value;
     final me = ref.watch(authUidProvider).value;
     final name = ref.watch(partnerNameProvider);
     final image = ref.watch(imageUrlProvider(item?.storagePath)).value;
@@ -242,8 +283,10 @@ class ItemViewerScreen extends ConsumerWidget {
         ],
       ),
       body: item == null
-          ? const Center(
-              child: Text('Not found', style: TextStyle(color: Colors.white)),
+          ? Center(
+              child: found.isLoading
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : const Text('Not found', style: TextStyle(color: Colors.white)),
             )
           : Column(
               children: [

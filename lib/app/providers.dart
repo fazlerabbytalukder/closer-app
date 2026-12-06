@@ -82,13 +82,79 @@ final isPlusProvider = Provider<bool>((ref) {
   final premium = ref.watch(pairProvider).value?.premium;
   if (premium == null || !premium.active) return false;
   final exp = premium.expiresAt;
-  return exp == null || exp.isAfter(DateTime.now());
+  // Re-checked every minute, so Plus ends on time while the app is open.
+  return exp == null || exp.isAfter(_now(ref));
 });
 
 final itemsProvider = StreamProvider<List<Item>>((ref) {
   final id = ref.watch(pairIdProvider);
   if (id == null) return Stream.value(const []);
   return ref.watch(backendProvider).watchItems(id);
+});
+
+/// How many items [itemsProvider] keeps live; older ones load in pages.
+const liveItemsLimit = 200;
+
+/// Pages of items older than the live window, loaded as Memories scrolls.
+@immutable
+class OlderItems {
+  const OlderItems({this.items = const [], this.loading = false, this.done = false});
+
+  final List<Item> items;
+  final bool loading;
+
+  /// Nothing older is left.
+  final bool done;
+}
+
+class OlderItemsNotifier extends Notifier<OlderItems> {
+  @override
+  OlderItems build() {
+    ref.watch(pairIdProvider);
+    return const OlderItems();
+  }
+
+  /// Fetches the next page before the oldest item seen so far.
+  Future<void> loadMore() async {
+    final pairId = ref.read(pairIdProvider);
+    final live = ref.read(itemsProvider).value;
+    if (pairId == null || live == null || state.loading || state.done) return;
+    if (live.length < liveItemsLimit) {
+      state = OlderItems(items: state.items, done: true);
+      return;
+    }
+    final oldest = (state.items.isNotEmpty ? state.items : live).last.createdAt;
+    state = OlderItems(items: state.items, loading: true);
+    try {
+      final page = await ref.read(backendProvider).fetchItemsBefore(pairId, oldest);
+      if (!ref.mounted) return;
+      state = OlderItems(items: [...state.items, ...page], done: page.isEmpty);
+    } on Object catch (e) {
+      debugPrint('older items: $e');
+      if (ref.mounted) state = OlderItems(items: state.items);
+    }
+  }
+}
+
+final olderItemsProvider = NotifierProvider<OlderItemsNotifier, OlderItems>(OlderItemsNotifier.new);
+
+/// The live items followed by any older pages loaded so far.
+final allItemsProvider = Provider<AsyncValue<List<Item>>>((ref) {
+  final older = ref.watch(olderItemsProvider).items;
+  return ref.watch(itemsProvider).whenData((live) {
+    if (older.isEmpty) return live;
+    final seen = {for (final i in live) i.id};
+    return [...live, ...older.where((i) => !seen.contains(i.id))];
+  });
+});
+
+/// One item: from the loaded lists, or fetched when it's older than those.
+final itemByIdProvider = FutureProvider.family<Item?, String>((ref, id) async {
+  final known = ref.watch(allItemsProvider).value?.where((i) => i.id == id).firstOrNull;
+  if (known != null) return known;
+  final pairId = ref.watch(pairIdProvider);
+  if (pairId == null) return null;
+  return await ref.read(backendProvider).fetchItem(pairId, id);
 });
 
 final sendsTodayProvider = StreamProvider<int>((ref) {
@@ -193,7 +259,7 @@ final unreadChatProvider = Provider<int>((ref) {
             m.senderId != me &&
             !m.isDeleted &&
             !m.isQuietCall &&
-            !m.isExpired(DateTime.now()) &&
+            !m.isExpired(_now(ref)) &&
             (readAt == null || m.createdAt.isAfter(readAt)),
       )
       .length;

@@ -55,13 +55,14 @@ class InsightData {
   /// Activity counts per week for the last [weeks] weeks (oldest first),
   /// split into (mine, theirs).
   List<(DateTime, int, int)> weekly(DateTime now, {int weeks = 8}) {
-    final today = DateTime(now.year, now.month, now.day);
-    final thisMonday = today.subtract(Duration(days: today.weekday - 1));
+    // Calendar days, not 24-hour steps: a daylight-saving week is 167 or
+    // 169 hours long.
+    final monday = now.day - (now.weekday - 1);
     return [
       for (var w = weeks - 1; w >= 0; w--)
         () {
-          final start = thisMonday.subtract(Duration(days: 7 * w));
-          final end = start.add(const Duration(days: 7));
+          final start = DateTime(now.year, now.month, monday - 7 * w);
+          final end = DateTime(now.year, now.month, monday - 7 * w + 7);
           final inWeek = acts.where((a) => !a.at.isBefore(start) && a.at.isBefore(end));
           return (start, inWeek.where((a) => a.uid == me).length, inWeek.where((a) => a.uid == partner).length);
         }(),
@@ -482,7 +483,7 @@ class _MoodTrend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final days = [for (var i = 13; i >= 0; i--) now.subtract(Duration(days: i))];
+    final days = [for (var i = 13; i >= 0; i--) DateTime(now.year, now.month, now.day - i)];
     String key(DateTime t) =>
         '${t.year.toString().padLeft(4, '0')}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
     List<int?> series(String uid) => [

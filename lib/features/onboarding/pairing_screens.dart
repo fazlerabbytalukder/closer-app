@@ -435,7 +435,17 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
   Widget build(BuildContext context) {
     final simulated = ref.watch(backendProvider).isSimulated;
     return Scaffold(
-      appBar: AppBar(),
+      // Opened from an invite link there is nothing to go back to: back goes
+      // to the start of pairing instead of leaving no way out.
+      appBar: AppBar(
+        leading: context.canPop()
+            ? null
+            : IconButton(
+                tooltip: 'Back',
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: () => context.go('/mode'),
+              ),
+      ),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(Space.l),

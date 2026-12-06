@@ -58,8 +58,24 @@ export const createInvite = onCall<{mode?: string}>(CALLABLE_OPTS, async (req) =
   if (!user) throw userError("failed-precondition", "no-profile", "Finish your profile first.");
   if (user.pairId) throw userError("failed-precondition", "already-paired", "You're already connected.");
 
-  // Supersede older open invites from this user.
   const open = await db.collection("invites").where("inviterUid", "==", uid).where("usedBy", "==", null).get();
+  // Opening the invite screen again hands back the code already shared, as
+  // long as it has a day left: a new one would make that one stop working.
+  const reusable = open.docs.find((d) => {
+    const exp = d.get("expiresAt") as Timestamp | undefined;
+    return d.get("mode") === mode && exp != null && exp.toMillis() - Date.now() > INVITE_TTL_MS / 2;
+  });
+  if (reusable) {
+    if (user.pendingMode !== mode) await db.doc(`users/${uid}`).update({pendingMode: mode});
+    return {
+      code: reusable.id,
+      inviterUid: uid,
+      mode,
+      expiresAt: (reusable.get("expiresAt") as Timestamp).toMillis(),
+      usedBy: null,
+      link: `${INVITE_BASE_URL}${reusable.id}`,
+    };
+  }
 
   const expiresAt = Timestamp.fromMillis(Date.now() + INVITE_TTL_MS);
   for (let attempt = 0; attempt < 8; attempt++) {
@@ -121,6 +137,9 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
     // accepted each other's code at the same time).
     if (myPair && myPair === theirPair) return {pairId: myPair, created: false, inviterUid};
 
+    if (usedBy === "superseded") {
+      throw userError("failed-precondition", "superseded", "That code was replaced by a newer one. Ask for their latest code.");
+    }
     if (usedBy) {
       throw userError("already-exists", "used", "That code has already been used.");
     }

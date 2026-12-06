@@ -114,3 +114,35 @@ test("a photo still uploading counts once it lands, not before", async () => {
   const after = await eventually(async () => ((await active()).includes("pa") ? await active() : null));
   assert.deepEqual(after, ["pa"], "announced when the upload finishes");
 });
+
+test("a refused send doesn't leave its upload in Storage", async () => {
+  const a = await signUp("refused");
+  const b = await signUp("partner");
+  const pairRef = db.collection("pairs").doc();
+  await pairRef.set({memberIds: [a.uid, b.uid], status: "active", mode: "couple", pairedAt: Timestamp.now()});
+  await db.doc(`users/${a.uid}`).set({displayName: "Ann", pairId: pairRef.id});
+  await db.doc(`users/${b.uid}`).set({displayName: "Bo", pairId: pairRef.id});
+  const raw = bucket.file(`pairs/${pairRef.id}/raw/itemrefused1.jpg`);
+  await raw.save(Buffer.from("jpeg"), {contentType: "image/jpeg"});
+
+  // A location without one: refused, and it won't ever go through.
+  await assert.rejects(call(a, "sendItem", {pairId: pairRef.id, itemId: "itemrefused1", type: "location"}));
+  assert.equal((await raw.exists())[0], false, "the upload is deleted");
+});
+
+test("a wish's photo goes when it is replaced or the wish is deleted", async () => {
+  const pairRef = db.collection("pairs").doc();
+  await pairRef.set({memberIds: ["wa", "wb"], status: "active", mode: "couple", pairedAt: Timestamp.now()});
+  const first = bucket.file(`pairs/${pairRef.id}/media/wa/wish1.jpg`);
+  const second = bucket.file(`pairs/${pairRef.id}/media/wa/wish2.jpg`);
+  await first.save(Buffer.from("1"), {contentType: "image/jpeg"});
+  await second.save(Buffer.from("2"), {contentType: "image/jpeg"});
+  const wish = await pairRef.collection("wishes").add({title: "Trip", category: "gift", photoPath: first.name});
+
+  await wish.update({photoPath: second.name});
+  assert.ok(await eventually(async () => !(await first.exists())[0]), "the replaced photo is deleted");
+  assert.equal((await second.exists())[0], true, "the new one stays");
+
+  await wish.delete();
+  assert.ok(await eventually(async () => !(await second.exists())[0]), "deleting the wish deletes its photo");
+});

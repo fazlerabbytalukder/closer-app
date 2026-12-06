@@ -115,7 +115,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (ref.read(pendingInviteProvider) != null) return '/code';
         return '/mode';
       }
-      // Paired.
+      // Paired. An invite link opened now is not for later: after an unpair
+      // it would connect them to that person without asking.
+      if (ref.read(pendingInviteProvider) != null) ref.read(pendingInviteProvider.notifier).set(null);
       final flags = ref.read(onboardingFlagsProvider);
       if (!flags.contains(OnboardingFlags.widgetTutorial)) {
         // A call can come in before the widget steps are done: let it open.
