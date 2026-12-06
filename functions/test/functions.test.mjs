@@ -725,3 +725,50 @@ describe("recentPair (saving memories after unpairing)", () => {
     assert.deepEqual(await call(alice, "recentPair"), {pair: null});
   });
 });
+
+describe("goodnight reminder", () => {
+  const {remindGoodnight} = require("../lib/chat.js");
+  const remind = async (iso) => remindGoodnight(pairRef, (await pairRef.get()).data(), new Date(iso));
+
+  test("each partner is nudged at 21:00 in their own timezone", async () => {
+    await freshPair();
+    await db.doc(`users/${alice.uid}`).update({timezone: "Asia/Dhaka"});
+    await db.doc(`users/${bob.uid}`).update({timezone: "Europe/London"});
+    // 21:00 in Dhaka, 16:00 in London: only Alice.
+    assert.equal(await remind("2026-06-01T15:00:00Z"), 1);
+    // 21:00 in London, 02:00 in Dhaka: only Bob.
+    assert.equal(await remind("2026-06-01T20:00:00Z"), 1);
+    // 21:00 in neither.
+    assert.equal(await remind("2026-06-01T12:00:00Z"), 0);
+  });
+
+  test("not once they've said goodnight on their own phone's date", async () => {
+    await freshPair();
+    await db.doc(`users/${alice.uid}`).update({timezone: "Asia/Dhaka"});
+    await pairRef.collection("goodnights").doc("2026-06-01").set({entries: {[alice.uid]: {message: "gn"}}});
+    assert.equal(await remind("2026-06-01T15:00:00Z"), 0);
+  });
+});
+
+describe("deleteAccount", () => {
+  test("the partner's replies lose the deleted person's words, and their reactions go", async () => {
+    const carol = await signUp("carol");
+    const dave = await signUp("dave");
+    const ref = db.collection("pairs").doc();
+    await ref.set({memberIds: [carol.uid, dave.uid], status: "active", mode: "couple", timezone: "Europe/London"});
+    for (const u of [carol, dave]) await db.doc(`users/${u.uid}`).set({displayName: u.name, pairId: ref.id});
+    const msg = (o) => ({type: "text", mediaPath: null, durationMs: 0, replyTo: null, reactions: {}, deletedAt: null,
+      viewLimit: 0, views: 0, ttl: "never", createdAt: Timestamp.now(), ...o});
+    const mine = await ref.collection("messages").add(msg({senderId: carol.uid, text: "a secret"}));
+    const reply = await ref.collection("messages").add(msg({senderId: dave.uid, text: "ok",
+      replyTo: {id: mine.id, senderId: carol.uid, preview: "a secret"}}));
+    const liked = await ref.collection("messages").add(msg({senderId: dave.uid, text: "hi",
+      reactions: {[carol.uid]: "❤️", [dave.uid]: "😂"}}));
+
+    await call(carol, "deleteAccount");
+
+    assert.equal((await mine.get()).exists, false);
+    assert.equal((await reply.get()).get("replyTo.preview"), "🚫 Message deleted");
+    assert.deepEqual((await liked.get()).get("reactions"), {[dave.uid]: "😂"});
+  });
+});

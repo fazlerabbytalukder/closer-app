@@ -7,7 +7,7 @@
 import {execSync} from "node:child_process";
 import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync} from "node:fs";
 import {homedir, tmpdir} from "node:os";
-import {join, relative} from "node:path";
+import {join, relative, sep} from "node:path";
 
 const project = JSON.parse(readFileSync(".firebaserc", "utf8")).projects.default;
 const token = JSON.parse(readFileSync(`${homedir()}/.config/configstore/firebase-tools.json`, "utf8")).tokens
@@ -79,14 +79,16 @@ if (!src) {
   if (!res.ok) throw new Error(`${res.status} downloading the deployed source`);
   const dir = mkdtempSync(join(tmpdir(), "duosy-live-"));
   writeFileSync(join(dir, "source.zip"), Buffer.from(await res.arrayBuffer()));
-  execSync(`unzip -q source.zip "src/*"`, {cwd: dir});
+  // The whole archive: a "src/*" pattern leaves out src's subfolders with
+  // some unzip builds (Windows), which then look missing.
+  execSync("unzip -q source.zip", {cwd: dir});
   const files = (root) => {
     const out = [];
     const walk = (d) => {
       for (const e of readdirSync(d, {withFileTypes: true})) {
         const p = join(d, e.name);
         if (e.isDirectory()) walk(p);
-        else out.push(relative(root, p));
+        else out.push(relative(root, p).split(sep).join("/")); // same names on every OS
       }
     };
     walk(root);

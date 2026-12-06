@@ -136,7 +136,7 @@ export const onSavedMessageDeleted = onDocumentUpdated(
  * notification may still show its text, so tell their phone to take it out.
  */
 /** What a reply shows in place of a message that was deleted for both. */
-const UNSENT_PREVIEW = "🚫 Message deleted";
+export const UNSENT_PREVIEW = "🚫 Message deleted";
 
 export const onMessageUnsent = onDocumentUpdated(
   {document: "pairs/{pairId}/messages/{messageId}", region: REGION},
@@ -368,7 +368,44 @@ export const onGoodnightWritten = onDocumentWritten(
   },
 );
 
-/** Hourly: at 21:00 pair-local time, nudge whoever hasn't said goodnight. */
+/**
+ * Nudges each member of [pair] who hasn't said goodnight yet, at 21:00 in
+ * their own timezone (partners can live apart). Returns how many were told.
+ */
+export async function remindGoodnight(
+  pairRef: FirebaseFirestore.DocumentReference,
+  pair: PairDoc,
+  now: Date,
+): Promise<number> {
+  const users = new Map(await Promise.all(pair.memberIds.map(async (u) => [u, await getUser(u)] as const)));
+  let sent = 0;
+  for (const uid of pair.memberIds) {
+    const user = users.get(uid);
+    const tz = user?.timezone ?? pair.timezone;
+    if (localHour(now, tz) !== GOODNIGHT_HOUR) continue;
+    // The app files tonight under the date on the person's own phone.
+    const night = localDateKey(now, tz);
+    const entries = ((await pairRef.collection("goodnights").doc(night).get()).get("entries") ?? {}) as Record<string, unknown>;
+    if (uid in entries) continue;
+    const partner = pair.memberIds.find((m) => m !== uid);
+    const partnerName = partner ? firstName(users.get(partner), "your person") : "your person";
+    await notify(uid, {
+      channel: "chat",
+      type: "goodnight_reminder",
+      title: "Time to say goodnight 🌙",
+      body: partner && partner in entries ?
+        `${partnerName} already did. Say goodnight back` :
+        `Share the best moment of your day with ${partnerName}`,
+      data: {route: "/goodnight", pairId: pairRef.id},
+      prefKey: "chat",
+      user,
+    });
+    sent++;
+  }
+  return sent;
+}
+
+/** Hourly: at 21:00 in each person's own time, nudge whoever hasn't said goodnight. */
 export const goodnightReminders = onSchedule(
   {schedule: "every 60 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
   async () => {
@@ -376,27 +413,8 @@ export const goodnightReminders = onSchedule(
     const pairs = await db.collection("pairs").where("status", "==", "active").get();
     let sent = 0;
     for (const doc of pairs.docs) {
-      const pair = doc.data() as PairDoc;
-      if (localHour(now, pair.timezone) !== GOODNIGHT_HOUR) continue;
-      const night = localDateKey(now, pair.timezone);
       try {
-        const entries = ((await doc.ref.collection("goodnights").doc(night).get()).get("entries") ?? {}) as Record<string, unknown>;
-        for (const uid of pair.memberIds) {
-          if (uid in entries) continue;
-          const partner = pair.memberIds.find((m) => m !== uid);
-          const partnerName = partner ? firstName(await getUser(partner)) : "your person";
-          await notify(uid, {
-            channel: "chat",
-            type: "goodnight_reminder",
-            title: "Time to say goodnight 🌙",
-            body: partner && partner in entries ?
-              `${partnerName} already did. Say goodnight back` :
-              `Share the best moment of your day with ${partnerName}`,
-            data: {route: "/goodnight", pairId: doc.id},
-            prefKey: "chat",
-          });
-          sent++;
-        }
+        sent += await remindGoodnight(doc.ref, doc.data() as PairDoc, now);
       } catch (e) {
         logger.error("goodnight reminder failed", {pairId: doc.id, e});
       }

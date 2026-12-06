@@ -1,11 +1,11 @@
 # Duosy — প্রজেক্টের গ্যাপ নোট
 
-_চেক করা হয়েছে: ৩ ডিসেম্বর ২০২৬ · ব্রাঞ্চ `main` @ 0b078d1_
+_চেক করা হয়েছে: ৬ ডিসেম্বর ২০২৬ · ব্রাঞ্চ `main` @ 222d61d_
 
 ## সংক্ষেপে
 
 অ্যাপ এখন **আসল Firebase backend-এ চলে** (প্রজেক্ট `duosy-f5bc2`, Blaze প্ল্যান)।
-৪৬টা Cloud Function, Firestore আর Storage rules, indexes আর Hosting সব deploy করা।
+৫১টা Cloud Function, Firestore আর Storage rules, indexes আর Hosting সব deploy করা।
 দুইটা emulator-এ দুই ইউজার দিয়ে chat, audio call (Agora), game, capsule আর
 notification পরীক্ষা করা হয়েছে।
 
@@ -21,7 +21,7 @@ monetization বা অনুবাদের মতো পরের ফিচা
 | ১ | Firebase প্রজেক্ট | ✅ `duosy-f5bc2`, Blaze প্ল্যান |
 | ২–৫ | `firebase_options.dart`, `google-services.json`, Gradle plugin, `initializeApp` | ✅ |
 | ৬ | ডিফল্ট backend | ✅ এখন `firebase` (`lib/core/data/backend_factory.dart`)। ডেমো চালাতে `--dart-define=CLOSER_BACKEND=local` |
-| ৭ | Cloud Functions | ✅ ৪৬টা function deploy করা, `firebase-functions` 7.4। লাইভ লিস্ট আর `functions/src/index.ts` মেলে |
+| ৭ | Cloud Functions | ✅ ৫১টা function deploy করা, `firebase-functions` 7.4। লাইভ লিস্ট আর `functions/src/index.ts` মেলে। Deploy-এর আগে `npm --prefix functions ci` চালান: লোকাল `node_modules` পুরনো থাকলে (যেমন archiver 7) build ফেল করে |
 | ৮ | Functions-এ lint script নেই | ঐচ্ছিক: eslint যোগ করা |
 | ৯ | Rules, indexes, Hosting | ✅ সব deploy করা। লাইভ rules repo-র সাথে মেলে |
 | ১০ | SHA key | Debug আর team keystore-এর SHA যোগ করা ✅। **Play App Signing-এর SHA-1/SHA-256 এখনো বাকি** (Play Console-এ অ্যাপ বানানোর পরে পাওয়া যায়) |
@@ -32,14 +32,22 @@ monetization বা অনুবাদের মতো পরের ফিচা
 
 | কী | কীভাবে চালাবেন |
 |---|---|
-| Flutter unit/widget test (১৯৫টা) | `flutter test` |
-| Firestore rules test (২৮টা, emulator-এ) | `tool/test_rules.sh` |
-| Cloud Functions test (৬৪টা, emulator-এ) | `tool/test_functions.sh` |
+| Flutter unit/widget test (২১৭টা) | `flutter test` |
+| Firestore আর Storage rules test (৪০টা, emulator-এ) | `tool/test_rules.sh` |
+| Cloud Functions test (৮৭টা, emulator-এ) | `tool/test_functions.sh` |
 | App আর server-এর push type মেলে কিনা | `test/push_types_test.dart` (`flutter test`-এর মধ্যেই চলে) |
 
 এই সবগুলো প্রতিটা push আর pull request-এ GitHub Actions-এ নিজে থেকে চলে (`.github/workflows/tests.yml`)।
 
-Live Firebase repo-র সাথে মেলে কিনা (rules, কোন function deploy করা, সব ACTIVE কিনা, আর deploy করা function-এর কোড `functions/src`-এর সাথে হুবহু এক কিনা): `tool/check_live.sh`
+Live Firebase repo-র সাথে মেলে কিনা (rules, কোন function deploy করা, সব ACTIVE কিনা, আর deploy করা function-এর কোড `functions/src`-এর সাথে হুবহু এক কিনা): `tool/check_live.sh`। এটা এখন Windows-এও ঠিকমতো চলে (আগে `src/content/`-এর ফাইলগুলো ভুল করে "differs" দেখাত)।
+
+Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ PATH-এ Java না থাকলে Android Studio-র Java দিয়ে চালান: `JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"`।
+
+### ৬ ডিসেম্বরের পুরো কোড চেক
+
+`flutter analyze` পরিষ্কার, সব টেস্ট পাস। কোডে দুটো সমস্যা পাওয়া গেছে, দুটোই ঠিক করে deploy করা ✅:
+- Goodnight reminder শুধু pair-এর timezone ধরে রাত ৯টায় যেত। এখন প্রত্যেকে নিজের timezone-এ রাত ৯টায় পায় (`functions/src/chat.ts`, `remindGoodnight`)
+- Account delete করার পরেও সঙ্গীর reply-তে মুছে ফেলা message-এর লেখা আর সঙ্গীর message-এ তার reaction থেকে যেত। এখন দুটোই মুছে যায় (`functions/src/account.ts`)
 
 ---
 

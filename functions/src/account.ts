@@ -26,6 +26,7 @@ import {
 } from "./common";
 import {downloadUrl} from "./thumbnails";
 import {unpairInternal} from "./pairing";
+import {UNSENT_PREVIEW} from "./chat";
 
 const MAX_TOKENS = 10;
 const EXPORT_TTL_MS = 7 * 86_400_000;
@@ -314,6 +315,18 @@ export const deleteAccount = onCall(
       // Chat: their messages, chat state, goodnight entries and voice files.
       const messages = await pair.ref.collection("messages").where("senderId", "==", uid).get();
       messages.docs.forEach((m) => quiet(writer.delete(m.ref)));
+      // The partner's replies keep a short copy of the message they answer:
+      // their words mustn't outlive the account (as when unsending one).
+      // Events only use it to tell a snap from a photo, so they keep theirs.
+      const replies = await pair.ref.collection("messages").where("replyTo.senderId", "==", uid).get();
+      replies.docs
+        .filter((r) => r.get("senderId") !== uid && r.get("type") !== "event")
+        .forEach((r) => quiet(writer.update(r.ref, {"replyTo.preview": UNSENT_PREVIEW})));
+      // Reactions they left on the partner's messages.
+      const reactedMessages = await pair.ref.collection("messages").where(`reactions.${uid}`, "!=", null).get();
+      reactedMessages.docs
+        .filter((m) => m.get("senderId") !== uid)
+        .forEach((m) => quiet(writer.update(m.ref, {[`reactions.${uid}`]: FieldValue.delete()})));
       quiet(writer.delete(pair.ref.collection("chatState").doc(uid)));
       const nights = await pair.ref.collection("goodnights").get();
       nights.docs.forEach((n) => quiet(writer.update(n.ref, {[`entries.${uid}`]: FieldValue.delete()})));
