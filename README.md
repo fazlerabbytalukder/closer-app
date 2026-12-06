@@ -142,4 +142,21 @@ Then wire RevenueCat and AdMob.
 ```
 flutter test
 flutter analyze
+tool/test_rules.sh       # Firestore security rules, on the emulator (Java 21+)
+tool/test_functions.sh   # Cloud Functions, on the emulators (Java 21+)
 ```
+
+All of them run on GitHub Actions on every push and pull request
+(`.github/workflows/tests.yml`).
+
+## Is the live project up to date?
+
+```
+tool/check_live.sh
+```
+
+Compares the live Firebase project with this repo: the Firestore and
+Storage rules, which functions are deployed, that all of them are ACTIVE,
+and that `functions/src` is exactly the code last deployed (Firebase keeps
+each deploy's source). Run it after a deploy, or when you're not sure one
+happened. It uses your Firebase CLI login.

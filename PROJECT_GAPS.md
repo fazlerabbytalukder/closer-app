@@ -32,10 +32,14 @@ monetization বা অনুবাদের মতো পরের ফিচা
 
 | কী | কীভাবে চালাবেন |
 |---|---|
-| Flutter unit/widget test (১৬৮টা) | `flutter test` |
-| Firestore rules test (২৫টা, emulator-এ) | `tool/test_rules.sh` |
-| Cloud Functions test (emulator-এ) | `tool/test_functions.sh` |
+| Flutter unit/widget test (১৯৫টা) | `flutter test` |
+| Firestore rules test (২৮টা, emulator-এ) | `tool/test_rules.sh` |
+| Cloud Functions test (৬৪টা, emulator-এ) | `tool/test_functions.sh` |
 | App আর server-এর push type মেলে কিনা | `test/push_types_test.dart` (`flutter test`-এর মধ্যেই চলে) |
+
+এই সবগুলো প্রতিটা push আর pull request-এ GitHub Actions-এ নিজে থেকে চলে (`.github/workflows/tests.yml`)।
+
+Live Firebase repo-র সাথে মেলে কিনা (rules, কোন function deploy করা, সব ACTIVE কিনা, আর deploy করা function-এর কোড `functions/src`-এর সাথে হুবহু এক কিনা): `tool/check_live.sh`
 
 ---
 
