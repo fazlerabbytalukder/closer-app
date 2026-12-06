@@ -18,6 +18,9 @@
          for video calls, which Duosy doesn't have. -->
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" tools:node="remove" />
+    <!-- Agora asks for the phone state; Duosy never requests it (callkit
+         falls back to the audio mode without it). -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
 
     <application
         android:label="Duosy"
@@ -139,6 +142,11 @@
             android:name="com.hiennv.flutter_callkit_incoming.CallkitNotificationService"
             android:foregroundServiceType="phoneCall|microphone"
             tools:replace="android:foregroundServiceType" />
+        <!-- geolocator's background-location service: Duosy only reads the
+             location once, while the app is open. -->
+        <service
+            android:name="com.baseflow.geolocator.GeolocatorLocationService"
+            tools:node="remove" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

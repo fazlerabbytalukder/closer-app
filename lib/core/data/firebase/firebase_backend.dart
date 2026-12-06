@@ -227,7 +227,7 @@ class FirebaseBackend implements CloserBackend {
       }
       // No Google account on the phone (Android reports "no credential").
       if ((e.description ?? '').startsWith('No credential')) throw const NoGoogleAccountException();
-      throw CloserException('Google sign-in failed (${e.code.name}).');
+      throw const CloserException('Google sign-in failed. Please try again.');
     }
     final idToken = account.authentication.idToken;
     if (idToken == null) {
@@ -539,7 +539,7 @@ class FirebaseBackend implements CloserBackend {
     } on Object catch (e) {
       if (await _isNetworkError(e)) await queue();
       if (e is FirebaseException && e.plugin == 'firebase_storage') {
-        throw CloserException('Upload failed (${e.code}). Please try again.');
+        throw const CloserException('Upload failed. Please try again.');
       }
       rethrow;
     }
@@ -1241,8 +1241,8 @@ class FirebaseBackend implements CloserBackend {
     final id = _db.collection('pairs/$pairId/capsules').doc().id;
     try {
       return await _uploadPhotoAs(pairId, id, localPath);
-    } on FirebaseException catch (e) {
-      throw CloserException('Upload failed (${e.code}). Check your connection.');
+    } on FirebaseException {
+      throw const CloserException('Upload failed. Check your connection.');
     }
   }
 
@@ -1553,7 +1553,7 @@ class FirebaseBackend implements CloserBackend {
       // Can't go out as it is: kept on the phone, marked failed, and the
       // chat shows it with "Tap to retry" (even after a restart).
       final reason = e is FirebaseException && e.plugin == 'firebase_storage'
-          ? 'Upload failed (${e.code})'
+          ? 'Upload failed'
           : _failureReason(e);
       await _queue.markFailed(messageId, reason);
       throw SendFailedKeptException(reason);
@@ -2022,8 +2022,8 @@ class FirebaseBackend implements CloserBackend {
     final id = _db.collection('pairs/$pairId/messages').doc().id;
     try {
       return await _uploadAudioAs(pairId, id, localPath);
-    } on FirebaseException catch (e) {
-      throw CloserException('Upload failed (${e.code}). Check your connection.');
+    } on FirebaseException {
+      throw const CloserException('Upload failed. Check your connection.');
     }
   }
 

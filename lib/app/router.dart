@@ -118,7 +118,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Paired.
       final flags = ref.read(onboardingFlagsProvider);
       if (!flags.contains(OnboardingFlags.widgetTutorial)) {
-        return _postPairRoutes.contains(loc) ? null : '/paired';
+        // A call can come in before the widget steps are done: let it open.
+        if (_postPairRoutes.contains(loc) || loc == '/call' || loc.startsWith('/call/')) return null;
+        return '/paired';
       }
       if (loc == '/splash' ||
           loc.startsWith('/i/') ||
