@@ -18,3 +18,41 @@ test("the next local midnight on an ordinary day", () => {
   const at = nextLocalMidnight(new Date("2026-12-06T10:00:00Z"), "Asia/Dhaka");
   assert.equal(at.toISOString(), "2026-12-06T18:00:00.000Z");
 });
+
+const {quietHoursEnd} = createRequire(import.meta.url)("../lib/common.js");
+const {settle, initialStreak, INITIAL_PLANT} = createRequire(import.meta.url)("../lib/streaks.js");
+
+test("quiet hours end: the first quarter hour outside them", () => {
+  const prefs = {quietHours: {start: 22, end: 7}};
+  // 23:10 UTC: quiet until 07:00.
+  const end = quietHoursEnd(prefs, "UTC", new Date("2026-12-06T23:10:00Z"));
+  assert.equal(end.toISOString(), "2026-12-07T07:00:00.000Z");
+  // Not in quiet hours: now.
+  const now = new Date("2026-12-06T12:05:00Z");
+  assert.equal(quietHoursEnd(prefs, "UTC", now).getTime(), now.getTime());
+});
+
+test("a missed last day of the month uses that month's freeze, not the next one's", () => {
+  // Nov 29 both active; Nov 30 missed with November's freeze already spent.
+  const streak = {
+    ...initialStreak("2026-11-29", false),
+    count: 10, lastBothActiveDate: "2026-11-29", checkedThrough: "2026-11-29", freezesLeft: 0, freezesMonth: "2026-11",
+  };
+  const s = settle(streak, INITIAL_PLANT, "2026-12-01", false);
+  assert.equal(s.broke, true, "no freeze left in November: it ends");
+  assert.equal(s.streak.freezesLeft, 1, "December's freeze is untouched");
+  assert.equal(s.streak.freezesMonth, "2026-12");
+  assert.deepEqual(s.streak.notice, {kind: "broken", days: 0, sentTo: []});
+});
+
+test("a freeze left in the month covers its last day, and December still gets its own", () => {
+  const streak = {
+    ...initialStreak("2026-11-29", false),
+    count: 10, lastBothActiveDate: "2026-11-29", checkedThrough: "2026-11-29", freezesLeft: 1, freezesMonth: "2026-11",
+  };
+  const s = settle(streak, INITIAL_PLANT, "2026-12-01", false);
+  assert.equal(s.broke, false);
+  assert.equal(s.frozeDays, 1);
+  assert.equal(s.streak.freezesLeft, 1, "a fresh one for December");
+  assert.deepEqual(s.streak.notice, {kind: "frozen", days: 1, sentTo: []});
+});

@@ -18,3 +18,4 @@ export {updateStreaks, countdownReminders, countdownTimedReminders} from "./stre
 export {revenuecatWebhook} from "./premium";
 export {registerFcmToken, exportMemories, recentPair, deleteAccount, dailyCleanup} from "./account";
 export {startCall, callRinging, nudgeCall, answerCall, endCall, callCleanup} from "./calls";
+export {sendDeferredNotices} from "./notices";

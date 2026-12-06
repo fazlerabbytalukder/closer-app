@@ -11,6 +11,7 @@ import 'package:closer_app/core/ui/reactions.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -34,7 +35,12 @@ class MemoriesScreen extends ConsumerWidget {
       );
     }
     final plus = ref.watch(isPlusProvider);
-    final items = (itemsAsync.value ?? const <Item>[]).where((i) => i.saveToMemories).toList();
+    final me = ref.watch(authUidProvider).value;
+    // Your own secret sends stay here until you reveal them, saved or not:
+    // this is the only place to do that.
+    final items = (itemsAsync.value ?? const <Item>[])
+        .where((i) => i.saveToMemories || (i.secret && i.senderId == me && i.revealedAt == null))
+        .toList();
     final cutoff = DateTime.now().subtract(const Duration(days: FreeLimits.memoriesDays));
 
     final groups = <String, List<Item>>{};
@@ -268,11 +274,15 @@ class ItemViewerScreen extends ConsumerWidget {
                     : name,
               ),
         actions: [
-          if (image != null && !image.startsWith('http'))
+          if (image != null)
             IconButton(
               tooltip: 'Share',
               icon: const Icon(Icons.ios_share_rounded),
-              onPressed: () => SharePlus.instance.share(ShareParams(files: [XFile(image)])),
+              onPressed: () => runAction(context, () async {
+                // A download URL: share the cached file (the photo is already on screen).
+                final path = image.startsWith('http') ? (await DefaultCacheManager().getSingleFile(image)).path : image;
+                await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+              }),
             ),
         ],
       ),

@@ -334,8 +334,27 @@ export async function sendWidgetData(
 }
 
 /**
- * Visible notification on a channel. Suppressed entirely during the user's
- * quiet hours or when the matching preference is off.
+ * When the user's quiet hours end after [now] (to the next quarter hour),
+ * or [now] when they're not in them.
+ */
+export function quietHoursEnd(prefs: NotificationPrefs | undefined, tz: unknown, now = new Date()): Date {
+  let t = now.getTime();
+  for (let i = 0; i < 96 && inQuietHours(prefs, tz, new Date(t)); i++) {
+    t = (Math.floor(t / 900_000) + 1) * 900_000;
+  }
+  return new Date(t);
+}
+
+/**
+ * Reminders only make sense at the time: in quiet hours they're skipped,
+ * not sent later.
+ */
+const SKIP_IN_QUIET = new Set(["streak_reminder", "goodnight", "goodnight_reminder", "question", "question_reminder"]);
+
+/**
+ * Visible notification on a channel. Not sent when the matching preference
+ * is off. In the user's quiet hours it waits for them to end
+ * (sendDeferredNotices), except time-bound reminders, which are skipped.
  */
 export async function notify(
   uid: string,
@@ -353,7 +372,21 @@ export async function notify(
   const user = n.user ?? (await getUser(uid));
   const prefs = user.notificationPrefs;
   if (n.prefKey && prefs?.[n.prefKey] === false) return;
-  if (!n.ignoreQuiet && inQuietHours(prefs, user.timezone)) return;
+  if (!n.ignoreQuiet && inQuietHours(prefs, user.timezone)) {
+    if (SKIP_IN_QUIET.has(n.type)) return;
+    const sendAt = quietHoursEnd(prefs, user.timezone);
+    await db.collection("deferredNotices").add({
+      uid,
+      channel: n.channel,
+      title: n.title,
+      body: n.body,
+      type: n.type,
+      data: n.data ?? {},
+      prefKey: n.prefKey ?? null,
+      sendAt: Timestamp.fromDate(sendAt),
+    });
+    return;
+  }
   await sendMulticast(uid, {
     notification: {title: n.title, body: n.body},
     data: {type: n.type, channel: n.channel, ...(n.data ?? {})},

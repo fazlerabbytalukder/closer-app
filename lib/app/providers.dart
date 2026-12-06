@@ -106,6 +106,11 @@ class ItemsWindow extends Notifier<int> {
   }
 
   void grow() => state += page;
+
+  /// At least [n] (Insights doubles it to reach back 8 weeks).
+  void atLeast(int n) {
+    if (n > state) state = n;
+  }
 }
 
 final itemsWindowProvider = NotifierProvider<ItemsWindow, int>(ItemsWindow.new);
@@ -126,14 +131,17 @@ final itemByIdProvider = Provider.family<AsyncValue<Item?>, String>((ref, id) {
   return ref.watch(_itemDocProvider(id));
 });
 
-final sendsTodayProvider = StreamProvider<int>((ref) {
+final sendsTodayProvider = StreamProvider<SendsToday>((ref) {
   ref.watch(authUidProvider);
   return ref.watch(backendProvider).watchSendsToday();
 });
 
 final sendsLeftProvider = Provider<int?>((ref) {
   if (ref.watch(isPlusProvider)) return null; // unlimited
-  final used = ref.watch(sendsTodayProvider).value ?? 0;
+  final today = ref.watch(sendsTodayProvider).value;
+  // Past midnight the count is yesterday's (the clock re-checks every minute).
+  final reset = today?.resetsAt;
+  final used = today == null || (reset != null && !reset.isAfter(_now(ref))) ? 0 : today.used;
   return (FreeLimits.sendsPerDay - used).clamp(0, 999);
 });
 
@@ -203,10 +211,32 @@ final shrinesProvider = StreamProvider<Map<String, Shrine>>((ref) {
   return ref.watch(backendProvider).watchShrines(id);
 });
 
+/// How many of the newest chat messages [messagesProvider] keeps live. The
+/// chat asks for more when you scroll to the top ([MessagesWindow.grow]).
+class MessagesWindow extends Notifier<int> {
+  static const first = 300;
+  static const page = 200;
+
+  @override
+  int build() {
+    ref.watch(pairIdProvider);
+    return first;
+  }
+
+  void grow() => state += page;
+
+  /// At least [n] (Insights doubles it to reach back 8 weeks).
+  void atLeast(int n) {
+    if (n > state) state = n;
+  }
+}
+
+final messagesWindowProvider = NotifierProvider<MessagesWindow, int>(MessagesWindow.new);
+
 final messagesProvider = StreamProvider<List<ChatMessage>>((ref) {
   final id = ref.watch(pairIdProvider);
   if (id == null) return Stream.value(const []);
-  return ref.watch(backendProvider).watchMessages(id);
+  return ref.watch(backendProvider).watchMessages(id, limit: ref.watch(messagesWindowProvider));
 });
 
 final chatStateProvider = StreamProvider<Map<String, ChatState>>((ref) {

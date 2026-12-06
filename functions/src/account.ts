@@ -120,7 +120,8 @@ export const exportMemories = onCall<{pairId?: string}>(
       throw userError("permission-denied", "wrong-pair", "You can't export these memories.");
     }
 
-    const [items, questions, countdowns, missMeters, timeline, shrines, todoLists, todos, wishes, messages, goodnights] =
+    const [items, questions, countdowns, missMeters, timeline, shrines, todoLists, todos, wishes, messages, goodnights,
+      capsuleDocs] =
       await Promise.all([
       pairRef.collection("items").orderBy("createdAt", "asc").get(),
       pairRef.collection("dailyQuestions").where("revealed", "==", true).get(),
@@ -133,7 +134,22 @@ export const exportMemories = onCall<{pairId?: string}>(
       pairRef.collection("wishes").get(),
       pairRef.collection("messages").orderBy("createdAt", "asc").get(),
       pairRef.collection("goodnights").get(),
+      pairRef.collection("capsules").orderBy("createdAt", "asc").get(),
     ]);
+
+    // Reasons, letters and surprises: yours, and those to you that have
+    // unlocked. A sealed one to you stays sealed.
+    const nowMs = Date.now();
+    const capsules = await Promise.all(
+      capsuleDocs.docs
+        .filter((c) => c.get("authorId") === uid ||
+          ((c.get("unlockAt") as Timestamp | undefined)?.toMillis() ?? Infinity) <= nowMs)
+        .map(async (c) => {
+          const content = await c.ref.collection("content").doc("main").get();
+          return {...plain(c), content: content.exists ? tsToIso(content.data()) : null} as
+            Record<string, unknown> & {id: string; content: {photoPath?: unknown} | null};
+        }),
+    );
 
     const b = bucket();
     const date = new Date().toISOString().slice(0, 10);
@@ -171,18 +187,44 @@ export const exportMemories = onCall<{pairId?: string}>(
       wishes: wishes.docs.map(plain),
       chat: messages.docs.map(plain),
       goodnights: goodnights.docs.map(plain),
+      capsules,
     };
     archive.append(JSON.stringify(json, null, 2), {name: "memories.json"});
 
-    for (const item of items.docs) {
-      const storagePath = item.get("storagePath");
-      if (typeof storagePath !== "string") continue;
-      const f = b.file(storagePath);
+    // Every photo, once each: memories, chat photos, letters, the timeline,
+    // wishes and the shrines.
+    const added = new Set<string>();
+    const dayOf = (v: unknown) => v instanceof Timestamp ? v.toDate().toISOString().slice(0, 10) : "undated";
+    const addPhoto = async (path: unknown, folder: string, name: string) => {
+      if (typeof path !== "string" || !path || added.has(path)) return;
+      const f = b.file(path);
       const [exists] = await f.exists();
-      if (!exists) continue;
-      const created = item.get("createdAt") as Timestamp | undefined;
-      const prefix = created ? created.toDate().toISOString().slice(0, 10) : "undated";
-      archive.append(f.createReadStream(), {name: `photos/${prefix}_${item.id}.jpg`});
+      if (!exists) return;
+      added.add(path);
+      const ext = path.match(/[.](jpe?g|png|webp|heic)$/i)?.[0] ?? ".jpg";
+      archive.append(f.createReadStream(), {name: `${folder}/${name}${ext}`});
+    };
+    for (const item of items.docs) {
+      await addPhoto(item.get("storagePath"), "photos", `${dayOf(item.get("createdAt"))}_${item.id}`);
+    }
+    for (const m of messages.docs) {
+      // Photos only: never a view-once snap, and no voice notes.
+      if (m.get("type") !== "photo" || m.get("deletedAt")) continue;
+      await addPhoto(m.get("mediaPath"), "chat", `${dayOf(m.get("createdAt"))}_${m.id}`);
+    }
+    for (const c of capsules) {
+      await addPhoto(c.content?.photoPath, "letters", `${dayOf(capsuleDocs.docs.find((d) => d.id === c.id)?.get("createdAt"))}_${c.id}`);
+    }
+    for (const t of timeline.docs) {
+      await addPhoto(t.get("photoPath"), "timeline", `${dayOf(t.get("date"))}_${t.id}`);
+    }
+    for (const w of wishes.docs) await addPhoto(w.get("photoPath"), "wishes", w.id);
+    for (const sh of shrines.docs) {
+      await addPhoto(sh.get("coverPath"), "shrines", `${sh.id}_cover`);
+      const photos = sh.get("photos");
+      if (Array.isArray(photos)) {
+        for (let i = 0; i < photos.length; i++) await addPhoto(photos[i], "shrines", `${sh.id}_${i + 1}`);
+      }
     }
     await archive.finalize();
     await done;

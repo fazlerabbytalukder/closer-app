@@ -22,6 +22,7 @@ import {
   notify,
   notifyMany,
   getUser,
+  nextLocalMidnight,
 } from "./common";
 
 export const MILESTONES = [1, 3, 7, 14, 30, 60, 100, 365];
@@ -44,7 +45,23 @@ export interface StreakState {
   /** Length of the streak that last broke, and the day it broke. */
   lostCount: number;
   brokeDate: string | null;
+  /**
+   * News about the night's settle ("streak ended", "a freeze saved it"),
+   * sent to each member in their morning ([NOTICE_HOUR]), not at midnight.
+   */
+  notice: StreakNotice | null;
 }
+
+export interface StreakNotice {
+  kind: "broken" | "frozen";
+  /** Missed days covered (frozen). */
+  days: number;
+  /** Members it has been sent to. */
+  sentTo: string[];
+}
+
+/** Streak news goes out from this hour, in each member's own timezone. */
+export const NOTICE_HOUR = 9;
 
 export interface PlantState {
   stage: number;
@@ -66,6 +83,13 @@ export function readStreak(pair: PairDoc): StreakState {
     lastFrozeDate: s.lastFrozeDate ?? null,
     lostCount: typeof s.lostCount === "number" ? s.lostCount : 0,
     brokeDate: s.brokeDate ?? null,
+    notice: s.notice && (s.notice.kind === "broken" || s.notice.kind === "frozen") ?
+      {
+        kind: s.notice.kind,
+        days: typeof s.notice.days === "number" ? s.notice.days : 0,
+        sentTo: Array.isArray(s.notice.sentTo) ? s.notice.sentTo : [],
+      } :
+      null,
   };
 }
 
@@ -91,6 +115,7 @@ export function initialStreak(today: string, premium: boolean): StreakState {
     lastFrozeDate: null,
     lostCount: 0,
     brokeDate: null,
+    notice: null,
   };
 }
 
@@ -113,12 +138,15 @@ export function settle(
   let broke = false;
   let frozeDays = 0;
 
-  const month = today.slice(0, 7);
-  if (streak.freezesMonth !== month) {
+  const allowance = premium ? 3 : 1;
+  // Each month's freezes cover that month's missed days: a missed last day
+  // of the month uses that month's, not the next month's fresh ones.
+  const refill = (month: string) => {
+    if (streak.freezesMonth && streak.freezesMonth >= month) return;
     streak.freezesMonth = month;
-    streak.freezesLeft = premium ? 3 : 1;
+    streak.freezesLeft = allowance;
     changed = true;
-  }
+  };
 
   if (streak.activeDate !== today) {
     streak.activeDate = today;
@@ -128,6 +156,7 @@ export function settle(
 
   const yesterday = addDays(today, -1);
   if (streak.checkedThrough && streak.checkedThrough >= yesterday) {
+    refill(today.slice(0, 7));
     return {streak, plant, changed, broke, frozeDays};
   }
 
@@ -140,6 +169,7 @@ export function settle(
       brokeOn = yesterday;
     } else {
       for (let i = 0; i < missed; i++) {
+        refill(addDays(from, i + 1).slice(0, 7));
         if (streak.freezesLeft > 0) {
           streak.freezesLeft -= 1;
           frozeDays += 1;
@@ -158,6 +188,14 @@ export function settle(
       broke = true;
       plant.health = "wilted";
     }
+  }
+  refill(today.slice(0, 7));
+  if (broke) {
+    streak.notice = {kind: "broken", days: 0, sentTo: []};
+  } else if (frozeDays > 0) {
+    // Adds to news not yet sent to everyone.
+    const prev = streak.notice?.kind === "frozen" ? streak.notice.days : 0;
+    streak.notice = {kind: "frozen", days: prev + frozeDays, sentTo: []};
   }
   streak.checkedThrough = yesterday;
   changed = true;
@@ -230,8 +268,9 @@ export async function markActivity(pairId: string, uid: string): Promise<void> {
 }
 
 /**
- * Hourly: settle finished days for every pair, and at 20:00 local time nudge
- * members who have not interacted yet today while a streak is running.
+ * Hourly: settle finished days for every pair, send the streak news in each
+ * member's morning, and at 20:00 in each member's own time nudge those who
+ * have not interacted yet today while a streak is running.
  */
 export const updateStreaks = onSchedule(
   {schedule: "every 60 minutes", region: REGION, timeoutSeconds: 540, memory: "512MiB"},
@@ -242,60 +281,80 @@ export const updateStreaks = onSchedule(
     for (const doc of pairs.docs) {
       const pair = doc.data() as PairDoc;
       const today = localDateKey(now, pair.timezone);
-      const current = readStreak(pair);
+      let current = readStreak(pair);
       if (!(current.checkedThrough && current.checkedThrough >= addDays(today, -1) && current.activeDate === today)) {
-        let outcome: {broke: boolean; frozeDays: number; streak: StreakState} | null = null;
         try {
           await db.runTransaction(async (tx) => {
-            outcome = null;
             const fresh = (await tx.get(doc.ref)).data() as PairDoc | undefined;
             if (!fresh || fresh.status !== "active") return;
             const t = localDateKey(new Date(), fresh.timezone);
             const s = settle(readStreak(fresh), readPlant(fresh), t, isPremium(fresh));
             if (s.changed) tx.update(doc.ref, {streak: s.streak, plant: s.plant});
-            outcome = {broke: s.broke, frozeDays: s.frozeDays, streak: s.streak};
+            current = s.streak;
           });
           settled++;
         } catch (e) {
           logger.error("settle failed", {pairId: doc.id, e});
         }
-        const o = outcome as {broke: boolean; frozeDays: number; streak: StreakState} | null;
-        if (o?.broke) {
-          await notifyMany(pair.memberIds, {
+      }
+
+      const notice = current.notice;
+      const remind = current.count > 0 && current.lastBothActiveDate !== today;
+      if (!notice && !remind) continue;
+      const users = new Map(await Promise.all(pair.memberIds.map(async (uid) => [uid, await getUser(uid)] as const)));
+      const hourOf = (uid: string) => localHour(now, users.get(uid)?.timezone ?? pair.timezone);
+
+      if (notice) {
+        // Back together already today: "your streak ended" is old news.
+        const stale = notice.kind === "broken" && current.lastBothActiveDate === today;
+        const due = stale ? [] :
+          pair.memberIds.filter((m) => !notice.sentTo.includes(m) && hourOf(m) >= NOTICE_HOUR);
+        for (const uid of due) {
+          await notify(uid, notice.kind === "broken" ? {
             channel: "streak",
             type: "streak_broken",
             title: "Your plant is thirsty 💧",
-            body: `Your ${o.streak.lostCount}-day streak ended. Both show up today to revive it.`,
+            body: `Your ${current.lostCount}-day streak ended. Both show up today to revive it.`,
             data: {route: "/plant"},
             prefKey: "reminders",
-          });
-        } else if (o && o.frozeDays > 0) {
-          const n = o.frozeDays;
-          await notifyMany(pair.memberIds, {
+            user: users.get(uid),
+          } : {
             channel: "streak",
             type: "streak_frozen",
             title: "A freeze saved your streak 🧊",
-            body: `${n === 1 ? "A missed day was" : `${n} missed days were`} covered. ` +
-              `Your ${o.streak.count}-day streak is safe · ${o.streak.freezesLeft} freeze${o.streak.freezesLeft === 1 ? "" : "s"} left this month.`,
+            body: `${notice.days === 1 ? "A missed day was" : `${notice.days} missed days were`} covered. ` +
+              `Your ${current.count}-day streak is safe · ${current.freezesLeft} ` +
+              `freeze${current.freezesLeft === 1 ? "" : "s"} left this month.`,
             data: {route: "/plant"},
             prefKey: "reminders",
+            user: users.get(uid),
           });
+        }
+        const sentTo = [...notice.sentTo, ...due];
+        if (stale || due.length > 0) {
+          const done = stale || pair.memberIds.every((m) => sentTo.includes(m));
+          await doc.ref.update({"streak.notice": done ? null : {...notice, sentTo}});
         }
       }
 
-      if (localHour(now, pair.timezone) === 20 && current.count > 0 && current.lastBothActiveDate !== today) {
+      if (remind) {
         const active = current.activeDate === today ? current.activeToday : [];
-        const sleepy = pair.memberIds.filter((m) => !active.includes(m));
+        const sleepy = pair.memberIds.filter((m) => !active.includes(m) && hourOf(m) === 20);
+        // The day that counts is the pair's: say how long is left of it.
+        const hoursLeft = Math.ceil((nextLocalMidnight(now, pair.timezone).getTime() - now.getTime()) / 3_600_000);
         for (const uid of sleepy) {
+          const ownDay = localDateKey(now, users.get(uid)?.timezone ?? pair.timezone) === today && hoursLeft <= 4;
+          const deadline = ownDay ? "before midnight" : `in the next ${hoursLeft} hour${hoursLeft === 1 ? "" : "s"}`;
           await notify(uid, {
             channel: "streak",
             type: "streak_reminder",
             title: "Your plant needs water 🌱",
             body: current.freezesLeft > 0 ?
               `Send something today to keep your ${current.count}-day streak.` :
-              `No freezes left: send something before midnight or your ${current.count}-day streak ends.`,
+              `No freezes left: send something ${deadline} or your ${current.count}-day streak ends.`,
             data: {route: "/plant"},
             prefKey: "reminders",
+            user: users.get(uid),
           });
         }
       }
@@ -317,19 +376,26 @@ export function nextOccurrence(dateKey: string, repeatsYearly: boolean, today: s
   return key;
 }
 
+/** Day reminders for countdowns go out at this hour, in each member's own time. */
+export const COUNTDOWN_HOUR = 8;
+
 /**
- * Daily: remind both members [remindDaysBefore] days before a countdown and
- * on the day itself. Uses the `dateKey` (yyyy-mm-dd) written by the app,
- * falling back to the `date` Timestamp in the pair's timezone.
+ * Hourly: at 08:00 in each member's own timezone, remind them
+ * [remindDaysBefore] days before a countdown and on the day itself. Uses the
+ * `dateKey` (yyyy-mm-dd) written by the app, falling back to the `date`
+ * Timestamp in the pair's timezone. Days are counted in the member's time.
  */
 export const countdownReminders = onSchedule(
-  {schedule: "0 8 * * *", timeZone: "Europe/London", region: REGION, timeoutSeconds: 540},
+  {schedule: "0 * * * *", region: REGION, timeoutSeconds: 540},
   async () => {
     const now = new Date();
     const pairs = await db.collection("pairs").where("status", "==", "active").get();
     for (const pairDoc of pairs.docs) {
       const pair = pairDoc.data() as PairDoc;
-      const today = localDateKey(now, pair.timezone);
+      const users = await Promise.all(pair.memberIds.map(async (uid) => ({uid, user: await getUser(uid)})));
+      // Only members for whom it's 08:00 now (no countdown reads otherwise).
+      const morning = users.filter((m) => localHour(now, m.user.timezone ?? pair.timezone) === COUNTDOWN_HOUR);
+      if (morning.length === 0) continue;
       const countdowns = await pairDoc.ref.collection("countdowns").get();
       for (const c of countdowns.docs) {
         const data = c.data();
@@ -345,26 +411,29 @@ export const countdownReminders = onSchedule(
                 localDateKey(new Date(rawDate), pair.timezone) :
                 null;
         if (!dateKey) continue;
-        const next = nextOccurrence(dateKey, data.repeatsYearly === true, today);
-        const left = daysBetween(today, next);
         const before = typeof data.remindDaysBefore === "number" ? data.remindDaysBefore : 1;
-        if (left !== 0 && left !== before) continue;
-        if (c.get("lastRemindedFor") === `${next}:${left}`) continue;
-        const title = `${data.emoji ?? "📅"} ${data.title ?? "Countdown"}`;
-        const body = left === 0 ? "It's today! 🎉" : `${left} day${left === 1 ? "" : "s"} to go`;
-        for (const uid of pair.memberIds) {
-          const user = await getUser(uid);
+        const sent = (data.remindedFor ?? {}) as Record<string, string>;
+        const update: Record<string, unknown> = {};
+        for (const {uid, user} of morning) {
+          const today = localDateKey(now, user.timezone ?? pair.timezone);
+          const next = nextOccurrence(dateKey, data.repeatsYearly === true, today);
+          const left = daysBetween(today, next);
+          if (left !== 0 && left !== before) continue;
+          if (sent[uid] === `${next}:${left}`) continue;
           await notify(uid, {
             channel: "countdowns",
             type: "countdown",
-            title,
-            body,
+            title: `${data.emoji ?? "📅"} ${data.title ?? "Countdown"}`,
+            body: left === 0 ? "It's today! 🎉" : `${left} day${left === 1 ? "" : "s"} to go`,
             data: {route: "/calendar", countdownId: c.id, pairId: pairDoc.id},
             prefKey: "reminders",
             user,
           });
+          update[`remindedFor.${uid}`] = `${next}:${left}`;
         }
-        await c.ref.update({lastRemindedFor: `${next}:${left}`, lastRemindedAt: FieldValue.serverTimestamp()});
+        if (Object.keys(update).length > 0) {
+          await c.ref.update({...update, lastRemindedAt: FieldValue.serverTimestamp()});
+        }
       }
     }
   },

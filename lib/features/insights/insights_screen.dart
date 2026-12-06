@@ -119,6 +119,30 @@ final _insightsProvider = Provider<InsightData?>((ref) {
 class InsightsScreen extends ConsumerWidget {
   const InsightsScreen({super.key});
 
+  /// How far back the activity chart goes.
+  static const chartWeeks = 8;
+
+  /// Only the newest messages and items are loaded: load more (doubling)
+  /// until the chart's weeks are all there, or there's nothing older.
+  static void _reachBack(WidgetRef ref, DateTime now) {
+    final from = DateTime(now.year, now.month, now.day - 7 * chartWeeks);
+    bool short(List<DateTime> loaded, int window) =>
+        loaded.length >= window && loaded.isNotEmpty && loaded.reduce((a, b) => a.isBefore(b) ? a : b).isAfter(from);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final messages = ref.read(messagesProvider);
+      final items = ref.read(itemsProvider);
+      if (messages.isLoading || items.isLoading) return;
+      final mWindow = ref.read(messagesWindowProvider);
+      if (short([for (final m in messages.value ?? const <ChatMessage>[]) m.createdAt], mWindow)) {
+        ref.read(messagesWindowProvider.notifier).atLeast(mWindow * 2);
+      }
+      final iWindow = ref.read(itemsWindowProvider);
+      if (short([for (final i in items.value ?? const <Item>[]) i.createdAt], iWindow)) {
+        ref.read(itemsWindowProvider.notifier).atLeast(iWindow * 2);
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final d = ref.watch(_insightsProvider);
@@ -127,6 +151,7 @@ class InsightsScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar(), body: const SkeletonPage());
     }
     final now = DateTime.now();
+    _reachBack(ref, now);
     final since = d.pair.anniversary ?? d.pair.pairedAt;
     final days = DateTime(now.year, now.month, now.day).difference(DateTime(since.year, since.month, since.day)).inDays;
     final couple = d.pair.mode == PairMode.couple;

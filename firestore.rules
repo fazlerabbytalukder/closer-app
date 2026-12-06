@@ -209,7 +209,7 @@ service cloud.firestore {
         function validCountdown(d) {
           return d.keys().hasOnly(['title', 'date', 'dateKey', 'emoji', 'repeatsYearly',
                                    'remindDaysBefore', 'createdBy', 'createdAt', 'updatedAt',
-                                   'lastRemindedFor', 'lastRemindedAt',
+                                   'lastRemindedFor', 'lastRemindedAt', 'remindedFor',
                                    'hasTime', 'remindMinutesBefore', 'nextRemindAt',
                                    'category', 'endDate', 'endDateKey', 'note', 'place', 'isVirtual',
                                    'showAsCountdown', 'done', 'ratings'])
@@ -232,7 +232,9 @@ service cloud.firestore {
             && (!('isVirtual' in d) || d.isVirtual is bool)
             && (!('showAsCountdown' in d) || d.showAsCountdown is bool)
             && (!('done' in d) || d.done is bool)
-            && (!('ratings' in d) || (d.ratings is map && d.ratings.size() <= 2));
+            && (!('ratings' in d) || (d.ratings is map && d.ratings.size() <= 2))
+            // Written by countdownReminders: which day's reminder each member got.
+            && (!('remindedFor' in d) || (d.remindedFor is map && d.remindedFor.size() <= 2));
         }
         allow read: if isMember(pairId);
         // The free limit (3) is checked in the app; Plus is unlimited.

@@ -731,9 +731,9 @@ class FirebaseBackend implements CloserBackend {
   /// `expiresAt` = next local midnight in the pair's timezone, so the app
   /// never has to compute the server's day boundary.
   @override
-  Stream<int> watchSendsToday() {
+  Stream<SendsToday> watchSendsToday() {
     final uid = currentUid;
-    if (uid == null) return Stream.value(0);
+    if (uid == null) return Stream.value((used: 0, resetsAt: null));
     return _db
         .collection('usage')
         .where('uid', isEqualTo: uid)
@@ -741,13 +741,12 @@ class FirebaseBackend implements CloserBackend {
         .limit(1)
         .snapshots()
         .map((q) {
-          if (q.docs.isEmpty) return 0;
+          if (q.docs.isEmpty) return (used: 0, resetsAt: null);
           final d = q.docs.first.data();
           final expires = d['expiresAt'];
-          if (expires is Timestamp && expires.toDate().isBefore(DateTime.now())) {
-            return 0;
-          }
-          return (d['sends'] as num?)?.toInt() ?? 0;
+          final sends = (d['sends'] as num?)?.toInt() ?? 0;
+          final bonus = (d['bonusSends'] as num?)?.toInt() ?? 0;
+          return (used: sends - bonus, resetsAt: expires is Timestamp ? expires.toDate() : null);
         });
   }
 

@@ -51,8 +51,11 @@ class ChatScreen extends ConsumerStatefulWidget {
   /// True while the chat is on screen (no in-app notifications then).
   /// Counted, so a second copy closing doesn't hide the one still open, and
   /// false while the app is in the background, where the chat isn't seen.
-  static bool get isOpen => _openCount > 0 && WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused;
+  /// A call screen over the chat hides it too.
+  static bool get isOpen =>
+      _openCount > _coveredCount && WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused;
   static var _openCount = 0;
+  static var _coveredCount = 0;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -118,7 +121,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _setOpen(true);
     unawaited(NotificationService.instance.cancelChat());
     _openBeat?.cancel();
-    _openBeat = Timer.periodic(const Duration(seconds: 60), (_) => _setOpen(true));
+    _openBeat = Timer.periodic(const Duration(seconds: 60), (_) => _setOpen(!_covered));
     unawaited(
       _backend
           .clearViewedMessages()
@@ -165,10 +168,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _openBeat?.cancel();
     _openBeat = null;
     _readDebounce?.cancel();
+    final covered = _covered;
     unawaited(() async {
       try {
-        // Everything on screen up to now counts as seen.
-        await _backend.markChatRead();
+        // Everything on screen up to now counts as seen (not under a call).
+        if (!covered) await _backend.markChatRead();
         await _backend.setChatOpen(open: false);
         await _backend.clearViewedMessages();
       } on Object catch (e) {
@@ -309,9 +313,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (ok && mounted) hapticSoft();
   }
 
+  /// A call screen on top: messages arriving meanwhile aren't seen.
+  bool _covered = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Runs when a route is pushed over the chat or popped off it. After the
+    // frame: the call screen counts itself open in its initState.
+    final current = ModalRoute.of(context)?.isCurrent ?? true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _setCovered(!current && CallScreen.isOpen);
+    });
+  }
+
+  void _setCovered(bool covered) {
+    if (covered == _covered) return;
+    _covered = covered;
+    ChatScreen._coveredCount += covered ? 1 : -1;
+    _setOpen(!covered);
+    // Back from the call: what came in meanwhile is on screen now.
+    if (!covered) _markRead();
+  }
+
   @override
   void dispose() {
     ChatScreen._openCount--;
+    if (_covered) ChatScreen._coveredCount--;
     WidgetsBinding.instance.removeObserver(this);
     if (!_away) _leave();
     unawaited(_screenshots?.cancel());
@@ -330,10 +359,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void _markRead() {
     // Messages arriving while the app is in the background aren't seen:
     // marking them read would let "after viewing" ones be deleted unseen.
-    if (_away) return;
+    if (_away || _covered) return;
     _readDebounce?.cancel();
     _readDebounce = Timer(const Duration(milliseconds: 400), () {
-      if (_away || !mounted) return;
+      if (_away || _covered || !mounted) return;
       unawaited(_backend.markChatRead().catchError((Object _) {}));
     });
   }
@@ -758,6 +787,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // Timed messages vanish on time, before the hourly cleanup deletes them.
     final loaded = ref.watch(messagesProvider);
     final loading = !loaded.hasValue && !loaded.hasError;
+    // A full window: older messages may remain (loaded on scrolling up).
+    final window = ref.watch(messagesWindowProvider);
+    final moreOlder = (loaded.value?.length ?? 0) >= window;
     final messages = [
       for (final m in loaded.value ?? const <ChatMessage>[])
         // Stopped with ✕ while uploading: it's being taken back.
@@ -906,7 +938,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                 : ListView.builder(
                     reverse: true,
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    itemCount: rows.length + outgoing.length + (typing ? 1 : 0) + 1,
+                    itemCount: rows.length + outgoing.length + (typing ? 1 : 0) + 1 + (moreOlder ? 1 : 0),
                     itemBuilder: (context, i) {
                       final outbox = ref.read(chatOutboxProvider.notifier);
                       void retry(_Pending o) {
@@ -949,8 +981,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                       }
                       final extra = outgoing.length + (typing ? 1 : 0);
                       if (typing && i == outgoing.length) return const _TypingBubble();
-                      // Oldest end of the list: what the disappearing setting is.
+                      // Oldest end of the list: what the disappearing setting is,
+                      // above it the next page of older messages, if any.
                       if (i == rows.length + extra) return _TtlBanner(ttl: ttl, onTap: _pickTtl);
+                      if (i > rows.length + extra) return _LoadOlderMessages(key: ValueKey(window));
                       final idx = rows.length - 1 - (i - extra);
                       final row = rows[idx];
                       final m = row.first;
@@ -2622,4 +2656,31 @@ String callLength(int ms) {
   if (h > 0) return m > 0 ? '$h hr $m min' : '$h hr';
   if (m > 0) return s > 0 ? '$m min $s sec' : '$m min';
   return '$s sec';
+}
+
+/// Shown at the top of the chat while older messages may remain: asks for
+/// the next page once built.
+class _LoadOlderMessages extends ConsumerStatefulWidget {
+  const _LoadOlderMessages({super.key});
+
+  @override
+  ConsumerState<_LoadOlderMessages> createState() => _LoadOlderMessagesState();
+}
+
+class _LoadOlderMessagesState extends ConsumerState<_LoadOlderMessages> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final loaded = ref.read(messagesProvider).value?.length ?? 0;
+      if (loaded >= ref.read(messagesWindowProvider)) ref.read(messagesWindowProvider.notifier).grow();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.symmetric(vertical: 16),
+    child: Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))),
+  );
 }

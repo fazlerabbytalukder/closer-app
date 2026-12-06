@@ -107,7 +107,9 @@ abstract class CloserBackend {
 
   /// One item, live (null once deleted).
   Stream<Item?> watchItem(String pairId, String itemId);
-  Stream<int> watchSendsToday();
+  /// Today's sends, net of rewarded bonus sends, and when the count resets
+  /// (null: no sends yet).
+  Stream<SendsToday> watchSendsToday();
 
   /// Grants +3 sends today after a rewarded ad (server-verified in prod).
   Future<void> grantRewardedSends();

@@ -86,7 +86,8 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                       const SizedBox(height: 4),
                       Text(
                         'They’re deleted after ${DateFormat('d MMM').format(past.until)}. '
-                        'Export your photos and answers before then.',
+                        'Export your photos and answers before then, or pair with ${past.partnerName} again '
+                        'to get everything back.',
                         style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
                       ),
                       const SizedBox(height: Space.s),

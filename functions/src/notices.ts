@@ -1,0 +1,43 @@
+/**
+ * Notifications held back by quiet hours (see notify in common.ts), sent
+ * once the quiet hours are over.
+ */
+import {onSchedule} from "firebase-functions/v2/scheduler";
+import {db, REGION, Timestamp, Channel, notify, logger} from "./common";
+
+/** Held longer than this (quiet hours changed, an outage): dropped. */
+const MAX_LATE_MS = 2 * 86_400_000;
+
+export const sendDeferredNotices = onSchedule(
+  {schedule: "every 15 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
+  async () => {
+    const now = Date.now();
+    const due = await db.collection("deferredNotices").where("sendAt", "<=", Timestamp.fromMillis(now)).limit(500).get();
+    let sent = 0;
+    for (const d of due.docs) {
+      // Claimed by deleting it: a second run doesn't send it again.
+      try {
+        await d.ref.delete({exists: true});
+      } catch {
+        continue;
+      }
+      const n = d.data();
+      if (now - (n.sendAt as Timestamp).toMillis() > MAX_LATE_MS) continue;
+      try {
+        // Still quiet (the hours changed meanwhile): it's held again.
+        await notify(String(n.uid), {
+          channel: n.channel as Channel,
+          title: String(n.title ?? ""),
+          body: String(n.body ?? ""),
+          type: String(n.type ?? ""),
+          data: (n.data ?? {}) as Record<string, string>,
+          prefKey: n.prefKey ?? undefined,
+        });
+        sent++;
+      } catch (e) {
+        logger.error("deferred notice failed", {id: d.id, e});
+      }
+    }
+    if (due.size > 0) logger.info("sendDeferredNotices", {due: due.size, sent});
+  },
+);

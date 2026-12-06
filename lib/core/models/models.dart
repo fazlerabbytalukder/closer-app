@@ -35,6 +35,9 @@ enum PairMode {
   static PairMode parse(Object? v) => v == 'friends' ? PairMode.friends : PairMode.couple;
 }
 
+/// Today's free sends used (net of bonus sends) and when that resets.
+typedef SendsToday = ({int used, DateTime? resetsAt});
+
 /// What one person calls the other ("my girlfriend", "my best friend").
 /// Each member picks their own label for the partner.
 @immutable

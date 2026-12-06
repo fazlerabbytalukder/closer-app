@@ -287,7 +287,7 @@ class PrivacyScreen extends ConsumerWidget {
                   context,
                   title: 'Unpair from $name?',
                   body:
-                      'Your shared memories, questions, countdowns and plant are deleted after 7 days. Until then you can both still export them. $name will be notified.',
+                      'Your shared memories, questions, countdowns and plant are deleted after 7 days. Until then you can both still export them, or pair again with each other to keep everything. $name will be notified.',
                   ok: 'Unpair',
                   destructive: true,
                 );

@@ -328,6 +328,13 @@ describe("day keys (all-day dates both partners read the same)", () => {
     await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/c1`), event));
     await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/c2`), {...event, endDateKey: "soon"}));
   });
+
+  test("an event the reminder job has marked can still be edited", async () => {
+    const event = {title: "Trip", date: new Date(2026, 11, 25), dateKey: "2026-12-25", createdBy: "alice",
+      createdAt: new Date(), updatedAt: new Date(), remindedFor: {alice: "2026-12-25:1"}};
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `pairs/${PAIR}/countdowns/c3`), event));
+    await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/countdowns/c3`), {title: "Beach trip"}));
+  });
 });
 
 describe("wish photos", () => {

@@ -524,11 +524,15 @@ class LocalBackend implements CloserBackend {
   Future<void> dismissFailedSends() async {}
 
   @override
-  Stream<int> watchSendsToday() => _watch(() {
+  Stream<SendsToday> watchSendsToday() => _watch(() {
     final uid = currentUid;
-    if (uid == null) return 0;
+    if (uid == null) return (used: 0, resetsAt: null);
     final u = _col('usage')[_usageKey(uid)] as Map?;
-    return (u?['sends'] as int? ?? 0) - (u?['bonus'] as int? ?? 0);
+    final now = DateTime.now();
+    return (
+      used: (u?['sends'] as int? ?? 0) - (u?['bonus'] as int? ?? 0),
+      resetsAt: u == null ? null : DateTime(now.year, now.month, now.day + 1),
+    );
   });
 
   @override

@@ -68,6 +68,33 @@ before(async () => {
     text: "hello from the chat",
     createdAt: Timestamp.now(),
   });
+  // A chat photo, and a view-once snap (never exported).
+  const chatPhoto = `pairs/${pairId}/media/${bob.uid}/chat1.jpg`;
+  await bucket.file(chatPhoto).save(Buffer.from("chat jpeg"), {contentType: "image/jpeg"});
+  await pairRef.collection("messages").doc("chat1").set({
+    senderId: bob.uid, type: "photo", text: "", mediaPath: chatPhoto,
+    createdAt: Timestamp.fromDate(new Date("2026-12-02T10:00:00Z")),
+  });
+  const snapPath = `pairs/${pairId}/media/${bob.uid}/snap1.jpg`;
+  await bucket.file(snapPath).save(Buffer.from("snap"), {contentType: "image/jpeg"});
+  await pairRef.collection("messages").doc("snap1").set({
+    senderId: bob.uid, type: "snap", mediaPath: snapPath, viewLimit: 1, views: 0, createdAt: Timestamp.now(),
+  });
+  // Alice's letter with a photo, and a sealed one to her that stays sealed.
+  const letterPhoto = `pairs/${pairId}/media/${alice.uid}/letter1.jpg`;
+  await bucket.file(letterPhoto).save(Buffer.from("letter jpeg"), {contentType: "image/jpeg"});
+  const mine = pairRef.collection("capsules").doc("letter1");
+  await mine.set({
+    kind: "letter", authorId: alice.uid, forUid: bob.uid, title: "Open me",
+    createdAt: Timestamp.fromDate(new Date("2026-12-03T10:00:00Z")), unlockAt: Timestamp.fromMillis(Date.now() + 86_400_000),
+  });
+  await mine.collection("content").doc("main").set({text: "Dear Bob", photoPath: letterPhoto, giftId: null});
+  const sealed = pairRef.collection("capsules").doc("sealed1");
+  await sealed.set({
+    kind: "letter", authorId: bob.uid, forUid: alice.uid, title: "Not yet",
+    createdAt: Timestamp.now(), unlockAt: Timestamp.fromMillis(Date.now() + 86_400_000),
+  });
+  await sealed.collection("content").doc("main").set({text: "Secret", photoPath: null, giftId: null});
 });
 
 test("export: a zip with memories.json and every photo", async () => {
@@ -87,11 +114,18 @@ test("export: a zip with memories.json and every photo", async () => {
   writeFileSync(zip, bytes);
 
   const names = execFileSync("unzip", ["-Z1", zip], {encoding: "utf8"}).trim().split("\n");
-  assert.deepEqual(names.sort(), ["memories.json", "photos/2026-12-01_item1.jpg"]);
+  assert.deepEqual(names.sort(), [
+    "chat/2026-12-02_chat1.jpg",
+    "letters/2026-12-03_letter1.jpg",
+    "memories.json",
+    "photos/2026-12-01_item1.jpg",
+  ]);
   const json = JSON.parse(execFileSync("unzip", ["-p", zip, "memories.json"], {encoding: "utf8"}));
   assert.equal(json.pair.id, pairId);
   assert.equal(json.items[0].caption, "Beach day");
-  assert.equal(json.chat[0].text, "hello from the chat");
+  assert.ok(json.chat.some((m) => m.text === "hello from the chat"));
+  assert.deepEqual(json.capsules.map((c) => c.id), ["letter1"], "a sealed letter to you stays sealed");
+  assert.equal(json.capsules[0].content.text, "Dear Bob");
   assert.equal(execFileSync("unzip", ["-p", zip, "photos/2026-12-01_item1.jpg"], {encoding: "utf8"}), "not really a jpeg");
 });
 

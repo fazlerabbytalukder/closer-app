@@ -15,6 +15,7 @@ import {
   userError,
   safeTz,
   localDateKey,
+  addDays,
   firstName,
   notify,
   sendWidgetData,
@@ -28,7 +29,7 @@ const LABELS: Record<PairMode, string[]> = {
   friends: ["best_friend", "bff", "bestie", "sibling"],
 };
 import {readPairPremium} from "./premium";
-import {initialStreak, INITIAL_PLANT} from "./streaks";
+import {initialStreak, INITIAL_PLANT, readStreak} from "./streaks";
 import {assignQuestionForPair, QUESTION_PLAN} from "./questions";
 
 /** No 0/O/1/I/L to keep codes easy to read aloud. */
@@ -135,7 +136,7 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
 
     // Idempotent: already paired with each other (e.g. double tap, or both
     // accepted each other's code at the same time).
-    if (myPair && myPair === theirPair) return {pairId: myPair, created: false, inviterUid};
+    if (myPair && myPair === theirPair) return {pairId: myPair, created: false, restored: false, inviterUid};
 
     if (usedBy === "superseded") {
       throw userError("failed-precondition", "superseded", "That code was replaced by a newer one. Ask for their latest code.");
@@ -160,8 +161,43 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
     );
     const memberIds = [inviterUid, uid];
     const {premium, ownedPacks} = await readPairPremium(tx, memberIds);
+    // The same two people unpaired less than 7 days ago: bring that pair
+    // back (memories, letters, streak) instead of starting over.
+    const mine = await tx.get(db.collection("pairs").where("memberIds", "array-contains", uid));
+    const previous = mine.docs
+      .filter((p) => p.get("status") === "unpaired" &&
+        ((p.get("memberIds") as string[] | undefined) ?? []).includes(inviterUid) &&
+        ((p.get("deleteAfter") as Timestamp | undefined)?.toMillis() ?? 0) > Date.now())
+      .sort((a, b) => ((b.get("unpairedAt") as Timestamp | undefined)?.toMillis() ?? 0) -
+        ((a.get("unpairedAt") as Timestamp | undefined)?.toMillis() ?? 0))[0];
 
     // ---- writes
+    const clearPending = {pendingMode: FieldValue.delete(), pendingLabel: FieldValue.delete()};
+    const retire = () => {
+      tx.update(inviteRef, {usedBy: uid, usedAt: FieldValue.serverTimestamp()});
+      for (const d of [...openMine.docs, ...openTheirs.docs]) {
+        if (d.id !== code) tx.update(d.ref, {usedBy: "superseded"});
+      }
+    };
+    if (previous) {
+      const old = previous.data() as PairDoc;
+      const tz = safeTz(old.timezone);
+      // The days apart don't count against the streak.
+      const streak = {...readStreak(old), checkedThrough: addDays(localDateKey(new Date(), tz), -1)};
+      tx.update(previous.ref, {
+        status: "active",
+        unpairedAt: FieldValue.delete(),
+        unpairedBy: FieldValue.delete(),
+        deleteAfter: FieldValue.delete(),
+        premium,
+        ownedPacks,
+        streak,
+      });
+      tx.update(meRef, {pairId: previous.id, ...clearPending});
+      tx.update(themRef, {pairId: previous.id, ...clearPending});
+      retire();
+      return {pairId: previous.id, created: false, restored: true, inviterUid};
+    }
     const pairRef = db.collection("pairs").doc();
     const timezone = safeTz((them.data() as UserDoc).timezone ?? (me.data() as UserDoc).timezone);
     const today = localDateKey(new Date(), timezone);
@@ -194,17 +230,22 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
       lastTapByUser: {},
     };
     tx.create(pairRef, pair);
-    const clearPending = {pendingMode: FieldValue.delete(), pendingLabel: FieldValue.delete()};
     tx.update(meRef, {pairId: pairRef.id, ...clearPending});
     tx.update(themRef, {pairId: pairRef.id, ...clearPending});
-    tx.update(inviteRef, {usedBy: uid, usedAt: FieldValue.serverTimestamp()});
-    for (const d of [...openMine.docs, ...openTheirs.docs]) {
-      if (d.id !== code) tx.update(d.ref, {usedBy: "superseded"});
-    }
-    return {pairId: pairRef.id, created: true, inviterUid};
+    retire();
+    return {pairId: pairRef.id, created: true, restored: false, inviterUid};
   });
 
-  if (result.created) {
+  if (result.restored) {
+    const me = (await db.doc(`users/${uid}`).get()).data() as UserDoc | undefined;
+    await notify(result.inviterUid, {
+      channel: "account",
+      type: "paired",
+      title: "You're back together 💞",
+      body: `${firstName(me)} reconnected. All your memories are still here.`,
+      data: {route: "/home", pairId: result.pairId},
+    });
+  } else if (result.created) {
     try {
       // Both are in the app right now: no "question is here" push for this one.
       await assignQuestionForPair(db.doc(`pairs/${result.pairId}`), {force: true, silent: true});
@@ -268,7 +309,8 @@ export const unpair = onCall<{pairId?: string}>(CALLABLE_OPTS, async (req) => {
       channel: "account",
       type: "unpaired",
       title: "Duosy",
-      body: `${firstName(user)} disconnected. Your memories can be exported for 7 days.`,
+      body: `${firstName(user)} disconnected. Your memories are kept for 7 days: export them, ` +
+        "or pair again with each other to keep everything.",
       data: {route: "/home", pairId},
     });
   }
