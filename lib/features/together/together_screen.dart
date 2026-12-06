@@ -3,6 +3,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/plant_art.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -82,7 +83,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
                 right: -8,
                 top: top - 10,
                 child: Image.asset('assets/together/header_mascots.png', width: 112, height: 124)
-                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .animate(onPlay: loopUnlessStill(context, reverse: true))
                     .moveY(begin: 0, end: -5, duration: 1800.ms, curve: Curves.easeInOut),
               ),
               Padding(
@@ -657,7 +658,7 @@ class _StreakCard extends StatelessWidget {
           Row(
             children: [
               Image.asset('assets/together/streak_mascot.png', width: 78, height: 86)
-                  .animate(onPlay: (c) => c.repeat(reverse: true))
+                  .animate(onPlay: loopUnlessStill(context, reverse: true))
                   .moveY(begin: 0, end: -4, duration: 1600.ms, curve: Curves.easeInOut),
               const SizedBox(width: 14),
               Expanded(

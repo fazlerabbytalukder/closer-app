@@ -9,6 +9,7 @@ import 'package:closer_app/core/services/screen_guard.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
@@ -16,11 +17,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
 
-/// Downloads a chat photo or video (storage ref or local path) into memory.
+/// A chat photo or video (storage ref or local path) in memory. Uses the
+/// copy already on the phone when there is one (chat media downloads as it
+/// arrives), so saving or opening it needs no new download.
 Future<Uint8List> loadChatMedia(CloserBackend backend, String? path) async {
+  final kept = ChatMediaCache.cached(path);
+  if (kept != null) return await kept.readAsBytes();
   final url = path == null ? null : await backend.resolveImage(path);
   if (url == null) throw const CloserException('This photo is gone');
   if (url.startsWith('http')) {
+    try {
+      // The image cache the chat shows photos from (downloads if missing).
+      return await (await DefaultCacheManager().getSingleFile(url)).readAsBytes();
+    } on Object catch (e) {
+      debugPrint('chat media from cache: $e');
+    }
     final res = await http.get(Uri.parse(url));
     if (res.statusCode != 200) throw const CloserException('Couldn’t load it. Check your connection.');
     return res.bodyBytes;

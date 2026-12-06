@@ -5,6 +5,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
@@ -360,7 +361,7 @@ class _SealedReasonState extends ConsumerState<_SealedReason> {
                         height: 48,
                         decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(15)),
                         child: Icon(Icons.mail_outline_rounded, size: 24, color: SoftTone.pink.icon)
-                            .animate(onPlay: (c) => c.repeat(reverse: true))
+                            .animate(onPlay: loopUnlessStill(context, reverse: true))
                             .scaleXY(begin: 1, end: 1.1, duration: 800.ms, curve: Curves.easeInOut),
                       ),
                       const SizedBox(width: 14),
@@ -542,7 +543,7 @@ class _PinkEmptyCard extends StatelessWidget {
               clipBehavior: Clip.none,
               children: [
                 Image.asset('assets/together/streak_mascot.png', width: 116, height: 128)
-                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .animate(onPlay: loopUnlessStill(context, reverse: true))
                     .moveY(begin: 0, end: -5, duration: 1600.ms, curve: Curves.easeInOut),
                 Positioned(
                   right: -6,

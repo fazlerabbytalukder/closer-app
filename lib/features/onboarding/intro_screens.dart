@@ -1,5 +1,6 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -484,7 +485,7 @@ class _HomeScreenArt extends StatelessWidget {
                   left: 100,
                   top: 96,
                   child: Image.asset('assets/onboarding/ob1_mascot.png', width: 118, height: 146)
-                      .animate(onPlay: (c) => c.repeat(reverse: true))
+                      .animate(onPlay: loopUnlessStill(context, reverse: true))
                       .moveY(begin: 0, end: -4, duration: 1600.ms, curve: Curves.easeInOut),
                 ),
                 const Positioned(
@@ -558,7 +559,7 @@ class _HomeScreenArt extends StatelessWidget {
                     angle: 0.26,
                     child: Image.asset('assets/onboarding/ob1_heart.png', width: 38, height: 35),
                   )
-                  .animate(onPlay: (c) => c.repeat(reverse: true))
+                  .animate(onPlay: loopUnlessStill(context, reverse: true))
                   .scaleXY(begin: 0.92, end: 1.08, duration: 900.ms, curve: Curves.easeInOut),
         ),
         const _Sparkle(left: 42, top: 190, size: 18, color: _C.lilac),
@@ -636,7 +637,7 @@ class _TilesArt extends StatelessWidget {
                 right: -8,
                 bottom: 2,
                 child: Image.asset('assets/onboarding/ob2_plant.png', width: 78, height: 62)
-                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .animate(onPlay: loopUnlessStill(context, reverse: true))
                     .rotate(begin: -0.01, end: 0.01, duration: 1400.ms, curve: Curves.easeInOut),
               ),
               Positioned(
@@ -768,14 +769,14 @@ class _PrivateArt extends StatelessWidget {
             left: p.$1,
             top: p.$2,
             child: Opacity(opacity: 0.7, child: Image.asset('assets/onboarding/ob3_orbit.png', width: 37, height: 37))
-                .animate(onPlay: (c) => c.repeat(reverse: true))
+                .animate(onPlay: loopUnlessStill(context, reverse: true))
                 .moveY(begin: 0, end: i.isEven ? -5 : 5, duration: (1500 + i * 300).ms, curve: Curves.easeInOut),
           ),
         Positioned(
           left: 92,
           top: 158,
           child: Image.asset('assets/onboarding/ob3_mascots.png', width: 210, height: 232)
-              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .animate(onPlay: loopUnlessStill(context, reverse: true))
               .moveY(begin: 0, end: -6, duration: 1800.ms, curve: Curves.easeInOut),
         ),
         // Lock badge.
@@ -889,7 +890,7 @@ class _Sparkle extends StatelessWidget {
       left: left * scale,
       top: top * scale,
       child: CustomPaint(size: Size.square(size * scale), painter: _SparklePainter(color))
-          .animate(onPlay: (c) => c.repeat(reverse: true), delay: delay.ms)
+          .animate(onPlay: loopUnlessStill(context, reverse: true), delay: delay.ms)
           .scaleXY(begin: 0.7, end: 1.1, duration: 1100.ms, curve: Curves.easeInOut)
           .fade(begin: 0.6, end: 1, duration: 1100.ms),
     );

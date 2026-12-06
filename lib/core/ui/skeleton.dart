@@ -1,4 +1,5 @@
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,7 +21,7 @@ class Shimmer extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return child
-        .animate(onPlay: (c) => c.repeat())
+        .animate(onPlay: loopUnlessStill(context))
         .shimmer(
           duration: 1300.ms,
           color: dark ? Colors.white.withValues(alpha: 0.10) : Colors.white.withValues(alpha: 0.75),

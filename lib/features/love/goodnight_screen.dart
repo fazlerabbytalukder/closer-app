@@ -8,6 +8,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/voice.dart';
@@ -128,7 +129,7 @@ class GoodnightScreen extends ConsumerWidget {
                                   ),
                                   child: const Icon(Icons.nightlight_outlined, size: 18, color: _ink),
                                 )
-                                .animate(onPlay: (c) => c.repeat(reverse: true))
+                                .animate(onPlay: loopUnlessStill(context, reverse: true))
                                 .fade(begin: 0.6, end: 1, duration: 1200.ms),
                             const SizedBox(width: 12),
                             Expanded(
@@ -177,11 +178,11 @@ class _NightHero extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 18),
                 child: Transform.rotate(angle: -0.5, child: const Icon(Icons.nightlight_round, size: 46, color: _gold)),
               )
-              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .animate(onPlay: loopUnlessStill(context, reverse: true))
               .moveY(begin: 0, end: -5, duration: 2.seconds, curve: Curves.easeInOut),
           const SizedBox(width: 2),
           Image.asset('assets/together/streak_mascot.png', width: 96, height: 106)
-              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .animate(onPlay: loopUnlessStill(context, reverse: true))
               .moveY(begin: 0, end: -4, duration: 2400.ms, curve: Curves.easeInOut),
         ],
       ),
@@ -206,7 +207,7 @@ class _Stars extends StatelessWidget {
                         i.isEven ? '✦' : '·',
                         style: TextStyle(color: i % 3 == 0 ? _gold : Colors.white, fontSize: 5 + r.nextDouble() * 8),
                       )
-                      .animate(onPlay: (c) => c.repeat(reverse: true), delay: r.nextInt(2000).ms)
+                      .animate(onPlay: loopUnlessStill(context, reverse: true), delay: r.nextInt(2000).ms)
                       .fade(begin: 0.15, end: 0.9, duration: (1200 + r.nextInt(1600)).ms),
             ),
         ],
@@ -522,7 +523,7 @@ class _EntryCard extends StatelessWidget {
                 const Text(
                   '💋',
                   style: TextStyle(fontSize: 20),
-                ).animate(onPlay: (c) => c.repeat(reverse: true)).scaleXY(begin: 1, end: 1.2, duration: 700.ms),
+                ).animate(onPlay: loopUnlessStill(context, reverse: true)).scaleXY(begin: 1, end: 1.2, duration: 700.ms),
               ],
             ],
           ),
@@ -581,7 +582,7 @@ class _KissRain extends StatelessWidget {
             Align(
               alignment: Alignment(-0.9 + i * 0.3, 1),
               child: Text(i.isEven ? '💋' : '💗', style: const TextStyle(fontSize: 22))
-                  .animate(onPlay: (c) => c.repeat(), delay: (i * 260).ms)
+                  .animate(onPlay: loopUnlessStill(context), delay: (i * 260).ms)
                   .moveY(begin: 0, end: -80, duration: 2400.ms, curve: Curves.easeOut)
                   .fadeOut(delay: 1200.ms, duration: 1200.ms),
             ),

@@ -8,6 +8,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/theme/gloss.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
@@ -200,7 +201,7 @@ class _Hero extends ConsumerWidget {
           right: -6,
           top: top + 36,
           child: Image.asset('assets/home/header_mascots.png', width: 144, height: 159)
-              .animate(onPlay: (c) => c.repeat(reverse: true))
+              .animate(onPlay: loopUnlessStill(context, reverse: true))
               .moveY(begin: 0, end: -6, duration: 1800.ms, curve: Curves.easeInOut),
         ),
         Padding(
@@ -960,7 +961,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                 height: 80,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: Brand.pink.withValues(alpha: 0.18)),
               )
-              .animate(onPlay: (c) => c.repeat())
+              .animate(onPlay: loopUnlessStill(context))
               .scale(
                 begin: const Offset(0.9, 0.9),
                 end: const Offset(1.25, 1.25),
@@ -1017,7 +1018,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                           ),
                         )
                         // Gentle heartbeat while idle.
-                        .animate(onPlay: (c) => c.repeat())
+                        .animate(onPlay: loopUnlessStill(context))
                         .scale(
                           begin: const Offset(1, 1),
                           end: const Offset(1.08, 1.08),
@@ -1221,7 +1222,7 @@ class _GoodnightCard extends ConsumerWidget {
             const Text(
               '🌙',
               style: TextStyle(fontSize: 34),
-            ).animate(onPlay: (c) => c.repeat(reverse: true)).rotate(begin: -0.03, end: 0.03, duration: 1500.ms),
+            ).animate(onPlay: loopUnlessStill(context, reverse: true)).rotate(begin: -0.03, end: 0.03, duration: 1500.ms),
             const SizedBox(width: Space.m),
             Expanded(
               child: Column(

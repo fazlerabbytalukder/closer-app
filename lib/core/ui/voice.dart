@@ -6,6 +6,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
@@ -135,7 +136,7 @@ class _RecordingBarState extends State<RecordingBar> {
           width: 10,
           height: 10,
           decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-        ).animate(onPlay: (c) => c.repeat(reverse: true)).fade(begin: 1, end: 0.2, duration: 600.ms),
+        ).animate(onPlay: loopUnlessStill(context, reverse: true)).fade(begin: 1, end: 0.2, duration: 600.ms),
         const SizedBox(width: 8),
         Text(
           formatDuration(widget.recorder.elapsed),

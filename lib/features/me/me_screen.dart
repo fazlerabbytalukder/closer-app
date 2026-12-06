@@ -2,6 +2,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/me/settings_screens.dart';
@@ -283,7 +284,7 @@ class _ProfileCard extends StatelessWidget {
                 right: -4,
                 bottom: -22,
                 child: Image.asset('assets/home/progress_mascot.png', width: 100, height: 110)
-                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .animate(onPlay: loopUnlessStill(context, reverse: true))
                     .moveY(begin: 0, end: -4, duration: 1700.ms, curve: Curves.easeInOut),
               ),
               Padding(

@@ -2,6 +2,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -82,7 +83,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: Space.l),
                 children: [
                   const Text('✨', textAlign: TextAlign.center, style: TextStyle(fontSize: 56))
-                      .animate(onPlay: (c) => c.repeat(reverse: true))
+                      .animate(onPlay: loopUnlessStill(context, reverse: true))
                       .scaleXY(begin: 0.95, end: 1.08, duration: 1200.ms),
                   Text(_headline, textAlign: TextAlign.center, style: context.tt.headlineMedium),
                   const SizedBox(height: Space.s),

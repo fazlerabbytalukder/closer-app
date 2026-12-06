@@ -135,22 +135,29 @@ class ChatPhotoGrid extends StatelessWidget {
 }
 
 /// Full-screen photos to swipe through (an album, or one photo), starting at
-/// [initial]. Pinch to zoom.
-Future<void> openChatPhotos(BuildContext context, List<String> paths, {int initial = 0}) {
+/// [initial]. Pinch to zoom. [onSave] adds a download button for the photo
+/// on screen (the chat tells the sender, like a screenshot).
+Future<void> openChatPhotos(
+  BuildContext context,
+  List<String> paths, {
+  int initial = 0,
+  Future<void> Function(int index)? onSave,
+}) {
   if (paths.isEmpty) return Future.value();
   FocusManager.instance.primaryFocus?.unfocus();
   return Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => _PhotoGallery(paths: paths, initial: initial.clamp(0, paths.length - 1)),
+      builder: (_) => _PhotoGallery(paths: paths, initial: initial.clamp(0, paths.length - 1), onSave: onSave),
     ),
   );
 }
 
 class _PhotoGallery extends StatefulWidget {
-  const _PhotoGallery({required this.paths, required this.initial});
+  const _PhotoGallery({required this.paths, required this.initial, this.onSave});
 
   final List<String> paths;
   final int initial;
+  final Future<void> Function(int index)? onSave;
 
   @override
   State<_PhotoGallery> createState() => _PhotoGalleryState();
@@ -159,6 +166,17 @@ class _PhotoGallery extends StatefulWidget {
 class _PhotoGalleryState extends State<_PhotoGallery> {
   late final _pages = PageController(initialPage: widget.initial);
   late int _index = widget.initial;
+  bool _saving = false;
+
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    try {
+      await widget.onSave!(_index);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -181,6 +199,17 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
                 style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
               )
             : null,
+        actions: [
+          if (widget.onSave != null)
+            IconButton(
+              tooltip: 'Save to phone',
+              // Dimmed while it saves (a second tap does nothing).
+              onPressed: _saving ? null : _save,
+              color: Colors.white,
+              disabledColor: Colors.white38,
+              icon: const Icon(Icons.download_rounded),
+            ),
+        ],
       ),
       body: PageView.builder(
         controller: _pages,

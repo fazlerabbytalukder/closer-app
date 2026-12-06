@@ -6,6 +6,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/reactions.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -55,7 +56,7 @@ class MemoriesScreen extends ConsumerWidget {
                   right: -8,
                   top: top - 14,
                   child: Image.asset('assets/together/header_mascots.png', width: 112, height: 124)
-                      .animate(onPlay: (c) => c.repeat(reverse: true))
+                      .animate(onPlay: loopUnlessStill(context, reverse: true))
                       .moveY(begin: 0, end: -5, duration: 1800.ms, curve: Curves.easeInOut),
                 ),
                 Padding(

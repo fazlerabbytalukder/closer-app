@@ -5,6 +5,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -366,7 +367,7 @@ class _Waiting extends StatelessWidget {
               child: const Text(
                 '⏳',
                 style: TextStyle(fontSize: 32),
-              ).animate(onPlay: (c) => c.repeat(reverse: true)).rotate(begin: -0.04, end: 0.04, duration: 900.ms),
+              ).animate(onPlay: loopUnlessStill(context, reverse: true)).rotate(begin: -0.04, end: 0.04, duration: 900.ms),
             ),
           ),
           const SizedBox(height: 16),

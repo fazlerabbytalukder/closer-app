@@ -26,9 +26,15 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
   late final _sway = AnimationController(vsync: this, duration: const Duration(seconds: 3));
 
   @override
-  void initState() {
-    super.initState();
-    _sway.repeat(reverse: true);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // No animations asked for (Accessibility): the plant stands still and
+    // its clock stops ticking too.
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _sway.stop();
+    } else if (!_sway.isAnimating) {
+      _sway.repeat(reverse: true);
+    }
   }
 
   @override

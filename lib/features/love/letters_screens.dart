@@ -6,6 +6,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
@@ -297,7 +298,7 @@ class _PinkLetterCard extends StatelessWidget {
     );
     if (ready) {
       card = card
-          .animate(onPlay: (c) => c.repeat(reverse: true))
+          .animate(onPlay: loopUnlessStill(context, reverse: true))
           .shimmer(duration: 1800.ms, color: Colors.white.withValues(alpha: 0.5))
           .scaleXY(begin: 1, end: 1.015, duration: 900.ms, curve: Curves.easeInOut);
     }
@@ -986,7 +987,7 @@ class _Sealed extends StatelessWidget {
             child: Column(
               children: [
                 const _EnvelopeArt(color: Color(0xFF7B3FE4), locked: true)
-                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .animate(onPlay: loopUnlessStill(context, reverse: true))
                     .moveY(begin: 0, end: -5, duration: 1600.ms, curve: Curves.easeInOut),
                 const SizedBox(height: 18),
                 Text(
@@ -1073,7 +1074,7 @@ class _PinkNoticeCard extends StatelessWidget {
             child: Column(
               children: [
                 const _EnvelopeArt(color: Color(0xFF7B3FE4))
-                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .animate(onPlay: loopUnlessStill(context, reverse: true))
                     .moveY(begin: 0, end: -5, duration: 1600.ms, curve: Curves.easeInOut),
                 const SizedBox(height: 18),
                 Text(
@@ -1129,7 +1130,7 @@ class _Unopened extends StatelessWidget {
                     ),
                     alignment: Alignment.center,
                     child: const _EnvelopeArt()
-                        .animate(onPlay: (c) => c.repeat(reverse: true))
+                        .animate(onPlay: loopUnlessStill(context, reverse: true))
                         .scaleXY(begin: 1, end: 1.06, duration: 900.ms, curve: Curves.easeInOut),
                   ),
                 ),

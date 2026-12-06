@@ -5,6 +5,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -41,7 +42,7 @@ class GiftBox extends StatelessWidget {
     final box = Text('🎁', style: TextStyle(fontSize: size));
     if (!wobble) return box;
     return box
-        .animate(onPlay: (c) => c.repeat())
+        .animate(onPlay: loopUnlessStill(context))
         .rotate(begin: 0, end: 0.03, duration: 120.ms)
         .then()
         .rotate(begin: 0.03, end: -0.03, duration: 120.ms)

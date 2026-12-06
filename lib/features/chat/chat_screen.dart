@@ -14,6 +14,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/voice.dart';
@@ -549,12 +550,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     await SnapViewer.open(context, m, name);
   }
 
+  /// "Saved / screenshotted your photo" lines open that photo, while it's
+  /// still in the chat. Never a snap: that would get round its view limit.
+  VoidCallback? _photoOpener(List<ChatMessage> messages, ChatMessage line, String? me) {
+    final id = line.replyTo?.id;
+    if (id == null) return null;
+    final photo = messages.where((p) => p.id == id).firstOrNull;
+    if (photo == null || photo.type != MessageType.photo || photo.isDeleted || photo.mediaPath == null) return null;
+    return () => openChatPhotos(context, [photo.mediaPath!], onSave: (_) => _savePhoto(photo, me));
+  }
+
   Future<void> _savePhoto(ChatMessage m, String? me) async {
     final ok = await runAction(context, () => savePhotoToPhone(_backend, m.mediaPath));
     if (!ok || !mounted) return;
     showToast(context, 'Saved to your photos', icon: Icons.download_done_rounded);
-    // Saving their photo tells them, like a screenshot does.
-    if (m.senderId != me) {
+    // Saving their photo tells them, like a screenshot does: once per
+    // photo, so saving it again doesn't keep pinging them.
+    final told = (ref.read(messagesProvider).value ?? const <ChatMessage>[]).any(
+      (e) => e.event == ChatEvent.saved && e.senderId == me && e.replyTo?.id == m.id,
+    );
+    if (m.senderId != me && !told) {
       unawaited(
         _backend
             .sendChatEvent(
@@ -1011,6 +1026,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               mine: m.senderId == me,
                               name: name,
                               onCallBack: widget.inBubble || _backend.isSimulated ? null : _call,
+                              onOpenPhoto: _photoOpener(messages, m, me),
                             )
                           else
                             _Bubble(
@@ -1028,6 +1044,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               onOpenSnap: () => _openSnap(m, me, name),
                               album: row.length > 1 ? row : null,
                               onLongPressPhoto: (p) => _actions(p, me),
+                              onSavePhoto: (p) => _savePhoto(p, me),
                             ),
                         ],
                       );
@@ -1201,7 +1218,7 @@ class _DaySeparator extends StatelessWidget {
 
 /// "📸 Sam took a screenshot" — centred, like a day separator.
 class _EventLine extends StatelessWidget {
-  const _EventLine({required this.message, required this.mine, required this.name, this.onCallBack});
+  const _EventLine({required this.message, required this.mine, required this.name, this.onCallBack, this.onOpenPhoto});
 
   final ChatMessage message;
   final bool mine;
@@ -1209,6 +1226,9 @@ class _EventLine extends StatelessWidget {
 
   /// Starts a call to the partner (a missed or unanswered call's line).
   final VoidCallback? onCallBack;
+
+  /// Opens the photo a "saved" / "screenshotted" line is about.
+  final VoidCallback? onOpenPhoto;
 
   @override
   Widget build(BuildContext context) {
@@ -1255,8 +1275,8 @@ class _EventLine extends StatelessWidget {
         child: _EventPill(
           text: text,
           time: message.createdAt,
-          action: callBack ? (mine ? 'Call again' : 'Call back') : null,
-          onTap: callBack ? onCallBack : null,
+          action: callBack ? (mine ? 'Call again' : 'Call back') : (onOpenPhoto != null ? 'View' : null),
+          onTap: callBack ? onCallBack : onOpenPhoto,
         ),
       ),
     ).animate().fadeIn(duration: 250.ms);
@@ -2052,7 +2072,7 @@ class _TypingBubble extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(horizontal: 2),
                     decoration: BoxDecoration(color: context.cc.muted, shape: BoxShape.circle),
                   )
-                  .animate(onPlay: (c) => c.repeat(reverse: true), delay: (i * 150).ms)
+                  .animate(onPlay: loopUnlessStill(context, reverse: true), delay: (i * 150).ms)
                   .moveY(begin: 0, end: -4, duration: 350.ms, curve: Curves.easeInOut),
           ],
         ),
@@ -2076,6 +2096,7 @@ class _Bubble extends StatefulWidget {
     this.delivered = false,
     this.album,
     this.onLongPressPhoto,
+    this.onSavePhoto,
   });
 
   /// Photos sent together ([message] is the first): shown as one grid.
@@ -2083,6 +2104,9 @@ class _Bubble extends StatefulWidget {
 
   /// Long-press on one photo of an [album]: that photo's actions.
   final void Function(ChatMessage photo)? onLongPressPhoto;
+
+  /// The download button in the full-screen photo viewer.
+  final Future<void> Function(ChatMessage photo)? onSavePhoto;
 
   final ChatMessage message;
   final bool mine;
@@ -2107,6 +2131,12 @@ class _Bubble extends StatefulWidget {
 }
 
 class _BubbleState extends State<_Bubble> {
+  /// Saves the photo at a viewer index (same order as the paths shown).
+  Future<void> Function(int i)? _saver(List<ChatMessage> photos) {
+    final save = widget.onSavePhoto;
+    return save == null ? null : (i) => save(photos[i]);
+  }
+
   double _drag = 0;
 
   /// How far a swipe must go to count.
@@ -2154,7 +2184,12 @@ class _BubbleState extends State<_Bubble> {
             tile: (context, i) => _PhotoGate(
               message: album[i],
               mine: mine,
-              onOpen: () => openChatPhotos(context, paths, initial: paths.indexOf(album[i].mediaPath ?? '')),
+              onOpen: () => openChatPhotos(
+                context,
+                paths,
+                initial: paths.indexOf(album[i].mediaPath ?? ''),
+                onSave: _saver([for (final p in album) if (p.mediaPath != null) p]),
+              ),
               onLongPress: widget.onLongPressPhoto == null ? null : () => widget.onLongPressPhoto!(album[i]),
               child: _ChatPhoto(message: album[i]),
             ),
@@ -2196,7 +2231,7 @@ class _BubbleState extends State<_Bubble> {
                 child: _PhotoGate(
                   message: m,
                   mine: mine,
-                  onOpen: m.mediaPath == null ? null : () => openChatPhotos(context, [m.mediaPath!]),
+                  onOpen: m.mediaPath == null ? null : () => openChatPhotos(context, [m.mediaPath!], onSave: _saver([m])),
                   child: _ChatPhoto(message: m),
                 ),
               ),

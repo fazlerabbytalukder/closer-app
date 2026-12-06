@@ -3,6 +3,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -179,7 +180,7 @@ class _ShrineView extends ConsumerWidget {
                   Align(
                     alignment: Alignment(i.isEven ? -0.9 : 0.9, -0.8 + (i ~/ 2) * 0.8),
                     child: Text(g, style: const TextStyle(fontSize: 24))
-                        .animate(onPlay: (c) => c.repeat(reverse: true), delay: (i * 300).ms)
+                        .animate(onPlay: loopUnlessStill(context, reverse: true), delay: (i * 300).ms)
                         .moveY(begin: 0, end: -8, duration: 1800.ms, curve: Curves.easeInOut)
                         .fade(begin: 0.6, end: 1, duration: 1800.ms),
                   ),

@@ -8,6 +8,7 @@ import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:confetti/confetti.dart';
@@ -236,7 +237,7 @@ class _WelcomeHero extends StatelessWidget {
                     .fadeIn(duration: 500.ms)
                     .slideY(begin: 0.12, end: 0, duration: 700.ms, curve: Curves.easeOutBack)
                     // Gentle bob once it has risen in.
-                    .animate(onPlay: (c) => c.repeat(reverse: true), delay: 700.ms)
+                    .animate(onPlay: loopUnlessStill(context, reverse: true), delay: 700.ms)
                     .moveY(begin: 0, end: -6, duration: 1800.ms, curve: Curves.easeInOut),
               ),
               Positioned(
@@ -615,7 +616,7 @@ class _ConnectedAvatars extends StatelessWidget {
                       ),
                       child: const Icon(Icons.favorite_rounded, size: 20, color: Colors.white),
                     )
-                    .animate(onPlay: (c) => c.repeat(reverse: true))
+                    .animate(onPlay: loopUnlessStill(context, reverse: true))
                     .scaleXY(begin: 0.92, end: 1.08, duration: 900.ms, curve: Curves.easeInOut),
           ),
           const Positioned(
@@ -966,7 +967,7 @@ class _NotifyHero extends StatelessWidget {
                       boxShadow: [BoxShadow(color: Color(0x40311A8C), blurRadius: 26, offset: Offset(0, 12))],
                     ),
                     child: const Icon(Icons.notifications_rounded, size: 50, color: Brand.royal)
-                        .animate(onPlay: (c) => c.repeat())
+                        .animate(onPlay: loopUnlessStill(context))
                         .shake(delay: 600.ms, duration: 700.ms, hz: 4, rotation: 0.12)
                         .then(delay: 1800.ms),
                   ),
