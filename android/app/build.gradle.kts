@@ -62,14 +62,17 @@ android {
     // Debug and release are both signed with the shared team keystore from
     // android/key.properties, so every build has the SHA-1 registered in
     // Firebase and Google sign-in works on any machine and device.
-    val teamSigning = if (keystoreProperties.isEmpty) null else signingConfigs.create("team") {
+    // The keystore file itself is never committed (CI has none): without it
+    // the build falls back to the local debug key instead of failing.
+    val teamStore = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+    val teamSigning = if (teamStore == null || !teamStore.exists()) null else signingConfigs.create("team") {
         keyAlias = keystoreProperties.getProperty("keyAlias")
         keyPassword = keystoreProperties.getProperty("keyPassword")
-        storeFile = file(keystoreProperties.getProperty("storeFile"))
+        storeFile = teamStore
         storePassword = keystoreProperties.getProperty("storePassword")
     }
     if (teamSigning == null) {
-        logger.warn("android/key.properties not found: signing with the local debug key, Google sign-in may fail.")
+        logger.warn("Team keystore not found (android/key.properties or its .jks): signing with the local debug key, Google sign-in may fail.")
     }
 
     buildTypes {
