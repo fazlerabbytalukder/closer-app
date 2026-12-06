@@ -12,47 +12,83 @@
 <main>
   <header><a href="/">💞 Duosy</a></header>
   <h1>Privacy Policy</h1>
-  <p class="muted">Last updated: REPLACE_WITH_DATE. This is a template — have it reviewed before publishing.</p>
+  <p class="muted">Last updated: REPLACE_WITH_DATE.</p>
 
   <h2>Who we are</h2>
   <p>Duosy ("we") is operated by REPLACE_WITH_LEGAL_ENTITY, REPLACE_WITH_ADDRESS. Contact:
-    <a href="mailto:privacy@closer.app">privacy@closer.app</a>.</p>
+    <a href="mailto:REPLACE_WITH_EMAIL">REPLACE_WITH_EMAIL</a>.</p>
 
   <h2>What we collect</h2>
   <ul>
     <li><strong>Account:</strong> your Google account id, name, email and profile photo (via Firebase Authentication).</li>
     <li><strong>Profile:</strong> display name, photo, mood, status, time zone, language and notification settings.</li>
-    <li><strong>Content you share with your person:</strong> photos, notes, doodles, captions, daily-question answers,
-      taps, countdowns and game answers.</li>
-    <li><strong>Device:</strong> a push-notification token so we can deliver messages to your widget.</li>
-    <li><strong>Purchases:</strong> subscription status from Google Play via RevenueCat. We never see your card details.</li>
-    <li><strong>Ads (free plan):</strong> Google AdMob may process device identifiers subject to your consent.</li>
+    <li><strong>What you share with your person:</strong> photos, notes, doodles, captions, daily-question answers,
+      heart taps, countdowns, letters, to-dos, game answers and your goodnight entries.</li>
+    <li><strong>Chat:</strong> your messages, photos, voice messages and snaps (photos and short videos), reactions,
+      and when messages were delivered and read.</li>
+    <li><strong>Audio calls:</strong> who called whom, when, how long the call lasted and whether it was answered.</li>
+    <li><strong>Location:</strong> only when you choose to send your person where you are, once, at that moment. Duosy
+      does not track your location.</li>
+    <li><strong>Device:</strong> a push-notification token, so we can deliver what your person sends to your phone and
+      widgets.</li>
+    <li><strong>Crash reports:</strong> if the app crashes, a report with the device model, Android version and the
+      error (Firebase Crashlytics). It does not include your messages or photos.</li>
+    <li><strong>App integrity:</strong> a check that requests come from the real Duosy app (Firebase App Check with
+      Google Play Integrity).</li>
   </ul>
 
+  <h2>Microphone</h2>
+  <p>Duosy uses your microphone only while you record a voice message or are on a call, and only after you allow it.
+    Calls are not recorded.</p>
+
+  <h2>Screenshots and saved photos</h2>
+  <p>So your person knows, Duosy tells them in the chat when you take a screenshot or record the screen of the chat,
+    or save one of their photos to your phone. Nothing from your screen is sent to us.</p>
+
   <h2>How we use it</h2>
-  <p>Only to run Duosy: delivering content to your paired person, showing it on widgets, sending notifications,
-    enforcing plan limits, preventing abuse and providing support. We do not sell your data and there are no public
-    profiles. Photo location (EXIF/GPS) data is removed on our servers.</p>
+  <p>Only to run Duosy: delivering what you send to your paired person, showing it on widgets, sending notifications,
+    connecting calls, preventing abuse and providing support. We do not sell your data, there are no ads and there are
+    no public profiles. Location (GPS) data is removed from photos sent to your person's widget.</p>
+
+  <h2>Who processes it for us</h2>
+  <ul>
+    <li><strong>Google Firebase</strong> (Authentication, Firestore, Cloud Storage, Cloud Functions, Cloud Messaging,
+      Crashlytics, App Check): stores and delivers your data.</li>
+    <li><strong>Agora</strong> (agora.io): carries the audio of calls between the two phones. Agora does not store
+      the audio.</li>
+  </ul>
 
   <h2>Legal basis (GDPR)</h2>
-  <p>Performance of our contract with you (running the app), legitimate interests (security, abuse prevention) and
-    consent (personalised ads, optional features).</p>
+  <p>Performance of our contract with you (running the app), legitimate interests (security, abuse prevention, crash
+    reports) and consent (microphone, location, notifications, which you can turn off at any time in your phone's
+    settings).</p>
 
   <h2>Where data is stored</h2>
-  <p>Google Firebase in the European Union (Firestore multi-region eur3, Cloud Functions in europe-west1). Data is
-    encrypted in transit and at rest. Duosy is not end-to-end encrypted.</p>
+  <p>Your account, profile, messages and other content are stored by Google Firebase in the European Union (Firestore,
+    multi-region eur3; Cloud Functions in europe-west1). Photos, voice messages and videos are stored in Google Cloud
+    Storage in the United States (us-east1), and call audio passes through Agora's global network. Transfers outside the
+    EU rely on the providers' Standard Contractual Clauses. Data is encrypted in transit and at rest. Duosy is not
+    end-to-end encrypted.</p>
 
   <h2>Retention</h2>
-  <p>Content is kept while your pair exists. After unpairing, shared content is deleted after 7 days (time to export).
-    Deleting your account removes your profile, your content and your files.</p>
+  <ul>
+    <li>Chat messages disappear after the time set in the chat (24 hours by default; one of you can choose after
+      viewing, a week, a month, a year or never). Messages either of you saves stay until unsaved.</li>
+    <li>Other shared content is kept while your pair exists.</li>
+    <li>After unpairing, shared content is deleted after 7 days (time to export it).</li>
+    <li>Deleting your account removes your profile, your content and your files.</li>
+  </ul>
 
   <h2>Your rights</h2>
-  <p>You can access, export (Settings → Export memories), correct and delete your data
+  <p>You can access, export (Me → Privacy &amp; data → Export our memories), correct and delete your data
     (<a href="/delete-account">delete your account</a>), object to processing and complain to your data-protection
     authority.</p>
 
   <h2>Age</h2>
   <p>Duosy is for adults (18+).</p>
+
+  <h2>Changes</h2>
+  <p>If we change this policy, we will update the date above and, for important changes, tell you in the app.</p>
 
   <footer><a href="/">Home</a><a href="/terms">Terms</a><a href="/delete-account">Delete account</a></footer>
 </main>
