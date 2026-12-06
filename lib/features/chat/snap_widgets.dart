@@ -395,7 +395,7 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
     // That was its last view: the phone's copy goes too, like the original.
     final m = widget.message;
     ChatMediaCache.inUse.remove(m.mediaPath);
-    if (_opened && !m.isSaved && m.snapViewsLeft <= 1) unawaited(ChatMediaCache.forget(m.mediaPath));
+    if (_opened && m.snapViewsLeft <= 1) unawaited(ChatMediaCache.forget(m.mediaPath));
     super.dispose();
   }
 
@@ -404,12 +404,10 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
     final bytes = _bytes;
     final video = _video;
     final m = widget.message;
-    // Views left once this opening counts (saved ones open any time).
-    final left = m.isSaved ? null : (m.snapViewsLeft - 1).clamp(0, ChatMessage.maxSnapViews);
+    // Views left once this opening counts.
+    final left = (m.snapViewsLeft - 1).clamp(0, ChatMessage.maxSnapViews);
     final label = _isVideo ? '👻 Snap from ${widget.name}' : '📷 Photo from ${widget.name}';
-    final sub = left == null
-        ? 'Saved in your chat'
-        : left == 0
+    final sub = left == 0
         ? (_isVideo ? 'Last time, then it’s gone' : 'Last view, then it locks 🔒')
         : '$left ${left == 1 ? 'view' : 'views'} left after this';
     return Scaffold(

@@ -1,7 +1,7 @@
 {
   "name": "duosy-rules-tests",
   "private": true,
-  "description": "Firestore security rules tests. Run from the repo root: tool/test_rules.sh",
+  "description": "Firestore and Storage security rules tests. Run from the repo root: tool/test_rules.sh",
   "type": "module",
   "scripts": {
     "test": "node --test"

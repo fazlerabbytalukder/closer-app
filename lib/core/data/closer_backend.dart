@@ -252,6 +252,10 @@ abstract class CloserBackend {
   /// photo is deleted (by a function on Firebase).
   Future<void> openSnap(String messageId);
 
+  /// Partner only: their voice note was played ("after viewing" chats
+  /// delete it only after that).
+  Future<void> markVoicePlayed(String messageId);
+
   /// Posts a system line: "📸 took a screenshot" / "⬇️ saved a photo".
   Future<void> sendChatEvent(ChatEvent event, {ReplyRef? about, ChatTtl? ttl});
 

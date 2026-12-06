@@ -186,7 +186,12 @@ class VoicePlayer extends ConsumerStatefulWidget {
     this.seed = 0,
     this.sending = false,
     this.waitForDownload = false,
+    this.markPlayedId,
   });
+
+  /// The partner's chat voice note to mark played when it starts ("after
+  /// viewing" chats keep it until then).
+  final String? markPlayedId;
 
   /// Still uploading on the sender's phone: a ring, nothing to play yet.
   final bool sending;
@@ -299,6 +304,8 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
       });
       // Another message may have changed the speed meanwhile.
       if (player.speed != _speed) await player.setSpeed(_speed);
+      final id = widget.markPlayedId;
+      if (id != null) unawaited(ref.read(backendProvider).markVoicePlayed(id));
       await player.play();
     } on Object catch (e) {
       debugPrint('Voice playback failed: $e');

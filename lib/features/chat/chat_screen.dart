@@ -1519,7 +1519,6 @@ class _SnapTile extends StatelessWidget {
       title = kind;
       sub = switch (m.views) {
         _ when sending => 'Sending…',
-        _ when m.isSaved && !gone => m.views == 0 ? 'Saved · not opened yet' : 'Saved · opened',
         0 when m.pending => 'Sending…',
         0 => 'Delivered · opens ${m.viewLimit == 1 ? 'once' : (m.viewLimit == 2 ? 'twice' : '${m.viewLimit} times')}',
         _ when gone => video ? 'Opened' : 'Seen ${m.viewLimit}/${m.viewLimit} · locked',
@@ -1540,7 +1539,7 @@ class _SnapTile extends StatelessWidget {
           : 'Loading…';
     } else {
       title = video ? 'Tap to view' : 'Tap to view photo';
-      sub = m.isSaved ? 'Saved · opens any time' : '${m.views}/${m.viewLimit} seen · $leftText';
+      sub = '${m.views}/${m.viewLimit} seen · $leftText';
     }
     final waiting = sending || loading != null;
     final active = !mine && !gone && !waiting;
@@ -2215,6 +2214,7 @@ class _BubbleState extends State<_Bubble> {
           sending: m.uploading,
           // Theirs plays once it's on the phone (it downloads as it comes).
           waitForDownload: !mine,
+          markPlayedId: mine || m.played ? null : m.id,
         ),
         MessageType.snap => _SnapTile(message: m, mine: mine, fg: fg, onTap: widget.onOpenSnap),
         MessageType.event => const SizedBox.shrink(),

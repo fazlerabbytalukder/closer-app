@@ -146,3 +146,17 @@ test("a wish's photo goes when it is replaced or the wish is deleted", async () 
   await wish.delete();
   assert.ok(await eventually(async () => !(await second.exists())[0]), "deleting the wish deletes its photo");
 });
+
+test("a saved snap still goes after its last view", async () => {
+  const pairRef = db.collection("pairs").doc();
+  await pairRef.set({memberIds: ["sa", "sb"], status: "active", mode: "couple", pairedAt: Timestamp.now()});
+  const file = bucket.file(`pairs/${pairRef.id}/media/sa/snap1.jpg`);
+  await file.save(Buffer.from("snap"), {contentType: "image/jpeg"});
+  const snap = await pairRef.collection("messages").add({
+    senderId: "sa", type: "snap", mediaPath: file.name, viewLimit: 1, views: 0,
+    ttl: "never", saved: true, savedBy: "sb", savedFrom: "day", createdAt: Timestamp.now(),
+  });
+  await snap.update({views: 1});
+  assert.ok(await eventually(async () => !(await file.exists())[0]), "the photo is deleted");
+  assert.ok(await eventually(async () => (await snap.get()).get("mediaPath") === null), "and its ref cleared");
+});

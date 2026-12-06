@@ -347,3 +347,23 @@ describe("wish photos", () => {
     await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/wishes/w3`), {photoPath: `pairs/${PAIR}/media/alice/a9.jpg`}));
   });
 });
+
+describe("snaps and voice notes in 'after viewing' chats", () => {
+  const seed = (id, data) => env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), `pairs/${PAIR}/messages/${id}`), {...textMessage("alice"), createdAt: new Date(), ...data}));
+  const save = {ttl: "never", saved: true, savedBy: "bob", savedFrom: "viewed"};
+
+  test("a snap opened its last time can't be saved", async () => {
+    await seed("s1", {type: "snap", mediaPath: `pairs/${PAIR}/media/alice/s1.jpg`, viewLimit: 1, views: 1, ttl: "viewed"});
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/messages/s1`), save));
+    await seed("s2", {type: "snap", mediaPath: `pairs/${PAIR}/media/alice/s2.jpg`, viewLimit: 2, views: 1, ttl: "viewed"});
+    await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/messages/s2`), save));
+  });
+
+  test("only the recipient marks a voice note played", async () => {
+    await seed("v1", {type: "voice", mediaPath: `pairs/${PAIR}/audio/alice/v1.m4a`, durationMs: 3000, ttl: "viewed"});
+    await assertFails(updateDoc(doc(alice(), `pairs/${PAIR}/messages/v1`), {played: true}));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/messages/v1`), {played: true, text: "x"}));
+    await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/messages/v1`), {played: true}));
+  });
+});

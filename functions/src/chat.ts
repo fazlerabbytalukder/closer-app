@@ -94,15 +94,14 @@ async function announceMessage(pairId: string, messageId: string, d: FirebaseFir
 
 /**
  * A snap that has been opened as many times as allowed: delete the photo
- * and clear its ref, so it can't be opened again. A saved snap keeps its
- * photo.
+ * and clear its ref, so it can't be opened again. Saved or not: saving only
+ * keeps it from disappearing on the chat's schedule.
  */
 export const onSnapOpened = onDocumentUpdated(
   {document: "pairs/{pairId}/messages/{messageId}", region: REGION},
   async (event) => {
     const after = event.data?.after.data();
     if (!after || after.type !== "snap" || !after.mediaPath) return;
-    if (after.saved === true) return;
     if (Number(after.views ?? 0) < Number(after.viewLimit ?? 1)) return;
     try {
       await getStorage().bucket().file(String(after.mediaPath)).delete({ignoreNotFound: true});
@@ -259,6 +258,11 @@ async function cleanupSeenMessages(): Promise<number> {
       const pairRef = d.ref.parent.parent;
       // Still uploading: its sender fills in the file next.
       if (!pairRef || d.get("saved") === true || d.get("uploading") === true) continue;
+      // Not seen in full yet: a snap with views left, a voice note not played.
+      if (d.get("type") === "snap" && d.get("mediaPath") && Number(d.get("views") ?? 0) < Number(d.get("viewLimit") ?? 1)) {
+        continue;
+      }
+      if (d.get("type") === "voice" && d.get("played") !== true) continue;
       let byUid = states.get(pairRef.id);
       if (!byUid) {
         byUid = new Map();

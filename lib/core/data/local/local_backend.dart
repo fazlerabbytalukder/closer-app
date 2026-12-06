@@ -1445,15 +1445,21 @@ class LocalBackend implements CloserBackend {
   @override
   Future<void> openSnap(String messageId) async => openSnapFor(_pairId, _me, messageId);
 
-  /// Counts one opening; deletes the photo once it's used up. A saved snap
-  /// opens any time and keeps its photo.
+  @override
+  Future<void> markVoicePlayed(String messageId) async {
+    final raw = _sub('messages', _pairId)[messageId] as Map<String, dynamic>?;
+    if (raw == null || raw['senderId'] == _me) return;
+    raw['played'] = true;
+    _commit();
+  }
+
+  /// Counts one opening; deletes the photo once it's used up, saved or not.
   void openSnapFor(String pairId, String uid, String messageId) {
     final raw = _sub('messages', pairId)[messageId] as Map<String, dynamic>?;
     if (raw == null) return;
     final m = ChatMessage.fromJson(messageId, raw);
     if (!m.isSnap || m.senderId == uid) return;
     if (m.snapUsedUp) throw const CloserException('This snap has already been opened');
-    if (m.isSaved) return;
     raw['views'] = m.views + 1;
     if (m.views + 1 >= m.viewLimit) {
       final file = m.mediaPath == null ? null : File(m.mediaPath!);
@@ -1527,7 +1533,7 @@ class LocalBackend implements CloserBackend {
     final gone = [
       for (final e in messages.entries)
         if (ChatMessage.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)) case final m
-            when m.ttl == ChatTtl.viewed && m.senderId != uid && !m.isSaved && !m.createdAt.isAfter(readAt))
+            when m.ttl == ChatTtl.viewed && m.senderId != uid && !m.isSaved && m.consumed && !m.createdAt.isAfter(readAt))
           e.key,
     ];
     if (gone.isEmpty) return;

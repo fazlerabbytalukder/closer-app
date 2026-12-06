@@ -533,6 +533,11 @@ service cloud.firestore {
             && !('uploading' in request.resource.data)
             && request.resource.data.mediaPath != null
             && validMedia(request.resource.data))
+          // The partner played a voice note ("after viewing" chats wait for it).
+          || (resource.data.type == 'voice'
+            && resource.data.senderId != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['played'])
+            && request.resource.data.played == true)
           // The partner opens a snap: one view at a time, up to the limit.
           || (resource.data.type == 'snap'
             && resource.data.get('uploading', false) != true
@@ -545,8 +550,9 @@ service cloud.firestore {
           || (resource.data.type in ['text', 'photo', 'voice', 'snap']
             && resource.data.get('deletedAt', null) == null
             && resource.data.get('uploading', false) != true
-            // A used-up snap has no photo left to keep.
-            && (resource.data.type != 'snap' || resource.data.get('mediaPath', null) != null)
+            // A used-up snap has nothing left to keep.
+            && (resource.data.type != 'snap' || (resource.data.get('mediaPath', null) != null
+                && resource.data.get('views', 0) < resource.data.viewLimit))
             && resource.data.get('saved', false) == false
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['ttl', 'saved', 'savedBy', 'savedFrom'])

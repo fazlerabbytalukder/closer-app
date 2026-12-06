@@ -178,32 +178,35 @@ void main() {
       mediaPath: 'x.jpg',
     );
 
-    test('a saved snap opens any time and keeps its photo', () async {
-      final m = snap(1);
-      backend.setMessageSavedFor('p', 'b', m.id, saved: true);
-      for (var i = 0; i < 3; i++) {
-        backend.openSnapFor('p', 'b', m.id);
-      }
+    test('a saved snap still opens only as many times as its sender chose', () async {
+      final m = snap(2);
+      backend
+        ..setMessageSavedFor('p', 'b', m.id, saved: true)
+        ..openSnapFor('p', 'b', m.id);
+      expect((await read(m.id)).views, 1);
+      expect((await read(m.id)).snapUsedUp, isFalse);
+      backend.openSnapFor('p', 'b', m.id);
       final now = await read(m.id);
-      expect(now.views, 0);
-      expect(now.mediaPath, 'x.jpg');
-      expect(now.snapUsedUp, isFalse);
+      expect(now.views, 2);
+      expect(now.mediaPath, isNull, reason: 'the photo goes after the last view');
+      expect(now.snapUsedUp, isTrue);
+      expect(() => backend.openSnapFor('p', 'b', m.id), throwsA(isA<CloserException>()));
     });
 
-    test('an unsaved snap counts views again and goes when used up', () async {
-      final m = snap(1);
+    test('saving and unsaving a snap keeps its count', () async {
+      final m = snap(2);
       backend
         ..setMessageSavedFor('p', 'b', m.id, saved: true)
         ..openSnapFor('p', 'b', m.id)
         ..setMessageSavedFor('p', 'b', m.id, saved: false)
         ..openSnapFor('p', 'b', m.id);
       final now = await read(m.id);
-      expect(now.views, 1);
+      expect(now.views, 2);
       expect(now.mediaPath, isNull);
       expect(now.snapUsedUp, isTrue);
     });
 
-    test('a saved snap an older app counted views on still opens', () {
+    test('a saved snap that was opened its last time is used up', () {
       final m = ChatMessage(
         id: 'm',
         senderId: 'a',
@@ -216,8 +219,8 @@ void main() {
         savedBy: 'b',
         savedFrom: ChatTtl.day,
       );
-      expect(m.snapUsedUp, isFalse);
-      expect(m.canSave, isTrue);
+      expect(m.snapUsedUp, isTrue);
+      expect(m.canSave, isFalse);
     });
 
     test('a used-up snap cannot be saved', () async {

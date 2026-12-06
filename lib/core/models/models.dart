@@ -2504,6 +2504,7 @@ class ChatMessage {
     this.album,
     this.uploading = false,
     this.callAnswered = false,
+    this.played = false,
   });
 
   factory ChatMessage.fromJson(String id, Map<String, dynamic> j, {bool pending = false}) => ChatMessage(
@@ -2530,6 +2531,7 @@ class ChatMessage {
     pending: pending,
     thumb: PhotoThumb.parse(j['thumb']),
     callAnswered: j['answered'] == true,
+    played: j['played'] == true,
     album: j['album'] as String?,
     uploading: j['uploading'] == true,
   );
@@ -2633,11 +2635,23 @@ class ChatMessage {
   /// A call line for a call that was picked up (set by the server), even if
   /// the audio never connected.
   final bool callAnswered;
+
+  /// A voice note its recipient has played ("after viewing" chats keep it
+  /// until then).
+  final bool played;
   bool get isSaved => savedBy != null;
 
+  /// Seen in full by its recipient, for "after viewing" chats: a snap opened
+  /// its last time and a voice note played. Anything else once read.
+  bool get consumed => switch (type) {
+    MessageType.snap => snapUsedUp,
+    MessageType.voice => played,
+    _ => true,
+  };
+
   /// Text, photos, voice and snaps can be saved (events, deleted messages
-  /// and used-up snaps have nothing to keep). A saved snap skips the
-  /// schedule and keeps its photo: it opens any time without using a view.
+  /// and used-up snaps have nothing to keep). A saved snap only skips the
+  /// disappearing schedule: it still opens as many times as its sender chose.
   bool get canSave => !isDeleted && !pending && !uploading && type != MessageType.event && !snapUsedUp;
   bool get isSnap => type == MessageType.snap;
 
@@ -2655,10 +2669,9 @@ class ChatMessage {
 
   bool isExpired(DateTime now) => expiresAt?.isBefore(now) ?? false;
 
-  /// Snap opened as many times as allowed (or its file is gone). A saved
-  /// snap keeps its photo, so views don't use it up (an older app may
-  /// still count them).
-  bool get snapUsedUp => isSnap && !uploading && (mediaPath == null || (!isSaved && views >= viewLimit));
+  /// Snap opened as many times as allowed (or its file is gone), saved or
+  /// not.
+  bool get snapUsedUp => isSnap && !uploading && (mediaPath == null || views >= viewLimit);
   int get snapViewsLeft => isSnap ? (viewLimit - views).clamp(0, maxSnapViews) : 0;
 
   /// One-line summary for replies and notifications.
@@ -2720,6 +2733,7 @@ class ChatMessage {
     'album': ?album,
     if (uploading) 'uploading': true,
     if (callAnswered) 'answered': true,
+    if (played) 'played': true,
   };
 }
 

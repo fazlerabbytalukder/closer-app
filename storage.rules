@@ -32,7 +32,9 @@ service firebase.storage {
     }
 
     match /pairs/{pairId}/raw/{fileName} {
-      allow read: if isMember(pairId);
+      // By its (random) name only: no listing (see media/).
+      allow get: if isMember(pairId);
+      allow list: if false;
       allow create: if isActiveMember(pairId)
         && isImageUnder10MB()
         && fileName.matches('[A-Za-z0-9_-]{6,40}[.]jpg');
@@ -40,7 +42,10 @@ service firebase.storage {
     }
 
     match /pairs/{pairId}/media/{uid}/{fileName} {
-      allow read: if isMember(pairId);
+      // Open a file by its (random) name only: listing the folder would show
+      // a sealed letter's or surprise's photo before it opens.
+      allow get: if isMember(pairId);
+      allow list: if false;
       allow create: if isActiveMember(pairId)
         && request.auth.uid == uid
         && ((isImageUnder10MB() && fileName.matches('[A-Za-z0-9_-]{6,40}[.]jpg'))
@@ -53,7 +58,9 @@ service firebase.storage {
     }
 
     match /pairs/{pairId}/audio/{uid}/{fileName} {
-      allow read: if isMember(pairId);
+      // By its (random) name only: no listing (see media/).
+      allow get: if isMember(pairId);
+      allow list: if false;
       allow create: if isActiveMember(pairId)
         && request.auth.uid == uid
         && request.resource.size < 10 * 1024 * 1024
@@ -64,7 +71,9 @@ service firebase.storage {
     }
 
     match /pairs/{pairId}/thumbs/{fileName} {
-      allow read: if isMember(pairId);
+      // By its (random) name only: no listing (see media/).
+      allow get: if isMember(pairId);
+      allow list: if false;
       allow write: if false;
     }
 

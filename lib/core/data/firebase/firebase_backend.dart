@@ -1821,12 +1821,22 @@ class FirebaseBackend implements CloserBackend {
     if (!m.isSnap || m.senderId == _uid) return;
     if (m.uploading) throw const CloserException('Still on its way. Try again in a moment.');
     if (m.snapUsedUp) throw const CloserException('This snap has already been opened');
-    // A saved snap opens any time; its views (and photo) stay as they are.
-    if (m.isSaved) return;
     // Counted on the phone straight away (offline too, so it can't be
     // replayed), sent to the server as soon as it can be. The rules allow one
     // view at a time, up to the limit.
     unawaited(ref.update({'views': FieldValue.increment(1)}).catchError((Object e) => debugPrint('openSnap: $e')));
+  }
+
+  @override
+  Future<void> markVoicePlayed(String messageId) async {
+    final pairId = _pairId;
+    if (pairId == null) return;
+    unawaited(
+      _db
+          .doc('pairs/$pairId/messages/$messageId')
+          .update({'played': true})
+          .catchError((Object e) => debugPrint('markVoicePlayed: $e')),
+    );
   }
 
   @override
@@ -1916,6 +1926,8 @@ class FirebaseBackend implements CloserBackend {
       final m = ChatMessage.fromJson(d.id, d.data());
       // Still uploading: its sender fills in the file next.
       if (m.isSaved || m.uploading || m.createdAt.isAfter(now)) continue;
+      // A snap with views left, or a voice note not played yet, waits for that.
+      if (!m.consumed) continue;
       // Each side's messages go once the other one has read them.
       final readBy = m.senderId == uid ? partnerRead : myRead;
       if (readBy == null || readBy.isBefore(m.createdAt)) continue;
