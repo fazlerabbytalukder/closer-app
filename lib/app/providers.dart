@@ -403,17 +403,44 @@ class OnboardingFlags extends Notifier<Set<String>> {
   static const ageAsked = 'age_asked';
   static const reviewAsked = 'review_asked';
 
+  /// Kept per account: signing out and back in doesn't replay the steps
+  /// ("You're connected", the widget, notifications); another account on
+  /// this phone gets its own.
+  String? _accountKey;
+
   @override
-  Set<String> build() => (ref.watch(prefsProvider).getStringList(_key) ?? const []).toSet();
+  Set<String> build() {
+    final prefs = ref.watch(prefsProvider);
+    final uid = ref.watch(authUidProvider).value;
+    _accountKey = uid == null ? null : '${_key}_$uid';
+    final mine = _accountKey == null ? null : prefs.getStringList(_accountKey!);
+    if (mine != null) return mine.toSet();
+    // From before flags were per account (or signed out): the shared list.
+    return (prefs.getStringList(_key) ?? const []).toSet();
+  }
 
   Future<void> mark(String flag) async {
     state = {...state, flag};
-    await ref.read(prefsProvider).setStringList(_key, state.toList());
+    final prefs = ref.read(prefsProvider);
+    await prefs.setStringList(_accountKey ?? _key, state.toList());
   }
 
+  /// Forgets this account's steps (its deletion), and the shared list.
   Future<void> clear() async {
     state = {};
-    await ref.read(prefsProvider).remove(_key);
+    final prefs = ref.read(prefsProvider);
+    await prefs.remove(_key);
+    if (_accountKey != null) await prefs.remove(_accountKey!);
+  }
+
+  /// Signing out: this account's steps stay for its next sign-in; the
+  /// shared list (an older app's) goes, so another account starts fresh.
+  Future<void> signedOut() async {
+    final prefs = ref.read(prefsProvider);
+    if (_accountKey != null && prefs.getStringList(_accountKey!) == null) {
+      await prefs.setStringList(_accountKey!, state.toList());
+    }
+    await prefs.remove(_key);
   }
 }
 

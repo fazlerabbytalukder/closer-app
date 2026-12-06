@@ -51,6 +51,10 @@ class CallAlertStatus {
     'iqoo',
     'huawei',
     'honor',
+    // Transsion phones (HiOS / XOS).
+    'tecno',
+    'infinix',
+    'itel',
   }.contains(manufacturer);
 
   /// Something we know blocks the pop-up.
@@ -59,7 +63,15 @@ class CallAlertStatus {
 
 abstract final class CallAlerts {
   static const _channel = MethodChannel('app.closer/call_alerts');
+  /// Before: asked once per install (true). Now: how many times, and when.
   static const _askedKey = 'call_alerts_asked';
+  static const _countKey = 'call_alerts_asked_count';
+  static const _lastKey = 'call_alerts_asked_at';
+
+  /// Asked at most this often, this many times: a "Not now" or a switch
+  /// that didn't stick gets another chance, without nagging.
+  static const maxAsks = 3;
+  static const askGap = Duration(days: 2);
 
   static Future<CallAlertStatus?> status() async {
     if (kIsWeb || !Platform.isAndroid) return null;
@@ -84,14 +96,31 @@ abstract final class CallAlerts {
     }
   }
 
-  /// Whether to bring it up unasked (once per install): only when something
-  /// blocks the pop-up, or on phones that turn banners off by default.
-  static Future<CallAlertStatus?> needsPrompt(SharedPreferences prefs) async {
-    if (prefs.getBool(_askedKey) ?? false) return null;
+  /// Whether to bring it up unasked: when something blocks the pop-up, or
+  /// on phones that turn banners off by default. Up to [maxAsks] times, at
+  /// least [askGap] apart (a phone we can't read can't say it's fixed).
+  static Future<CallAlertStatus?> needsPrompt(SharedPreferences prefs, {DateTime? now}) async {
+    if (!mayAsk(prefs, now ?? DateTime.now())) return null;
     final s = await status();
     if (s == null || !(s.blocked || s.bannerSwitchLikelyOff)) return null;
     return s;
   }
 
-  static Future<void> markAsked(SharedPreferences prefs) => prefs.setBool(_askedKey, true);
+  /// The ask budget alone (no phone check), for tests too.
+  static bool mayAsk(SharedPreferences prefs, DateTime now) {
+    final count = prefs.getInt(_countKey) ?? ((prefs.getBool(_askedKey) ?? false) ? 1 : 0);
+    if (count >= maxAsks) return false;
+    final last = prefs.getInt(_lastKey);
+    return last == null || now.difference(DateTime.fromMillisecondsSinceEpoch(last)) >= askGap;
+  }
+
+  /// They went to the settings for a switch we can't read: take it as
+  /// done, no more asking.
+  static Future<void> markDone(SharedPreferences prefs) => prefs.setInt(_countKey, maxAsks);
+
+  static Future<void> markAsked(SharedPreferences prefs, {DateTime? now}) async {
+    final count = prefs.getInt(_countKey) ?? ((prefs.getBool(_askedKey) ?? false) ? 1 : 0);
+    await prefs.setInt(_countKey, count + 1);
+    await prefs.setInt(_lastKey, (now ?? DateTime.now()).millisecondsSinceEpoch);
+  }
 }

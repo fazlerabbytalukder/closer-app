@@ -5,6 +5,7 @@ import 'package:closer_app/core/data/firebase/fcm_background.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
+import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
@@ -36,6 +37,12 @@ final liveSyncProvider = Provider<LiveSync>((ref) {
     // after the widget/notification work, which can wait on the network).
     ..listen(messagesProvider, (_, _) => sync.syncMedia(), fireImmediately: true)
     ..listen(goodnightsProvider, (_, _) => sync.onChange())
+    // Calendar reminders that ring as an alarm, set on this phone. Only
+    // once loaded: an empty list while loading would cancel them all.
+    ..listen(eventsProvider, (_, next) {
+      final events = next.value;
+      if (next.hasValue && events != null) unawaited(EventAlarms.sync(events, ref.read(prefsProvider)));
+    }, fireImmediately: true)
     ..listen(authUidProvider, (prev, next) {
       if (prev?.value != null && next.value == null) {
         unawaited(WidgetBridge.clear());

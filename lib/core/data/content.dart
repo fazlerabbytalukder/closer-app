@@ -140,7 +140,7 @@ const moodOptions = <(String, String)>[
   ('😌', 'Calm'),
   ('🤤', 'Hungry'),
   ('🥶', 'Cold'),
-  ('🫠', 'Tired'),
+  ('😩', 'Tired'),
 ];
 
 const statusPresets = <String>[

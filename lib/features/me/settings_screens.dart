@@ -198,10 +198,10 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
   final backend = ref.read(backendProvider);
   final flags = ref.read(onboardingFlagsProvider.notifier);
   await WidgetBridge.clear();
+  // Before signing out, while the account is known: its steps are kept
+  // for when it signs in again.
+  await flags.signedOut();
   await backend.signOut();
-  // After signing out: clearing first would send a paired user to the
-  // "You're connected" screen while the sign-out is still running.
-  await flags.clear();
 }
 
 /// Asks, then deletes the account. Used by Privacy & data and, for people

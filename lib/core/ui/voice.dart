@@ -352,12 +352,13 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
                         (_) => ChatMediaCache.ensure(backend, path, photo: false),
                       );
                     }
-                    // Couldn't download (no connection): a tap tries again.
-                    if (!widget.sending && ChatMediaCache.failed(path)) {
+                    // No connection, or the download failed: a download
+                    // button (it also downloads by itself once online).
+                    if (!widget.sending && ChatMediaCache.waiting(path)) {
                       return IconButton(
                         padding: EdgeInsets.zero,
-                        tooltip: 'Try again',
-                        icon: Icon(Icons.refresh_rounded, color: fg, size: 30),
+                        tooltip: 'Download',
+                        icon: Icon(Icons.download_rounded, color: fg, size: 28),
                         onPressed: () => ChatMediaCache.ensure(backend, path, photo: false, force: true),
                       );
                     }

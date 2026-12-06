@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show Color;
 
+import 'package:closer_app/core/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -172,8 +173,8 @@ class NotificationService {
         // (Android shows it as id 0 + its type as tag), so one replaces the
         // other instead of both showing.
         id: tag != null ? 0 : id ?? DateTime.now().millisecondsSinceEpoch.remainder(1 << 30),
-        title: title,
-        body: body,
+        title: drawableEmoji(title),
+        body: drawableEmoji(body),
         payload: route,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(

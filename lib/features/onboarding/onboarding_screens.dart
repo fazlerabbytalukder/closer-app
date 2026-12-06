@@ -657,8 +657,12 @@ class _WidgetTutorialScreenState extends ConsumerState<WidgetTutorialScreen> {
   }
 
   Future<void> _finish() async {
-    await ref.read(onboardingFlagsProvider.notifier).mark(OnboardingFlags.widgetTutorial);
-    if (mounted) context.go('/notifications-permission');
+    final flags = ref.read(onboardingFlagsProvider.notifier);
+    await flags.mark(OnboardingFlags.widgetTutorial);
+    // Allowed already (signed in again, or before on this phone): no need to ask.
+    final allowed = await notificationsAllowed();
+    if (allowed) await flags.mark(OnboardingFlags.notifications);
+    if (mounted) context.go(allowed ? '/home' : '/notifications-permission');
   }
 
   @override
@@ -832,6 +836,18 @@ class _Step extends StatelessWidget {
     );
   }
 }
+
+/// Whether this phone already lets the app post notifications (then the
+/// screen below is skipped). Swapped in tests.
+@visibleForTesting
+Future<bool> Function() notificationsAllowed = () async {
+  try {
+    return await NotificationService.instance.areEnabled();
+  } on Object catch (e) {
+    debugPrint('notificationsAllowed: $e');
+    return false;
+  }
+};
 
 /// Explanation before asking for POST_NOTIFICATIONS (plan section 13).
 class NotificationsPermissionScreen extends ConsumerWidget {

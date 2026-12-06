@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:http/http.dart' as http;
@@ -17,6 +18,11 @@ import 'package:path_provider/path_provider.dart';
 /// Copies live in the app's cache folder. A snap's copy is dropped once it
 /// can't be opened anymore, and anything no longer in the chat (deleted,
 /// disappeared) is cleared out.
+///
+/// With no connection nothing spins: the chat shows a download button
+/// ([waiting]) instead, and everything still missing downloads by itself
+/// as soon as the connection is back (and again a little later after a
+/// failed try).
 abstract final class ChatMediaCache {
   /// How many of the latest messages are looked at for downloads.
   static const recent = 40;
@@ -53,19 +59,91 @@ abstract final class ChatMediaCache {
   /// The last try failed and nothing is on its way: the chat offers a retry.
   static bool failed(String? ref) => ref != null && _failedAt.containsKey(ref) && !isLoading(ref);
 
-  static void _noteResult(String ref, {required bool ok}) {
-    if (ok) {
-      _failedAt.remove(ref);
-    } else {
-      _failedAt[ref] = DateTime.now();
+  /// Not here and not coming right now (no connection, or the last try
+  /// failed): the chat shows a download button, not a spinner. It still
+  /// downloads by itself once the connection is back.
+  static bool waiting(String? ref) => ref != null && !isReady(ref) && !isLoading(ref) && (!online.value || failed(ref));
+
+  /// Whether the phone has a network (Wi-Fi / mobile data). True until
+  /// known, and where it can't be told (tests).
+  static final online = ValueNotifier<bool>(true);
+
+  /// Everything asked for (ref → is a photo), so it can be fetched again
+  /// when the connection comes back.
+  static final _wanted = <String, bool>{};
+  static CloserBackend? _backend;
+  // Watched for the life of the app (the cache is app-wide).
+  // ignore: cancel_subscriptions
+  static StreamSubscription<List<ConnectivityResult>>? _net;
+
+  /// Failed tries in a row, for the wait before the next automatic one.
+  static final _fails = <String, int>{};
+  static final _retryTimers = <String, Timer>{};
+
+  static bool _isOnline(List<ConnectivityResult> r) => r.any((c) => c != ConnectivityResult.none);
+
+  static void _watchNetwork() {
+    if (_net != null) return;
+    try {
+      _net = Connectivity().onConnectivityChanged.listen(_setOnline, onError: (Object _) {});
+      unawaited(Connectivity().checkConnectivity().then(_setOnline, onError: (Object _) {}));
+    } on Object catch (e) {
+      debugPrint('chat media network watch: $e');
     }
   }
 
+  static void _setOnline(List<ConnectivityResult> r) => setOnline(online: _isOnline(r));
+
+  /// The network came or went (from connectivity_plus; tests call it too).
+  @visibleForTesting
+  static void setOnline({required bool online}) {
+    final on = online;
+    if (on == ChatMediaCache.online.value) return;
+    ChatMediaCache.online.value = on;
+    _changed();
+    if (on) retryAll();
+  }
+
+  /// Back online: everything still missing downloads now.
+  static void retryAll() {
+    final backend = _backend;
+    if (backend == null) return;
+    for (final e in [..._wanted.entries]) {
+      ensure(backend, e.key, photo: e.value, force: true);
+    }
+  }
+
+  static void _noteResult(String ref, {required bool ok}) {
+    _retryTimers.remove(ref)?.cancel();
+    if (ok) {
+      _failedAt.remove(ref);
+      _fails.remove(ref);
+      _wanted.remove(ref);
+      return;
+    }
+    _failedAt[ref] = DateTime.now();
+    // Try again by itself after a while (30 s, doubling up to 5 min) while
+    // there's a connection; going back online tries at once anyway.
+    final n = _fails[ref] = (_fails[ref] ?? 0) + 1;
+    final wait = Duration(seconds: (30 * (1 << (n - 1).clamp(0, 4))).clamp(30, 300));
+    _retryTimers[ref] = Timer(wait, () {
+      _retryTimers.remove(ref);
+      final backend = _backend;
+      final photo = _wanted[ref];
+      if (backend != null && photo != null && online.value) ensure(backend, ref, photo: photo, force: true);
+    });
+  }
+
   /// Downloads [ref] now if it isn't here or on its way. Photos go to the
-  /// image cache. After a failed try it waits a little before trying again
-  /// by itself (no busy loop while offline); [force] (a tap) tries at once.
+  /// image cache. With no connection it doesn't try (it's remembered and
+  /// fetched once the connection is back); after a failed try it waits a
+  /// little before trying again by itself; [force] (a tap) tries at once.
   static void ensure(CloserBackend backend, String? ref, {required bool photo, bool force = false}) {
     if (ref == null || isReady(ref) || isLoading(ref)) return;
+    _backend = backend;
+    _wanted[ref] = photo;
+    _watchNetwork();
+    if (!force && !online.value) return;
     final failedAt = _failedAt[ref];
     if (!force && failedAt != null && DateTime.now().difference(failedAt) < const Duration(seconds: 30)) return;
     unawaited(photo ? _warmPhoto(backend, ref) : fetch(backend, ref));
@@ -164,7 +242,11 @@ abstract final class ChatMediaCache {
   /// Drops this phone's copy of [ref] (a snap used up, a deleted message).
   /// Only copies this cache made are deleted, never a file it was handed.
   static Future<void> forget(String? ref) async {
-    if (ref == null || inUse.contains(ref)) return;
+    if (ref == null) return;
+    // Nothing more to fetch for it.
+    _wanted.remove(ref);
+    _retryTimers.remove(ref)?.cancel();
+    if (inUse.contains(ref)) return;
     final f = _files.remove(ref);
     final dir = _dir;
     if (f == null || dir == null || !f.path.startsWith(dir.path)) return;

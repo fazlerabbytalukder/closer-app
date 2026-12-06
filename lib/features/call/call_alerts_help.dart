@@ -4,10 +4,10 @@ import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Explains why calls may not pop up on this phone and opens the settings
-/// screen that fixes it. Returns once the user decided.
-Future<void> showCallAlertsHelp(BuildContext context, {CallAlertStatus? status}) async {
+/// screen that fixes it. Returns whether a settings screen was opened.
+Future<bool> showCallAlertsHelp(BuildContext context, {CallAlertStatus? status}) async {
   final s = status ?? await CallAlerts.status();
-  if (s == null || !context.mounted) return;
+  if (s == null || !context.mounted) return false;
   final String body;
   if (!s.notifications) {
     body = 'Notifications are off for Duosy, so calls can’t ring. Turn them on, then calls pop up on top.';
@@ -31,9 +31,10 @@ Future<void> showCallAlertsHelp(BuildContext context, {CallAlertStatus? status})
     body: body,
     ok: 'Open settings',
   );
-  if (!(go ?? false)) return;
+  if (!(go ?? false)) return false;
   final opened = await CallAlerts.openFix(s);
   if (!opened && context.mounted) {
     showToast(context, 'Open Settings › Notifications › Duosy › Incoming calls');
   }
+  return opened;
 }

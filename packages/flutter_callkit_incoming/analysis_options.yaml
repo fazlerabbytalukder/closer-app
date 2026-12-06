@@ -1,0 +1,4 @@
+# Upstream flutter_callkit_incoming 3.1.6 (MIT), kept as is: not linted here.
+analyzer:
+  exclude:
+    - "**"

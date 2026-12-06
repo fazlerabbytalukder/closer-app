@@ -58,7 +58,7 @@ class RelationLabel {
     RelationLabel('fiance', 'Fiancé(e)', '💎', PairMode.couple),
     RelationLabel('best_friend', 'Best friend', '👯', PairMode.friends),
     RelationLabel('bff', 'BFF', '✨', PairMode.friends),
-    RelationLabel('bestie', 'Bestie', '🫶', PairMode.friends),
+    RelationLabel('bestie', 'Bestie', '🤗', PairMode.friends),
     RelationLabel('sibling', 'Sibling', '🧡', PairMode.friends),
   ];
 
@@ -95,8 +95,8 @@ class Mood {
   const Mood({required this.emoji, required this.label, required this.updatedAt});
 
   factory Mood.fromJson(Map<String, dynamic> j) => Mood(
-    emoji: j['emoji'] as String? ?? '🙂',
-    label: j['label'] as String? ?? '',
+    emoji: drawableEmoji(j['emoji'] as String? ?? '🙂'),
+    label: _typed(j['label']),
     updatedAt: _date(j['updatedAt']) ?? DateTime.now(),
   );
 
@@ -120,7 +120,7 @@ class StatusText {
   const StatusText({required this.text, required this.updatedAt});
 
   factory StatusText.fromJson(Map<String, dynamic> j) =>
-      StatusText(text: j['text'] as String? ?? '', updatedAt: _date(j['updatedAt']) ?? DateTime.now());
+      StatusText(text: _typed(j['text']), updatedAt: _date(j['updatedAt']) ?? DateTime.now());
 
   final String text;
   final DateTime updatedAt;
@@ -207,7 +207,7 @@ class AppUser {
 
   factory AppUser.fromJson(String uid, Map<String, dynamic> j) => AppUser(
     uid: uid,
-    displayName: j['displayName'] as String? ?? '',
+    displayName: _typed(j['displayName']),
     photoUrl: j['photoUrl'] as String?,
     pairId: j['pairId'] as String?,
     mood: j['mood'] == null ? null : Mood.fromJson(_map(j['mood'])),
@@ -313,7 +313,7 @@ class LatestItem {
     itemId: j['itemId'] as String? ?? '',
     type: ItemType.parse(j['type']),
     thumbPath: j['thumbPath'] as String?,
-    caption: j['caption'] as String? ?? '',
+    caption: _typed(j['caption']),
     secret: j['secret'] as bool? ?? false,
     sentAt: _date(j['sentAt']) ?? DateTime.now(),
   );
@@ -777,12 +777,12 @@ class Item {
     senderId: j['senderId'] as String? ?? '',
     storagePath: j['storagePath'] as String?,
     thumbPath: j['thumbPath'] as String?,
-    caption: j['caption'] as String? ?? '',
-    text: j['text'] as String?,
+    caption: _typed(j['caption']),
+    text: j['text'] == null ? null : _typed(j['text']),
     noteStyle: j['noteStyle'] == null ? null : NoteStyle.fromJson(_map(j['noteStyle'])),
     geo: j['geo'] == null ? null : GeoTag.fromJson(_map(j['geo'])),
     saveToMemories: j['saveToMemories'] as bool? ?? true,
-    reactions: _map(j['reactions']).map((k, v) => MapEntry(k, '$v')),
+    reactions: _map(j['reactions']).map((k, v) => MapEntry(k, drawableEmoji('$v'))),
     secret: j['secret'] as bool? ?? false,
     revealedAt: _date(j['revealedAt']),
     createdAt: _date(j['createdAt']) ?? DateTime.now(),
@@ -888,7 +888,171 @@ class TapKind {
 }
 
 /// Emoji people can react to photos, notes and doodles with.
-const reactionEmojis = ['❤️', '😍', '🥹', '😂', '😘', '🔥', '👏'];
+const reactionEmojis = ['❤️', '😍', '🥺', '😂', '😘', '🔥', '👏'];
+
+/// Emoji from Unicode 13 and later, which older Android phones draw as an
+/// empty box, and the older look-alike shown in their place. The app uses
+/// only the older ones itself; this covers what people type (chat, status,
+/// notes), what's already saved (reactions, moods) and what older app
+/// versions still send.
+const _newerEmoji = <int, String>{
+  0x1f972: '😢', // 🥲
+  0x1f978: '😎', // 🥸
+  0x1f90c: '👌', // 🤌
+  0x1fac0: '❤️', // 🫀
+  0x1fac1: '💨', // 🫁
+  0x1f977: '👤', // 🥷
+  0x1fac2: '🤗', // 🫂
+  0x1fa84: '✨', // 🪄
+  0x1fa85: '🎉', // 🪅
+  0x1fa86: '🎎', // 🪆
+  0x1faa1: '🧵', // 🪡
+  0x1faa2: '🧶', // 🪢
+  0x1f6fb: '🚚', // 🛻
+  0x1f6fc: '⛸️', // 🛼
+  0x1f9ac: '🐃', // 🦬
+  0x1f9a3: '🐘', // 🦣
+  0x1f9ab: '🦦', // 🦫
+  0x1f9a4: '🐦', // 🦤
+  0x1fab6: '🕊️', // 🪶
+  0x1f9ad: '🦦', // 🦭
+  0x1fab2: '🐞', // 🪲
+  0x1fab3: '🐛', // 🪳
+  0x1fab0: '🦟', // 🪰
+  0x1fab1: '🐛', // 🪱
+  0x1fab4: '🌱', // 🪴
+  0x1fad0: '🍇', // 🫐
+  0x1fad2: '🍇', // 🫒
+  0x1fad1: '🌶️', // 🫑
+  0x1fad3: '🥙', // 🫓
+  0x1fad4: '🌯', // 🫔
+  0x1fad5: '🍲', // 🫕
+  0x1fad6: '🍵', // 🫖
+  0x1f9cb: '🥤', // 🧋
+  0x1faa8: '⛰️', // 🪨
+  0x1fab5: '🌲', // 🪵
+  0x1f6d6: '🏠', // 🛖
+  0x1fa9c: '🔧', // 🪜
+  0x1fa9e: '🖼️', // 🪞
+  0x1fa9f: '🖼️', // 🪟
+  0x1faa0: '🔧', // 🪠
+  0x1faa4: '🧀', // 🪤
+  0x1faa3: '🧺', // 🪣
+  0x1faa5: '🧼', // 🪥
+  0x1faa6: '⚰️', // 🪦
+  0x1faa7: '📋', // 🪧
+  0x1fa83: '🏏', // 🪃
+  0x1fa96: '⛑️', // 🪖
+  0x1fa97: '🎹', // 🪗
+  0x1fa98: '🥁', // 🪘
+  0x1fa99: '💰', // 🪙
+  0x1fa9d: '🔗', // 🪝
+  0x1fa9a: '🔨', // 🪚
+  0x1fa9b: '🔧', // 🪛
+  0x1f6d7: '🚪', // 🛗
+  0x1fac9: '🙂', // 🫉
+  0x1fae0: '😩', // 🫠
+  0x1fae2: '🤭', // 🫢
+  0x1fae3: '🙈', // 🫣
+  0x1fae1: '🙂', // 🫡
+  0x1fae5: '😶', // 🫥
+  0x1fae4: '😕', // 🫤
+  0x1f979: '🥺', // 🥹
+  0x1faf1: '🤚', // 🫱
+  0x1faf2: '🤚', // 🫲
+  0x1faf3: '👇', // 🫳
+  0x1faf4: '🤲', // 🫴
+  0x1faf0: '🤞', // 🫰
+  0x1faf5: '👉', // 🫵
+  0x1faf6: '🤗', // 🫶
+  0x1fae6: '💋', // 🫦
+  0x1fac5: '🤴', // 🫅
+  0x1fac3: '🤰', // 🫃
+  0x1fac4: '🤰', // 🫄
+  0x1f9cc: '👹', // 🧌
+  0x1fab8: '🐠', // 🪸
+  0x1fab7: '🌸', // 🪷
+  0x1fab9: '🐦', // 🪹
+  0x1faba: '🥚', // 🪺
+  0x1fad8: '🥜', // 🫘
+  0x1fad7: '🥛', // 🫗
+  0x1fad9: '🏺', // 🫙
+  0x1f6dd: '🎢', // 🛝
+  0x1f6de: '⚙️', // 🛞
+  0x1f6df: '⚓', // 🛟
+  0x1faac: '🧿', // 🪬
+  0x1faa9: '🎉', // 🪩
+  0x1faab: '🔋', // 🪫
+  0x1fa7c: '🦯', // 🩼
+  0x1fa7b: '🦴', // 🩻
+  0x1fae7: '💦', // 🫧
+  0x1faaa: '📇', // 🪪
+  0x1fae8: '😵', // 🫨
+  0x1fa77: '💗', // 🩷
+  0x1fa75: '💙', // 🩵
+  0x1fa76: '🤍', // 🩶
+  0x1faf7: '✋', // 🫷
+  0x1faf8: '✋', // 🫸
+  0x1face: '🦌', // 🫎
+  0x1facf: '🐴', // 🫏
+  0x1fabd: '🕊️', // 🪽
+  0x1fabf: '🦆', // 🪿
+  0x1fabc: '🐙', // 🪼
+  0x1fabb: '💐', // 🪻
+  0x1fada: '🥔', // 🫚
+  0x1fadb: '🥦', // 🫛
+  0x1faad: '🎐', // 🪭
+  0x1faae: '💇', // 🪮
+  0x1fa87: '🎵', // 🪇
+  0x1fa88: '🎵', // 🪈
+  0x1faaf: '☸️', // 🪯
+  0x1f6dc: '📶', // 🛜
+  0x1fae9: '😴', // 🫩
+  0x1fac6: '👆', // 🫆
+  0x1fabe: '🌳', // 🪾
+  0x1fadc: '🥕', // 🫜
+  0x1fa89: '🎵', // 🪉
+  0x1fa8f: '🔧', // 🪏
+  0x1fadf: '💦', // 🫟
+};
+
+/// Every emoji [drawableEmoji] may swap, one string each.
+Iterable<String> get newerEmoji => _newerEmoji.keys.map(String.fromCharCode);
+
+/// The look-alike of each newer emoji, by its code point (kept in step with
+/// functions/src/emoji.ts).
+Map<int, String> get newerEmojiSwaps => _newerEmoji;
+
+/// The newer emoji this phone can't draw (see EmojiSupport). Null until
+/// known: then all of them are swapped, to be safe.
+Set<int>? _undrawable;
+
+/// What EmojiSupport found this phone can't draw ([codePoints] null: unknown).
+void setUndrawableEmoji(Set<int>? codePoints) => _undrawable = codePoints;
+
+/// [s] with emoji this phone can't draw swapped for look-alikes. A phone
+/// that draws them all shows them as they were sent.
+String drawableEmoji(String s) {
+  final undrawable = _undrawable;
+  if (undrawable != null && undrawable.isEmpty) return s;
+  // Every emoji here is past U+1F000 (a surrogate pair): plain text skips it all.
+  if (!s.codeUnits.any((u) => u >= 0xD83C && u <= 0xD83E)) return s;
+  StringBuffer? out;
+  var i = 0;
+  for (final r in s.runes) {
+    final swap = undrawable == null || undrawable.contains(r) ? _newerEmoji[r] : null;
+    if (swap != null) {
+      (out ??= StringBuffer(String.fromCharCodes(s.runes.take(i)))).write(swap);
+    } else {
+      out?.writeCharCode(r);
+    }
+    i++;
+  }
+  return out?.toString() ?? s;
+}
+
+/// Text someone typed, as their partner's phone can draw it.
+String _typed(Object? v) => drawableEmoji(v as String? ?? '');
 
 @immutable
 class Tap {
@@ -949,7 +1113,7 @@ class MissMeter {
   /// Word for a value, used on the slider and in the reveal.
   static String describe(int v) => switch (v) {
     < 15 => 'A tiny bit 🙂',
-    < 35 => 'Quite a lot 🥲',
+    < 35 => 'Quite a lot 😢',
     < 60 => 'So much 🥺',
     < 85 => 'Like crazy 😭',
     _ => 'To the moon and back 🚀',
@@ -978,7 +1142,7 @@ class DailyQuestion {
   factory DailyQuestion.fromJson(String date, Map<String, dynamic> j) => DailyQuestion(
     date: date,
     questionId: j['questionId'] as String? ?? '',
-    text: j['text'] as String? ?? '',
+    text: _typed(j['text']),
     packId: j['packId'] as String? ?? 'everyday',
     answeredBy: (j['answeredBy'] as List?)?.cast<String>() ?? const [],
     revealed: j['revealed'] as bool? ?? false,
@@ -1096,11 +1260,12 @@ class Countdown {
     this.showAsCountdown = true,
     this.done = false,
     this.ratings = const {},
+    this.alarm = false,
   }) : remindMinutesBefore = remindMinutesBefore ?? remindDaysBefore * minutesPerDay;
 
   factory Countdown.fromJson(String id, Map<String, dynamic> j) => Countdown(
     id: id,
-    title: j['title'] as String? ?? '',
+    title: _typed(j['title']),
     // All-day dates come from their day key: the timestamp is the creator's
     // local midnight, a day early for a partner further west.
     date: (j['hasTime'] == true ? null : parseDayKey(j['dateKey'])) ?? _date(j['date']) ?? DateTime.now(),
@@ -1112,13 +1277,14 @@ class Countdown {
     createdBy: j['createdBy'] as String? ?? '',
     category: EventCategory.parse(j['category']),
     endDate: parseDayKey(j['endDateKey']) ?? _date(j['endDate']),
-    note: j['note'] as String? ?? '',
+    note: _typed(j['note']),
     place: j['place'] as String? ?? '',
     isVirtual: j['isVirtual'] as bool? ?? false,
     // Everything made before the calendar existed was a countdown.
     showAsCountdown: j['showAsCountdown'] as bool? ?? true,
     done: j['done'] as bool? ?? false,
     ratings: _map(j['ratings']).map((k, v) => MapEntry(k, (v as num).toInt())),
+    alarm: j['alarm'] as bool? ?? false,
   );
 
   static const maxTitle = 60;
@@ -1165,6 +1331,31 @@ class Countdown {
 
   /// Dates: uid → 1..5 hearts.
   final Map<String, int> ratings;
+
+  /// The reminder rings as an alarm on both phones (set by the app, until
+  /// stopped), on top of the notification.
+  final bool alarm;
+
+  /// All-day events ring their alarm at this hour of the day.
+  static const alarmHourAllDay = 9;
+
+  /// When the alarm rings next: the reminder moment of the next occurrence
+  /// (all-day ones at [alarmHourAllDay]). Null when there's no alarm, it's
+  /// done, or a one-off has passed.
+  DateTime? nextAlarmAt(DateTime now) {
+    if (!alarm || done) return null;
+    for (var tries = 0; tries < 2; tries++) {
+      // The year after, for a yearly one whose ring today has passed.
+      final base = tries == 0 ? now : DateTime(now.year + 1, now.month, now.day);
+      final day = nextOccurrence(base);
+      final at = hasTime
+          ? DateTime(day.year, day.month, day.day, date.hour, date.minute).subtract(Duration(minutes: remindMinutesBefore))
+          : DateTime(day.year, day.month, day.day - remindDaysBefore, alarmHourAllDay);
+      if (at.isAfter(now)) return at;
+      if (!repeatsYearly) return null;
+    }
+    return null;
+  }
 
   bool get isDate => category == EventCategory.date;
 
@@ -1259,8 +1450,14 @@ class Countdown {
     String unit(int n, String w) => '$n $w${n == 1 ? '' : 's'} before';
     if (minutes % (7 * minutesPerDay) == 0) return unit(minutes ~/ (7 * minutesPerDay), 'week');
     if (minutes % minutesPerDay == 0) return unit(minutes ~/ minutesPerDay, 'day');
-    if (minutes % 60 == 0) return unit(minutes ~/ 60, 'hour');
-    return unit(minutes, 'minute');
+    if (minutes % 60 == 0 && minutes < minutesPerDay) return unit(minutes ~/ 60, 'hour');
+    if (minutes < 60) return unit(minutes, 'minute');
+    // Picked as a date and time: "1 day 3 hours 30 minutes before".
+    String part(int n, String w) => '$n $w${n == 1 ? '' : 's'}';
+    final days = minutes ~/ minutesPerDay;
+    final hours = (minutes % minutesPerDay) ~/ 60;
+    final mins = minutes % 60;
+    return '${[if (days > 0) part(days, 'day'), if (hours > 0) part(hours, 'hour'), if (mins > 0) part(mins, 'minute')].join(' ')} before';
   }
 
   Map<String, dynamic> toJson() => {
@@ -1280,6 +1477,7 @@ class Countdown {
     'showAsCountdown': showAsCountdown,
     'done': done,
     'ratings': ratings,
+    'alarm': alarm,
   };
 }
 
@@ -1288,7 +1486,7 @@ class GameQuestion {
   const GameQuestion({required this.text, required this.options, this.preset = false});
 
   factory GameQuestion.fromJson(Map<String, dynamic> j) => GameQuestion(
-    text: j['text'] as String? ?? '',
+    text: _typed(j['text']),
     options: (j['options'] as List?)?.cast<String>() ?? const [],
     preset: j['preset'] == true,
   );
@@ -1339,7 +1537,7 @@ class MyQuestion {
   factory MyQuestion.fromJson(String id, Map<String, dynamic> j) => MyQuestion(
     id: id,
     authorUid: j['authorUid'] as String? ?? '',
-    text: j['text'] as String? ?? '',
+    text: _typed(j['text']),
     options: (j['options'] as List?)?.cast<String>() ?? const [],
     answer: (j['answer'] as num?)?.toInt() ?? 0,
     createdAt: _date(j['createdAt']),
@@ -1800,7 +1998,7 @@ class Capsule {
     kind: CapsuleKind.parse(j['kind']),
     authorId: j['authorId'] as String? ?? '',
     forUid: j['forUid'] as String? ?? '',
-    title: j['title'] as String? ?? '',
+    title: _typed(j['title']),
     surpriseType: SurpriseType.parse(j['surpriseType']),
     createdAt: _date(j['createdAt']) ?? DateTime.now(),
     unlockAt: _date(j['unlockAt']) ?? DateTime.now(),
@@ -1870,7 +2068,7 @@ class CapsuleContent {
   const CapsuleContent({this.text = '', this.photoPath, this.giftId});
 
   factory CapsuleContent.fromJson(Map<String, dynamic> j) => CapsuleContent(
-    text: j['text'] as String? ?? '',
+    text: _typed(j['text']),
     photoPath: j['photoPath'] as String?,
     giftId: j['giftId'] as String?,
   );
@@ -1906,7 +2104,7 @@ class VirtualGift {
     VirtualGift('cake', '🍰', 'A slice of cake'),
     VirtualGift('balloon', '🎈', 'A balloon'),
     VirtualGift('star', '⭐', 'A star, named after you'),
-    VirtualGift('hug', '🫂', 'A long hug'),
+    VirtualGift('hug', '🤗', 'A long hug'),
     VirtualGift('ring', '💍', 'A promise ring'),
     VirtualGift('pizza', '🍕', 'Pizza night'),
     VirtualGift('sunflower', '🌻', 'A sunflower'),
@@ -1948,9 +2146,9 @@ class TimelineEntry {
   factory TimelineEntry.fromJson(String id, Map<String, dynamic> j) => TimelineEntry(
     id: id,
     date: _date(j['date']) ?? DateTime.now(),
-    title: j['title'] as String? ?? '',
+    title: _typed(j['title']),
     emoji: j['emoji'] as String? ?? '💞',
-    note: j['note'] as String? ?? '',
+    note: _typed(j['note']),
     photoPath: j['photoPath'] as String?,
     createdBy: j['createdBy'] as String? ?? '',
   );
@@ -1998,7 +2196,7 @@ class ShrineFavorite {
   const ShrineFavorite(this.label, this.value);
 
   factory ShrineFavorite.fromJson(Map<String, dynamic> j) =>
-      ShrineFavorite(j['label'] as String? ?? '', j['value'] as String? ?? '');
+      ShrineFavorite(_typed(j['label']), j['value'] as String? ?? '');
 
   final String label;
   final String value;
@@ -2024,7 +2222,7 @@ class Shrine {
 
   factory Shrine.fromJson(String ownerUid, Map<String, dynamic> j) => Shrine(
     ownerUid: ownerUid,
-    title: j['title'] as String? ?? '',
+    title: _typed(j['title']),
     theme: j['theme'] as String? ?? 'rose',
     coverPath: j['coverPath'] as String?,
     photos: (j['photos'] as List?)?.cast<String>() ?? const [],
@@ -2184,7 +2382,7 @@ class TodoList {
 
   factory TodoList.fromJson(String id, Map<String, dynamic> j) => TodoList(
     id: id,
-    title: j['title'] as String? ?? '',
+    title: _typed(j['title']),
     emoji: j['emoji'] as String? ?? '📝',
     createdBy: j['createdBy'] as String? ?? '',
     createdAt: _date(j['createdAt']),
@@ -2224,7 +2422,7 @@ class Todo {
   factory Todo.fromJson(String id, Map<String, dynamic> j) => Todo(
     id: id,
     listId: j['listId'] as String? ?? '',
-    text: j['text'] as String? ?? '',
+    text: _typed(j['text']),
     assignee: j['assignee'] as String?,
     // A day, not a moment: the key keeps it the same day for both partners.
     due: parseDayKey(j['dueKey']) ?? _date(j['due']),
@@ -2312,9 +2510,9 @@ class Wish {
 
   factory Wish.fromJson(String id, Map<String, dynamic> j) => Wish(
     id: id,
-    title: j['title'] as String? ?? '',
+    title: _typed(j['title']),
     category: WishCategory.parse(j['category']),
-    note: j['note'] as String? ?? '',
+    note: _typed(j['note']),
     url: j['url'] as String? ?? '',
     price: j['price'] as String? ?? '',
     photoPath: j['photoPath'] as String?,
@@ -2492,7 +2690,7 @@ class ReplyRef {
   factory ReplyRef.fromJson(Map<String, dynamic> j) => ReplyRef(
     id: j['id'] as String? ?? '',
     senderId: j['senderId'] as String? ?? '',
-    preview: j['preview'] as String? ?? '',
+    preview: _typed(j['preview']),
   );
 
   final String id;
@@ -2537,11 +2735,11 @@ class ChatMessage {
     id: id,
     senderId: j['senderId'] as String? ?? '',
     type: MessageType.parse(j['type']),
-    text: j['text'] as String? ?? '',
+    text: _typed(j['text']),
     mediaPath: j['mediaPath'] as String?,
     durationMs: (j['durationMs'] as num?)?.toInt() ?? 0,
     replyTo: j['replyTo'] == null ? null : ReplyRef.fromJson(_map(j['replyTo'])),
-    reactions: _map(j['reactions']).map((k, v) => MapEntry(k, '$v')),
+    reactions: _map(j['reactions']).map((k, v) => MapEntry(k, drawableEmoji('$v'))),
     deletedAt: _date(j['deletedAt']),
     viewLimit: (j['viewLimit'] as num?)?.toInt() ?? 0,
     views: (j['views'] as num?)?.toInt() ?? 0,
@@ -2823,14 +3021,20 @@ class ChatDraft {
 /// `pairs/{pairId}/chatState/{uid}`.
 @immutable
 class ChatState {
-  const ChatState({this.readAt, this.typingUntil, this.openUntil, this.deliveredAt});
+  const ChatState({this.readAt, this.typingUntil, this.openUntil, this.deliveredAt, this.hidden = const {}});
 
   factory ChatState.fromJson(Map<String, dynamic> j) => ChatState(
     readAt: _date(j['readAt']),
     deliveredAt: _date(j['deliveredAt']),
     typingUntil: _date(j['typingUntil']),
     openUntil: _date(j['openUntil']),
+    hidden: {...?(j['hidden'] as List?)?.whereType<String>()},
   );
+
+  /// "After viewing" messages this member saw, then left the chat while the
+  /// partner was still in it: gone for them, still there for the partner
+  /// until they leave too (then they're deleted).
+  final Set<String> hidden;
 
   final DateTime? readAt;
   final DateTime? typingUntil;
@@ -2851,6 +3055,7 @@ class ChatState {
     'deliveredAt': _ms(deliveredAt),
     'typingUntil': _ms(typingUntil),
     'openUntil': _ms(openUntil),
+    if (hidden.isNotEmpty) 'hidden': hidden.toList(),
   };
 }
 
@@ -2871,8 +3076,8 @@ class GoodnightEntry {
   });
 
   factory GoodnightEntry.fromJson(Map<String, dynamic> j) => GoodnightEntry(
-    message: j['message'] as String? ?? '',
-    moment: j['moment'] as String? ?? '',
+    message: _typed(j['message']),
+    moment: _typed(j['moment']),
     momentPhotoPath: j['momentPhotoPath'] as String?,
     voicePath: j['voicePath'] as String?,
     voiceMs: (j['voiceMs'] as num?)?.toInt() ?? 0,
@@ -2951,8 +3156,8 @@ class MoodEntry {
   factory MoodEntry.fromJson(Map<String, dynamic> j) => MoodEntry(
     uid: j['uid'] as String? ?? '',
     date: j['date'] as String? ?? '',
-    emoji: j['emoji'] as String? ?? '🙂',
-    label: j['label'] as String? ?? '',
+    emoji: drawableEmoji(j['emoji'] as String? ?? '🙂'),
+    label: _typed(j['label']),
   );
 
   final String uid;

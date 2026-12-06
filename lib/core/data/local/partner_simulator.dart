@@ -413,7 +413,7 @@ class PartnerSimulator {
         );
       }
     } else if (m.type == MessageType.photo || _rand.nextDouble() < 0.3) {
-      _later(3, () => _b.setMessageReaction(id, partnerUid, m.id, _pick(const ['❤️', '😍', '😂', '🥹'])));
+      _later(3, () => _b.setMessageReaction(id, partnerUid, m.id, _pick(const ['❤️', '😍', '😂', '🥺'])));
     }
     // Answer a burst of messages once, not each one.
     final last = _b.simState['lastChatReply'] as int? ?? 0;
@@ -424,8 +424,8 @@ class PartnerSimulator {
     _later(8, () {
       final text = switch (m.type) {
         MessageType.photo => _pick(const ['Omg this is so cute 😍', 'Where is this?? 👀', 'Saving this one 📌']),
-        MessageType.voice => _pick(const ['I love hearing your voice 🥹', 'Haha, play it again 😂', 'Aww, miss you']),
-        MessageType.snap => _pick(const ['Snap back incoming 👻', 'Hahaha that face 😂', 'Cutie 🥹']),
+        MessageType.voice => _pick(const ['I love hearing your voice 🥺', 'Haha, play it again 😂', 'Aww, miss you']),
+        MessageType.snap => _pick(const ['Snap back incoming 👻', 'Hahaha that face 😂', 'Cutie 🥺']),
         MessageType.text || MessageType.event => _pick(_chatReplies),
       };
       _b.writeMessage(
@@ -475,7 +475,7 @@ class PartnerSimulator {
       ('🤯', 'Busy'),
       ('😴', 'Sleepy'),
       ('🥳', 'Excited'),
-      ('🫠', 'Tired'),
+      ('😩', 'Tired'),
     ];
     final now = DateTime.now();
     for (var i = 13; i >= 0; i--) {
@@ -505,7 +505,7 @@ class PartnerSimulator {
   void onMyMood(Mood mood) {
     final id = _pairId;
     if (id == null || !_partnerInPair) return;
-    if (const ['😢', '🤒', '😤', '🫠'].contains(mood.emoji)) {
+    if (const ['😢', '🤒', '😤', '😩'].contains(mood.emoji)) {
       _later(6, () => _sendNote(id, 'Sending you the biggest hug 🤗'));
     }
   }
@@ -569,7 +569,7 @@ class PartnerSimulator {
   ];
 
   static const _replies = [
-    'This made my day 🥹',
+    'This made my day 🥺',
     'Miss you already 💕',
     'Haha I love this 😂',
     'Can’t wait to see you!',
@@ -580,7 +580,7 @@ class PartnerSimulator {
 
   static const _chatReplies = [
     'Haha yes 😂',
-    'Aww 🥹',
+    'Aww 🥺',
     'Tell me more!',
     'Same here, honestly',
     'Miss you 💕',

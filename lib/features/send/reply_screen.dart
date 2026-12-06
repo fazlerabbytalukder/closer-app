@@ -24,7 +24,7 @@ class ReplyScreen extends ConsumerStatefulWidget {
 class _ReplyScreenState extends ConsumerState<ReplyScreen> {
   String? _sending;
 
-  static const _quick = ['Love it 😍', 'Miss you 💕', 'Haha 😂', 'Call me? 📞', 'Aww 🥹', 'Same! ✨'];
+  static const _quick = ['Love it 😍', 'Miss you 💕', 'Haha 😂', 'Call me? 📞', 'Aww 🥺', 'Same! ✨'];
 
   /// Pastel fill per quick reply (Figma "memory detail screen").
   static const _chipTones = [

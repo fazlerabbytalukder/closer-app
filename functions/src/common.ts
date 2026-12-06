@@ -3,6 +3,7 @@
  * membership checks, timezone maths and FCM sending (with quiet hours).
  */
 import {initializeApp, getApps} from "firebase-admin/app";
+import {cleanMissing, drawable} from "./emoji";
 import {getFirestore, FieldValue, Timestamp, DocumentReference, DocumentData} from "firebase-admin/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {getMessaging, MulticastMessage} from "firebase-admin/messaging";
@@ -284,16 +285,41 @@ export type Channel =
 type PrefKey = "taps" | "questions" | "reminders" | "chat";
 
 export async function getTokens(uid: string): Promise<string[]> {
+  return (await getDevice(uid)).tokens;
+}
+
+/** A user's push tokens, and the newer emoji their phone can't draw. */
+export async function getDevice(uid: string): Promise<{tokens: string[]; missingEmoji: string}> {
   const snap = await db.doc(`devices/${uid}`).get();
   const tokens = snap.get("tokens");
-  return Array.isArray(tokens) ? tokens.filter((t): t is string => typeof t === "string") : [];
+  return {
+    tokens: Array.isArray(tokens) ? tokens.filter((t): t is string => typeof t === "string") : [],
+    missingEmoji: cleanMissing(snap.get("missingEmoji")),
+  };
+}
+
+/**
+ * [message] as the phone can draw it: its text (title, body and data
+ * values) with the emoji it lacks swapped for look-alikes.
+ */
+export function forPhone<T extends Omit<MulticastMessage, "tokens">>(message: T, missingEmoji: string): T {
+  if (!missingEmoji) return message;
+  const fix = (s: string | undefined) => (s === undefined ? s : drawable(s, missingEmoji));
+  const out: T = {...message};
+  if (message.notification) {
+    out.notification = {...message.notification, title: fix(message.notification.title), body: fix(message.notification.body)};
+  }
+  if (message.data) {
+    out.data = Object.fromEntries(Object.entries(message.data).map(([k, v]) => [k, drawable(v, missingEmoji)]));
+  }
+  return out;
 }
 
 export async function sendMulticast(uid: string, message: Omit<MulticastMessage, "tokens">): Promise<void> {
-  const tokens = await getTokens(uid);
+  const {tokens, missingEmoji} = await getDevice(uid);
   if (tokens.length === 0) return;
   try {
-    const res = await getMessaging().sendEachForMulticast({...message, tokens});
+    const res = await getMessaging().sendEachForMulticast({...forPhone(message, missingEmoji), tokens});
     const dead: string[] = [];
     res.responses.forEach((r, i) => {
       const code = r.error?.code;

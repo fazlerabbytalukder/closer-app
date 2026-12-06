@@ -212,7 +212,7 @@ service cloud.firestore {
                                    'lastRemindedFor', 'lastRemindedAt', 'remindedFor',
                                    'hasTime', 'remindMinutesBefore', 'nextRemindAt',
                                    'category', 'endDate', 'endDateKey', 'note', 'place', 'isVirtual',
-                                   'showAsCountdown', 'done', 'ratings'])
+                                   'showAsCountdown', 'done', 'ratings', 'alarm'])
             && d.title is string && d.title.size() > 0 && d.title.size() <= 60
             && d.date is timestamp
             && (!('dateKey' in d) || (d.dateKey is string && d.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
@@ -233,6 +233,8 @@ service cloud.firestore {
             && (!('showAsCountdown' in d) || d.showAsCountdown is bool)
             && (!('done' in d) || d.done is bool)
             && (!('ratings' in d) || (d.ratings is map && d.ratings.size() <= 2))
+            // Rings as an alarm on both phones (the app schedules it).
+            && (!('alarm' in d) || d.alarm is bool)
             // Written by countdownReminders: which day's reminder each member got.
             && (!('remindedFor' in d) || (d.remindedFor is map && d.remindedFor.size() <= 2));
         }
@@ -620,7 +622,11 @@ service cloud.firestore {
       match /chatState/{uid} {
         allow read: if isMember(pairId);
         allow write: if isSelf(uid) && isActiveMember(pairId)
-          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil', 'deliveredAt', 'inCallAt'])
+          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil', 'deliveredAt', 'inCallAt', 'hidden'])
+          // "After viewing" messages seen, then left while the partner stayed
+          // in the chat: hidden for this member only.
+          && (!('hidden' in request.resource.data)
+              || (request.resource.data.hidden is list && request.resource.data.hidden.size() <= 500))
           // Last seen live on a call, by the server's clock (callCleanup ends calls whose phones went quiet).
           && (!('inCallAt' in request.resource.data) || request.resource.data.inCallAt == null
               || request.resource.data.inCallAt == request.time

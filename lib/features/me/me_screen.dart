@@ -5,6 +5,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:closer_app/features/me/settings_screens.dart';
 import 'package:closer_app/features/onboarding/onboarding_screens.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -167,6 +168,13 @@ class MeScreen extends ConsumerWidget {
                 const _SectionTitle('Settings'),
                 _Group(
                   children: [
+                    if (pair != null)
+                      _Row(
+                        icon: Icons.person_outline_rounded,
+                        tone: _Tone.violet,
+                        title: '$name’s profile',
+                        onTap: () => openPartnerProfile(context),
+                      ),
                     _Row(
                       icon: Icons.favorite_border_rounded,
                       tone: _Tone.pink,

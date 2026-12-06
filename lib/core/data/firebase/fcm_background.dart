@@ -24,6 +24,7 @@ import 'dart:io';
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/calls.dart';
+import 'package:closer_app/core/services/emoji_support.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
@@ -113,6 +114,7 @@ Future<void> closerFirebaseBackgroundHandler(RemoteMessage message) async {
   } on Object catch (e) {
     debugPrint('Duosy FCM: Firebase init failed: $e');
   }
+  await EmojiSupport.load();
   await handleCloserMessage(message);
 }
 
@@ -465,8 +467,8 @@ Future<void> _show({
     );
     await _plugin.show(
       id: id,
-      title: title,
-      body: body,
+      title: drawableEmoji(title),
+      body: drawableEmoji(body),
       notificationDetails: NotificationDetails(android: details),
       payload: payload,
     );

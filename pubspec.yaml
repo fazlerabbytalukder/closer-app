@@ -75,7 +75,9 @@ dependencies:
   firebase_app_check: ^0.5.2
   video_player: ^2.14.1
   agora_rtc_engine: ^6.6.4
-  flutter_callkit_incoming: ^3.1.6
+  # Our copy of 3.1.6 (packages/): red Decline, green Accept from Android 12.
+  flutter_callkit_incoming:
+    path: packages/flutter_callkit_incoming
   video_compress: ^3.1.4
   package_info_plus: ^10.2.2
 

@@ -96,7 +96,7 @@ class _MissMeterScreenState extends ConsumerState<MissMeterScreen> {
 
 String _emojiFor(int v) => switch (v) {
   < 15 => '🙂',
-  < 35 => '🥲',
+  < 35 => '😢',
   < 60 => '🥺',
   < 85 => '😭',
   _ => '🚀',
@@ -405,7 +405,7 @@ class _Reveal extends StatelessWidget {
         ? 'Perfectly in sync 💞 You miss each other just the same.'
         : mine > theirs
         ? 'You win this round — you miss $name more 🥺'
-        : '$name misses you more today 🥹';
+        : '$name misses you more today 🥺';
 
     return _MeterCard(
       child: Column(

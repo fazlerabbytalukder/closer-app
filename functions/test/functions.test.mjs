@@ -807,3 +807,22 @@ describe("deleteAccount", () => {
     assert.deepEqual((await liked.get()).get("reactions"), {[dave.uid]: "😂"});
   });
 });
+
+describe("emoji older phones can't draw", () => {
+  test("a phone says which it lacks; its notifications swap only those", async () => {
+    const {forPhone} = require("../lib/common.js");
+    const a = await signUp("emoji");
+    // Only table emoji are kept, each once.
+    await call(a, "registerFcmToken", {token: "tok-emoji-1", missingEmoji: "🫠🫠🥹x😀"});
+    const device = (await db.doc(`devices/${a.uid}`).get()).data();
+    assert.equal(device.missingEmoji, "🫠🥹");
+    assert.deepEqual(device.tokens, ["tok-emoji-1"]);
+    const msg = forPhone({notification: {title: "Sagor 🫠", body: "hi 🥹 🩷"}, data: {body: "🫠!"}}, device.missingEmoji);
+    // 🩷 is drawn on this phone: kept.
+    assert.deepEqual(msg.notification, {title: "Sagor 😩", body: "hi 🥺 🩷"});
+    assert.deepEqual(msg.data, {body: "😩!"});
+    // A phone that draws them all gets the message untouched.
+    const same = {notification: {title: "🫠", body: ""}};
+    assert.equal(forPhone(same, ""), same);
+  });
+});

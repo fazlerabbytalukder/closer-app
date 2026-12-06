@@ -25,6 +25,7 @@ import 'package:closer_app/features/chat/chat_outbox.dart';
 import 'package:closer_app/features/chat/chat_photos.dart';
 import 'package:closer_app/features/chat/snap_widgets.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
+import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:closer_bubbles/closer_bubbles.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -37,7 +38,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_compress/video_compress.dart';
 
-const _chatReactions = ['❤️', '😂', '😍', '🥹', '😮', '👍'];
+const _chatReactions = ['❤️', '😂', '😍', '🥺', '😮', '👍'];
 
 /// Private chat (F11): text, photos, voice messages, disappearing snaps,
 /// replies, reactions, "typing…" and "Seen". Screenshots and saved photos
@@ -107,7 +108,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (!widget.inBubble) unawaited(_checkCallAlerts());
   }
 
-  /// Once per install: if calls can't pop up on this phone (or it's one that
+  /// A few times at most: if calls can't pop up on this phone (or it's one that
   /// turns pop-ups off for new apps), say so and offer the settings.
   Future<void> _checkCallAlerts() async {
     await Future<void>.delayed(const Duration(milliseconds: 1200));
@@ -116,7 +117,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final s = await CallAlerts.needsPrompt(prefs);
     if (s == null || !mounted) return;
     await CallAlerts.markAsked(prefs);
-    if (mounted) await showCallAlertsHelp(context, status: s);
+    if (!mounted) return;
+    final opened = await showCallAlertsHelp(context, status: s);
+    // Only a switch we can't read was in the way, and they went to it.
+    if (opened && !s.blocked) await CallAlerts.markDone(prefs);
   }
 
   /// Chat on screen: mark it open, then clear what you'd both already seen
@@ -126,13 +130,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     unawaited(NotificationService.instance.cancelChat());
     _openBeat?.cancel();
     _openBeat = Timer.periodic(const Duration(seconds: 60), (_) => _setOpen(ChatScreen._shown));
+    // Called from initState too (no setState there): the next build sees it.
+    _settling = true;
     unawaited(
       _backend
           .clearViewedMessages()
+          // Slow or offline: show the chat anyway.
+          .timeout(const Duration(seconds: 2))
           .catchError((Object e) => debugPrint('clearViewed: $e'))
-          .whenComplete(() => mounted ? _markRead() : null),
+          .whenComplete(() {
+            if (!mounted) return;
+            setState(() => _settling = false);
+            _markRead();
+          }),
     );
   }
+
+  /// Entering an "after viewing" chat the partner is in: what you'd seen is
+  /// being hidden for you. The messages wait for that, so they don't flash.
+  bool _settling = false;
 
   void _setOpen(bool open) {
     unawaited(_backend.setChatOpen(open: open).catchError((Object e) => debugPrint('setChatOpen: $e')));
@@ -803,14 +819,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final ttl = _ttl = pair?.chatTtl ?? ChatTtl.fallback;
     // Timed messages vanish on time, before the hourly cleanup deletes them.
     final loaded = ref.watch(messagesProvider);
-    final loading = !loaded.hasValue && !loaded.hasError;
+    final settling =
+        _settling && ttl == ChatTtl.viewed && (partnerUid != null && (states[partnerUid]?.isInChat(now) ?? false));
+    final loading = (!loaded.hasValue && !loaded.hasError) || settling;
     // A full window: older messages may remain (loaded on scrolling up).
     final window = ref.watch(messagesWindowProvider);
     final moreOlder = (loaded.value?.length ?? 0) >= window;
+    // "After viewing" ones you saw, then left while they stayed in the chat.
+    final hidden = states[ref.watch(authUidProvider).value]?.hidden ?? const <String>{};
     final messages = [
       for (final m in loaded.value ?? const <ChatMessage>[])
         // Stopped with ✕ while uploading: it's being taken back.
-        if (!m.isExpired(DateTime.now()) && !(m.uploading && ChatOutbox.cancelledIds.contains(m.id))) m,
+        if (!m.isExpired(DateTime.now()) &&
+            !(m.uploading && ChatOutbox.cancelledIds.contains(m.id)) &&
+            !(hidden.contains(m.id) && m.ttl == ChatTtl.viewed && !m.isSaved))
+          m,
     ];
     // Sends on their way: waiting for internet (saved on the phone), then
     // uploading now. Newest last, like messages.
@@ -884,44 +907,55 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                       ),
                       const SizedBox(width: 8),
                     ],
-                    Avatar(name: partner?.displayName ?? name, photo: partner?.photoUrl, size: 42),
-                    const SizedBox(width: 10),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.tt.titleLarge?.copyWith(fontSize: 19, height: 1.1),
-                          ),
-                          AnimatedSwitcher(
-                            duration: 200.ms,
-                            child: typing
-                                ? Text(
-                                    'typing…',
-                                    key: const ValueKey('t'),
-                                    style: context.tt.bodySmall?.copyWith(
-                                      color: context.cs.primary,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  )
-                                : partnerMood != null
-                                ? Text(
-                                    '${partnerMood.emoji} ${partnerMood.label}',
-                                    key: const ValueKey('m'),
+                      // Their photo and name open their profile.
+                      child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: widget.inBubble ? null : () => openPartnerProfile(context),
+                        child: Row(
+                          children: [
+                            Avatar(name: partner?.displayName ?? name, photo: partner?.photoUrl, size: 42),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    name,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: context.tt.bodySmall?.copyWith(
-                                      color: context.cc.muted,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  )
-                                : const SizedBox.shrink(key: ValueKey('n')),
-                          ),
-                        ],
+                                    style: context.tt.titleLarge?.copyWith(fontSize: 19, height: 1.1),
+                                  ),
+                                  AnimatedSwitcher(
+                                    duration: 200.ms,
+                                    child: typing
+                                        ? Text(
+                                            'typing…',
+                                            key: const ValueKey('t'),
+                                            style: context.tt.bodySmall?.copyWith(
+                                              color: context.cs.primary,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          )
+                                        : partnerMood != null
+                                        ? Text(
+                                            '${partnerMood.emoji} ${partnerMood.label}',
+                                            key: const ValueKey('m'),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: context.tt.bodySmall?.copyWith(
+                                              color: context.cc.muted,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          )
+                                        : const SizedBox.shrink(key: ValueKey('n')),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -1543,13 +1577,15 @@ class _SnapTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = message;
     // Theirs: opens once it's on the phone (it downloads as it comes), so
-    // it plays at once; meanwhile a ring shows how far it is.
+    // it plays at once; meanwhile a ring shows how far it is. With no
+    // connection: a download button (it downloads by itself once online).
     if (!mine && !m.snapUsedUp) {
       return ValueListenableBuilder<int>(
         valueListenable: ChatMediaCache.changes,
         builder: (context, _, _) {
           if (m.uploading) return _tile(context, sending: true);
           if (ChatMediaCache.isReady(m.mediaPath)) return _tile(context);
+          if (ChatMediaCache.waiting(m.mediaPath)) return _tile(context, download: true);
           return _tile(context, loading: ChatMediaCache.progressOf(m.mediaPath) ?? 0);
         },
       );
@@ -1557,7 +1593,7 @@ class _SnapTile extends StatelessWidget {
     return _tile(context, sending: m.uploading);
   }
 
-  Widget _tile(BuildContext context, {bool sending = false, double? loading}) {
+  Widget _tile(BuildContext context, {bool sending = false, double? loading, bool download = false}) {
     final m = message;
     final gone = m.snapUsedUp;
     final video = m.isVideoSnap;
@@ -1581,13 +1617,12 @@ class _SnapTile extends StatelessWidget {
     } else if (sending) {
       title = kind;
       sub = 'Sending…';
+    } else if (download) {
+      title = kind;
+      sub = ChatMediaCache.online.value ? 'Tap to download' : 'Downloads when you’re online';
     } else if (loading != null) {
       title = kind;
-      sub = ChatMediaCache.failed(m.mediaPath)
-          ? 'Couldn’t load · tap to retry'
-          : loading > 0
-          ? 'Loading… ${(loading * 100).round()}%'
-          : 'Loading…';
+      sub = loading > 0 ? 'Loading… ${(loading * 100).round()}%' : 'Loading…';
     } else {
       title = video ? 'Tap to view' : 'Tap to view photo';
       sub = '${m.views}/${m.viewLimit} seen · $leftText';
@@ -1610,7 +1645,9 @@ class _SnapTile extends StatelessWidget {
               color: active ? context.cc.accent : fg.withValues(alpha: 0.12),
               border: gone ? Border.all(color: fg.withValues(alpha: 0.4), width: 1.5) : null,
             ),
-            child: waiting
+            child: download
+                ? Icon(Icons.download_rounded, size: 20, color: fg)
+                : waiting
                 ? Padding(
                     padding: const EdgeInsets.all(6),
                     child: _MediaRing(progress: loading, size: 22, color: fg),
@@ -1981,6 +2018,19 @@ class _ChatPhoto extends StatelessWidget {
   }
 }
 
+/// The download button on media that isn't on the phone yet.
+class _DownloadBadge extends StatelessWidget {
+  const _DownloadBadge();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 44,
+    height: 44,
+    decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x66000000)),
+    child: const Icon(Icons.download_rounded, color: Colors.white, size: 26),
+  );
+}
+
 /// A ring showing how far a download (or the sender's upload) is.
 class _MediaRing extends StatelessWidget {
   const _MediaRing({required this.progress, this.size = 30, this.color = Colors.white});
@@ -2036,8 +2086,9 @@ class _PhotoGate extends ConsumerWidget {
           // remembered: look it up again now that the photo is here.
           WidgetsBinding.instance.addPostFrameCallback((_) => ref.invalidate(imageUrlProvider(m.mediaPath)));
         }
-        // Couldn't download (no connection): a tap tries again.
-        final failed = !ready && !m.uploading && ChatMediaCache.failed(m.mediaPath);
+        // No connection, or the download failed: a download button (a tap
+        // tries now; it also downloads by itself once online).
+        final failed = !ready && !m.uploading && ChatMediaCache.waiting(m.mediaPath);
         return GestureDetector(
           onTap: ready
               ? onOpen
@@ -2054,9 +2105,7 @@ class _PhotoGate extends ConsumerWidget {
               if (!ready) ...[
                 const ColoredBox(color: Color(0x33000000)),
                 Center(
-                  child: failed
-                      ? const Icon(Icons.refresh_rounded, color: Colors.white, size: 30)
-                      : _MediaRing(progress: ChatMediaCache.progressOf(m.mediaPath)),
+                  child: failed ? const _DownloadBadge() : _MediaRing(progress: ChatMediaCache.progressOf(m.mediaPath)),
                 ),
               ],
             ],
@@ -2236,7 +2285,10 @@ class _BubbleState extends State<_Bubble> {
                 context,
                 paths,
                 initial: paths.indexOf(album[i].mediaPath ?? ''),
-                onSave: _saver([for (final p in album) if (p.mediaPath != null) p]),
+                onSave: _saver([
+                  for (final p in album)
+                    if (p.mediaPath != null) p,
+                ]),
               ),
               onLongPress: widget.onLongPressPhoto == null ? null : () => widget.onLongPressPhoto!(album[i]),
               child: _ChatPhoto(message: album[i]),
@@ -2280,7 +2332,9 @@ class _BubbleState extends State<_Bubble> {
                 child: _PhotoGate(
                   message: m,
                   mine: mine,
-                  onOpen: m.mediaPath == null ? null : () => openChatPhotos(context, [m.mediaPath!], onSave: _saver([m])),
+                  onOpen: m.mediaPath == null
+                      ? null
+                      : () => openChatPhotos(context, [m.mediaPath!], onSave: _saver([m])),
                   child: _ChatPhoto(message: m),
                 ),
               ),

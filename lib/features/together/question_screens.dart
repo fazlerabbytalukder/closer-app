@@ -301,7 +301,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      for (final (i, e) in ['😍', '😂', '🥹', '🔥', '🤯'].indexed) ...[
+                      for (final (i, e) in ['😍', '😂', '🥺', '🔥', '🤯'].indexed) ...[
                         if (i > 0) const SizedBox(width: 10),
                         _ReactionTile(
                           emoji: e,

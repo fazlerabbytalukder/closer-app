@@ -272,6 +272,8 @@ class ItemViewerScreen extends ConsumerWidget {
                     : item.hidesSenderFrom(me)
                     ? 'A secret admirer 🕵️'
                     : name,
+                // The app's title colour is dark: on black it hardly showed.
+                style: const TextStyle(color: Colors.white),
               ),
         actions: [
           if (image != null)

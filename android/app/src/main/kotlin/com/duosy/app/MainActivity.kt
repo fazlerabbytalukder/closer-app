@@ -1,5 +1,7 @@
 package com.duosy.app
 
+import android.app.Notification
+import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -24,10 +26,44 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         // Keep the periodic + midnight widget refresh armed (idempotent, KEEP policy).
         WidgetRefreshWorker.schedule(this)
+        ensureCallChannel()
+    }
+
+    /**
+     * Makes the "Incoming calls" channel before the first call rings (the
+     * call plugin would make it then, with the same settings), so phones
+     * that keep pop-ups off for new apps (Realme, Oppo, Xiaomi...) list it
+     * in settings and it can be switched on in advance.
+     */
+    private fun ensureCallChannel() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val nm = getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(CALL_CHANNEL) != null) return
+        nm.createNotificationChannel(
+            NotificationChannel(CALL_CHANNEL, "Incoming calls", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = ""
+                vibrationPattern = longArrayOf(0, 1000, 500, 1000, 500)
+                enableVibration(true)
+                setSound(null, null)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            },
+        )
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Which of the given emoji the system font can't draw (an empty box).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.closer/emoji")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "missing" -> {
+                        val paint = android.graphics.Paint()
+                        val all = (call.arguments as? List<*>).orEmpty().filterIsInstance<String>()
+                        result.success(all.filter { !paint.hasGlyph(it) })
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.closer/proximity")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -52,7 +88,10 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.closer/call_alerts")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "status" -> result.success(callAlertStatus())
+                    "status" -> {
+                        ensureCallChannel()
+                        result.success(callAlertStatus())
+                    }
                     "openFullScreenSettings" -> result.success(openFullScreenSettings())
                     "openCallChannelSettings" -> result.success(openCallChannelSettings())
                     else -> result.notImplemented()

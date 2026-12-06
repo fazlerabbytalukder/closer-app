@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
+import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
@@ -427,6 +430,9 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   bool _virtual = false;
   int _remind = 60; // minutes before
 
+  /// The reminder rings as an alarm on both phones.
+  bool _alarm = false;
+
   /// The reminder was picked by hand: a category's default no longer
   /// replaces it.
   bool _remindPicked = false;
@@ -498,6 +504,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       _countdown = e.showAsCountdown;
       _virtual = e.isVirtual;
       _remind = e.remindMinutesBefore;
+      _alarm = e.alarm;
       // Its saved reminder was chosen: changing the category keeps it.
       _remindPicked = true;
     } else {
@@ -565,6 +572,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
               showAsCountdown: _countdown,
               done: e?.done ?? false,
               ratings: e?.ratings ?? const {},
+              alarm: _alarm,
             ),
           ),
     );
@@ -648,7 +656,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   Future<void> _pickCustomRemind() async {
     final picked = await showDialog<int>(
       context: context,
-      builder: (_) => _CustomRemindDialog(initialMinutes: _effectiveRemind, daysOnly: _isAllDay),
+      builder: (_) => _CustomRemindDialog(initialMinutes: _effectiveRemind, daysOnly: _isAllDay, eventAt: _moment),
     );
     if (picked == null || !mounted) return;
     setState(() {
@@ -1036,9 +1044,24 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(height: 12),
+                _SoftCard(
+                  padding: EdgeInsets.zero,
+                  child: _ToggleRow(
+                    title: 'Ring as an alarm',
+                    subtitle: 'Both phones ring at the reminder until it’s stopped',
+                    value: _alarm,
+                    onChanged: (v) {
+                      setState(() => _alarm = v);
+                      if (v) unawaited(EventAlarms.requestPermissions());
+                    },
+                  ),
+                ),
                 const SizedBox(height: 10),
                 Text(
-                  remind == 0
+                  _alarm
+                      ? 'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at ${Countdown.alarmHourAllDay} AM' : 'at the time') : '${Countdown.describeRemind(remind, hasTime: !_isAllDay)}${_isAllDay ? ' at ${Countdown.alarmHourAllDay} AM' : ''}'}, even with no internet.'
+                      : remind == 0
                       ? 'You both get a notification ${_isAllDay ? 'on the day' : 'at the time'}.'
                       : 'You both get a notification ${Countdown.describeRemind(remind)}, and again ${_isAllDay ? 'on the day' : 'at the time'}.',
                   style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
@@ -1253,9 +1276,13 @@ class _FieldCard extends StatelessWidget {
 
 /// "Remind us 45 minutes / 6 hours / 10 days before".
 class _CustomRemindDialog extends StatefulWidget {
-  const _CustomRemindDialog({required this.initialMinutes, this.daysOnly = false});
+  const _CustomRemindDialog({required this.initialMinutes, required this.eventAt, this.daysOnly = false});
 
   final int initialMinutes;
+
+  /// The event's moment (its day for all-day ones): a picked date and time
+  /// becomes "this long before" it.
+  final DateTime eventAt;
 
   /// All-day events are reminded in whole days (by the daily job): only
   /// days to pick, so nothing gets rounded away behind your back.
@@ -1298,6 +1325,50 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
   void dispose() {
     _amount.dispose();
     super.dispose();
+  }
+
+  String? _pickError;
+
+  /// "Pick a date & time" instead of an amount: the reminder rings then.
+  Future<void> _pickMoment() async {
+    final now = DateTime.now();
+    final at = widget.eventAt;
+    final last = DateTime(at.year, at.month, at.day);
+    final today = DateTime(now.year, now.month, now.day);
+    if (last.isBefore(today)) return;
+    final initial = at.subtract(Duration(minutes: widget.initialMinutes > 0 ? widget.initialMinutes : 60));
+    final day = await showDatePicker(
+      context: context,
+      firstDate: today,
+      lastDate: last,
+      initialDate: initial.isBefore(today) ? today : (initial.isAfter(last) ? last : DateTime(initial.year, initial.month, initial.day)),
+      helpText: 'Remind us on',
+    );
+    if (day == null || !mounted) return;
+    var when = day;
+    if (!widget.daysOnly) {
+      final time = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime(initial),
+        helpText: 'Remind us at',
+      );
+      if (time == null || !mounted) return;
+      when = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    }
+    final minutes = widget.daysOnly
+        ? DateTime(at.year, at.month, at.day).difference(DateTime(when.year, when.month, when.day)).inDays * Countdown.minutesPerDay
+        : at.difference(when).inMinutes;
+    final error = switch (minutes) {
+      < 0 => 'Pick a time before the event',
+      > Countdown.maxRemindMinutes => 'Pick something up to 60 days before',
+      _ when !widget.daysOnly && !when.isAfter(now) => 'That time has already passed',
+      _ => null,
+    };
+    if (error != null) {
+      setState(() => _pickError = error);
+      return;
+    }
+    Navigator.pop(context, minutes);
   }
 
   int? get _minutes {
@@ -1363,7 +1434,22 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
                   style: context.tt.bodySmall?.copyWith(color: context.cs.error, fontWeight: FontWeight.w700),
                 ),
               ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 6),
+            TextButton.icon(
+              onPressed: _pickMoment,
+              icon: const Icon(Icons.event_rounded, size: 20),
+              label: Text(
+                widget.daysOnly ? 'Or pick the day' : 'Or pick a date & time',
+                style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+              ),
+            ),
+            if (_pickError != null)
+              Text(
+                _pickError!,
+                textAlign: TextAlign.center,
+                style: context.tt.bodySmall?.copyWith(color: context.cs.error, fontWeight: FontWeight.w700),
+              ),
+            const SizedBox(height: 14),
             PillButton(
               label: 'Set',
               height: 52,

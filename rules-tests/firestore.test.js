@@ -214,6 +214,11 @@ describe("chat state", () => {
     await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {readAt: serverTimestamp()}));
     await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/bob`), {readAt: serverTimestamp()}));
     await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {other: 1}));
+    // Seen "after viewing" messages hidden for her alone (left while he stayed).
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {hidden: ['m1', 'm2']}, {merge: true}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {hidden: 'm1'}, {merge: true}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {hidden: Array.from({length: 501}, (_, i) => `m${i}`)}, {merge: true}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/bob`), {hidden: ['m1']}, {merge: true}));
   });
 });
 
@@ -327,6 +332,9 @@ describe("day keys (all-day dates both partners read the same)", () => {
       createdAt: serverTimestamp(), updatedAt: serverTimestamp()};
     await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/c1`), event));
     await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/c2`), {...event, endDateKey: "soon"}));
+    // Rings as an alarm on both phones.
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/c4`), {...event, alarm: true}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/c5`), {...event, alarm: "yes"}));
   });
 
   test("a to-do the reminder job has marked can still be ticked off", async () => {

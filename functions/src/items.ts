@@ -266,8 +266,12 @@ function serializeItem(id: string, d: Record<string, unknown>) {
   };
 }
 
-/** Keep in sync with `reactionEmojis` in lib/core/models/models.dart. */
-const REACTIONS = ["❤️", "😍", "🥹", "😂", "😘", "🔥", "👏"];
+/**
+ * Keep in sync with `reactionEmojis` in lib/core/models/models.dart. 🥹 is
+ * still accepted from older app versions (newer apps send 🥺: older phones
+ * can't draw 🥹).
+ */
+const REACTIONS = ["❤️", "😍", "🥺", "😂", "😘", "🔥", "👏", "🥹"];
 
 const ITEM_WORD: Record<string, string> = {
   photo: "photo",

@@ -4,6 +4,7 @@ import 'package:closer_app/app/app.dart';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/backend_factory.dart';
 import 'package:closer_app/core/services/calls.dart';
+import 'package:closer_app/core/services/emoji_support.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_app/features/onboarding/intro_screens.dart';
@@ -36,9 +37,12 @@ Future<void> main(List<String> args) async {
 }
 
 Future<void> _start({required bool bubble}) async {
+  final prefs = await SharedPreferences.getInstance();
+  // Before anything is read: which emoji to swap, and the server is told
+  // (with the push token) for its notifications.
+  await EmojiSupport.load(prefs: prefs);
   // Must be registered before runApp (plan 5.3) when Firebase is used.
   final backend = await createBackend();
-  final prefs = await SharedPreferences.getInstance();
   if (!bubble) await NotificationService.instance.init();
   if (!bubble && !backend.isSimulated) {
     // Declining a call while the app is closed.

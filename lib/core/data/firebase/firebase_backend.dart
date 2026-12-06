@@ -18,6 +18,7 @@ import 'package:closer_app/core/data/firebase/send_queue.dart';
 import 'package:closer_app/core/data/firebase/server_errors.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/device_timezone.dart';
+import 'package:closer_app/core/services/emoji_support.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -1045,6 +1046,7 @@ class FirebaseBackend implements CloserBackend {
       'showAsCountdown': countdown.showAsCountdown,
       'done': countdown.done,
       'ratings': countdown.ratings,
+      'alarm': countdown.alarm,
     });
   }
 
@@ -1915,11 +1917,13 @@ class FirebaseBackend implements CloserBackend {
     }
     final myRead = mine?.readAt;
     // They're looking at the chat: don't pull messages from under them.
-    // They clear everything you've both seen when they leave.
-    if (partner?.isInChat(now) ?? false) return;
+    // What you've both seen goes for you only (hidden); it's deleted when
+    // they leave too.
+    final partnerHere = partner?.isInChat(now) ?? false;
     final partnerRead = partner?.readAt;
     final q = await _db.collection('pairs/$pairId/messages').where('ttl', isEqualTo: ChatTtl.viewed.name).get();
     final batch = _db.batch();
+    final seen = <String>[];
     var n = 0;
     for (final d in q.docs) {
       if (d.metadata.hasPendingWrites) continue;
@@ -1931,10 +1935,25 @@ class FirebaseBackend implements CloserBackend {
       // Each side's messages go once the other one has read them.
       final readBy = m.senderId == uid ? partnerRead : myRead;
       if (readBy == null || readBy.isBefore(m.createdAt)) continue;
+      if (partnerHere) {
+        if (seen.length < 500) seen.add(d.id);
+        continue;
+      }
       batch.delete(d.reference);
       if (++n == 450) break;
     }
+    final hidden = mine?.hidden ?? const <String>{};
+    if (partnerHere) {
+      // Every one still here is in the list again: deleted ones drop out.
+      if (seen.toSet().difference(hidden).isEmpty && hidden.length == seen.length) return;
+      await _db.doc('pairs/$pairId/chatState/$uid').set({'hidden': seen}, SetOptions(merge: true));
+      return;
+    }
     if (n > 0) await batch.commit();
+    // More than one batch: the rest go next time, still hidden till then.
+    if (hidden.isNotEmpty && n < 450) {
+      await _db.doc('pairs/$pairId/chatState/$uid').set({'hidden': FieldValue.delete()}, SetOptions(merge: true));
+    }
   }
 
   @override
@@ -2291,7 +2310,12 @@ class FirebaseBackend implements CloserBackend {
     if (currentUid == null) return;
     _fcmToken = token;
     // Also refreshes the zone (travel, daylight-saving rule changes).
-    await _call('registerFcmToken', {'token': token, 'timezone': await deviceTimezone()});
+    await _call('registerFcmToken', {
+      'token': token,
+      'timezone': await deviceTimezone(),
+      // The server swaps these in its notifications to this phone.
+      'missingEmoji': ?EmojiSupport.missing,
+    });
   }
 
   // --------------------------------------------------------------- helpers

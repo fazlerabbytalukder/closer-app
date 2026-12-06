@@ -28,12 +28,13 @@ import {
 import {downloadUrl} from "./thumbnails";
 import {unpairInternal} from "./pairing";
 import {UNSENT_PREVIEW} from "./chat";
+import {cleanMissing} from "./emoji";
 
 const MAX_TOKENS = 10;
 const EXPORT_TTL_MS = 7 * 86_400_000;
 
 /** Adds (or with `remove: true` removes) a device token for the caller. */
-export const registerFcmToken = onCall<{token?: string; remove?: boolean; timezone?: string}>(
+export const registerFcmToken = onCall<{token?: string; remove?: boolean; timezone?: string; missingEmoji?: string}>(
   CALLABLE_OPTS,
   async (req) => {
     const uid = requireAuth(req);
@@ -45,7 +46,14 @@ export const registerFcmToken = onCall<{token?: string; remove?: boolean; timezo
       const current: string[] = (snap.get("tokens") as string[] | undefined) ?? [];
       let tokens = current.filter((t) => t !== token);
       if (!req.data?.remove) tokens = [...tokens, token].slice(-MAX_TOKENS);
-      tx.set(ref, {tokens, updatedAt: FieldValue.serverTimestamp()}, {merge: true});
+      tx.set(ref, {
+        tokens,
+        updatedAt: FieldValue.serverTimestamp(),
+        // The emoji this phone draws as a box: notifications to it swap them.
+        ...(!req.data?.remove && typeof req.data?.missingEmoji === "string" ?
+          {missingEmoji: cleanMissing(req.data.missingEmoji)} :
+          {}),
+      }, {merge: true});
     });
     // Remove the token from any other account that used this device before.
     if (!req.data?.remove) {

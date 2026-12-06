@@ -28,7 +28,8 @@ import {
   Timestamp,
   db,
   firstName,
-  getTokens,
+  getDevice,
+  forPhone,
   logger,
   requireAuth,
   requirePair,
@@ -80,14 +81,16 @@ function joinInfo(callId: string, uid: number) {
 
 /** High-priority data push, so the app can ring even when it's closed. */
 async function pushCall(uid: string, data: Record<string, string>, ttlMs: number): Promise<void> {
-  const tokens = await getTokens(uid);
+  const {tokens, missingEmoji} = await getDevice(uid);
   if (tokens.length === 0) return;
   try {
     const res = await getMessaging().sendEachForMulticast({
       tokens,
-      data,
-      android: {priority: "high", ttl: ttlMs},
-      apns: {headers: {"apns-priority": "10"}, payload: {aps: {"content-available": 1}}},
+      ...forPhone({
+        data,
+        android: {priority: "high", ttl: ttlMs},
+        apns: {headers: {"apns-priority": "10"}, payload: {aps: {"content-available": 1}}},
+      }, missingEmoji),
     });
     res.responses.forEach((r) => {
       if (r.error) logger.warn("call push failed", {uid, code: r.error.code});
@@ -230,20 +233,22 @@ export const nudgeCall = onCall(CALLABLE_OPTS, async (req) => {
     return call.calleeId;
   });
   if (!send) return {sent: false};
-  const tokens = await getTokens(send);
+  const {tokens, missingEmoji} = await getDevice(send);
   if (tokens.length === 0) return {sent: false};
   const name = firstName(ctx.user);
   try {
     await getMessaging().sendEachForMulticast({
       tokens,
-      notification: {title: `${name} is calling you`, body: "Open Duosy to answer"},
-      data: {type: NUDGE_TAG, callId, pairId: ctx.pairId, route: "/chat"},
-      android: {
-        priority: "high",
-        // Stale after the ring time: then the "Missed call" one says it.
-        ttl: RING_MS,
-        notification: {channelId: "chat", tag: NUDGE_TAG},
-      },
+      ...forPhone({
+        notification: {title: `${name} is calling you`, body: "Open Duosy to answer"},
+        data: {type: NUDGE_TAG, callId, pairId: ctx.pairId, route: "/chat"},
+        android: {
+          priority: "high",
+          // Stale after the ring time: then the "Missed call" one says it.
+          ttl: RING_MS,
+          notification: {channelId: "chat", tag: NUDGE_TAG},
+        },
+      }, missingEmoji),
     });
   } catch (e) {
     logger.error("call nudge error", {uid, e});

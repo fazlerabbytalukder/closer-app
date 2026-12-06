@@ -11,6 +11,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -216,7 +217,8 @@ class _Hero extends ConsumerWidget {
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: _Glass(
-                        onTap: () => context.push('/relationship'),
+                        // Your partner's profile (relationship settings are a tap from there).
+                        onTap: () => openPartnerProfile(context),
                         padding: const EdgeInsets.fromLTRB(6, 5, 16, 5),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
