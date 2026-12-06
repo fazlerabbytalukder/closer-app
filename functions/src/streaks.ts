@@ -333,7 +333,14 @@ export const updateStreaks = onSchedule(
         const sentTo = [...notice.sentTo, ...due];
         if (stale || due.length > 0) {
           const done = stale || pair.memberIds.every((m) => sentTo.includes(m));
-          await doc.ref.update({"streak.notice": done ? null : {...notice, sentTo}});
+          // Only if it's still this notice: a newer one may have landed since.
+          await db.runTransaction(async (tx) => {
+            const fresh = (await tx.get(doc.ref)).data() as PairDoc | undefined;
+            const latest = fresh ? readStreak(fresh).notice : null;
+            if (!latest || latest.kind !== notice.kind || latest.days !== notice.days) return;
+            const all = [...new Set([...latest.sentTo, ...sentTo])];
+            tx.update(doc.ref, {"streak.notice": done ? null : {...latest, sentTo: all}});
+          });
         }
       }
 
@@ -421,6 +428,8 @@ export const countdownReminders = onSchedule(
           const left = daysBetween(today, next);
           if (left !== 0 && left !== before) continue;
           if (sent[uid] === `${next}:${left}`) continue;
+          // Already sent to both by the older once-a-day job.
+          if (data.lastRemindedFor === `${next}:${left}`) continue;
           await notify(uid, {
             channel: "countdowns",
             type: "countdown",
@@ -584,6 +593,7 @@ export const countdownTimedReminders = onSchedule(
           body,
           data: {route: "/calendar", countdownId: c.id, pairId: pairRef.id},
           prefKey: "reminders",
+          skipInQuiet: true,
           user,
         });
       }

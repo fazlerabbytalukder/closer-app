@@ -366,6 +366,8 @@ export async function notify(
     data?: Record<string, string>;
     prefKey?: PrefKey;
     ignoreQuiet?: boolean;
+    /** Only true at the time ("15 minutes to go"): dropped in quiet hours, not sent later. */
+    skipInQuiet?: boolean;
     user?: UserDoc;
   },
 ): Promise<void> {
@@ -373,7 +375,7 @@ export async function notify(
   const prefs = user.notificationPrefs;
   if (n.prefKey && prefs?.[n.prefKey] === false) return;
   if (!n.ignoreQuiet && inQuietHours(prefs, user.timezone)) {
-    if (SKIP_IN_QUIET.has(n.type)) return;
+    if (n.skipInQuiet || SKIP_IN_QUIET.has(n.type)) return;
     const sendAt = quietHoursEnd(prefs, user.timezone);
     await db.collection("deferredNotices").add({
       uid,

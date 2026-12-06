@@ -500,6 +500,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   /// All answered and checked: sent. Not sent (no connection), they stay
   /// on screen to send again.
   Future<void> _submit(Game g, List<int> toAsk) async {
+    if (_busy || _sent) return;
     // Full list in question order; own questions send -1.
     final all = List<int>.filled(g.questions.length, -1);
     for (var k = 0; k < toAsk.length; k++) {
@@ -510,7 +511,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _sent = ok;
+      _sent = _sent || ok;
     });
   }
 

@@ -620,10 +620,10 @@ service cloud.firestore {
       match /chatState/{uid} {
         allow read: if isMember(pairId);
         allow write: if isSelf(uid) && isActiveMember(pairId)
-          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil', 'deliveredAt', 'inCallUntil'])
-          // Live on a call until then (callCleanup ends calls whose phones went quiet).
-          && (!('inCallUntil' in request.resource.data) || request.resource.data.inCallUntil == null
-              || request.resource.data.inCallUntil is timestamp)
+          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil', 'deliveredAt', 'inCallAt'])
+          // Last seen live on a call, by the server's clock (callCleanup ends calls whose phones went quiet).
+          && (!('inCallAt' in request.resource.data) || request.resource.data.inCallAt == null
+              || request.resource.data.inCallAt == request.time)
           && (!('readAt' in request.resource.data) || request.resource.data.readAt == null
               || request.resource.data.readAt is timestamp)
           // When this phone last got the partner's messages ("Delivered").

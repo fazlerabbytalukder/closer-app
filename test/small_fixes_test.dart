@@ -20,7 +20,7 @@ void main() {
     });
 
     test('no streak: nothing', () {
-      expect(const Streak(count: 0, lastBothActiveDate: '2026-12-06').countedDays(), isEmpty);
+      expect(const Streak(lastBothActiveDate: '2026-12-06').countedDays(), isEmpty);
     });
   });
 
@@ -34,9 +34,30 @@ void main() {
   });
 
   test('an invite code says how long it really has left', () {
-    expect(inviteTimeLeft(const Duration(hours: 48)), '48 hours');
-    expect(inviteTimeLeft(const Duration(hours: 30, minutes: 10)), '31 hours');
-    expect(inviteTimeLeft(const Duration(minutes: 20)), '20 minutes');
-    expect(inviteTimeLeft(Duration.zero), 'a minute');
+    expect(inviteTimeLeft(const Duration(hours: 48)), 'Expires in 48 hours');
+    expect(inviteTimeLeft(const Duration(hours: 30, minutes: 10)), 'Expires in 31 hours');
+    expect(inviteTimeLeft(const Duration(minutes: 20)), 'Expires in 20 minutes');
+    expect(inviteTimeLeft(const Duration(seconds: 30)), 'Expires in a minute');
+    expect(inviteTimeLeft(Duration.zero), 'This code has expired');
+    expect(inviteTimeLeft(const Duration(minutes: -5)), 'This code has expired');
+  });
+
+  test('a voice note is gone once played, deleted, or from before "played"', () {
+    final at = DateTime.utc(2026, 12, 7);
+    ChatMessage voice({bool played = false, String? path = 'v.m4a', DateTime? when, bool uploading = false}) =>
+        ChatMessage(
+          id: 'v',
+          senderId: 'a',
+          createdAt: when ?? at,
+          type: MessageType.voice,
+          mediaPath: path,
+          played: played,
+          uploading: uploading,
+        );
+    expect(voice().consumed, isFalse);
+    expect(voice(played: true).consumed, isTrue);
+    expect(voice(path: null).consumed, isTrue, reason: 'deleted: nothing left to play');
+    expect(voice(path: null, uploading: true).consumed, isFalse, reason: 'still uploading');
+    expect(voice(when: DateTime.utc(2026, 12, 5)).consumed, isTrue, reason: 'older apps never marked it played');
   });
 }

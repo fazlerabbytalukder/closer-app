@@ -2671,9 +2671,12 @@ class ChatMessage {
   /// its last time and a voice note played. Anything else once read.
   bool get consumed => switch (type) {
     MessageType.snap => snapUsedUp,
-    MessageType.voice => played,
+    MessageType.voice => played || (!uploading && mediaPath == null) || createdAt.isBefore(playedSince),
     _ => true,
   };
+
+  /// Voice notes from before apps marked them played went once read.
+  static final playedSince = DateTime.utc(2026, 12, 6, 11);
 
   /// Text, photos, voice and snaps can be saved (events, deleted messages
   /// and used-up snaps have nothing to keep). A saved snap only skips the

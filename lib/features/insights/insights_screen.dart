@@ -122,13 +122,20 @@ class InsightsScreen extends ConsumerWidget {
   /// How far back the activity chart goes.
   static const chartWeeks = 8;
 
+  /// Past this many messages or items, the chart makes do with what's there.
+  static const maxWindow = 4800;
+
   /// Only the newest messages and items are loaded: load more (doubling)
   /// until the chart's weeks are all there, or there's nothing older.
-  static void _reachBack(WidgetRef ref, DateTime now) {
+  static void _reachBack(BuildContext context, WidgetRef ref, DateTime now) {
     final from = DateTime(now.year, now.month, now.day - 7 * chartWeeks);
     bool short(List<DateTime> loaded, int window) =>
-        loaded.length >= window && loaded.isNotEmpty && loaded.reduce((a, b) => a.isBefore(b) ? a : b).isAfter(from);
+        window < maxWindow &&
+        loaded.length >= window &&
+        loaded.isNotEmpty &&
+        loaded.reduce((a, b) => a.isBefore(b) ? a : b).isAfter(from);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted) return;
       final messages = ref.read(messagesProvider);
       final items = ref.read(itemsProvider);
       if (messages.isLoading || items.isLoading) return;
@@ -151,7 +158,7 @@ class InsightsScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar(), body: const SkeletonPage());
     }
     final now = DateTime.now();
-    _reachBack(ref, now);
+    _reachBack(context, ref, now);
     final since = d.pair.anniversary ?? d.pair.pairedAt;
     final days = DateTime(now.year, now.month, now.day).difference(DateTime(since.year, since.month, since.day)).inDays;
     final couple = d.pair.mode == PairMode.couple;

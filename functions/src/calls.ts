@@ -294,7 +294,7 @@ export const IN_CALL_MS = 3 * 60_000;
 
 /**
  * When a live call really ended, from the phones' "I'm on the call" marks
- * (chatState.inCallUntil): null while a phone may still be on it, or when
+ * (chatState.inCallAt + IN_CALL_MS): null while a phone may still be on it, or when
  * neither phone sent any (older apps: the token's life decides).
  */
 export function quietSince(answeredAtMs: number, inCallUntil: number[], now: number): number | null {
@@ -324,7 +324,10 @@ export const callCleanup = onSchedule(
       } else {
         const states = await pairRef.collection("chatState").get();
         const marks = states.docs
-          .map((s) => (s.get("inCallUntil") as Timestamp | null | undefined)?.toMillis() ?? 0);
+          .map((s) => {
+            const at = (s.get("inCallAt") as Timestamp | null | undefined)?.toMillis();
+            return at ? at + IN_CALL_MS : 0;
+          });
         const quiet = quietSince(since, marks, now);
         if (quiet !== null) {
           endedAt = quiet;

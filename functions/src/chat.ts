@@ -229,6 +229,9 @@ export const chatCleanup = onSchedule(
 );
 
 /** An upload that hasn't finished in this long isn't coming. */
+/** Voice notes from before then (apps didn't mark them played) go once read. */
+const VOICE_PLAYED_SINCE = Date.UTC(2026, 11, 6, 11);
+
 export const STUCK_UPLOAD_MS = 24 * 3600 * 1000;
 
 /**
@@ -286,7 +289,10 @@ async function cleanupSeenMessages(): Promise<number> {
       if (d.get("type") === "snap" && d.get("mediaPath") && Number(d.get("views") ?? 0) < Number(d.get("viewLimit") ?? 1)) {
         continue;
       }
-      if (d.get("type") === "voice" && d.get("played") !== true) continue;
+      // A deleted one (no file left) has nothing to play; notes from before
+      // apps marked them played went once read.
+      if (d.get("type") === "voice" && d.get("played") !== true && d.get("mediaPath") &&
+        millis(d.get("createdAt")) >= VOICE_PLAYED_SINCE) continue;
       let byUid = states.get(pairRef.id);
       if (!byUid) {
         byUid = new Map();

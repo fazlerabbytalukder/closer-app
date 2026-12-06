@@ -338,9 +338,10 @@ describe("day keys (all-day dates both partners read the same)", () => {
   });
 
   test("a phone may say it's on a call", async () => {
-    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {inCallUntil: new Date()}, {merge: true}));
-    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {inCallUntil: "soon"}, {merge: true}));
-    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/bob`), {inCallUntil: new Date()}, {merge: true}));
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {inCallAt: serverTimestamp()}, {merge: true}));
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {inCallAt: null}, {merge: true}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {inCallAt: new Date(Date.now() + 3_600_000)}, {merge: true}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/bob`), {inCallAt: serverTimestamp()}, {merge: true}));
   });
 
   test("an event the reminder job has marked can still be edited", async () => {

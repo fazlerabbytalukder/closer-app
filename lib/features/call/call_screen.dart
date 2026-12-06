@@ -34,6 +34,9 @@ class CallScreen extends ConsumerStatefulWidget {
 
   static ModalRoute<void>? _route;
 
+  /// A live call's screen is the page in front.
+  static bool get inFront => isOpen && (_route?.isCurrent ?? false);
+
   /// Back to the call screen from wherever you went meanwhile.
   static void bringBack() {
     final route = _route;

@@ -350,10 +350,13 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                         icon: const Icon(Icons.copy_rounded, size: 18),
                         label: const Text('Copy code'),
                       ),
-                      Text(
-                        // A code still in use is reused, so it may have less than 48 hours left.
-                        'Expires in ${inviteTimeLeft(inv.expiresAt.difference(DateTime.now()))}',
-                        style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                      // A code still in use is reused, so it may have less than 48 hours left.
+                      StreamBuilder<void>(
+                        stream: Stream<void>.periodic(const Duration(seconds: 30)),
+                        builder: (context, _) => Text(
+                          inviteTimeLeft(inv.expiresAt.difference(DateTime.now())),
+                          style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                        ),
                       ),
                     ],
                   ),
@@ -499,7 +502,8 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
 /// What's left of an invite code: "48 hours", "3 hours", "20 minutes".
 @visibleForTesting
 String inviteTimeLeft(Duration left) {
+  if (left <= Duration.zero) return 'This code has expired';
   final hours = (left.inMinutes / 60).ceil();
-  if (hours <= 1) return left.inMinutes <= 1 ? 'a minute' : '${left.inMinutes.clamp(1, 60)} minutes';
-  return '$hours hours';
+  if (hours <= 1) return left.inMinutes <= 1 ? 'Expires in a minute' : 'Expires in ${left.inMinutes} minutes';
+  return 'Expires in $hours hours';
 }

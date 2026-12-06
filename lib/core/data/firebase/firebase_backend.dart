@@ -1943,7 +1943,8 @@ class FirebaseBackend implements CloserBackend {
     final pairId = _pairId;
     if (uid == null || pairId == null) return;
     await _db.doc('pairs/$pairId/chatState/$uid').set({
-      'inCallUntil': on ? Timestamp.fromDate(DateTime.now().add(const Duration(minutes: 3))) : null,
+      // The server's clock: a phone's own may be minutes off.
+      'inCallAt': on ? FieldValue.serverTimestamp() : null,
     }, SetOptions(merge: true));
   }
 

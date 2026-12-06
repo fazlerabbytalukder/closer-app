@@ -118,7 +118,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// Chat on screen: mark it open, then clear what you'd both already seen
   /// (a leave that never ran, e.g. the app was killed) before reading.
   void _enter() {
-    _setOpen(true);
+    _setOpen(!_covered);
     unawaited(NotificationService.instance.cancelChat());
     _openBeat?.cancel();
     _openBeat = Timer.periodic(const Duration(seconds: 60), (_) => _setOpen(!_covered));
@@ -324,7 +324,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final current = ModalRoute.of(context)?.isCurrent ?? true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _setCovered(!current && CallScreen.isOpen);
+      // Only the call screen itself: a photo or snap opened over the
+      // chat during a call is still the chat being looked at.
+      _setCovered(!current && CallScreen.inFront);
     });
   }
 
@@ -332,6 +334,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (covered == _covered) return;
     _covered = covered;
     ChatScreen._coveredCount += covered ? 1 : -1;
+    if (_away) return;
     _setOpen(!covered);
     // Back from the call: what came in meanwhile is on screen now.
     if (!covered) _markRead();
