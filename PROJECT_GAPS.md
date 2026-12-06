@@ -1,6 +1,6 @@
 # Duosy — প্রজেক্টের গ্যাপ নোট
 
-_চেক করা হয়েছে: ৬ ডিসেম্বর ২০২৬ · ব্রাঞ্চ `main` @ 222d61d_
+_চেক করা হয়েছে: ৬ ডিসেম্বর ২০২৬ · ব্রাঞ্চ `main` @ 8b45649 (তার উপরে commit না করা পরিবর্তন আছে)_
 
 ## সংক্ষেপে
 
@@ -46,7 +46,7 @@ Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ
 ### ৬ ডিসেম্বরের পুরো কোড চেক
 
 `flutter analyze` পরিষ্কার, সব টেস্ট পাস। কোডে দুটো সমস্যা পাওয়া গেছে, দুটোই ঠিক করে deploy করা ✅:
-- Goodnight reminder শুধু pair-এর timezone ধরে রাত ৯টায় যেত। এখন প্রত্যেকে নিজের timezone-এ রাত ৯টায় পায় (`functions/src/chat.ts`, `remindGoodnight`)। প্রত্যেকের timezone pair doc-এর `memberTimezones`-এ রাখা থাকে (নতুন trigger `onUserTimezone` রাখে), তাই প্রতি ঘণ্টায় profile পড়তে হয় না: শুধু যাকে reminder পাঠানো হয় তার profile পড়া হয়
+- Goodnight reminder শুধু pair-এর timezone ধরে রাত ৯টায় যেত। এখন প্রত্যেকে নিজের timezone-এ রাত ৯টায় পায় (`functions/src/chat.ts`, `remindGoodnight`)। প্রত্যেকের timezone pair doc-এর `memberTimezones`-এ রাখা থাকে (নতুন trigger `onUserTimezone` রাখে), তাই প্রতি ঘণ্টায় profile পড়তে হয় না: শুধু যাকে reminder পাঠানো হয় তার profile পড়া হয়। এতে pair প্রতি দিনে profile read ৪৮ থেকে নেমে সাধারণত ৪-এ এসেছে। Trigger লেখার আগে profile-এর বর্তমান মান পড়ে নেয়, যাতে trigger ক্রম ভেঙে চললেও পুরনো timezone না থেকে যায়। পুরনো pair-এ `memberTimezones` না থাকলে প্রথম reminder-এর সময় একবার profile পড়ে মান রেখে দেয়
 - Account delete করার পরেও সঙ্গীর reply-তে মুছে ফেলা message-এর লেখা আর সঙ্গীর message-এ তার reaction থেকে যেত। এখন দুটোই মুছে যায় (`functions/src/account.ts`)
 
 ---
@@ -113,6 +113,7 @@ Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ
 | ৩৭ | **আসল ফোনে পরীক্ষা:** lock screen-এ call, battery saver, Bluetooth headset, আর Samsung/Xiaomi-র মতো ফোন যারা background অ্যাপ বন্ধ করে দেয়। এখন পর্যন্ত সব পরীক্ষা emulator-এ |
 | ৩৮ | Chat head বন্ধ থাকলে বা Android ১০ ও তার আগের ফোনে unsend-এর সাধারণ notification মুছে যায় কিনা |
 | ৩৯ | Chat বাটন একবার কাজ করেনি (২ ডিসেম্বর)। এরপর ২০ বারের বেশি চেষ্টায় আবার ঘটানো যায়নি |
+| ৪০ | আসল ফোনে timezone বদলালে (যেমন ভ্রমণে) pair doc-এর `memberTimezones` আপডেট হয় কিনা। `onUserTimezone`-এর ক্রম ভেঙে চলার অবস্থা emulator-এ ঘটানো যায় না, তাই এর আলাদা টেস্ট নেই |
 
 ---
 
