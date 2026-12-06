@@ -196,9 +196,34 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
   );
   if (!yes || !context.mounted) return;
   final backend = ref.read(backendProvider);
+  final flags = ref.read(onboardingFlagsProvider.notifier);
   await WidgetBridge.clear();
-  await ref.read(onboardingFlagsProvider.notifier).clear();
   await backend.signOut();
+  // After signing out: clearing first would send a paired user to the
+  // "You're connected" screen while the sign-out is still running.
+  await flags.clear();
+}
+
+/// Asks, then deletes the account. Used by Privacy & data and, for people
+/// who aren't paired, the pairing screen.
+Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+  final yes = await confirm(
+    context,
+    title: 'Delete your account?',
+    body: 'This permanently deletes your profile, everything you sent and your pairing. This cannot be undone.',
+    ok: 'Delete forever',
+    destructive: true,
+  );
+  if (!yes || !context.mounted) return;
+  // Read these now: once the account is gone the router leaves this screen.
+  final backend = ref.read(backendProvider);
+  final flags = ref.read(onboardingFlagsProvider.notifier);
+  showToast(context, 'Deleting your account…', icon: Icons.hourglass_top_rounded);
+  // The widgets and onboarding are reset only once it worked: resetting them
+  // first moved a paired user off this screen and the delete never ran.
+  if (!await runAction(context, backend.deleteAccount)) return;
+  await WidgetBridge.clear();
+  await flags.clear();
 }
 
 /// Exports the memories (of [pairId], or the current pair) and opens the
@@ -280,19 +305,7 @@ class PrivacyScreen extends ConsumerWidget {
           ListTile(
             leading: Icon(Icons.delete_forever_rounded, color: context.cs.error),
             title: Text('Delete my account', style: TextStyle(color: context.cs.error)),
-            onTap: () async {
-              final yes = await confirm(
-                context,
-                title: 'Delete your account?',
-                body: 'This permanently deletes your profile, everything you sent and your pairing. This cannot be undone.',
-                ok: 'Delete forever',
-                destructive: true,
-              );
-              if (!yes || !context.mounted) return;
-              await WidgetBridge.clear();
-              await ref.read(onboardingFlagsProvider.notifier).clear();
-              if (context.mounted) await runAction(context, backend.deleteAccount);
-            },
+            onTap: () => confirmDeleteAccount(context, ref),
           ),
           const Divider(height: Space.xl),
           ListTile(

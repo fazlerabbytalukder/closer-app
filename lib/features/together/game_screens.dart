@@ -492,8 +492,14 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         all[toAsk[k]] = _answers[k];
       }
       setState(() => _busy = true);
-      await runAction(context, () => ref.read(backendProvider).submitGameAnswers(g.id, all));
-      if (mounted) setState(() => _busy = false);
+      final ok = await runAction(context, () => ref.read(backendProvider).submitGameAnswers(g.id, all));
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        // Not sent: ask the last question again, so picking an answer retries
+        // (otherwise the screen sat on "Waiting for …" for good).
+        if (!ok) _answers.removeLast();
+      });
     }
   }
 

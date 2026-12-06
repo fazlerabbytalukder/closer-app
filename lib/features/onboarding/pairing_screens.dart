@@ -6,7 +6,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
-import 'package:closer_app/features/me/settings_screens.dart' show exportAndShareMemories;
+import 'package:closer_app/features/me/settings_screens.dart' show confirmDeleteAccount, confirmSignOut, exportAndShareMemories;
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -138,10 +138,23 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
               const SizedBox(height: Space.s),
               CloserButton(label: 'I have a code', kind: CloserButtonKind.secondary, onPressed: () => _next('/code')),
               const SizedBox(height: Space.s),
-              CloserButton(
-                label: 'Sign out',
-                kind: CloserButtonKind.ghost,
-                onPressed: () => ref.read(backendProvider).signOut(),
+              Row(
+                children: [
+                  Expanded(
+                    child: CloserButton(
+                      label: 'Sign out',
+                      kind: CloserButtonKind.ghost,
+                      onPressed: () => confirmSignOut(context, ref),
+                    ),
+                  ),
+                  Expanded(
+                    child: CloserButton(
+                      label: 'Delete account',
+                      kind: CloserButtonKind.ghost,
+                      onPressed: () => confirmDeleteAccount(context, ref),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

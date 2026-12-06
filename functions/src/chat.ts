@@ -128,6 +128,9 @@ export const onSavedMessageDeleted = onDocumentUpdated(
  * A message its sender deleted ("unsend"): the partner's chat head or chat
  * notification may still show its text, so tell their phone to take it out.
  */
+/** What a reply shows in place of a message that was deleted for both. */
+const UNSENT_PREVIEW = "🚫 Message deleted";
+
 export const onMessageUnsent = onDocumentUpdated(
   {document: "pairs/{pairId}/messages/{messageId}", region: REGION},
   async (event) => {
@@ -135,11 +138,31 @@ export const onMessageUnsent = onDocumentUpdated(
     const after = event.data?.after.data();
     if (!before || !after || before.deletedAt != null || after.deletedAt == null) return;
     const pairId = event.params.pairId;
+    const messageId = event.params.messageId;
+    // Replies keep a short copy of the message they answer (replyTo.preview):
+    // the deleted text must not live on there. Events (screenshot notices)
+    // only use it to tell a snap from a photo, so they keep theirs.
+    const replies = await event.data!.after.ref.parent.where("replyTo.id", "==", messageId).get();
+    const writer = db.bulkWriter();
+    for (const r of replies.docs) {
+      if (r.get("type") === "event") continue;
+      writer.update(r.ref, {"replyTo.preview": UNSENT_PREVIEW}).catch((e) => logger.warn("reply preview", {e}));
+    }
+    await writer.close();
+    // The photo / voice file goes too (the app only clears mediaPath).
+    const path = before.mediaPath;
+    if (typeof path === "string" && path.length > 0) {
+      try {
+        await getStorage().bucket().file(path).delete({ignoreNotFound: true});
+      } catch (e) {
+        logger.warn("unsent media delete failed", {path, e});
+      }
+    }
     const pair = (await db.doc(`pairs/${pairId}`).get()).data() as PairDoc | undefined;
     const partner = pair?.memberIds?.find((u) => u !== after.senderId);
     if (!partner) return;
     await sendMulticast(partner, {
-      data: {type: "chat_unsend", pairId, messageId: event.params.messageId},
+      data: {type: "chat_unsend", pairId, messageId},
       android: {priority: "high", ttl: 24 * 3600 * 1000},
     });
   },

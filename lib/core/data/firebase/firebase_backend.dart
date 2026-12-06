@@ -549,7 +549,13 @@ class FirebaseBackend implements CloserBackend {
   /// [itemId]: the server returns the existing item.
   Future<Item> _deliver(String pairId, String itemId, SendRequest request) async {
     final ref = _storage.ref('pairs/$pairId/raw/$itemId.jpg');
-    await ref.putFile(File(request.imagePath), SettableMetadata(contentType: _contentType(request.imagePath)));
+    try {
+      await ref.putFile(File(request.imagePath), SettableMetadata(contentType: _contentType(request.imagePath)));
+    } on FirebaseException catch (e) {
+      // A retry after the upload went through but sendItem didn't: the rules
+      // don't allow overwriting, and the file being there means it's done.
+      if (e.code != 'unauthorized' || !await _storedAlready(ref)) rethrow;
+    }
     final data = await _call('sendItem', {
       'pairId': pairId,
       'itemId': itemId,
