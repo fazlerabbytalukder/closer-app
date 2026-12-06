@@ -3,7 +3,7 @@
  * account deletion (Play requirement) and the daily cleanup job.
  */
 import {randomUUID} from "node:crypto";
-import archiver from "archiver";
+import {ZipArchive} from "archiver";
 import {onCall} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {getAuth} from "firebase-admin/auth";
@@ -145,7 +145,7 @@ export const exportMemories = onCall<{pairId?: string}>(
       contentType: "application/zip",
       metadata: {metadata: {firebaseStorageDownloadTokens: token}},
     });
-    const archive = archiver("zip", {zlib: {level: 1}}); // photos are already compressed
+    const archive = new ZipArchive({zlib: {level: 1}}); // photos are already compressed
     const done = new Promise<void>((resolve, reject) => {
       writeStream.on("finish", () => resolve());
       writeStream.on("error", reject);
