@@ -137,13 +137,17 @@ export const exportMemories = onCall<{pairId?: string}>(
 
     const b = bucket();
     const date = new Date().toISOString().slice(0, 10);
-    const path = `exports/${uid}/closer-memories-${date}-${Date.now()}.zip`;
+    const path = `exports/${uid}/duosy-memories-${date}-${Date.now()}.zip`;
     const out = b.file(path);
     const token = randomUUID();
     const writeStream = out.createWriteStream({
       resumable: false,
       contentType: "application/zip",
-      metadata: {metadata: {firebaseStorageDownloadTokens: token}},
+      metadata: {
+        // The name the download is saved under (not the storage path).
+        contentDisposition: `attachment; filename="Duosy memories ${date}.zip"`,
+        metadata: {firebaseStorageDownloadTokens: token},
+      },
     });
     const archive = new ZipArchive({zlib: {level: 1}}); // photos are already compressed
     const done = new Promise<void>((resolve, reject) => {

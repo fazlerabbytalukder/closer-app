@@ -77,6 +77,10 @@ test("export: a zip with memories.json and every photo", async () => {
 
   const [files] = await bucket.getFiles({prefix: `exports/${alice.uid}/`});
   assert.equal(files.length, 1, "one zip written");
+  // Saved by the browser under a clean name, not the storage path.
+  const [meta] = await files[0].getMetadata();
+  assert.match(meta.contentDisposition, /^attachment; filename="Duosy memories \d{4}-\d{2}-\d{2}\.zip"$/);
+  assert.match(files[0].name, /\/duosy-memories-/);
   const dir = mkdtempSync(join(tmpdir(), "duosy-export-"));
   const zip = join(dir, "memories.zip");
   const [bytes] = await files[0].download();
