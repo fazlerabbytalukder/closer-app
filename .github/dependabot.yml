@@ -1,0 +1,46 @@
+# Dependabot opens pull requests when a dependency has a new version; the
+# Tests and Android build workflows run on each of them. Weekly, with the
+# minor and patch updates of each place grouped into one pull request.
+#
+# Watch especially for flutter_callkit_incoming, home_widget,
+# flutter_image_compress and video_compress: once they stop applying the
+# Kotlin Gradle Plugin, android.builtInKotlin can be turned on
+# (android/gradle.properties).
+version: 2
+updates:
+  - package-ecosystem: pub
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      flutter-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /functions
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    groups:
+      functions-minor:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /rules-tests
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 2
+    groups:
+      rules-tests:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
