@@ -6,6 +6,7 @@ import {randomUUID} from "node:crypto";
 import {ZipArchive} from "archiver";
 import {onCall} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
+import {onDocumentWritten} from "firebase-functions/v2/firestore";
 import {getAuth} from "firebase-admin/auth";
 import {DocumentData, Query, QueryDocumentSnapshot} from "firebase-admin/firestore";
 import {
@@ -60,6 +61,29 @@ export const registerFcmToken = onCall<{token?: string; remove?: boolean; timezo
     return {ok: true};
   },
 );
+
+/**
+ * Copies a member's timezone onto their pair (memberTimezones), so hourly
+ * jobs can tell whose evening it is from the pair doc alone, without
+ * reading every profile. Runs when the timezone or the pair changes.
+ */
+export const onUserTimezone = onDocumentWritten({document: "users/{uid}", region: REGION}, async (event) => {
+  const before = event.data?.before.data();
+  const after = event.data?.after.data();
+  const tzOf = (d: DocumentData | undefined) => (typeof d?.timezone === "string" && d.timezone ? d.timezone : null);
+  if (typeof after?.pairId !== "string" || !after.pairId) return;
+  if (before?.pairId === after.pairId && tzOf(before) === tzOf(after)) return;
+  try {
+    // Triggers can arrive out of order: write what the profile says now,
+    // so an older change can't land last.
+    const now = (await db.doc(`users/${event.params.uid}`).get()).data();
+    const pairId = now?.pairId;
+    if (typeof pairId !== "string" || !pairId) return;
+    await db.doc(`pairs/${pairId}`).update({[`memberTimezones.${event.params.uid}`]: tzOf(now)});
+  } catch (e) {
+    logger.warn("memberTimezones update failed", {pairId: after.pairId, e});
+  }
+});
 
 function tsToIso(v: unknown): unknown {
   if (v instanceof Timestamp) return v.toDate().toISOString();

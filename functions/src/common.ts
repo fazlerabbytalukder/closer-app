@@ -80,6 +80,8 @@ export interface PairDoc {
   status: "active" | "unpaired";
   pairedAt: Timestamp;
   timezone?: string;
+  /** Each member's own timezone (null: none on their profile); kept by onUserTimezone. */
+  memberTimezones?: Record<string, string | null>;
   premium?: PremiumState;
   questionPack?: string;
   questionCursor?: Record<string, number>;

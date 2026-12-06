@@ -5,7 +5,7 @@ _চেক করা হয়েছে: ৬ ডিসেম্বর ২০২�
 ## সংক্ষেপে
 
 অ্যাপ এখন **আসল Firebase backend-এ চলে** (প্রজেক্ট `duosy-f5bc2`, Blaze প্ল্যান)।
-৫১টা Cloud Function, Firestore আর Storage rules, indexes আর Hosting সব deploy করা।
+৫২টা Cloud Function, Firestore আর Storage rules, indexes আর Hosting সব deploy করা।
 দুইটা emulator-এ দুই ইউজার দিয়ে chat, audio call (Agora), game, capsule আর
 notification পরীক্ষা করা হয়েছে।
 
@@ -21,7 +21,7 @@ monetization বা অনুবাদের মতো পরের ফিচা
 | ১ | Firebase প্রজেক্ট | ✅ `duosy-f5bc2`, Blaze প্ল্যান |
 | ২–৫ | `firebase_options.dart`, `google-services.json`, Gradle plugin, `initializeApp` | ✅ |
 | ৬ | ডিফল্ট backend | ✅ এখন `firebase` (`lib/core/data/backend_factory.dart`)। ডেমো চালাতে `--dart-define=CLOSER_BACKEND=local` |
-| ৭ | Cloud Functions | ✅ ৫১টা function deploy করা, `firebase-functions` 7.4। লাইভ লিস্ট আর `functions/src/index.ts` মেলে। Deploy-এর আগে `npm --prefix functions ci` চালান: লোকাল `node_modules` পুরনো থাকলে (যেমন archiver 7) build ফেল করে |
+| ৭ | Cloud Functions | ✅ ৫২টা function deploy করা, `firebase-functions` 7.4। লাইভ লিস্ট আর `functions/src/index.ts` মেলে। Deploy-এর আগে `npm --prefix functions ci` চালান: লোকাল `node_modules` পুরনো থাকলে (যেমন archiver 7) build ফেল করে |
 | ৮ | Functions-এ lint script নেই | ঐচ্ছিক: eslint যোগ করা |
 | ৯ | Rules, indexes, Hosting | ✅ সব deploy করা। লাইভ rules repo-র সাথে মেলে |
 | ১০ | SHA key | Debug আর team keystore-এর SHA যোগ করা ✅। **Play App Signing-এর SHA-1/SHA-256 এখনো বাকি** (Play Console-এ অ্যাপ বানানোর পরে পাওয়া যায়) |
@@ -34,7 +34,7 @@ monetization বা অনুবাদের মতো পরের ফিচা
 |---|---|
 | Flutter unit/widget test (২১৭টা) | `flutter test` |
 | Firestore আর Storage rules test (৪০টা, emulator-এ) | `tool/test_rules.sh` |
-| Cloud Functions test (৮৭টা, emulator-এ) | `tool/test_functions.sh` |
+| Cloud Functions test (৮৯টা, emulator-এ) | `tool/test_functions.sh` |
 | App আর server-এর push type মেলে কিনা | `test/push_types_test.dart` (`flutter test`-এর মধ্যেই চলে) |
 
 এই সবগুলো প্রতিটা push আর pull request-এ GitHub Actions-এ নিজে থেকে চলে (`.github/workflows/tests.yml`)।
@@ -46,7 +46,7 @@ Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ
 ### ৬ ডিসেম্বরের পুরো কোড চেক
 
 `flutter analyze` পরিষ্কার, সব টেস্ট পাস। কোডে দুটো সমস্যা পাওয়া গেছে, দুটোই ঠিক করে deploy করা ✅:
-- Goodnight reminder শুধু pair-এর timezone ধরে রাত ৯টায় যেত। এখন প্রত্যেকে নিজের timezone-এ রাত ৯টায় পায় (`functions/src/chat.ts`, `remindGoodnight`)
+- Goodnight reminder শুধু pair-এর timezone ধরে রাত ৯টায় যেত। এখন প্রত্যেকে নিজের timezone-এ রাত ৯টায় পায় (`functions/src/chat.ts`, `remindGoodnight`)। প্রত্যেকের timezone pair doc-এর `memberTimezones`-এ রাখা থাকে (নতুন trigger `onUserTimezone` রাখে), তাই প্রতি ঘণ্টায় profile পড়তে হয় না: শুধু যাকে reminder পাঠানো হয় তার profile পড়া হয়
 - Account delete করার পরেও সঙ্গীর reply-তে মুছে ফেলা message-এর লেখা আর সঙ্গীর message-এ তার reaction থেকে যেত। এখন দুটোই মুছে যায় (`functions/src/account.ts`)
 
 ---

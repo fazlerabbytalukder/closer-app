@@ -729,11 +729,30 @@ describe("recentPair (saving memories after unpairing)", () => {
 describe("goodnight reminder", () => {
   const {remindGoodnight} = require("../lib/chat.js");
   const remind = async (iso) => remindGoodnight(pairRef, (await pairRef.get()).data(), new Date(iso));
+  /** Polls until [check] returns a truthy value (triggers run asynchronously). */
+  async function eventually(check, ms = 15000) {
+    const end = Date.now() + ms;
+    for (;;) {
+      const v = await check();
+      if (v || Date.now() > end) return v;
+      await new Promise((r) => setTimeout(r, 300));
+    }
+  }
+  const zones = async () => (await pairRef.get()).get("memberTimezones") ?? {};
+  /** Sets the profiles' timezones and waits for onUserTimezone to copy them. */
+  async function livesIn(a, b) {
+    await db.doc(`users/${alice.uid}`).update({timezone: a});
+    await db.doc(`users/${bob.uid}`).update({timezone: b});
+    const z = await eventually(async () => {
+      const m = await zones();
+      return m[alice.uid] === a && m[bob.uid] === b && m;
+    });
+    assert.deepEqual(z, {[alice.uid]: a, [bob.uid]: b});
+  }
 
   test("each partner is nudged at 21:00 in their own timezone", async () => {
     await freshPair();
-    await db.doc(`users/${alice.uid}`).update({timezone: "Asia/Dhaka"});
-    await db.doc(`users/${bob.uid}`).update({timezone: "Europe/London"});
+    await livesIn("Asia/Dhaka", "Europe/London");
     // 21:00 in Dhaka, 16:00 in London: only Alice.
     assert.equal(await remind("2026-06-01T15:00:00Z"), 1);
     // 21:00 in London, 02:00 in Dhaka: only Bob.
@@ -744,9 +763,25 @@ describe("goodnight reminder", () => {
 
   test("not once they've said goodnight on their own phone's date", async () => {
     await freshPair();
-    await db.doc(`users/${alice.uid}`).update({timezone: "Asia/Dhaka"});
+    await livesIn("Asia/Dhaka", "Europe/London");
     await pairRef.collection("goodnights").doc("2026-06-01").set({entries: {[alice.uid]: {message: "gn"}}});
     assert.equal(await remind("2026-06-01T15:00:00Z"), 0);
+  });
+
+  test("the timezones on the pair are what count, not a profile read", async () => {
+    await freshPair();
+    await livesIn("Europe/London", "Europe/London");
+    // Only the pair doc says Dhaka: 21:00 there, 16:00 on the profile.
+    await pairRef.update({[`memberTimezones.${alice.uid}`]: "Asia/Dhaka"});
+    assert.equal(await remind("2026-06-01T15:00:00Z"), 1);
+  });
+
+  test("an older pair without them reads the profiles once and keeps them", async () => {
+    await freshPair();
+    await livesIn("Asia/Dhaka", "Europe/London");
+    await pairRef.update({memberTimezones: FieldValue.delete()});
+    assert.equal(await remind("2026-06-01T15:00:00Z"), 1);
+    assert.deepEqual(await zones(), {[alice.uid]: "Asia/Dhaka", [bob.uid]: "Europe/London"});
   });
 });
 

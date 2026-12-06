@@ -12,7 +12,7 @@ import {onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritt
 import {FieldValue, QueryDocumentSnapshot, Timestamp} from "firebase-admin/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {onSchedule} from "firebase-functions/v2/scheduler";
-import {db, REGION, PairDoc, getUser, firstName, notify, notifyChat, localDateKey, localHour, logger, sendMulticast} from "./common";
+import {db, REGION, PairDoc, UserDoc, getUser, firstName, notify, notifyChat, localDateKey, localHour, logger, sendMulticast} from "./common";
 import {markActivity} from "./streaks";
 
 /** Local hour the goodnight reminder goes out. */
@@ -377,18 +377,38 @@ export async function remindGoodnight(
   pair: PairDoc,
   now: Date,
 ): Promise<number> {
-  const users = new Map(await Promise.all(pair.memberIds.map(async (u) => [u, await getUser(u)] as const)));
+  // Timezones come from the pair doc (memberTimezones, kept by
+  // onUserTimezone), so profiles are read only for someone being told.
+  const known = pair.memberTimezones ?? {};
+  const users = new Map<string, Promise<UserDoc>>();
+  const userOf = (u: string) => {
+    if (!users.has(u)) users.set(u, getUser(u));
+    return users.get(u)!;
+  };
+  const nights = new Map<string, Promise<Record<string, unknown>>>();
+  const entriesOf = (night: string) => {
+    if (!nights.has(night)) {
+      nights.set(night, pairRef.collection("goodnights").doc(night).get()
+        .then((d) => (d.get("entries") ?? {}) as Record<string, unknown>));
+    }
+    return nights.get(night)!;
+  };
   let sent = 0;
   for (const uid of pair.memberIds) {
-    const user = users.get(uid);
-    const tz = user?.timezone ?? pair.timezone;
+    let own = known[uid];
+    if (own === undefined) {
+      // A pair from before memberTimezones: read the profile once and keep it.
+      own = (await userOf(uid)).timezone ?? null;
+      await pairRef.update({[`memberTimezones.${uid}`]: own})
+        .catch((e) => logger.warn("memberTimezones backfill failed", {pairId: pairRef.id, e}));
+    }
+    const tz = own ?? pair.timezone;
     if (localHour(now, tz) !== GOODNIGHT_HOUR) continue;
     // The app files tonight under the date on the person's own phone.
-    const night = localDateKey(now, tz);
-    const entries = ((await pairRef.collection("goodnights").doc(night).get()).get("entries") ?? {}) as Record<string, unknown>;
+    const entries = await entriesOf(localDateKey(now, tz));
     if (uid in entries) continue;
     const partner = pair.memberIds.find((m) => m !== uid);
-    const partnerName = partner ? firstName(users.get(partner), "your person") : "your person";
+    const partnerName = partner ? firstName(await userOf(partner), "your person") : "your person";
     await notify(uid, {
       channel: "chat",
       type: "goodnight_reminder",
@@ -398,7 +418,7 @@ export async function remindGoodnight(
         `Share the best moment of your day with ${partnerName}`,
       data: {route: "/goodnight", pairId: pairRef.id},
       prefKey: "chat",
-      user,
+      user: await userOf(uid),
     });
     sent++;
   }
