@@ -42,6 +42,12 @@ abstract final class WidgetKeys {
   static const countdownEmoji = 'countdown_emoji';
   static const countdownDate = 'countdown_date';
 
+  /// The one after it, shown once the first has passed while the app is
+  /// closed. Same format; all empty when there is none.
+  static const countdownNextTitle = 'countdown_next_title';
+  static const countdownNextEmoji = 'countdown_next_emoji';
+  static const countdownNextDate = 'countdown_next_date';
+
   static const streakCount = 'streak_count';
 
   /// 0..8 (see Plant.milestones).

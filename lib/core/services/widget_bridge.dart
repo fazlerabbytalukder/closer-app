@@ -15,6 +15,7 @@ class WidgetSnapshot {
     this.partnerName = '',
     this.mode = PairMode.couple,
     this.latestImage,
+    this.latestHasImage = false,
     this.latestItemId,
     this.latestType,
     this.latestCaption = '',
@@ -23,6 +24,7 @@ class WidgetSnapshot {
     this.partnerMood = '',
     this.themeId = WidgetThemes.classic,
     this.countdown,
+    this.nextCountdown,
     this.streak = 0,
     this.plantStage = 0,
     this.plantHealth = PlantHealth.healthy,
@@ -39,6 +41,10 @@ class WidgetSnapshot {
 
   /// Local path or URL of the partner's latest thumbnail.
   final String? latestImage;
+
+  /// The latest item has a picture, even if [latestImage] couldn't be
+  /// resolved right now (offline).
+  final bool latestHasImage;
   final String? latestItemId;
   final ItemType? latestType;
   final String latestCaption;
@@ -47,6 +53,9 @@ class WidgetSnapshot {
   final String partnerMood;
   final String themeId;
   final Countdown? countdown;
+
+  /// The countdown after [countdown].
+  final Countdown? nextCountdown;
   final int streak;
   final int plantStage;
   final PlantHealth plantHealth;
@@ -74,11 +83,14 @@ abstract final class WidgetBridge {
   }
 
   /// Copies (or downloads) the latest thumbnail to a widget-owned file so the
-  /// widget keeps working even if the original is deleted.
-  static Future<String> _stageImage(String source, String itemId, {String prefix = 'latest_'}) async {
+  /// widget keeps working even if the original is deleted. A file staged
+  /// before (by the push handler, or an earlier run) is used as it is, so
+  /// [source] may be null offline.
+  static Future<String> _stageImage(String? source, String itemId, {String prefix = 'latest_'}) async {
     final dir = await _widgetDir();
     final target = File('${dir.path}/$prefix$itemId.jpg');
     if (!target.existsSync()) {
+      if (source == null) throw StateError('no image to stage for $itemId yet');
       if (source.startsWith('http')) {
         final res = await http.get(Uri.parse(source));
         if (res.statusCode != 200) throw HttpException('thumb ${res.statusCode}');
@@ -113,8 +125,12 @@ abstract final class WidgetBridge {
       s.themeId,
       s.countdown?.id,
       s.countdown?.title,
-      s.countdown?.date,
+      s.countdown?.nextOccurrence(DateTime.now()),
       s.countdown?.emoji,
+      s.nextCountdown?.id,
+      s.nextCountdown?.title,
+      s.nextCountdown?.nextOccurrence(DateTime.now()),
+      s.nextCountdown?.emoji,
       s.streak,
       s.plantStage,
       s.plantHealth,
@@ -126,25 +142,30 @@ abstract final class WidgetBridge {
     if (fingerprint == _lastFingerprint) return;
     _lastFingerprint = fingerprint;
 
+    // A photo that couldn't be fetched (offline) is tried again on the next
+    // sync, even when nothing else changed.
+    var retry = false;
     try {
       var latestPath = '';
-      if (s.latestImage != null && s.latestItemId != null) {
+      if (s.latestItemId != null && (s.latestHasImage || s.latestImage != null)) {
         try {
-          latestPath = await _stageImage(s.latestImage!, s.latestItemId!);
+          latestPath = await _stageImage(s.latestImage, s.latestItemId!);
         } on Object catch (e) {
+          retry = true;
           debugPrint('Widget image staging failed: $e');
         }
       }
       var memoryPath = '';
-      if (s.memoryImage != null && s.memoryId != null) {
+      if (s.memoryId != null) {
         try {
-          memoryPath = await _stageImage(s.memoryImage!, s.memoryId!, prefix: 'memory_');
+          memoryPath = await _stageImage(s.memoryImage, s.memoryId!, prefix: 'memory_');
         } on Object catch (e) {
+          retry = true;
           debugPrint('Widget memory staging failed: $e');
         }
       }
       final cd = s.countdown;
-      final cdDate = cd?.nextOccurrence(DateTime.now());
+      final next = s.nextCountdown;
       final data = <String, Object>{
         WidgetKeys.partnerName: s.partnerName,
         WidgetKeys.mode: s.mode.name,
@@ -157,9 +178,10 @@ abstract final class WidgetBridge {
         WidgetKeys.themeId: s.themeId,
         WidgetKeys.countdownTitle: cd?.title ?? '',
         WidgetKeys.countdownEmoji: cd?.emoji ?? '',
-        WidgetKeys.countdownDate: cdDate == null
-            ? ''
-            : '${cdDate.year.toString().padLeft(4, '0')}-${cdDate.month.toString().padLeft(2, '0')}-${cdDate.day.toString().padLeft(2, '0')}',
+        WidgetKeys.countdownDate: cd == null ? '' : dayKey(cd.nextOccurrence(DateTime.now())),
+        WidgetKeys.countdownNextTitle: next?.title ?? '',
+        WidgetKeys.countdownNextEmoji: next?.emoji ?? '',
+        WidgetKeys.countdownNextDate: next == null ? '' : dayKey(next.nextOccurrence(DateTime.now())),
         WidgetKeys.streakCount: s.streak.toString(),
         WidgetKeys.plantStage: s.plantStage.toString(),
         WidgetKeys.plantHealth: s.plantHealth.name,
@@ -173,6 +195,7 @@ abstract final class WidgetBridge {
         await HomeWidget.saveWidgetData<String>(e.key, e.value as String);
       }
       await updateAll();
+      if (retry) _lastFingerprint = null;
     } on Object catch (e) {
       _lastFingerprint = null;
       debugPrint('Widget sync failed: $e');

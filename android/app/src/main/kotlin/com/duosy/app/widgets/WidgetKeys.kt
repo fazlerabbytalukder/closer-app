@@ -27,6 +27,9 @@ object WidgetKeys {
     const val COUNTDOWN_TITLE = "countdown_title"
     const val COUNTDOWN_EMOJI = "countdown_emoji"
     const val COUNTDOWN_DATE = "countdown_date"
+    const val COUNTDOWN_NEXT_TITLE = "countdown_next_title"
+    const val COUNTDOWN_NEXT_EMOJI = "countdown_next_emoji"
+    const val COUNTDOWN_NEXT_DATE = "countdown_next_date"
 
     const val STREAK_COUNT = "streak_count"
     const val PLANT_STAGE = "plant_stage"

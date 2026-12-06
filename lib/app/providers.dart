@@ -239,6 +239,8 @@ final eventsProvider = StreamProvider<List<Countdown>>((ref) {
 /// Upcoming events marked "show as countdown", soonest first (Home, the
 /// countdown widget, the countdown strip on the calendar).
 final countdownsProvider = Provider<AsyncValue<List<Countdown>>>((ref) {
+  // Worked out again when the day changes, so a passed event drops off.
+  ref.watch(clockProvider.select((t) => dayKey(t.value ?? DateTime.now())));
   final now = DateTime.now();
   return ref
       .watch(eventsProvider)

@@ -237,7 +237,9 @@ Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async
   final kind = TapKind.byId('${data['kind'] ?? 'heart'}');
   await HomeWidget.saveWidgetData<String>(WidgetKeys.tapEmoji, kind.emoji);
   final senderName = '${data['senderName'] ?? ''}';
-  if (senderName.isNotEmpty) {
+  // Only when the widget has no name yet: over a secret admirer's photo it
+  // shows "Secret admirer", and a tap mustn't give that away.
+  if (senderName.isNotEmpty && (await _read(WidgetKeys.partnerName) ?? '').isEmpty) {
     await HomeWidget.saveWidgetData<String>(WidgetKeys.partnerName, senderName);
   }
   await HomeWidget.updateWidget(qualifiedAndroidName: WidgetReceivers.partnerPhoto);

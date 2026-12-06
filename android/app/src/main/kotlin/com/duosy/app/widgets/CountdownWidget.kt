@@ -74,7 +74,10 @@ class CountdownWidget : GlanceAppWidget() {
             return
         }
 
-        val days = daysUntil(prefs.str(WidgetKeys.COUNTDOWN_DATE))
+        // The first event passed while the app was closed: the next one.
+        val first = daysUntil(prefs.str(WidgetKeys.COUNTDOWN_DATE))
+        val useNext = first == null || first < 0
+        val days = if (useNext) daysUntil(prefs.str(WidgetKeys.COUNTDOWN_NEXT_DATE)) else first
         if (days == null || days < 0) {
             WidgetContainer(palette, onClick) {
                 WidgetMessage(palette, context.getString(R.string.widget_countdown_empty), emoji = "📅")
@@ -82,8 +85,9 @@ class CountdownWidget : GlanceAppWidget() {
             return
         }
 
-        val title = prefs.str(WidgetKeys.COUNTDOWN_TITLE)
-        val emoji = prefs.str(WidgetKeys.COUNTDOWN_EMOJI).ifEmpty { "💕" }
+        val title = prefs.str(if (useNext) WidgetKeys.COUNTDOWN_NEXT_TITLE else WidgetKeys.COUNTDOWN_TITLE)
+        val emoji = prefs.str(if (useNext) WidgetKeys.COUNTDOWN_NEXT_EMOJI else WidgetKeys.COUNTDOWN_EMOJI)
+            .ifEmpty { "💕" }
         val wide = WidgetSizes.isWide(LocalSize.current)
 
         WidgetContainer(palette, onClick, padding = 14.dp) {
