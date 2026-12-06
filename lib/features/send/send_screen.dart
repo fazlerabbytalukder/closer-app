@@ -145,7 +145,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
       await LocationService.ensureReady();
       // Start the GPS fix while the user frames the shot.
       final known = _geo;
-      geoFuture = retakeOnly && known != null ? Future.value(known) : LocationService.current();
+      geoFuture = retakeOnly && known != null ? Future.syncValue(known) : LocationService.current();
       x = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 2000, maxHeight: 2000, imageQuality: 92);
     } on CloserException catch (e) {
       if (mounted) showToast(context, e.message, icon: Icons.location_off_rounded);
