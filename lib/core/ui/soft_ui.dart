@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
-export 'package:closer_app/core/ui/buddy.dart';
 
 /// Clean, flat page backdrop behind the main tabs (pale primary-50 in light
 /// mode, deep navy in dark), as in the design system's screens.

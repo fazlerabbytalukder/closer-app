@@ -553,10 +553,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// "Saved / screenshotted your photo" lines open that photo, while it's
   /// still in the chat. Never a snap: that would get round its view limit.
   VoidCallback? _photoOpener(List<ChatMessage> messages, ChatMessage line, String? me) {
-    final id = line.replyTo?.id;
-    if (id == null) return null;
-    final photo = messages.where((p) => p.id == id).firstOrNull;
-    if (photo == null || photo.type != MessageType.photo || photo.isDeleted || photo.mediaPath == null) return null;
+    final photo = photoBehindLine(messages, line);
+    if (photo == null) return null;
     return () => openChatPhotos(context, [photo.mediaPath!], onSave: (_) => _savePhoto(photo, me));
   }
 
@@ -566,9 +564,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     showToast(context, 'Saved to your photos', icon: Icons.download_done_rounded);
     // Saving their photo tells them, like a screenshot does: once per
     // photo, so saving it again doesn't keep pinging them.
-    final told = (ref.read(messagesProvider).value ?? const <ChatMessage>[]).any(
-      (e) => e.event == ChatEvent.saved && e.senderId == me && e.replyTo?.id == m.id,
-    );
+    final told = savedNoticeSent(ref.read(messagesProvider).value ?? const <ChatMessage>[], m, me);
     if (m.senderId != me && !told) {
       unawaited(
         _backend

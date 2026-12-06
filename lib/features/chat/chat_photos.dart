@@ -134,6 +134,22 @@ class ChatPhotoGrid extends StatelessWidget {
   }
 }
 
+/// Whether [me] has already told the sender about saving [photo] (a
+/// "saved" line about it is in the chat): saving it again stays quiet.
+bool savedNoticeSent(List<ChatMessage> messages, ChatMessage photo, String? me) =>
+    messages.any((e) => e.event == ChatEvent.saved && e.senderId == me && e.replyTo?.id == photo.id);
+
+/// The photo a "saved" / "screenshotted" [line] is about, when it can be
+/// shown again: still in the chat, not deleted, a plain photo. Never a snap,
+/// which would get round its view limit.
+ChatMessage? photoBehindLine(List<ChatMessage> messages, ChatMessage line) {
+  final id = line.replyTo?.id;
+  if (id == null) return null;
+  final photo = messages.where((p) => p.id == id).firstOrNull;
+  if (photo == null || photo.type != MessageType.photo || photo.isDeleted || photo.mediaPath == null) return null;
+  return photo;
+}
+
 /// Full-screen photos to swipe through (an album, or one photo), starting at
 /// [initial]. Pinch to zoom. [onSave] adds a download button for the photo
 /// on screen (the chat tells the sender, like a screenshot).
