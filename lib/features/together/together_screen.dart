@@ -96,7 +96,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
                       style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
                     ),
                     SizedBox(height: pair != null ? 22 : 70),
-                    if (pair != null) _StreakCard(streak: pair.streak),
+                    if (pair != null) _StreakCard(streak: pair.streak, timezone: pair.timezone),
                   ],
                 ),
               ),
@@ -623,13 +623,16 @@ class _PastPreview extends ConsumerWidget {
 
 /// White streak card on the header edge: mascot, title and this week's days.
 class _StreakCard extends StatelessWidget {
-  const _StreakCard({required this.streak});
+  const _StreakCard({required this.streak, required this.timezone});
 
   final Streak streak;
 
+  /// The pair's: streak days are counted there.
+  final String timezone;
+
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
+    final now = wallClockIn(timezone);
     final today = DateTime(now.year, now.month, now.day);
     final last = DateTime.tryParse(streak.lastBothActiveDate ?? '');
     bool done(DateTime d) {

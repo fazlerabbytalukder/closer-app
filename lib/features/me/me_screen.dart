@@ -32,9 +32,8 @@ enum _Tone {
 class MeScreen extends ConsumerWidget {
   const MeScreen({super.key});
 
-  void _editProfile(BuildContext context) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => const ProfileScreen(editing: true)),
-  );
+  void _editProfile(BuildContext context) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen(editing: true)));
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -74,13 +73,7 @@ class MeScreen extends ConsumerWidget {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: top + 140,
-                child: const HeroBackdrop(radius: 32),
-              ),
+              Positioned(left: 0, right: 0, top: 0, height: top + 140, child: const HeroBackdrop(radius: 32)),
               Padding(
                 padding: EdgeInsets.fromLTRB(20, top + 22, 20, 0),
                 child: Column(
@@ -91,11 +84,7 @@ class MeScreen extends ConsumerWidget {
                         Expanded(
                           child: Text(
                             'Me',
-                            style: context.tt.headlineLarge?.copyWith(
-                              color: Colors.white,
-                              fontSize: 40,
-                              height: 1.1,
-                            ),
+                            style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
                           ),
                         ),
                         _HeaderButton(
@@ -125,54 +114,35 @@ class MeScreen extends ConsumerWidget {
                 _MoodCard(
                   emoji: me.mood?.emoji,
                   title: me.mood?.label ?? 'Set your mood',
-                  subtitle: me.status?.text.isNotEmpty ?? false
-                      ? me.status!.text
-                      : 'Add a status for $name',
+                  subtitle: me.status?.text.isNotEmpty ?? false ? me.status!.text : 'Add a status for $name',
                   onTap: () => context.push('/mood'),
                 ),
                 if (AppConfig.monetizationEnabled) ...[
                   const SizedBox(height: Space.m),
                   CloserCard(
-                    gradient: plus
-                        ? null
-                        : LinearGradient(colors: context.cc.gradient),
+                    gradient: plus ? null : LinearGradient(colors: context.cc.gradient),
                     color: plus ? context.cc.accentTint : null,
                     onTap: () => context.push('/paywall?from=me'),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.workspace_premium_rounded,
-                          color: plus ? Brand.amber : Colors.white,
-                          size: 32,
-                        ),
+                        Icon(Icons.workspace_premium_rounded, color: plus ? Brand.amber : Colors.white, size: 32),
                         const SizedBox(width: Space.m),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                plus
-                                    ? 'Duosy Plus is active'
-                                    : 'Try Duosy Plus',
-                                style: context.tt.titleMedium?.copyWith(
-                                  color: plus ? null : Colors.white,
-                                ),
+                                plus ? 'Duosy Plus is active' : 'Try Duosy Plus',
+                                style: context.tt.titleMedium?.copyWith(color: plus ? null : Colors.white),
                               ),
                               Text(
                                 plus ? 'Shared with $name' : 'Unlimited sends, all packs, no ads — for both of you',
-                                style: context.tt.bodyMedium?.copyWith(
-                                  color: plus
-                                      ? context.cc.muted
-                                      : Colors.white70,
-                                ),
+                                style: context.tt.bodyMedium?.copyWith(color: plus ? context.cc.muted : Colors.white70),
                               ),
                             ],
                           ),
                         ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          color: plus ? null : Colors.white,
-                        ),
+                        Icon(Icons.chevron_right_rounded, color: plus ? null : Colors.white),
                       ],
                     ),
                   ),
@@ -253,9 +223,7 @@ class MeScreen extends ConsumerWidget {
                           if (version == null) 'Duosy' else 'Duosy $version',
                           if (backend.isSimulated) 'demo mode (on-device)',
                         ].join(' · '),
-                        style: context.tt.bodySmall?.copyWith(
-                          color: context.cc.muted,
-                        ),
+                        style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                       );
                     },
                   ),
@@ -271,11 +239,7 @@ class MeScreen extends ConsumerWidget {
 
 /// Frosted round button on the violet header (Figma: the pencil).
 class _HeaderButton extends StatelessWidget {
-  const _HeaderButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onTap,
-  });
+  const _HeaderButton({required this.icon, required this.tooltip, required this.onTap});
 
   final IconData icon;
   final String tooltip;
@@ -287,17 +251,11 @@ class _HeaderButton extends StatelessWidget {
       message: tooltip,
       child: Material(
         color: Colors.white.withValues(alpha: 0.22),
-        shape: CircleBorder(
-          side: BorderSide(color: Colors.white.withValues(alpha: 0.45)),
-        ),
+        shape: CircleBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.45))),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icon, color: Colors.white, size: 20),
-          ),
+          child: SizedBox(width: 44, height: 44, child: Icon(icon, color: Colors.white, size: 20)),
         ),
       ),
     );
@@ -306,12 +264,7 @@ class _HeaderButton extends StatelessWidget {
 
 /// Pink profile card with a ringed avatar and the mascot peeking in.
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({
-    required this.name,
-    required this.photo,
-    required this.subtitle,
-    required this.onTap,
-  });
+  const _ProfileCard({required this.name, required this.photo, required this.subtitle, required this.onTap});
 
   final String name;
   final String? photo;
@@ -329,17 +282,10 @@ class _ProfileCard extends StatelessWidget {
         child: Container(
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFF8CC6), Color(0xFFFFA9D3)],
-            ),
+            gradient: const LinearGradient(colors: [Color(0xFFFF8CC6), Color(0xFFFFA9D3)]),
             borderRadius: BorderRadius.circular(28),
             boxShadow: const [
-              BoxShadow(
-                color: Color(0x66FF5C9E),
-                blurRadius: 30,
-                offset: Offset(0, 18),
-                spreadRadius: -12,
-              ),
+              BoxShadow(color: Color(0x66FF5C9E), blurRadius: 30, offset: Offset(0, 18), spreadRadius: -12),
             ],
           ),
           child: Stack(
@@ -347,32 +293,15 @@ class _ProfileCard extends StatelessWidget {
               Positioned(
                 right: -4,
                 bottom: -22,
-                child:
-                    Image.asset(
-                          'assets/home/progress_mascot.png',
-                          width: 100,
-                          height: 110,
-                        )
-                        .animate(
-                          onPlay: loopUnlessStill(context, reverse: true),
-                        )
-                        .moveY(
-                          begin: 0,
-                          end: -4,
-                          duration: 1700.ms,
-                          curve: Curves.easeInOut,
-                        ),
+                child: Image.asset('assets/home/progress_mascot.png', width: 100, height: 110)
+                    .animate(onPlay: loopUnlessStill(context, reverse: true))
+                    .moveY(begin: 0, end: -4, duration: 1700.ms, curve: Curves.easeInOut),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 96, 16),
                 child: Row(
                   children: [
-                    Avatar(
-                      name: name,
-                      photo: photo,
-                      size: 62,
-                      ring: Colors.white,
-                    ),
+                    Avatar(name: name, photo: photo, size: 62, ring: Colors.white),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -382,19 +311,14 @@ class _ProfileCard extends StatelessWidget {
                             name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: context.tt.titleLarge?.copyWith(
-                              color: ink,
-                              fontSize: 22,
-                            ),
+                            style: context.tt.titleLarge?.copyWith(color: ink, fontSize: 22),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             subtitle,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: context.tt.bodyMedium?.copyWith(
-                              color: ink.withValues(alpha: 0.8),
-                            ),
+                            style: context.tt.bodyMedium?.copyWith(color: ink.withValues(alpha: 0.8)),
                           ),
                         ],
                       ),
@@ -412,12 +336,7 @@ class _ProfileCard extends StatelessWidget {
 
 /// Mint "Set your mood" card: white icon tile, title, status line, chevron.
 class _MoodCard extends StatelessWidget {
-  const _MoodCard({
-    required this.emoji,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
+  const _MoodCard({required this.emoji, required this.title, required this.subtitle, required this.onTap});
 
   final String? emoji;
   final String title;
@@ -446,17 +365,10 @@ class _MoodCard extends StatelessWidget {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(
-                    color: context.cc.card,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(14)),
                   alignment: Alignment.center,
                   child: emoji == null
-                      ? Icon(
-                          Icons.sentiment_satisfied_alt_outlined,
-                          color: tone.icon,
-                          size: 22,
-                        )
+                      ? Icon(Icons.sentiment_satisfied_alt_outlined, color: tone.icon, size: 22)
                       : Text(emoji!, style: const TextStyle(fontSize: 22)),
                 ),
                 const SizedBox(width: 14),
@@ -464,18 +376,8 @@ class _MoodCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        style: context.tt.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        subtitle,
-                        style: context.tt.bodySmall?.copyWith(
-                          color: context.cc.muted,
-                        ),
-                      ),
+                      Text(title, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(subtitle, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
                     ],
                   ),
                 ),
@@ -526,12 +428,7 @@ class _Group extends StatelessWidget {
             for (var i = 0; i < children.length; i++) ...[
               children[i],
               if (i < children.length - 1)
-                Divider(
-                  height: 1,
-                  indent: 16,
-                  endIndent: 16,
-                  color: context.cs.outlineVariant.withValues(alpha: 0.5),
-                ),
+                Divider(height: 1, indent: 16, endIndent: 16, color: context.cs.outlineVariant.withValues(alpha: 0.5)),
             ],
           ],
         ),
@@ -541,13 +438,7 @@ class _Group extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row({
-    required this.icon,
-    required this.tone,
-    required this.title,
-    required this.onTap,
-    this.chevron = true,
-  });
+  const _Row({required this.icon, required this.tone, required this.title, required this.onTap, this.chevron = true});
 
   final IconData icon;
   final _Tone tone;
@@ -570,25 +461,14 @@ class _Row extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: dark
-                    ? tone.icon.withValues(alpha: 0.2)
-                    : tone.background,
+                color: dark ? tone.icon.withValues(alpha: 0.2) : tone.background,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                icon,
-                size: 20,
-                color: dark ? tone.background : tone.icon,
-              ),
+              child: Icon(icon, size: 20, color: dark ? tone.background : tone.icon),
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Text(
-                title,
-                style: context.tt.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              child: Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
             ),
             if (chevron) const Icon(Icons.chevron_right_rounded),
           ],

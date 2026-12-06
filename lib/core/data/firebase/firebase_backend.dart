@@ -873,16 +873,9 @@ class FirebaseBackend implements CloserBackend {
 
   @override
   Future<void> submitMissMeter(int value) async {
-    final now = DateTime.now();
-    await _call('submitMissMeter', {
-      'value': value.clamp(0, MissMeter.max),
-      // The server accepts the device's local date if it is within a day of
-      // the pair's date, so late-night answers land on the day you meant.
-      'date':
-          '${now.year.toString().padLeft(4, '0')}-'
-          '${now.month.toString().padLeft(2, '0')}-'
-          '${now.day.toString().padLeft(2, '0')}',
-    });
+    // No date: the server files it under the pair's day, the one both
+    // partners see (todayMissMeterProvider).
+    await _call('submitMissMeter', {'value': value.clamp(0, MissMeter.max)});
   }
 
   // -------------------------------------------------------- daily question
@@ -1039,6 +1032,7 @@ class FirebaseBackend implements CloserBackend {
       'updatedAt': FieldValue.serverTimestamp(),
       'category': countdown.category.name,
       'endDate': countdown.endDate == null ? null : Timestamp.fromDate(countdown.endDate!),
+      'endDateKey': countdown.endDate == null ? null : dayKey(countdown.endDate!),
       'note': _clip(countdown.note.trim(), Countdown.maxNote),
       'place': _clip(countdown.place.trim(), Countdown.maxPlace),
       'isVirtual': countdown.isVirtual,
@@ -1124,6 +1118,7 @@ class FirebaseBackend implements CloserBackend {
       'text': _clip(todo.text.trim(), Todo.maxText),
       'assignee': todo.assignee,
       'due': todo.due == null ? null : Timestamp.fromDate(todo.due!),
+      'dueKey': todo.due == null ? null : dayKey(todo.due!),
     };
     if (todo.id.isEmpty) {
       await col.add({

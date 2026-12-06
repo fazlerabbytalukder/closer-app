@@ -533,7 +533,9 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
   Widget build(BuildContext context) {
     final pair = ref.watch(pairProvider).value;
     final name = ref.watch(partnerNameProvider);
-    final s = _draft ?? pair?.gameSchedule ?? const GameSchedule();
+    // Shown and edited in this phone's time; saving stores it in this
+    // phone's timezone (the server records the saver's).
+    final s = _draft ?? pair?.gameSchedule.inDeviceTime(DateTime.now()) ?? const GameSchedule();
     void set(GameSchedule v) => setState(() => _draft = v);
     return Scaffold(
       body: Column(

@@ -7,7 +7,10 @@
 
 import 'dart:convert';
 
+import 'package:closer_app/core/models/zone_clock.dart';
 import 'package:flutter/foundation.dart';
+
+export 'zone_clock.dart';
 
 DateTime? _date(Object? v) {
   if (v == null) return null;
@@ -1072,7 +1075,9 @@ class Countdown {
   factory Countdown.fromJson(String id, Map<String, dynamic> j) => Countdown(
     id: id,
     title: j['title'] as String? ?? '',
-    date: _date(j['date']) ?? DateTime.now(),
+    // All-day dates come from their day key: the timestamp is the creator's
+    // local midnight, a day early for a partner further west.
+    date: (j['hasTime'] == true ? null : parseDayKey(j['dateKey'])) ?? _date(j['date']) ?? DateTime.now(),
     emoji: j['emoji'] as String? ?? '📅',
     repeatsYearly: j['repeatsYearly'] as bool? ?? false,
     hasTime: j['hasTime'] as bool? ?? false,
@@ -1080,7 +1085,7 @@ class Countdown {
     remindDaysBefore: j['remindDaysBefore'] as int? ?? 1,
     createdBy: j['createdBy'] as String? ?? '',
     category: EventCategory.parse(j['category']),
-    endDate: _date(j['endDate']),
+    endDate: parseDayKey(j['endDateKey']) ?? _date(j['endDate']),
     note: j['note'] as String? ?? '',
     place: j['place'] as String? ?? '',
     isVirtual: j['isVirtual'] as bool? ?? false,
@@ -1338,6 +1343,7 @@ class GameSchedule {
     this.source = GameSource.duosy,
     this.nextSubjectUid,
     this.lastRunKey,
+    this.timezone,
   });
 
   factory GameSchedule.fromJson(Map<String, dynamic> j) => GameSchedule(
@@ -1348,7 +1354,40 @@ class GameSchedule {
     source: GameSource.parse(j['source']),
     nextSubjectUid: j['nextSubjectUid'] as String?,
     lastRunKey: j['lastRunKey'] as String?,
+    timezone: j['timezone'] as String?,
   );
+
+  /// The timezone [days], [hour] and [minute] are in: the one of whoever
+  /// saved the schedule (set by the server). Null means the device's.
+  final String? timezone;
+
+  /// The same schedule in the device's timezone, for showing and editing:
+  /// "Friday 21:00" set in London is "Saturday 03:00" in Dhaka. Saving it
+  /// stores it in the saver's timezone, so the time stays the same moment.
+  GameSchedule inDeviceTime(DateTime now) {
+    final tz = timezone;
+    if (tz == null) return this;
+    final wall = wallClockIn(tz, now);
+    final local = <int>{};
+    DateTime? sample;
+    for (var offset = 0; offset < 7; offset++) {
+      final day = DateTime(wall.year, wall.month, wall.day + offset);
+      if (!days.contains(day.weekday % 7)) continue;
+      final at = instantIn(tz, day.year, day.month, day.day, hour, minute);
+      local.add(at.weekday % 7);
+      sample ??= at;
+    }
+    final t = sample ?? instantIn(tz, wall.year, wall.month, wall.day, hour, minute);
+    return GameSchedule(
+      enabled: enabled,
+      days: days.isEmpty ? days : local,
+      hour: t.hour,
+      minute: t.minute,
+      source: source,
+      nextSubjectUid: nextSubjectUid,
+      lastRunKey: lastRunKey,
+    );
+  }
 
   /// Who the next scheduled game is about (set by the server).
   final String? nextSubjectUid;
@@ -1361,13 +1400,18 @@ class GameSchedule {
   /// server sends it within 15 minutes.
   DateTime? nextRun(DateTime now) {
     if (!enabled || days.isEmpty) return null;
+    // Days and the run key are the schedule's timezone's (the server runs it
+    // there); the result is a device-local moment.
+    final tz = timezone;
+    final wall = tz == null ? now : wallClockIn(tz, now);
     for (var offset = 0; offset <= 7; offset++) {
-      final day = DateTime(now.year, now.month, now.day + offset);
+      final day = DateTime(wall.year, wall.month, wall.day + offset);
       if (!days.contains(day.weekday % 7)) continue;
-      final at = DateTime(day.year, day.month, day.day, hour, minute);
+      final at = tz == null
+          ? DateTime(day.year, day.month, day.day, hour, minute)
+          : instantIn(tz, day.year, day.month, day.day, hour, minute);
       if (offset == 0) {
-        final key = '${day.year}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
-        if (lastRunKey == key) continue;
+        if (lastRunKey == dayKey(day)) continue;
         return at.isBefore(now) ? now : at;
       }
       return at;
@@ -1391,6 +1435,7 @@ class GameSchedule {
     source: source ?? this.source,
     nextSubjectUid: nextSubjectUid,
     lastRunKey: lastRunKey,
+    timezone: timezone,
   );
 
   Map<String, dynamic> toJson() => {
@@ -2155,7 +2200,8 @@ class Todo {
     listId: j['listId'] as String? ?? '',
     text: j['text'] as String? ?? '',
     assignee: j['assignee'] as String?,
-    due: _date(j['due']),
+    // A day, not a moment: the key keeps it the same day for both partners.
+    due: parseDayKey(j['dueKey']) ?? _date(j['due']),
     doneBy: j['doneBy'] as String?,
     doneAt: _date(j['doneAt']),
     createdBy: j['createdBy'] as String? ?? '',

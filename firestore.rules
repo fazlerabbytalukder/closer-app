@@ -211,7 +211,7 @@ service cloud.firestore {
                                    'remindDaysBefore', 'createdBy', 'createdAt', 'updatedAt',
                                    'lastRemindedFor', 'lastRemindedAt',
                                    'hasTime', 'remindMinutesBefore', 'nextRemindAt',
-                                   'category', 'endDate', 'note', 'place', 'isVirtual',
+                                   'category', 'endDate', 'endDateKey', 'note', 'place', 'isVirtual',
                                    'showAsCountdown', 'done', 'ratings'])
             && d.title is string && d.title.size() > 0 && d.title.size() <= 60
             && d.date is timestamp
@@ -226,6 +226,7 @@ service cloud.firestore {
             && (!('nextRemindAt' in d) || d.nextRemindAt is timestamp)
             && (!('category' in d) || d.category in ['date', 'meetup', 'trip', 'call', 'birthday', 'anniversary', 'other'])
             && (!('endDate' in d) || d.endDate == null || (d.endDate is timestamp && d.endDate >= d.date))
+            && (!('endDateKey' in d) || d.endDateKey == null || (d.endDateKey is string && d.endDateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
             && (!('note' in d) || (d.note is string && d.note.size() <= 500))
             && (!('place' in d) || (d.place is string && d.place.size() <= 120))
             && (!('isVirtual' in d) || d.isVirtual is bool)
@@ -378,11 +379,12 @@ service cloud.firestore {
 
       match /todos/{todoId} {
         function validTodo(d) {
-          return d.keys().hasOnly(['listId', 'text', 'assignee', 'due', 'doneBy', 'doneAt', 'createdBy', 'createdAt'])
+          return d.keys().hasOnly(['listId', 'text', 'assignee', 'due', 'dueKey', 'doneBy', 'doneAt', 'createdBy', 'createdAt'])
             && d.listId is string && d.listId.size() <= 64
             && d.text is string && d.text.size() > 0 && d.text.size() <= 200
             && (d.assignee == null || d.assignee in pairData(pairId).memberIds)
             && (d.due == null || d.due is timestamp)
+            && (!('dueKey' in d) || d.dueKey == null || (d.dueKey is string && d.dueKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
             && (d.doneBy == null || d.doneBy == request.auth.uid || d.doneBy == resource.data.doneBy)
             && (d.doneAt == null || d.doneAt is timestamp);
         }

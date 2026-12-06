@@ -1,0 +1,66 @@
+import 'package:flutter/foundation.dart';
+import 'package:timezone/data/latest_10y.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
+
+/// Days and times in a named timezone ("Asia/Dhaka"), for what the server
+/// counts in the pair's timezone (streak days, the miss meter) or a
+/// schedule's. The two partners may live in different timezones, and the
+/// device's own date is then a day off for one of them part of the time.
+
+bool _loaded = false;
+
+tz.Location? _location(String name) {
+  if (!_loaded) {
+    tzdata.initializeTimeZones();
+    _loaded = true;
+  }
+  try {
+    return tz.getLocation(name);
+  } on Object catch (e) {
+    debugPrint('zone_clock: unknown timezone $name: $e');
+    return null;
+  }
+}
+
+/// The wall-clock time in [timezone] at [at] (default now), as a plain
+/// DateTime whose fields are that zone's. The device's time when the zone
+/// is unknown.
+DateTime wallClockIn(String timezone, [DateTime? at]) {
+  final now = at ?? DateTime.now();
+  final loc = _location(timezone);
+  if (loc == null) return now;
+  final t = tz.TZDateTime.from(now, loc);
+  return DateTime(t.year, t.month, t.day, t.hour, t.minute, t.second);
+}
+
+/// yyyy-mm-dd of [d]'s fields.
+String dayKey(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// Today (yyyy-mm-dd) in [timezone].
+String todayKeyIn(String timezone, [DateTime? at]) => dayKey(wallClockIn(timezone, at));
+
+/// How long until the day ends in [timezone].
+Duration untilMidnightIn(String timezone, [DateTime? at]) {
+  final now = at ?? DateTime.now();
+  final loc = _location(timezone);
+  if (loc == null) return DateTime(now.year, now.month, now.day + 1).difference(now);
+  final t = tz.TZDateTime.from(now, loc);
+  return tz.TZDateTime(loc, t.year, t.month, t.day + 1).difference(t);
+}
+
+/// The instant of [year]-[month]-[day] [hour]:[minute] wall-clock time in
+/// [timezone], as a device-local DateTime.
+DateTime instantIn(String timezone, int year, int month, int day, int hour, int minute) {
+  final loc = _location(timezone);
+  if (loc == null) return DateTime(year, month, day, hour, minute);
+  return tz.TZDateTime(loc, year, month, day, hour, minute).toLocal();
+}
+
+/// A yyyy-mm-dd key as a local date (midnight), or null.
+DateTime? parseDayKey(Object? key) {
+  if (key is! String) return null;
+  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(key);
+  if (m == null) return null;
+  return DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
+}

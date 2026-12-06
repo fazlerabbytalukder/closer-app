@@ -18,7 +18,6 @@ import {
   userError,
   firstName,
   localDateKey,
-  daysBetween,
   notify,
   notifyMany,
 } from "./common";
@@ -35,12 +34,10 @@ export const submitMissMeter = onCall<{pairId?: string; value?: unknown; date?: 
     if (!Number.isFinite(raw)) throw userError("invalid-argument", "bad-value", "Pick how much first.");
     const value = Math.max(0, Math.min(MAX, Math.round(raw)));
 
-    // Use the device's date when it's within a day of the pair's date, so a
-    // late-night answer counts for the day the person meant.
-    const pairToday = localDateKey(new Date(), ctx.pair.timezone);
-    const asked = typeof req.data?.date === "string" ? req.data.date : "";
-    const date =
-      /^\d{4}-\d{2}-\d{2}$/.test(asked) && Math.abs(daysBetween(pairToday, asked)) <= 1 ? asked : pairToday;
+    // Always the pair's day: both partners must land on the same doc, or it
+    // never reveals when their own dates differ (different timezones).
+    // Older apps still send their device date; it is ignored.
+    const date = localDateKey(new Date(), ctx.pair.timezone);
 
     const ref = ctx.pairRef.collection("missMeters").doc(date);
     let revealed = false as boolean;

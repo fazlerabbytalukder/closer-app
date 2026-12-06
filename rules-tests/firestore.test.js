@@ -312,3 +312,20 @@ describe("function-only data", () => {
     await assertFails(setDoc(doc(alice(), "entitlements/alice"), {premium: true}));
   });
 });
+
+describe("day keys (all-day dates both partners read the same)", () => {
+  test("a to-do may carry its due day as a key", async () => {
+    const todo = {listId: "", text: "Book tickets", assignee: null, due: new Date(2026, 11, 25),
+      dueKey: "2026-12-25", doneBy: null, doneAt: null, createdBy: "alice", createdAt: serverTimestamp()};
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/todos/t1`), todo));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/todos/t2`), {...todo, dueKey: "25/12/2026"}));
+  });
+
+  test("an event may carry its end day as a key", async () => {
+    const event = {title: "Trip", date: new Date(2026, 11, 25), dateKey: "2026-12-25",
+      endDate: new Date(2026, 11, 27), endDateKey: "2026-12-27", createdBy: "alice",
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp()};
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/c1`), event));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/c2`), {...event, endDateKey: "soon"}));
+  });
+});

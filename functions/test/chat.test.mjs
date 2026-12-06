@@ -1,4 +1,4 @@
-// Chat triggers against the emulators: deleting a message for both people.
+// Chat triggers and the miss meter against the emulators.
 // Run from the repo root: tool/test_functions.sh
 import assert from "node:assert/strict";
 import {test} from "node:test";
@@ -52,4 +52,48 @@ test("unsend: replies lose their copy of the text, and the photo file goes", asy
   assert.equal((await notice.get()).get("replyTo.preview"), "📷 Photo", "events keep theirs");
   const gone = await eventually(async () => !(await bucket.file(mediaPath).exists())[0]);
   assert.ok(gone, "the photo file is deleted");
+});
+
+const AUTH = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST || "127.0.0.1:9099"}`;
+const FUNCTIONS = `http://${process.env.FUNCTIONS_EMULATOR_HOST || "127.0.0.1:5001"}/${PROJECT}/europe-west1`;
+
+async function signUp(name) {
+  const res = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({email: `${name}-${Date.now()}@test.dev`, password: "secret123", returnSecureToken: true}),
+  });
+  const j = await res.json();
+  return {uid: j.localId, token: j.idToken};
+}
+
+async function call(user, fn, data = {}) {
+  const res = await fetch(`${FUNCTIONS}/${fn}`, {
+    method: "POST",
+    headers: {"Content-Type": "application/json", "Authorization": `Bearer ${user.token}`},
+    body: JSON.stringify({data}),
+  });
+  const j = await res.json();
+  if (j.error) throw Object.assign(new Error(j.error.message), {status: j.error.status});
+  return j.result;
+}
+
+test("miss meter: partners whose own dates differ still share one day and reveal", async () => {
+  const a = await signUp("nyc");
+  const b = await signUp("dhaka");
+  const pairRef = db.collection("pairs").doc();
+  await pairRef.set({
+    memberIds: [a.uid, b.uid], status: "active", mode: "couple", pairedAt: Timestamp.now(), timezone: "Asia/Dhaka",
+  });
+  await db.doc(`users/${a.uid}`).set({displayName: "Ann", pairId: pairRef.id, timezone: "America/New_York"});
+  await db.doc(`users/${b.uid}`).set({displayName: "Bo", pairId: pairRef.id, timezone: "Asia/Dhaka"});
+
+  // Older apps send their own device date: a day apart here.
+  const first = await call(a, "submitMissMeter", {value: 40, date: "2020-01-01"});
+  const second = await call(b, "submitMissMeter", {value: 70, date: "2020-01-02"});
+  assert.equal(first.date, second.date, "one shared day");
+  assert.equal(second.revealed, true);
+  assert.deepEqual(second.values, {[a.uid]: 40, [b.uid]: 70});
+  const docs = await pairRef.collection("missMeters").get();
+  assert.equal(docs.size, 1);
 });

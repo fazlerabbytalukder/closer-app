@@ -56,7 +56,9 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
     final plant = pair.plant;
     final wilted = plant.health == PlantHealth.wilted;
     final now = DateTime.now();
-    final today = DateFormat('yyyy-MM-dd').format(now);
+    // The server counts streak days in the pair's timezone: the device's own
+    // date is a day off for a partner elsewhere part of the day.
+    final today = todayKeyIn(pair.timezone, now);
     final active = s.activeOn(today);
     final meActive = active.contains(me);
     final partnerActive = active.any((u) => u != me);
@@ -128,6 +130,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                   plant,
                   today,
                   now,
+                  untilMidnightIn(pair.timezone, now),
                   meActive: meActive,
                   partnerActive: partnerActive,
                   partner: name,
@@ -269,7 +272,8 @@ List<Widget> _banners(
   Streak s,
   Plant plant,
   String today,
-  DateTime now, {
+  DateTime now,
+  Duration untilDayEnds, {
   required bool meActive,
   required bool partnerActive,
   required String partner,
@@ -313,8 +317,7 @@ List<Widget> _banners(
       ),
     );
   } else {
-    final midnight = DateTime(now.year, now.month, now.day + 1);
-    final left = midnight.difference(now);
+    final left = untilDayEnds;
     final time = left.inHours > 0 ? '${left.inHours}h ${left.inMinutes % 60}m' : '${left.inMinutes}m';
     final who = !meActive && !partnerActive
         ? 'Both of you still need to show up.'

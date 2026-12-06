@@ -120,11 +120,13 @@ final missMetersProvider = StreamProvider<List<MissMeter>>((ref) {
   return ref.watch(backendProvider).watchMissMeters(id);
 });
 
-/// Today's miss meter (device-local date), or null before anyone answered.
+/// Today's miss meter, or null before anyone answered. "Today" is the
+/// pair's day (the server keys the meter by it), so both partners share one
+/// even in different timezones. Re-checked every minute for midnight.
 final todayMissMeterProvider = Provider<MissMeter?>((ref) {
-  final n = DateTime.now();
-  final key =
-      '${n.year.toString().padLeft(4, '0')}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+  ref.watch(clockProvider);
+  final tz = ref.watch(pairProvider).value?.timezone ?? 'UTC';
+  final key = todayKeyIn(tz);
   final list = ref.watch(missMetersProvider).value ?? const <MissMeter>[];
   return list.where((m) => m.date == key).firstOrNull;
 });
