@@ -23,6 +23,7 @@ import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_app/features/chat/chat_outbox.dart';
 import 'package:closer_app/features/chat/chat_photos.dart';
+import 'package:closer_app/features/chat/snap_camera.dart';
 import 'package:closer_app/features/chat/snap_widgets.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:closer_app/features/me/partner_profile_screen.dart';
@@ -533,29 +534,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _lastTypingSent = DateTime(0);
   }
 
-  /// Snaps are camera videos only, like Snapchat.
+  /// Snaps are camera videos only, like Snapchat, filmed in the app's own
+  /// camera so every phone gets the same 15-second countdown.
   Future<void> _pickSnap() async {
     FocusManager.instance.primaryFocus?.unfocus();
-    final XFile? x;
-    try {
-      x = await _picking(
-        () => ImagePicker().pickVideo(
-          source: ImageSource.camera,
-          maxDuration: const Duration(seconds: ChatMessage.maxVideoSeconds),
-        ),
-      );
-    } on Object catch (e) {
-      debugPrint('Snap camera: $e');
-      if (mounted) showToast(context, 'Allow the camera to send a snap', icon: Icons.videocam_off_rounded);
-      return;
-    }
-    if (x == null || !mounted) return;
-    final choice = await showSnapSendSheet(context, x.path, _partnerName);
+    final path = await _picking(() => SnapCamera.open(context));
+    if (path == null || !mounted) return;
+    final choice = await showSnapSendSheet(context, path, _partnerName);
     if (choice == null || !mounted) return;
     await _send(
       ChatDraft(
         type: MessageType.snap,
-        localPath: x.path,
+        localPath: path,
         viewLimit: choice.views,
         // Clamp: the camera can run a few ms past the limit.
         durationMs: choice.durationMs.clamp(1, ChatMessage.maxVideoSeconds * 1000),

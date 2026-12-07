@@ -16,9 +16,12 @@
     <uses-permission android:name="android.permission.DETECT_SCREEN_RECORDING" />
     <!-- Chat: save photos to the gallery on Android 9 and below. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
-    <!-- Audio calls (flutter_callkit_incoming): it asks for the camera too,
-         for video calls, which Duosy doesn't have. -->
-    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+    <!-- Chat: snaps are filmed in the app's own camera (same 15-second
+         countdown on every phone). Phones without a camera can still install. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Audio calls (flutter_callkit_incoming) only film in video calls, which
+         Duosy doesn't have. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" tools:node="remove" />
     <!-- Agora asks for the phone state; Duosy never requests it (callkit
          falls back to the audio mode without it). -->

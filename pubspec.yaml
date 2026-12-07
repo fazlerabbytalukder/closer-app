@@ -80,6 +80,7 @@ dependencies:
     path: packages/flutter_callkit_incoming
   video_compress: ^3.1.4
   package_info_plus: ^10.2.2
+  camera: ^0.12.2
 
 dev_dependencies:
   flutter_test:
