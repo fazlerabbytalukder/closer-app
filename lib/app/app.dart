@@ -276,7 +276,9 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       darkTheme: AppTheme.build(Brightness.dark, mode),
       themeMode: themeMode,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      supportedLocales: const [Locale('en'), Locale('de'), Locale('fr'), Locale('es')],
+      // English only until the app's own text is translated: otherwise a German
+      // phone gets German pickers and buttons around English screens.
+      supportedLocales: const [Locale('en')],
     );
   }
 }

@@ -83,7 +83,9 @@ class BubbleChatApp extends ConsumerWidget {
       darkTheme: AppTheme.build(Brightness.dark, mode),
       themeMode: ref.watch(themeModeProvider),
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      supportedLocales: const [Locale('en'), Locale('de'), Locale('fr'), Locale('es')],
+      // English only until the app's own text is translated: otherwise a German
+      // phone gets German pickers and buttons around English screens.
+      supportedLocales: const [Locale('en')],
       home: paired
           ? const ChatScreen(inBubble: true)
           : me.isLoading
