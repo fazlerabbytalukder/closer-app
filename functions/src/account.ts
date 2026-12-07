@@ -4,6 +4,7 @@
  */
 import {randomUUID} from "node:crypto";
 import {ZipArchive} from "archiver";
+import type {Readable} from "node:stream";
 import {onCall} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {onDocumentWritten} from "firebase-functions/v2/firestore";
@@ -222,7 +223,22 @@ export const exportMemories = onCall<{pairId?: string}>(
       goodnights: goodnights.docs.map(plain),
       capsules,
     };
-    archive.append(JSON.stringify(json, null, 2), {name: "memories.json"});
+    // One entry at a time: queued all at once, a big chat would open
+    // thousands of photo downloads together.
+    const put = (source: string | Readable, name: string) => new Promise<void>((resolve, reject) => {
+      const ok = () => {
+        archive.off("error", fail);
+        resolve();
+      };
+      const fail = (e: unknown) => {
+        archive.off("entry", ok);
+        reject(e);
+      };
+      archive.once("entry", ok);
+      archive.once("error", fail);
+      archive.append(source, {name});
+    });
+    await put(JSON.stringify(json, null, 2), "memories.json");
 
     // Every photo, once each: memories, chat photos, letters, the timeline,
     // wishes and the shrines.
@@ -235,7 +251,7 @@ export const exportMemories = onCall<{pairId?: string}>(
       if (!exists) return;
       added.add(path);
       const ext = path.match(/[.](jpe?g|png|webp|heic)$/i)?.[0] ?? ".jpg";
-      archive.append(f.createReadStream(), {name: `${folder}/${name}${ext}`});
+      await put(f.createReadStream(), `${folder}/${name}${ext}`);
     };
     for (const item of items.docs) {
       await addPhoto(item.get("storagePath"), "photos", `${dayOf(item.get("createdAt"))}_${item.id}`);
