@@ -329,18 +329,37 @@ class _DayCell extends StatelessWidget {
   }
 }
 
+/// "4:00 PM for Sam" (with the day when it's another date there) when the
+/// partner's clock shows something else at [instant]; null when it's the same.
+String? partnerTimeAt(DateTime instant, AppUser? partner, String name) {
+  if (partner == null) return null;
+  final theirs = otherWallClock(instant, partner.timezone);
+  if (theirs == null) return null;
+  final l = instant.toLocal();
+  final sameDay = theirs.year == l.year && theirs.month == l.month && theirs.day == l.day;
+  return '${(sameDay ? DateFormat.jm() : DateFormat('EEE h:mm a')).format(theirs)} for $name';
+}
+
 /// One event in a list. [day] shows "Day 2 of 4" for multi-day events.
-class EventTile extends StatelessWidget {
+class EventTile extends ConsumerWidget {
   const EventTile({required this.event, super.key, this.day});
 
   final Countdown event;
   final DateTime? day;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final e = event;
     final now = DateTime.now();
     final start = e.nextOccurrence(now);
+    // A set time is one moment for both: say what it is on their clock.
+    final theirs = e.hasTime && e.endDate == null
+        ? partnerTimeAt(
+            e.repeatsYearly ? start : e.date,
+            ref.watch(partnerProvider).value,
+            ref.watch(partnerNameProvider),
+          )
+        : null;
     final when = [
       if (day == null) DateFormat('EEE d MMM').format(e.repeatsYearly ? start : e.date),
       if (e.endDate != null) 'until ${DateFormat('d MMM').format(e.endDate!)}',
@@ -380,6 +399,13 @@ class EventTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                   ),
+                  if (theirs != null)
+                    Text(
+                      theirs,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.tt.bodySmall?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w700),
+                    ),
                 ],
               ),
             ),
@@ -941,11 +967,25 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                     }
                   },
                 ),
-                if (!_allDay && _endDate == null)
+                if (!_allDay && _endDate == null) ...[
                   _pickerRow(Icons.schedule_rounded, SoftTone.mint, _time.format(context), () async {
                     final t = await showTimePicker(context: context, initialTime: _time);
                     if (t != null) setState(() => _time = t);
                   }),
+                  if (partnerTimeAt(
+                        DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute),
+                        ref.watch(partnerProvider).value,
+                        ref.watch(partnerNameProvider),
+                      )
+                      case final theirs?)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
+                      child: Text(
+                        'That’s $theirs. Reminders reach you both at the same moment.',
+                        style: context.tt.bodySmall?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                ],
                 if (_endDate != null)
                   _pickerRow(
                     Icons.date_range_rounded,

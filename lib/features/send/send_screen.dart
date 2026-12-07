@@ -145,6 +145,35 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
     }
   }
 
+  /// Another photo: a new one from the camera, or one from the gallery.
+  Future<void> _changePhoto() async {
+    final source = await showSoftSheet<ImageSource>(
+      context,
+      header: const SoftSheetHeader(
+        icon: Icon(Icons.add_photo_alternate_outlined),
+        title: 'Another photo',
+        subtitle: 'Stickers and your caption stay.',
+        tone: SoftTone.pink,
+      ),
+      children: [
+        SoftOptionTile(
+          icon: Icons.photo_camera_outlined,
+          title: 'Camera',
+          subtitle: 'Take a new one',
+          tone: SoftTone.pink,
+          onTap: () => Navigator.pop(context, ImageSource.camera),
+        ),
+        SoftOptionTile(
+          icon: Icons.image_outlined,
+          title: 'Gallery',
+          subtitle: 'Pick one you have',
+          onTap: () => Navigator.pop(context, ImageSource.gallery),
+        ),
+      ],
+    );
+    if (source != null && mounted) await _pick(source);
+  }
+
   /// Checks location permission, starts finding the position, opens the
   /// camera, then waits for the fix so the photo can be stamped.
   Future<void> _captureLocation({bool retakeOnly = false}) async {
@@ -638,7 +667,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                 CircleIconButton(
                   icon: Icons.refresh_rounded,
                   tooltip: 'Choose another photo',
-                  onTap: () => _pick(ImageSource.gallery),
+                  onTap: _changePhoto,
                 ),
               ],
             ),

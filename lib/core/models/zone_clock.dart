@@ -64,3 +64,15 @@ DateTime? parseDayKey(Object? key) {
   if (m == null) return null;
   return DateTime(int.parse(m[1]!), int.parse(m[2]!), int.parse(m[3]!));
 }
+
+/// What the clock shows in [timezone] at [instant], or null when it shows
+/// the same as this phone's (same zone, or the zone isn't known yet: 'UTC'
+/// is what a profile has before the app reports its zone, and a name this
+/// phone doesn't know can't be shown).
+DateTime? otherWallClock(DateTime instant, String timezone) {
+  if (timezone.isEmpty || timezone == 'UTC' || _location(timezone) == null) return null;
+  final theirs = wallClockIn(timezone, instant);
+  final l = instant.toLocal();
+  final mine = DateTime(l.year, l.month, l.day, l.hour, l.minute, l.second);
+  return theirs == mine ? null : theirs;
+}
