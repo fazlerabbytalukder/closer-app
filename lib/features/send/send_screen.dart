@@ -82,6 +82,9 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   final _stickers = <_Sticker>[];
 
   String? _photo;
+
+  /// The photo's framer; a new photo gets a new one.
+  var _framer = GlobalKey<PhotoFramerState>();
   String _noteBg = noteBackgrounds.first.id;
   String _noteFont = 'rounded';
   bool _saveToMemories = true;
@@ -133,7 +136,12 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
 
   Future<void> _pick(ImageSource source) async {
     final x = await ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 92);
-    if (x != null) setState(() => _photo = x.path);
+    if (x != null) {
+      setState(() {
+        _photo = x.path;
+        _framer = GlobalKey<PhotoFramerState>();
+      });
+    }
   }
 
   /// Checks location permission, starts finding the position, opens the
@@ -455,7 +463,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   /// The chosen photo in a white photo-frame card (Figma location polaroid).
   /// Only the inner square is captured, so the frame never ends up in the
   /// sent image. The sticker tip sits on the frame's bottom strip.
-  Widget _framed(Widget child, GlobalKey key) {
+  Widget _framed(Widget child, GlobalKey key, {Widget? trailing}) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
@@ -495,6 +503,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                       style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
                     ),
                   ),
+                  ?trailing,
                 ],
               ),
             ),
@@ -560,8 +569,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
               builder: (context, c) => Stack(
                 fit: StackFit.expand,
                 children: [
-                  // A new photo starts afresh.
-                  PhotoFramer(key: ValueKey(photo), path: photo),
+                  PhotoFramer(key: _framer, path: photo),
                   for (final s in _stickers)
                     Positioned(
                       left: s.offset.dx - 28 * s.scale,
@@ -580,6 +588,11 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
               ),
             ),
             _photoKey,
+            trailing: IconButton(
+              tooltip: 'Rotate',
+              onPressed: () => _framer.currentState?.rotate(),
+              icon: Icon(Icons.rotate_90_degrees_cw_outlined, color: context.cc.muted),
+            ),
           ),
           // Caption pill and round tool buttons (Figma "send location after
           // click photo" row).

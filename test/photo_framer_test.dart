@@ -102,4 +102,37 @@ void main() {
     expect(offset.dy.abs(), lessThanOrEqualTo((300 * scale - 300) / 2 + 0.01));
     expect(offset.dy, greaterThan(0), reason: 'dragged down');
   });
+
+  testWidgets('a quarter turn lays a tall photo on its side, filling the square', (t) async {
+    final path = await t.runAsync(_tallPhoto);
+    final key = GlobalKey<PhotoFramerState>();
+    await t.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox.square(
+            dimension: 300,
+            child: PhotoFramer(key: key, path: path!),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 20 && _placement(t).$1 == 1; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pump();
+    }
+    Size photo() => t.getSize(find.descendant(of: find.byType(PhotoFramer), matching: find.byType(RotatedBox)).last);
+    expect(photo(), const Size(150, 300));
+
+    key.currentState!.rotate();
+    await t.pump();
+    expect(photo(), const Size(300, 150), reason: 'on its side');
+    expect(_placement(t).$1, closeTo(2, 0.01), reason: 'still fills the square');
+    expect(_placement(t).$2, Offset.zero);
+
+    for (var i = 0; i < 3; i++) {
+      key.currentState!.rotate();
+    }
+    await t.pump();
+    expect(photo(), const Size(150, 300), reason: 'four turns: back as it was');
+  });
 }

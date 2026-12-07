@@ -1,13 +1,17 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The chosen photo in its square frame, the way it lands on the widget:
 /// pinch to make it bigger or smaller, drag to move it, double-tap to switch
-/// between filling the square and showing all of it. What's on screen is
+/// between filling the square and showing all of it, [PhotoFramerState.rotate]
+/// for a quarter turn. While a finger is down a thirds grid helps line it up
+/// (it can't be sent: sending needs a tap elsewhere). What's on screen is
 /// what's sent (the frame is captured).
 ///
 /// Zoomed out past the edges, the rest of the square is the same photo,
@@ -18,12 +22,24 @@ class PhotoFramer extends StatefulWidget {
   final String path;
 
   @override
-  State<PhotoFramer> createState() => _PhotoFramerState();
+  State<PhotoFramer> createState() => PhotoFramerState();
 }
 
-class _PhotoFramerState extends State<PhotoFramer> {
-  /// Width / height of the photo, once it has loaded.
-  double? _aspect;
+class PhotoFramerState extends State<PhotoFramer> {
+  /// Width / height of the file, once it has loaded.
+  double? _loaded;
+
+  /// Quarter turns clockwise.
+  int _turns = 0;
+
+  /// Width / height as shown (a quarter turn swaps them).
+  double? get _aspect {
+    final a = _loaded;
+    return a == null || _turns.isEven ? a : 1 / a;
+  }
+
+  /// The photo is being moved or pinched: show the grid.
+  bool _touching = false;
   ImageStream? _stream;
   ImageStreamListener? _listener;
 
@@ -54,7 +70,7 @@ class _PhotoFramerState extends State<PhotoFramer> {
     _stream = _image.resolve(createLocalImageConfiguration(context));
     _listener = ImageStreamListener((info, _) {
       if (!mounted) return;
-      setState(() => _aspect = info.image.width / info.image.height);
+      setState(() => _loaded = info.image.width / info.image.height);
     });
     _stream!.addListener(_listener!);
   }
@@ -86,7 +102,18 @@ class _PhotoFramerState extends State<PhotoFramer> {
     return Offset(o.dx.clamp(-maxX, maxX), o.dy.clamp(-maxY, maxY));
   }
 
+  /// A quarter turn clockwise; starts filling the square again.
+  void rotate() {
+    unawaited(HapticFeedback.selectionClick());
+    setState(() {
+      _turns = (_turns + 1) % 4;
+      _scale = _fill;
+      _offset = Offset.zero;
+    });
+  }
+
   void _toggle(double side) {
+    unawaited(HapticFeedback.lightImpact());
     setState(() {
       _scale = (_scale - _fill).abs() < 0.01 ? 1 : _fill;
       _offset = _clamp(Offset.zero, _scale, side);
@@ -118,6 +145,7 @@ class _PhotoFramerState extends State<PhotoFramer> {
                   _startFocal = d.localFocalPoint - Offset(side / 2, side / 2);
                 }
                 ..onEnd = (d) {
+                  if (d.pointerCount == 0) setState(() => _touching = false);
                   final quick = DateTime.now().difference(_downAt) < const Duration(milliseconds: 250);
                   if (!quick || _moved > 12 || d.pointerCount > 0) {
                     _lastTap = null;
@@ -133,6 +161,8 @@ class _PhotoFramerState extends State<PhotoFramer> {
                 }
                 ..onUpdate = (d) => setState(() {
                   _moved += d.focalPointDelta.distance;
+                  // Not for a tap (double-tap would flash it).
+                  _touching = _moved > 12 || d.pointerCount > 1;
                   final scale = (_startScale * d.scale).clamp(1.0, _fill * _maxZoom);
                   // The point of the photo under the fingers stays under them.
                   final focal = d.localFocalPoint - Offset(side / 2, side / 2);
@@ -149,7 +179,10 @@ class _PhotoFramerState extends State<PhotoFramer> {
                 // Behind a zoomed-out photo: itself, blurred.
                 ImageFiltered(
                   imageFilter: ui.ImageFilter.blur(sigmaX: 24, sigmaY: 24, tileMode: TileMode.clamp),
-                  child: Image(image: _image, fit: BoxFit.cover),
+                  child: RotatedBox(
+                    quarterTurns: _turns,
+                    child: Image(image: _image, fit: BoxFit.cover),
+                  ),
                 ),
                 Center(
                   child: Transform.translate(
@@ -158,11 +191,15 @@ class _PhotoFramerState extends State<PhotoFramer> {
                       scale: _scale,
                       child: SizedBox.fromSize(
                         size: fitted,
-                        child: Image(image: _image, fit: BoxFit.fill),
+                        child: RotatedBox(
+                          quarterTurns: _turns,
+                          child: Image(image: _image, fit: BoxFit.fill),
+                        ),
                       ),
                     ),
                   ),
                 ),
+                if (_touching) const IgnorePointer(child: CustomPaint(painter: _ThirdsGrid())),
               ],
             ),
           ),
@@ -182,4 +219,26 @@ class _EagerScaleRecognizer extends ScaleGestureRecognizer {
     super.addAllowedPointer(event);
     resolve(GestureDisposition.accepted);
   }
+}
+
+/// Lines at the thirds, to line the photo up.
+class _ThirdsGrid extends CustomPainter {
+  const _ThirdsGrid();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = const Color(0x99FFFFFF)
+      ..strokeWidth = 1;
+    for (var i = 1; i < 3; i++) {
+      final x = size.width * i / 3;
+      final y = size.height * i / 3;
+      canvas
+        ..drawLine(Offset(x, 0), Offset(x, size.height), line)
+        ..drawLine(Offset(0, y), Offset(size.width, y), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ThirdsGrid old) => false;
 }
