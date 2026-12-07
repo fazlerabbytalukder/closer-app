@@ -14,6 +14,7 @@ import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/send/doodle_canvas.dart';
+import 'package:closer_app/features/send/photo_framer.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -489,7 +490,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                   Expanded(
                     child: Text(
                       _stickers.isEmpty
-                          ? 'Pinch to zoom, then add a caption or stickers'
+                          ? 'Pinch to resize, drag to move, double-tap to fit or fill'
                           : 'Drag stickers to move, pinch to resize, long-press to remove',
                       style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
                     ),
@@ -559,11 +560,8 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
               builder: (context, c) => Stack(
                 fit: StackFit.expand,
                 children: [
-                  InteractiveViewer(
-                    minScale: 1,
-                    maxScale: 4,
-                    child: Image.file(File(photo), fit: BoxFit.cover, width: c.maxWidth, height: c.maxHeight),
-                  ),
+                  // A new photo starts afresh.
+                  PhotoFramer(key: ValueKey(photo), path: photo),
                   for (final s in _stickers)
                     Positioned(
                       left: s.offset.dx - 28 * s.scale,
