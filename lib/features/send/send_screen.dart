@@ -524,7 +524,17 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
 
   Widget _photoTab() {
     final photo = _photo;
-    return LayoutBuilder(builder: (context, c) => _photoList(photo, c.maxHeight));
+    return LayoutBuilder(
+      builder: (_, c) {
+        // The height with the keyboard down, so typing a caption doesn't
+        // shrink the photo (the list scrolls instead). The keyboard also
+        // takes over the bottom safe area, which comes back when it closes.
+        // The screen's own context: the Scaffold hides the keyboard from its body.
+        final mq = MediaQuery.of(context);
+        final height = c.maxHeight + mq.viewInsets.bottom - mq.viewPadding.bottom + mq.padding.bottom;
+        return _photoList(photo, height);
+      },
+    );
   }
 
   /// Under the square: the card's top padding and frame (26), the tip row

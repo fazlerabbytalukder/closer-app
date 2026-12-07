@@ -135,4 +135,30 @@ void main() {
     await t.pump();
     expect(photo(), const Size(150, 300), reason: 'four turns: back as it was');
   });
+
+  testWidgets('a smaller square keeps the photo in the same place', (t) async {
+    final path = await t.runAsync(_tallPhoto);
+    Widget at(double side) => MaterialApp(
+      home: Center(
+        child: SizedBox.square(
+          dimension: side,
+          child: PhotoFramer(path: path!),
+        ),
+      ),
+    );
+    await t.pumpWidget(at(300));
+    for (var i = 0; i < 20 && _placement(t).$1 == 1; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await t.pump();
+    }
+    await t.timedDrag(find.byType(PhotoFramer), const Offset(0, -100), const Duration(milliseconds: 400));
+    await t.pump();
+    final before = _placement(t).$2;
+    expect(before.dy, lessThan(-50));
+
+    await t.pumpWidget(at(150));
+    final (scale, after) = _placement(t);
+    expect(after.dy, closeTo(before.dy / 2, 0.01));
+    expect(scale, closeTo(2, 0.01));
+  });
 }

@@ -50,6 +50,10 @@ class PhotoFramerState extends State<PhotoFramer> {
   Offset _offset = Offset.zero;
   bool _placed = false;
 
+  /// The square's side [_offset] was set for: if it changes, the photo
+  /// keeps its place.
+  double? _side;
+
   /// A quick tap that didn't move, and when the last one ended (double-tap).
   double _moved = 0;
   DateTime _downAt = DateTime(0);
@@ -125,6 +129,9 @@ class PhotoFramerState extends State<PhotoFramer> {
     return LayoutBuilder(
       builder: (context, c) {
         final side = c.maxWidth;
+        final was = _side;
+        if (was != null && was != side && was > 0) _offset = _offset * (side / was);
+        _side = side;
         if (_aspect != null && !_placed) {
           // Starts filling the square, as before.
           _placed = true;
