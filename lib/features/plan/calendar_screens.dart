@@ -1070,7 +1070,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                 const SizedBox(height: 10),
                 Text(
                   _alarm
-                      ? 'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at ${Countdown.alarmHourAllDay} AM' : 'at the time') : '${Countdown.describeRemind(remind, hasTime: !_isAllDay)}${_isAllDay && !_atClock ? ' at ${Countdown.alarmHourAllDay} AM' : ''}'}, even with no internet.'
+                      ? 'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at ${Countdown.alarmHourAllDay} AM' : 'at the time') : '${Countdown.describeRemind(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}${_isAllDay && !_atClock ? ' at ${Countdown.alarmHourAllDay} AM' : ''}'}, even with no internet.'
                       : remind == 0
                       ? 'You both get a notification ${_isAllDay ? 'on the day' : 'at the time'}.'
                       : 'You both get a notification ${Countdown.describeRemind(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}, and again ${_isAllDay ? 'on the day' : 'at the time'}.',
