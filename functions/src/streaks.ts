@@ -426,7 +426,9 @@ export const countdownReminders = onSchedule(
           const today = localDateKey(now, user.timezone ?? pair.timezone);
           const next = nextOccurrence(dateKey, data.repeatsYearly === true, today);
           const left = daysBetween(today, next);
-          if (left !== 0 && left !== before) continue;
+          // A picked time instead of the morning: countdownTimedReminders sends it.
+          const atClock = typeof data.remindMinutesBefore === "number" && data.remindMinutesBefore % 1440 !== 0;
+          if (left !== 0 && (atClock || left !== before)) continue;
           if (sent[uid] === `${next}:${left}`) continue;
           // Already sent to both by the older once-a-day job.
           if (data.lastRemindedFor === `${next}:${left}`) continue;
@@ -515,10 +517,17 @@ export function planTimedReminder(
   remindMinutes: number,
   repeatsYearly: boolean,
   now: Date,
+  allDay = false,
 ): {occurrence: Date; isMoment: boolean; next: Date | null} {
   let occurrence = eventAt;
   if (repeatsYearly) {
     while (occurrence.getTime() < remindAt.getTime() - 30000) occurrence = addYear(occurrence);
+  }
+  if (allDay) {
+    // An all-day event reminded at a picked time: just that, never "It's
+    // time!" at midnight (the morning job says "It's today").
+    const following = addYear(occurrence);
+    return {occurrence, isMoment: false, next: repeatsYearly ? new Date(following.getTime() - remindMinutes * 60000) : null};
   }
   const isMoment = remindAt.getTime() >= occurrence.getTime() - 30000;
   let next: Date | null;
@@ -567,7 +576,8 @@ export const countdownTimedReminders = onSchedule(
           return null;
         }
         const minutes = typeof data.remindMinutesBefore === "number" ? data.remindMinutesBefore : 0;
-        const plan = planTimedReminder(data.date.toDate(), remindTs.toDate(), minutes, data.repeatsYearly === true, now);
+        const allDay = data.hasTime !== true;
+        const plan = planTimedReminder(data.date.toDate(), remindTs.toDate(), minutes, data.repeatsYearly === true, now, allDay);
         tx.update(c.ref, {
           nextRemindAt: plan.next ? Timestamp.fromDate(plan.next) : FieldValue.delete(),
           lastRemindedFor: `${plan.occurrence.toISOString()}:${plan.isMoment ? 0 : minutes}`,
@@ -581,11 +591,17 @@ export const countdownTimedReminders = onSchedule(
 
       const {data, plan} = claim;
       const title = `${data.emoji ?? "📅"} ${data.title ?? "Countdown"}`;
-      const body = plan.isMoment ?
+      const lead = plan.isMoment ?
         "It's time! 🎉" :
         `${describeLead(plan.occurrence.getTime() - now.getTime())} to go`;
+      const dateKey = typeof data.dateKey === "string" ? data.dateKey : localDateKey(plan.occurrence, pair.timezone);
       for (const uid of pair.memberIds) {
         const user = await getUser(uid);
+        // All-day: in days, on each member's own calendar.
+        const today = localDateKey(now, user.timezone ?? pair.timezone);
+        const left = daysBetween(today, nextOccurrence(dateKey, data.repeatsYearly === true, today));
+        const body = data.hasTime === true ? lead :
+          left <= 0 ? "It's today! 🎉" : left === 1 ? "Tomorrow! 🎉" : `${left} days to go`;
         await notify(uid, {
           channel: "countdowns",
           type: "countdown",

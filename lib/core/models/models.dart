@@ -1308,7 +1308,13 @@ class Countdown {
   final bool hasTime;
 
   /// How long before [date] to send the reminder; 0 = only at the time.
+  /// All-day events count back from the start of their day: whole days
+  /// (sent in the morning), or a picked clock time ([remindsAtClock]).
   final int remindMinutesBefore;
+
+  /// An all-day event reminded at a picked time ("the day before at
+  /// 8:00 PM") rather than in the morning: not a whole number of days.
+  bool get remindsAtClock => !hasTime && remindMinutesBefore % minutesPerDay != 0;
   final String createdBy;
 
   final EventCategory category;
@@ -1350,6 +1356,8 @@ class Countdown {
       final day = nextOccurrence(base);
       final at = hasTime
           ? DateTime(day.year, day.month, day.day, date.hour, date.minute).subtract(Duration(minutes: remindMinutesBefore))
+          : remindsAtClock
+          ? DateTime(day.year, day.month, day.day).subtract(Duration(minutes: remindMinutesBefore))
           : DateTime(day.year, day.month, day.day - remindDaysBefore, alarmHourAllDay);
       if (at.isAfter(now)) return at;
       if (!repeatsYearly) return null;
@@ -1399,6 +1407,7 @@ class Countdown {
     showAsCountdown: showAsCountdown ?? this.showAsCountdown,
     done: done ?? this.done,
     ratings: ratings ?? this.ratings,
+    alarm: alarm,
   );
 
   /// Whole days, kept in sync for older app versions and the daily job.
@@ -1431,6 +1440,17 @@ class Countdown {
   /// else the moment itself, rolling yearly countdowns forward. Null once a
   /// one-off countdown has passed.
   DateTime? nextReminderAt(DateTime now) {
+    if (!hasTime) {
+      // All-day: only a picked clock time is sent to the minute (whole days
+      // go in the morning, and "It's today" too).
+      if (!remindsAtClock) return null;
+      final day = nextOccurrence(now);
+      for (final d in [day, if (repeatsYearly) DateTime(day.year + 1, day.month, day.day)]) {
+        final at = d.subtract(Duration(minutes: remindMinutesBefore));
+        if (at.isAfter(now)) return at;
+      }
+      return null;
+    }
     final first = nextMoment(now);
     final moments = [
       first,
@@ -1447,6 +1467,14 @@ class Countdown {
   /// "On the day", "15 minutes before", "2 hours before", "3 days before"...
   static String describeRemind(int minutes, {bool hasTime = true}) {
     if (minutes <= 0) return hasTime ? 'At the time' : 'On the day';
+    if (!hasTime && minutes % minutesPerDay != 0) {
+      // A picked clock time on a day before: "The day before at 8:00 PM".
+      final days = (minutes + minutesPerDay - 1) ~/ minutesPerDay;
+      final clock = days * minutesPerDay - minutes;
+      final h = clock ~/ 60;
+      final time = '${h % 12 == 0 ? 12 : h % 12}:${(clock % 60).toString().padLeft(2, '0')} ${h < 12 ? 'AM' : 'PM'}';
+      return '${days == 1 ? 'The day before' : '$days days before'} at $time';
+    }
     String unit(int n, String w) => '$n $w${n == 1 ? '' : 's'} before';
     if (minutes % (7 * minutesPerDay) == 0) return unit(minutes ~/ (7 * minutesPerDay), 'week');
     if (minutes % minutesPerDay == 0) return unit(minutes ~/ minutesPerDay, 'day');

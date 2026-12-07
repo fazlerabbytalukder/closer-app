@@ -430,6 +430,9 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   bool _virtual = false;
   int _remind = 60; // minutes before
 
+  /// All-day: [_remind] is a picked day and clock time, not whole days.
+  bool _remindClock = false;
+
   /// The reminder rings as an alarm on both phones.
   bool _alarm = false;
 
@@ -466,8 +469,12 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
 
   bool get _isAllDay => _allDay || _endDate != null;
 
-  /// All-day reminders round down to whole days.
-  int get _effectiveRemind => _isAllDay ? (_remind ~/ Countdown.minutesPerDay) * Countdown.minutesPerDay : _remind;
+  /// All-day reminders round down to whole days, unless a clock time was picked.
+  int get _effectiveRemind =>
+      _isAllDay && !_remindClock ? (_remind ~/ Countdown.minutesPerDay) * Countdown.minutesPerDay : _remind;
+
+  /// All-day, reminded at a picked time rather than in the morning.
+  bool get _atClock => _isAllDay && _remindClock && _remind % Countdown.minutesPerDay != 0;
   static const _customRemind = -1;
 
   DateTime get _moment => _isAllDay
@@ -504,6 +511,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       _countdown = e.showAsCountdown;
       _virtual = e.isVirtual;
       _remind = e.remindMinutesBefore;
+      _remindClock = e.remindsAtClock;
       _alarm = e.alarm;
       // Its saved reminder was chosen: changing the category keeps it.
       _remindPicked = true;
@@ -628,7 +636,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
             // A custom time is the one in use: say so, ticked.
             subtitle: custom
                 ? Countdown.describeRemind(current, hasTime: !_isAllDay)
-                : (_isAllDay ? 'Pick how many days before' : 'Pick minutes, hours or days'),
+                : (_isAllDay ? 'Pick days before, or a day and time' : 'Pick minutes, hours or days'),
             selected: custom,
             onTap: () => Navigator.pop(ctx, _customRemind),
           ),
@@ -641,6 +649,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     } else {
       setState(() {
         _remind = picked;
+        _remindClock = false;
         _remindPicked = true;
       });
     }
@@ -649,18 +658,19 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   /// Turned all-day with a reminder in minutes or hours: it now goes by
   /// whole days, so say what it became instead of changing it quietly.
   void _sayWholeDays() {
-    if (_remind % Countdown.minutesPerDay == 0) return;
+    if (_remindClock || _remind % Countdown.minutesPerDay == 0) return;
     showToast(context, 'All-day reminders are in whole days: ${Countdown.describeRemind(_effectiveRemind, hasTime: false)}');
   }
 
   Future<void> _pickCustomRemind() async {
-    final picked = await showDialog<int>(
+    final picked = await showDialog<({int minutes, bool clock})>(
       context: context,
       builder: (_) => _CustomRemindDialog(initialMinutes: _effectiveRemind, daysOnly: _isAllDay, eventAt: _moment),
     );
     if (picked == null || !mounted) return;
     setState(() {
-      _remind = picked;
+      _remind = picked.minutes;
+      _remindClock = picked.clock;
       _remindPicked = true;
     });
   }
@@ -1060,10 +1070,10 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                 const SizedBox(height: 10),
                 Text(
                   _alarm
-                      ? 'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at ${Countdown.alarmHourAllDay} AM' : 'at the time') : '${Countdown.describeRemind(remind, hasTime: !_isAllDay)}${_isAllDay ? ' at ${Countdown.alarmHourAllDay} AM' : ''}'}, even with no internet.'
+                      ? 'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at ${Countdown.alarmHourAllDay} AM' : 'at the time') : '${Countdown.describeRemind(remind, hasTime: !_isAllDay)}${_isAllDay && !_atClock ? ' at ${Countdown.alarmHourAllDay} AM' : ''}'}, even with no internet.'
                       : remind == 0
                       ? 'You both get a notification ${_isAllDay ? 'on the day' : 'at the time'}.'
-                      : 'You both get a notification ${Countdown.describeRemind(remind)}, and again ${_isAllDay ? 'on the day' : 'at the time'}.',
+                      : 'You both get a notification ${Countdown.describeRemind(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}, and again ${_isAllDay ? 'on the day' : 'at the time'}.',
                   style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
                 ),
                 const SizedBox(height: 20),
@@ -1284,8 +1294,8 @@ class _CustomRemindDialog extends StatefulWidget {
   /// becomes "this long before" it.
   final DateTime eventAt;
 
-  /// All-day events are reminded in whole days (by the daily job): only
-  /// days to pick, so nothing gets rounded away behind your back.
+  /// All-day events: an amount in whole days (sent in the morning), or a
+  /// day before it and a clock time.
   final bool daysOnly;
 
   @override
@@ -1330,13 +1340,21 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
   String? _pickError;
 
   /// "Pick a date & time" instead of an amount: the reminder rings then.
+  /// All-day events: a day before theirs (on the day itself they get
+  /// "It's today") and a time.
   Future<void> _pickMoment() async {
     final now = DateTime.now();
     final at = widget.eventAt;
-    final last = DateTime(at.year, at.month, at.day);
+    final eventDay = DateTime(at.year, at.month, at.day);
+    final last = widget.daysOnly ? DateTime(at.year, at.month, at.day - 1) : eventDay;
     final today = DateTime(now.year, now.month, now.day);
-    if (last.isBefore(today)) return;
-    final initial = at.subtract(Duration(minutes: widget.initialMinutes > 0 ? widget.initialMinutes : 60));
+    if (last.isBefore(today)) {
+      setState(() => _pickError = widget.daysOnly ? 'It’s too close: you’ll both be reminded on the day' : 'This has passed');
+      return;
+    }
+    final initial = widget.daysOnly
+        ? DateTime(at.year, at.month, at.day - 1, 20)
+        : at.subtract(Duration(minutes: widget.initialMinutes > 0 ? widget.initialMinutes : 60));
     final day = await showDatePicker(
       context: context,
       firstDate: today,
@@ -1345,30 +1363,27 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
       helpText: 'Remind us on',
     );
     if (day == null || !mounted) return;
-    var when = day;
-    if (!widget.daysOnly) {
-      final time = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay.fromDateTime(initial),
-        helpText: 'Remind us at',
-      );
-      if (time == null || !mounted) return;
-      when = DateTime(day.year, day.month, day.day, time.hour, time.minute);
-    }
-    final minutes = widget.daysOnly
-        ? DateTime(at.year, at.month, at.day).difference(DateTime(when.year, when.month, when.day)).inDays * Countdown.minutesPerDay
-        : at.difference(when).inMinutes;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(initial),
+      helpText: 'Remind us at',
+    );
+    if (time == null || !mounted) return;
+    final when = DateTime(day.year, day.month, day.day, time.hour, time.minute);
+    final minutes = at.difference(when).inMinutes;
     final error = switch (minutes) {
       < 0 => 'Pick a time before the event',
       > Countdown.maxRemindMinutes => 'Pick something up to 60 days before',
-      _ when !widget.daysOnly && !when.isAfter(now) => 'That time has already passed',
+      _ when !when.isAfter(now) => 'That time has already passed',
+      // Whole days go in the morning instead: midnight can't be told apart.
+      _ when widget.daysOnly && minutes % Countdown.minutesPerDay == 0 => 'Pick a time after midnight',
       _ => null,
     };
     if (error != null) {
       setState(() => _pickError = error);
       return;
     }
-    Navigator.pop(context, minutes);
+    Navigator.pop(context, (minutes: minutes, clock: widget.daysOnly));
   }
 
   int? get _minutes {
@@ -1439,7 +1454,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
               onPressed: _pickMoment,
               icon: const Icon(Icons.event_rounded, size: 20),
               label: Text(
-                widget.daysOnly ? 'Or pick the day' : 'Or pick a date & time',
+                widget.daysOnly ? 'Or pick a day & time' : 'Or pick a date & time',
                 style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800),
               ),
             ),
@@ -1453,7 +1468,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
             PillButton(
               label: 'Set',
               height: 52,
-              onPressed: minutes == null ? null : () => Navigator.pop(context, minutes),
+              onPressed: minutes == null ? null : () => Navigator.pop(context, (minutes: minutes, clock: false)),
             ),
             const SizedBox(height: 6),
             TextButton(

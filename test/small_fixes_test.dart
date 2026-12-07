@@ -60,4 +60,37 @@ void main() {
     expect(voice(path: null, uploading: true).consumed, isFalse, reason: 'still uploading');
     expect(voice(when: DateTime.utc(2026, 12, 5)).consumed, isTrue, reason: 'older apps never marked it played');
   });
+
+  group('all-day event reminded at a picked time', () {
+    // Dec 8, all day; the evening before at 8 PM is 4 hours before its day.
+    final e = Countdown(
+      id: 'e',
+      title: 'Trip',
+      date: DateTime(2026, 12, 8),
+      createdBy: 'a',
+      remindMinutesBefore: 240,
+      alarm: true,
+    );
+
+    test('is a clock-time reminder, not whole days', () {
+      expect(e.remindsAtClock, isTrue);
+      expect(Countdown(id: 'w', title: 'x', date: DateTime(2026, 12, 8), createdBy: 'a').remindsAtClock, isFalse);
+    });
+
+    test('rings at that time, once', () {
+      expect(e.nextReminderAt(DateTime(2026, 12, 7, 10)), DateTime(2026, 12, 7, 20));
+      expect(e.nextReminderAt(DateTime(2026, 12, 7, 21)), isNull);
+      expect(e.nextAlarmAt(DateTime(2026, 12, 7, 10)), DateTime(2026, 12, 7, 20));
+    });
+
+    test('says when', () {
+      expect(Countdown.describeRemind(240, hasTime: false), 'The day before at 8:00 PM');
+      expect(Countdown.describeRemind(2 * 1440 + 690, hasTime: false), '3 days before at 12:30 PM');
+      expect(Countdown.describeRemind(1440, hasTime: false), '1 day before');
+    });
+
+    test('keeps its alarm when marked done', () {
+      expect(e.copyWith(done: true).alarm, isTrue);
+    });
+  });
 }

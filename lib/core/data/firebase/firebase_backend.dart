@@ -1019,7 +1019,8 @@ class FirebaseBackend implements CloserBackend {
     final d = countdown.date;
     final day = DateTime(d.year, d.month, d.day);
     final moment = countdown.hasTime ? DateTime(d.year, d.month, d.day, d.hour, d.minute) : day;
-    final remindAt = countdown.hasTime ? countdown.nextReminderAt(DateTime.now()) : null;
+    // Timed events, and all-day ones reminded at a picked time.
+    final remindAt = countdown.nextReminderAt(DateTime.now());
     await ref.set({
       'title': _clip(countdown.title, 60),
       'date': Timestamp.fromDate(moment),

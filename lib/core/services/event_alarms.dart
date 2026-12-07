@@ -135,7 +135,8 @@ abstract final class EventAlarms {
   static String describe(Countdown e, DateTime when) {
     final m = e.remindMinutesBefore;
     if (!e.hasTime) {
-      final days = m ~/ Countdown.minutesPerDay;
+      // Rounded up: the evening before (a picked time) is "Tomorrow".
+      final days = (m + Countdown.minutesPerDay - 1) ~/ Countdown.minutesPerDay;
       return days <= 0 ? 'Today' : (days == 1 ? 'Tomorrow' : 'In $days days');
     }
     if (m <= 0) return 'Starting now';

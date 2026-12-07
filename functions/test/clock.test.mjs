@@ -70,3 +70,16 @@ test("a call whose phones both went quiet ends at the last sign of life", () => 
   // Only marks from an earlier call (older apps): unknown.
   assert.equal(quietSince(answered, [answered - 1], now), null);
 });
+
+test("an all-day event reminded at a picked time: that once, never 'It's time!' at midnight", () => {
+  const {planTimedReminder} = createRequire(import.meta.url)("../lib/streaks.js");
+  // Dec 8 (all day, from Dhaka: 18:00 UTC the day before), reminded at 20:00 the evening before.
+  const day = new Date("2026-12-07T18:00:00Z");
+  const at = new Date("2026-12-07T14:00:00Z");
+  const now = new Date("2026-12-07T14:00:10Z");
+  const once = planTimedReminder(day, at, 240, false, now, true);
+  assert.equal(once.isMoment, false);
+  assert.equal(once.next, null, "nothing at midnight");
+  const yearly = planTimedReminder(day, at, 240, true, now, true);
+  assert.equal(yearly.next.toISOString(), "2027-12-07T14:00:00.000Z", "same time next year");
+});
