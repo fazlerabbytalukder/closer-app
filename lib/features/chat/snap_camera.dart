@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Films a video snap in the app's own camera, so every phone gets the same
@@ -29,7 +31,17 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
   CameraController? _camera;
   String? _error;
 
+  /// The error is a permission the user has to turn on in Settings.
+  bool _needsSettings = false;
+
   bool _recording = false;
+
+  /// Tapped record and the camera is getting ready (can take a second or
+  /// two): the button already shows it, and back means "never mind".
+  bool _starting = false;
+  bool _cancelStart = false;
+
+  bool get _busy => _starting || _recording;
 
   /// A camera is being opened (asking for permission sends the app to the
   /// background and back, which mustn't open a second one).
@@ -88,9 +100,20 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
       await camera.dispose();
       return;
     }
+    // The app is upright only: so is the video, however the phone is held.
+    try {
+      await camera.lockCaptureOrientation(DeviceOrientation.portraitUp);
+    } on CameraException catch (e) {
+      debugPrint('Snap camera orientation: ${e.code}');
+    }
+    if (!mounted) {
+      await camera.dispose();
+      return;
+    }
     setState(() {
       _camera = camera;
       _error = null;
+      _needsSettings = false;
     });
   }
 
@@ -98,6 +121,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
     debugPrint('Snap camera: ${e.code} ${e.description}');
     if (!mounted) return;
     setState(() {
+      _needsSettings = e.code.startsWith('CameraAccess') || e.code.startsWith('AudioAccess');
       _error = switch (e.code) {
         'CameraAccessDenied' ||
         'CameraAccessDeniedWithoutPrompt' ||
@@ -122,6 +146,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
 
   /// Lets go of the camera (a recording in progress is thrown away).
   Future<void> _release() async {
+    if (_starting) _cancelStart = true;
     if (_recording) await _stop(keep: false);
     final c = _camera;
     if (c == null) return;
@@ -132,18 +157,32 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
 
   Future<void> _record() async {
     final camera = _camera;
-    if (camera == null || _recording || _stopping) return;
+    if (camera == null || _busy || _stopping) return;
+    unawaited(HapticFeedback.mediumImpact());
+    _clock.reset();
+    setState(() {
+      _starting = true;
+      _cancelStart = false;
+    });
     try {
       await camera.startVideoRecording();
     } on CameraException catch (e) {
+      if (mounted) setState(() => _starting = false);
       _failed(e);
       return;
     }
-    unawaited(HapticFeedback.mediumImpact());
+    if (!mounted) return;
     _clock
       ..reset()
       ..start();
-    setState(() => _recording = true);
+    setState(() {
+      _starting = false;
+      _recording = true;
+    });
+    if (_cancelStart) {
+      unawaited(_stop(keep: false));
+      return;
+    }
     _tick = Timer.periodic(const Duration(milliseconds: 50), (_) {
       if (_clock.elapsed >= _limit) {
         unawaited(_stop());
@@ -169,6 +208,8 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
         Navigator.of(context).pop(file.path);
         return;
       }
+      // Not used: don't leave it in the phone's storage.
+      unawaited(File(file.path).delete().then((_) {}, onError: (Object _) {}));
       if (keep) showToast(context, 'Tap to start, tap again to stop', icon: Icons.videocam_rounded);
     } on CameraException catch (e) {
       _failed(e);
@@ -179,7 +220,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
   }
 
   Future<void> _flip() async {
-    if (_recording || _cameras.length < 2) return;
+    if (_busy || _cameras.length < 2) return;
     final here = _cameras[_index].lensDirection;
     // The next camera facing the other way (some phones list several backs).
     final other = _cameras.indexWhere((c) => c.lensDirection != here);
@@ -202,131 +243,152 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
     final left = _limit - _clock.elapsed;
     final secondsLeft = math.max(0, (left.inMilliseconds / 1000).ceil());
     final progress = (_clock.elapsedMilliseconds / _limit.inMilliseconds).clamp(0.0, 1.0);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (ready)
-              // Fills the screen, cropping the sides like a camera app.
-              ClipRect(
-                child: FittedBox(
-                  fit: BoxFit.cover,
-                  child: SizedBox(
-                    // The preview's size is landscape; the phone is upright.
-                    width: camera.value.previewSize?.height ?? 1,
-                    height: camera.value.previewSize?.width ?? 1,
-                    child: CameraPreview(camera),
+    return PopScope(
+      // Back while filming throws the recording away instead of leaving.
+      canPop: !_busy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (_starting) _cancelStart = true;
+        if (_recording) unawaited(_stop(keep: false));
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (ready)
+                // Fills the screen, cropping the sides like a camera app.
+                ClipRect(
+                  child: FittedBox(
+                    fit: BoxFit.cover,
+                    child: SizedBox(
+                      // The preview's size is landscape; the phone is upright.
+                      width: camera.value.previewSize?.height ?? 1,
+                      height: camera.value.previewSize?.width ?? 1,
+                      child: CameraPreview(camera),
+                    ),
+                  ),
+                )
+              else
+                Center(
+                  child: _error == null
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                _error!,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                              ),
+                              if (_needsSettings) ...[
+                                const SizedBox(height: 16),
+                                FilledButton(
+                                  onPressed: () => unawaited(Geolocator.openAppSettings()),
+                                  child: const Text('Open Settings'),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                ),
+              // Shade at the top and bottom so the white controls show on a
+              // bright scene.
+              const IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0x80000000), Color(0x00000000), Color(0x00000000), Color(0x99000000)],
+                      stops: [0, 0.18, 0.7, 1],
+                    ),
                   ),
                 ),
-              )
-            else
-              Center(
-                child: _error == null
-                    ? const CircularProgressIndicator(color: Colors.white)
-                    : Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
-                      ),
               ),
-            // Shade at the top and bottom so the white controls show on a
-            // bright scene.
-            const IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [Color(0x80000000), Color(0x00000000), Color(0x00000000), Color(0x99000000)],
-                    stops: [0, 0.18, 0.7, 1],
-                  ),
-                ),
-              ),
-            ),
-            SafeArea(
-              child: Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                    child: Row(
-                      children: [
-                        IconButton(
-                          tooltip: 'Close',
-                          onPressed: _recording ? null : () => Navigator.of(context).pop(),
-                          icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
-                        ),
-                        const Spacer(),
-                        // The countdown, the same on every phone.
-                        AnimatedOpacity(
-                          opacity: _recording ? 1 : 0.85,
-                          duration: const Duration(milliseconds: 150),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: _recording ? const Color(0xFFE5484D) : Colors.black45,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              _recording ? '0:${secondsLeft.toString().padLeft(2, '0')}' : '${_limit.inSeconds}s snap',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: [FontFeature.tabularFigures()],
+              SafeArea(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Close',
+                            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
+                          ),
+                          const Spacer(),
+                          // The countdown, the same on every phone.
+                          AnimatedOpacity(
+                            opacity: _busy ? 1 : 0.85,
+                            duration: const Duration(milliseconds: 150),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: _busy ? const Color(0xFFE5484D) : Colors.black45,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                _busy ? '0:${secondsLeft.toString().padLeft(2, '0')}' : '${_limit.inSeconds}s snap',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const Spacer(),
-                        const SizedBox(width: 48),
-                      ],
+                          const Spacer(),
+                          const SizedBox(width: 48),
+                        ],
+                      ),
                     ),
-                  ),
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(32, 0, 32, 28),
-                    child: Row(
-                      children: [
-                        const SizedBox(width: 56),
-                        const Spacer(),
-                        Semantics(
-                          button: true,
-                          label: _recording ? 'Stop recording' : 'Start recording',
-                          child: GestureDetector(
-                            onTap: !ready ? null : (_recording ? _stop : _record),
-                            child: _RecordButton(recording: _recording, progress: progress),
+                    const Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(32, 0, 32, 28),
+                      child: Row(
+                        children: [
+                          const SizedBox(width: 56),
+                          const Spacer(),
+                          Semantics(
+                            button: true,
+                            label: _busy ? 'Stop recording' : 'Start recording',
+                            child: GestureDetector(
+                              onTap: !ready || _starting ? null : (_recording ? _stop : _record),
+                              child: _RecordButton(recording: _busy, progress: progress),
+                            ),
                           ),
-                        ),
-                        const Spacer(),
-                        SizedBox(
-                          width: 56,
-                          child: _cameras.length < 2
-                              ? null
-                              : IconButton(
-                                  tooltip: 'Switch camera',
-                                  onPressed: _recording || !ready ? null : _flip,
-                                  icon: const Icon(Icons.flip_camera_android_rounded, color: Colors.white, size: 30),
-                                ),
-                        ),
-                      ],
+                          const Spacer(),
+                          SizedBox(
+                            width: 56,
+                            child: _cameras.length < 2
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Switch camera',
+                                    onPressed: _busy || !ready ? null : _flip,
+                                    icon: const Icon(Icons.flip_camera_android_rounded, color: Colors.white, size: 30),
+                                  ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(
-                      _recording ? 'Tap to stop' : 'Tap to record, up to ${_limit.inSeconds} seconds',
-                      style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        _busy ? 'Tap to stop' : 'Tap to record, up to ${_limit.inSeconds} seconds',
+                        style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
