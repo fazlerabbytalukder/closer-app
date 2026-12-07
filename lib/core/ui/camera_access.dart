@@ -1,0 +1,22 @@
+import 'dart:async';
+
+import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The phone said no to the camera (image_picker's "camera_access_denied").
+bool isCameraDenied(Object e) => e is PlatformException && e.code == 'camera_access_denied';
+
+/// Explains the camera is off for Duosy and offers to open Settings, where
+/// it's turned back on (Android won't ask again once it's been refused).
+Future<void> showCameraDenied(BuildContext context) async {
+  final open = await showSoftDialog(
+    context,
+    icon: const Icon(Icons.no_photography_outlined),
+    title: 'Camera is off for Duosy',
+    body: 'Turn on the camera for Duosy in Settings to take a photo.',
+    ok: 'Open Settings',
+  );
+  if (open ?? false) unawaited(Geolocator.openAppSettings());
+}

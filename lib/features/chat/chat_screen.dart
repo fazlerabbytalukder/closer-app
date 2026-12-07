@@ -12,6 +12,7 @@ import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/screen_guard.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/camera_access.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
@@ -480,9 +481,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         () => ImagePicker().pickMultiImage(maxWidth: 2000, maxHeight: 2000, imageQuality: 90, limit: 10),
       );
     } else {
-      final one = await _picking(
-        () => ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 90),
-      );
+      final XFile? one;
+      try {
+        one = await _picking(
+          () => ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 90),
+        );
+      } on PlatformException catch (e) {
+        if (isCameraDenied(e) && mounted) await showCameraDenied(context);
+        return;
+      }
       picked = [?one];
     }
     if (picked.isEmpty || !mounted) return;

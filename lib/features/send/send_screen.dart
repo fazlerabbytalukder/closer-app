@@ -11,6 +11,7 @@ import 'package:closer_app/core/services/location.dart';
 import 'package:closer_app/core/services/note_renderer.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/camera_access.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -136,10 +137,17 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   };
 
   Future<void> _pick(ImageSource source) async {
-    final x = await ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 92);
-    if (x != null) {
+    final XFile? x;
+    try {
+      x = await ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 92);
+    } on PlatformException catch (e) {
+      if (isCameraDenied(e) && mounted) await showCameraDenied(context);
+      return;
+    }
+    final path = x?.path;
+    if (path != null) {
       setState(() {
-        _photo = x.path;
+        _photo = path;
         _framer = GlobalKey<PhotoFramerState>();
       });
     }
@@ -200,6 +208,10 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
       }
       return;
     } on Object catch (e, st) {
+      if (isCameraDenied(e)) {
+        if (mounted) await showCameraDenied(context);
+        return;
+      }
       debugPrint('Location capture failed: $e\n$st');
       if (mounted) showToast(context, 'Couldn’t open the camera or location ($e).', icon: Icons.location_off_rounded);
       return;
