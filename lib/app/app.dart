@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/app/router.dart';
+import 'package:closer_app/app/update_gate.dart';
 import 'package:closer_app/core/data/firebase/fcm_background.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/calls.dart';
@@ -267,7 +268,10 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       routerConfig: router,
       // Ignore taps while a page, dialog or sheet opens or closes.
       // The green "back to your call" bar sits above every page.
-      builder: (context, child) => TapGuard(child: OngoingCallBar(child: child ?? const SizedBox.shrink())),
+      // Too old a build: only the update page.
+      builder: (context, child) => UpdateGate(
+        child: TapGuard(child: OngoingCallBar(child: child ?? const SizedBox.shrink())),
+      ),
       theme: AppTheme.build(Brightness.light, mode),
       darkTheme: AppTheme.build(Brightness.dark, mode),
       themeMode: themeMode,

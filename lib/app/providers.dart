@@ -5,6 +5,7 @@ import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Overridden in main() with the configured backend.
@@ -16,6 +17,16 @@ final backendProvider = Provider<CloserBackend>(
 final prefsProvider = Provider<SharedPreferences>(
   (ref) => throw UnimplementedError('prefsProvider must be overridden'),
 );
+
+/// This build can't be used any more: the server needs a newer one
+/// (see [CloserBackend.watchMinBuild]). Null while unknown.
+final updateNeededProvider = StreamProvider<({bool needed, String? url})>((ref) async* {
+  final build = int.tryParse((await PackageInfo.fromPlatform()).buildNumber) ?? 0;
+  yield* ref
+      .watch(backendProvider)
+      .watchMinBuild()
+      .map((m) => (needed: build > 0 && build < m.minBuild, url: m.updateUrl));
+});
 
 final authUidProvider = StreamProvider<String?>((ref) => ref.watch(backendProvider).authState());
 

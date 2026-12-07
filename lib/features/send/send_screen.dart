@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:closer_app/app/providers.dart';
@@ -463,51 +464,59 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   /// The chosen photo in a white photo-frame card (Figma location polaroid).
   /// Only the inner square is captured, so the frame never ends up in the
   /// sent image. The sticker tip sits on the frame's bottom strip.
-  Widget _framed(Widget child, GlobalKey key, {Widget? trailing}) {
+  /// [maxSide] caps the square so what sits under the card (the caption)
+  /// stays on screen.
+  Widget _framed(Widget child, GlobalKey key, {Widget? trailing, double maxSide = double.infinity}) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
-        decoration: BoxDecoration(
-          color: context.cc.card,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: dark ? null : softCardShadow,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AspectRatio(
-              aspectRatio: 1,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
-                child: RepaintBoundary(key: key, child: child),
-              ),
+      child: Center(
+        child: ConstrainedBox(
+          // The card's 10 padding on each side, around the square.
+          constraints: BoxConstraints(maxWidth: maxSide + 20),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+            decoration: BoxDecoration(
+              color: context.cc.card,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: dark ? null : softCardShadow,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 10, 8, 12),
-              child: Row(
-                children: [
-                  IconTile(
-                    icon: _stickers.isEmpty ? Icons.pinch_outlined : Icons.emoji_emotions_outlined,
-                    tone: SoftTone.pink,
-                    size: 34,
-                    filled: true,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AspectRatio(
+                  aspectRatio: 1,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: RepaintBoundary(key: key, child: child),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      _stickers.isEmpty
-                          ? 'Pinch to resize, drag to move, double-tap to fit or fill'
-                          : 'Drag stickers to move, pinch to resize, long-press to remove',
-                      style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
-                    ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 8, 12),
+                  child: Row(
+                    children: [
+                      IconTile(
+                        icon: _stickers.isEmpty ? Icons.pinch_outlined : Icons.emoji_emotions_outlined,
+                        tone: SoftTone.pink,
+                        size: 34,
+                        filled: true,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _stickers.isEmpty
+                              ? 'Pinch to resize, drag to move, double-tap to fit or fill'
+                              : 'Drag stickers to move, pinch to resize, long-press to remove',
+                          style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      ?trailing,
+                    ],
                   ),
-                  ?trailing,
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -515,6 +524,15 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
 
   Widget _photoTab() {
     final photo = _photo;
+    return LayoutBuilder(builder: (context, c) => _photoList(photo, c.maxHeight));
+  }
+
+  /// Under the square: the card's top padding and frame (26), the tip row
+  /// (~70), the card's bottom gap (14) and the caption row (~64). On a short
+  /// screen the square gives way so the caption isn't left below the fold.
+  static const _belowPhoto = 26.0 + 70 + 14 + 64;
+
+  Widget _photoList(String? photo, double height) {
     return ListView(
       // The violet header already covers the status bar.
       padding: EdgeInsets.zero,
@@ -588,6 +606,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
               ),
             ),
             _photoKey,
+            maxSide: math.max(240, height - _belowPhoto),
             trailing: IconButton(
               tooltip: 'Rotate',
               onPressed: () => _framer.currentState?.rotate(),

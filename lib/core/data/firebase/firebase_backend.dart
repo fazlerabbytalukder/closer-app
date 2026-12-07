@@ -575,6 +575,23 @@ class FirebaseBackend implements CloserBackend {
   Stream<int> watchQueuedSends() => _forCurrentUser(_queue.watchCount);
 
   @override
+  Stream<({int minBuild, String? updateUrl})> watchMinBuild() => _forCurrentUser((uid) {
+    // content/ is readable once signed in.
+    if (uid == null) return Stream.value((minBuild: 0, updateUrl: null));
+    return _db
+        .collection('content')
+        .doc('app')
+        .snapshots()
+        .map((d) {
+          final data = d.data() ?? const <String, dynamic>{};
+          final url = data['updateUrl'];
+          return (minBuild: (data['minBuild'] as num?)?.toInt() ?? 0, updateUrl: url is String ? url : null);
+        })
+        // Never block the app over this.
+        .handleError((Object e) => debugPrint('minBuild: $e'));
+  });
+
+  @override
   Stream<List<FailedSend>> watchFailedSends() => _forCurrentUser(_queue.watchFailed);
 
   @override
@@ -1562,9 +1579,7 @@ class FirebaseBackend implements CloserBackend {
       }
       // Can't go out as it is: kept on the phone, marked failed, and the
       // chat shows it with "Tap to retry" (even after a restart).
-      final reason = e is FirebaseException && e.plugin == 'firebase_storage'
-          ? 'Upload failed'
-          : _failureReason(e);
+      final reason = e is FirebaseException && e.plugin == 'firebase_storage' ? 'Upload failed' : _failureReason(e);
       await _queue.markFailed(messageId, reason);
       throw SendFailedKeptException(reason);
     } finally {

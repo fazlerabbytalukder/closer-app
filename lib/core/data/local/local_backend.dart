@@ -509,6 +509,9 @@ class LocalBackend implements CloserBackend {
   Stream<int> watchQueuedSends() => Stream.value(0); // everything is on-device
 
   @override
+  Stream<({int minBuild, String? updateUrl})> watchMinBuild() => Stream.value((minBuild: 0, updateUrl: null));
+
+  @override
   Stream<List<QueuedChat>> watchQueuedChat() => Stream.value(const []);
 
   @override
@@ -1542,7 +1545,11 @@ class LocalBackend implements CloserBackend {
     final gone = [
       for (final e in messages.entries)
         if (ChatMessage.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)) case final m
-            when m.ttl == ChatTtl.viewed && m.senderId != uid && !m.isSaved && m.consumed && !m.createdAt.isAfter(readAt))
+            when m.ttl == ChatTtl.viewed &&
+                m.senderId != uid &&
+                !m.isSaved &&
+                m.consumed &&
+                !m.createdAt.isAfter(readAt))
           e.key,
     ];
     if (gone.isEmpty) return;

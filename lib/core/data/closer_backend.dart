@@ -90,6 +90,11 @@ abstract class CloserBackend {
   /// Sends waiting for a connection (see [SendQueuedException]).
   Stream<int> watchQueuedSends();
 
+  /// The oldest app build still supported, and where to get a newer one
+  /// (content/app: minBuild, updateUrl). Older builds are asked to update.
+  /// minBuild 0 when not set, or before sign-in.
+  Stream<({int minBuild, String? updateUrl})> watchMinBuild();
+
   /// Chat photos, snaps and voice messages waiting for a connection, so the
   /// chat can keep showing them ("waiting for internet") until they go.
   Stream<List<QueuedChat>> watchQueuedChat();
