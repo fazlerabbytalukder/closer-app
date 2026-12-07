@@ -337,7 +337,7 @@ String? partnerTimeAt(DateTime instant, AppUser? partner, String name) {
   if (theirs == null) return null;
   final l = instant.toLocal();
   final sameDay = theirs.year == l.year && theirs.month == l.month && theirs.day == l.day;
-  return '${(sameDay ? DateFormat.jm() : DateFormat('EEE h:mm a')).format(theirs)} for $name';
+  return '${(sameDay ? DateFormat.jm() : DateFormat.E().add_jm()).format(theirs)} for $name';
 }
 
 /// One event in a list. [day] shows "Day 2 of 4" for multi-day events.
