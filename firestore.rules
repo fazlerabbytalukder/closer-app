@@ -622,11 +622,14 @@ service cloud.firestore {
       match /chatState/{uid} {
         allow read: if isMember(pairId);
         allow write: if isSelf(uid) && isActiveMember(pairId)
-          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil', 'deliveredAt', 'inCallAt', 'hidden'])
+          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil', 'deliveredAt', 'inCallAt', 'inCallUntil', 'hidden'])
           // "After viewing" messages seen, then left while the partner stayed
           // in the chat: hidden for this member only.
           && (!('hidden' in request.resource.data)
               || (request.resource.data.hidden is list && request.resource.data.hidden.size() <= 500))
+          // Written by one short-lived build; only cleared now (it would block every other write).
+          && (!('inCallUntil' in request.resource.data) || request.resource.data.inCallUntil == null
+              || (resource != null && resource.data.get('inCallUntil', null) == request.resource.data.inCallUntil))
           // Last seen live on a call, by the server's clock (callCleanup ends calls whose phones went quiet).
           && (!('inCallAt' in request.resource.data) || request.resource.data.inCallAt == null
               || request.resource.data.inCallAt == request.time

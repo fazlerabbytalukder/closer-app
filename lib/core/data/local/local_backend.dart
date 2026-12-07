@@ -966,6 +966,7 @@ class LocalBackend implements CloserBackend {
       showAsCountdown: countdown.showAsCountdown,
       done: countdown.done,
       ratings: countdown.ratings,
+      alarm: countdown.alarm,
     );
     all[id] = saved.toJson();
     _commit();

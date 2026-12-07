@@ -225,19 +225,25 @@ export const exportMemories = onCall<{pairId?: string}>(
     };
     // One entry at a time: queued all at once, a big chat would open
     // thousands of photo downloads together.
-    const put = (source: string | Readable, name: string) => new Promise<void>((resolve, reject) => {
+    // The upload failing is seen here, not only at the end.
+    done.catch(() => undefined);
+    const put = (source: string | Readable, name: string) => Promise.race([done, new Promise<void>((resolve, reject) => {
       const ok = () => {
         archive.off("error", fail);
+        if (typeof source !== "string") source.off("error", fail);
         resolve();
       };
       const fail = (e: unknown) => {
         archive.off("entry", ok);
+        archive.abort();
         reject(e);
       };
       archive.once("entry", ok);
       archive.once("error", fail);
+      // A photo that can't be read (deleted meanwhile): archiver never hears.
+      if (typeof source !== "string") source.once("error", fail);
       archive.append(source, {name});
-    });
+    })]);
     await put(JSON.stringify(json, null, 2), "memories.json");
 
     // Every photo, once each: memories, chat photos, letters, the timeline,

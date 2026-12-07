@@ -477,6 +477,18 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   bool get _atClock => _isAllDay && _remindClock && _remind % Countdown.minutesPerDay != 0;
   static const _customRemind = -1;
 
+  /// [_moment] in the year it next happens (a birthday saved as 1995).
+  DateTime get _nextMoment {
+    final m = _moment;
+    if (!_yearly) return m;
+    final now = DateTime.now();
+    var next = m;
+    for (var y = now.year - 1; !next.isAfter(now); y++) {
+      next = DateTime(y, m.month, m.day, m.hour, m.minute);
+    }
+    return next;
+  }
+
   DateTime get _moment => _isAllDay
       ? DateTime(_date.year, _date.month, _date.day)
       : DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute);
@@ -665,7 +677,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   Future<void> _pickCustomRemind() async {
     final picked = await showDialog<({int minutes, bool clock})>(
       context: context,
-      builder: (_) => _CustomRemindDialog(initialMinutes: _effectiveRemind, daysOnly: _isAllDay, eventAt: _moment),
+      builder: (_) => _CustomRemindDialog(initialMinutes: _effectiveRemind, daysOnly: _isAllDay, eventAt: _nextMoment),
     );
     if (picked == null || !mounted) return;
     setState(() {

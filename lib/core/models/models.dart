@@ -1315,6 +1315,14 @@ class Countdown {
   /// An all-day event reminded at a picked time ("the day before at
   /// 8:00 PM") rather than in the morning: not a whole number of days.
   bool get remindsAtClock => !hasTime && remindMinutesBefore % minutesPerDay != 0;
+
+  /// The picked clock time on its day before [day], by the calendar (a
+  /// daylight-saving change in between doesn't move it an hour).
+  DateTime _clockBefore(DateTime day) {
+    final days = (remindMinutesBefore + minutesPerDay - 1) ~/ minutesPerDay;
+    final clock = days * minutesPerDay - remindMinutesBefore;
+    return DateTime(day.year, day.month, day.day - days, clock ~/ 60, clock % 60);
+  }
   final String createdBy;
 
   final EventCategory category;
@@ -1357,7 +1365,7 @@ class Countdown {
       final at = hasTime
           ? DateTime(day.year, day.month, day.day, date.hour, date.minute).subtract(Duration(minutes: remindMinutesBefore))
           : remindsAtClock
-          ? DateTime(day.year, day.month, day.day).subtract(Duration(minutes: remindMinutesBefore))
+          ? _clockBefore(day)
           : DateTime(day.year, day.month, day.day - remindDaysBefore, alarmHourAllDay);
       if (at.isAfter(now)) return at;
       if (!repeatsYearly) return null;
@@ -1446,7 +1454,7 @@ class Countdown {
       if (!remindsAtClock) return null;
       final day = nextOccurrence(now);
       for (final d in [day, if (repeatsYearly) DateTime(day.year + 1, day.month, day.day)]) {
-        final at = d.subtract(Duration(minutes: remindMinutesBefore));
+        final at = _clockBefore(d);
         if (at.isAfter(now)) return at;
       }
       return null;

@@ -347,6 +347,13 @@ describe("day keys (all-day dates both partners read the same)", () => {
 
   test("a phone may say it's on a call", async () => {
     await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {inCallAt: serverTimestamp()}, {merge: true}));
+    // A leftover inCallUntil (one older build) doesn't block writes, and can be cleared.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `pairs/${PAIR}/chatState/alice`), {inCallUntil: new Date()}, {merge: true});
+    });
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {openUntil: new Date()}, {merge: true}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {inCallUntil: new Date(Date.now() + 3_600_000)}, {merge: true}));
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {inCallUntil: null}, {merge: true}));
     // Other fields still write while the mark stands.
     await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {openUntil: new Date()}, {merge: true}));
     await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {readAt: serverTimestamp()}, {merge: true}));
