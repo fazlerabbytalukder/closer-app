@@ -107,18 +107,26 @@ final itemsProvider = StreamProvider<List<Item>>((ref) {
 
 /// How many of the newest items [itemsProvider] keeps live. Memories asks
 /// for more as it scrolls ([ItemsWindow.grow]); all of them stay live, so a
-/// new item or an edit to an old one shows everywhere.
+/// new item or an edit to an old one shows everywhere. Each step re-reads
+/// the whole window, so steps are big, and it goes back to [first] when the
+/// app is put away (instead of every later reconnect re-reading all of it).
 class ItemsWindow extends Notifier<int> {
   static const first = 200;
-  static const page = 100;
+  static const page = 200;
 
   @override
   int build() {
     ref.watch(pairIdProvider);
+    final away = AppLifecycleListener(onHide: reset);
+    ref.onDispose(away.dispose);
     return first;
   }
 
   void grow() => state += page;
+
+  void reset() {
+    if (state > first) state = first;
+  }
 }
 
 final itemsWindowProvider = NotifierProvider<ItemsWindow, int>(ItemsWindow.new);
@@ -281,8 +289,12 @@ final goodnightsProvider = StreamProvider<List<Goodnight>>((ref) {
 
 /// Tonight's ritual (null until someone says goodnight).
 final tonightProvider = Provider<Goodnight?>((ref) {
-  final key = Goodnight.keyFor(_now(ref));
-  return (ref.watch(goodnightsProvider).value ?? const <Goodnight>[]).where((g) => g.night == key).firstOrNull;
+  return Goodnight.tonight(
+    ref.watch(goodnightsProvider).value ?? const <Goodnight>[],
+    _now(ref),
+    me: ref.watch(authUidProvider).value,
+    partnerUid: ref.watch(partnerUidProvider),
+  );
 });
 
 final moodLogProvider = StreamProvider<List<MoodEntry>>((ref) {

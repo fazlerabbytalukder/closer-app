@@ -471,13 +471,22 @@ export const gameReminders = onSchedule(
     const open = await db.collectionGroup("games").where("status", "in", OPEN).get();
     let reminded = 0;
     let expired = 0;
+    // A game left open by a pair that has since split: closed, never nudged
+    // (it would reach an ex, maybe paired with someone else by now).
+    const active = new Map<string, Promise<boolean>>();
+    const isActive = (pairId: string) => {
+      if (!active.has(pairId)) {
+        active.set(pairId, db.doc(`pairs/${pairId}`).get().then((p) => p.get("status") === "active"));
+      }
+      return active.get(pairId)!;
+    };
     for (const d of open.docs) {
       const g = d.data() as {status: string; subjectUid: string; guesserUid: string; remindedFor?: string; updatedAt?: Timestamp};
       const since = now - (g.updatedAt?.toMillis() ?? now);
       const pairId = d.ref.parent.parent?.id;
       if (!pairId) continue;
       try {
-        if (since > GAME_EXPIRY_MS) {
+        if (since > GAME_EXPIRY_MS || !(await isActive(pairId))) {
           if (await closeGame(d.ref, "expired")) expired++;
           continue;
         }

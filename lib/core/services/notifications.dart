@@ -136,6 +136,16 @@ class NotificationService {
   /// Removes the partner's chat notification (it shows the message text).
   /// Called when the chat is opened: it's been read, and "after viewing"
   /// messages shouldn't linger in the shade once they're deleted.
+  /// Everything this app shows in the shade (signing out: the next
+  /// person on this phone mustn't read the last account's messages).
+  Future<void> cancelAll() async {
+    try {
+      await _plugin.cancelAll();
+    } on Object catch (e) {
+      debugPrint('cancel all notifications: $e');
+    }
+  }
+
   Future<void> cancelChat() async {
     try {
       await _plugin.cancel(id: 1007);

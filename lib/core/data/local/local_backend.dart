@@ -1630,6 +1630,9 @@ class LocalBackend implements CloserBackend {
   Future<void> endCall(String callId, {bool timeout = false, bool failed = false, bool decline = false}) async {}
 
   @override
+  Future<String?> endUnanswered(String callId) async => null;
+
+  @override
   Future<void> nudgeCall(String callId) async {}
 
   @override
@@ -1684,7 +1687,7 @@ class LocalBackend implements CloserBackend {
   });
 
   @override
-  Future<void> sendGoodnight(GoodnightEntry entry) async {
+  Future<void> sendGoodnight(GoodnightEntry entry, {String? night}) async {
     checkGoodnight(entry);
     final pairId = _pairId;
     final photo = entry.momentPhotoPath == null ? null : await uploadPhoto(entry.momentPhotoPath!);

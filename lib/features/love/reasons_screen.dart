@@ -691,7 +691,7 @@ class _ByMe extends ConsumerWidget {
     await _saveDraft(uid, id, text, tried: text);
     if (!context.mounted) return;
     final now = DateTime.now();
-    final unlockAt = Capsule.nextReasonUnlock(mine, now);
+    final unlockAt = Capsule.nextReasonUnlock(mine, now, timezone: ref.read(partnerProvider).value?.timezone);
     final ok = await runAction(
       context,
       () => ref

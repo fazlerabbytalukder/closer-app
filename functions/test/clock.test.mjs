@@ -83,3 +83,13 @@ test("an all-day event reminded at a picked time: that once, never 'It's time!' 
   const yearly = planTimedReminder(day, at, 240, true, now, true);
   assert.equal(yearly.next.toISOString(), "2027-12-07T14:00:00.000Z", "same time next year");
 });
+
+test("a yearly 29 February: the 28th in other years, back on the 29th in leap years", () => {
+  const {nextOccurrence, planTimedReminder} = createRequire(import.meta.url)("../lib/streaks.js");
+  assert.equal(nextOccurrence("2024-02-29", true, "2027-01-10"), "2027-02-28");
+  assert.equal(nextOccurrence("2024-02-29", true, "2027-03-01"), "2028-02-29");
+  const first = new Date("2024-02-29T18:00:00Z");
+  const r = planTimedReminder(first, new Date("2027-02-28T18:00:00Z"), 0, true, new Date("2027-02-28T18:00:05Z"));
+  assert.equal(r.occurrence.toISOString(), "2027-02-28T18:00:00.000Z");
+  assert.equal(r.next.toISOString(), "2028-02-29T18:00:00.000Z");
+});

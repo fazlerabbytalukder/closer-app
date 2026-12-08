@@ -353,10 +353,25 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                       // A code still in use is reused, so it may have less than 48 hours left.
                       StreamBuilder<void>(
                         stream: Stream<void>.periodic(const Duration(seconds: 30)),
-                        builder: (context, _) => Text(
-                          inviteTimeLeft(inv.expiresAt.difference(DateTime.now())),
-                          style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
-                        ),
+                        builder: (context, _) {
+                          final left = inv.expiresAt.difference(DateTime.now());
+                          final text = Text(
+                            inviteTimeLeft(left),
+                            style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                          );
+                          if (left > Duration.zero) return text;
+                          // Ran out while waiting here: a new one, in place.
+                          return Column(
+                            children: [
+                              text,
+                              TextButton.icon(
+                                onPressed: _load,
+                                icon: const Icon(Icons.refresh_rounded, size: 18),
+                                label: const Text('Get a new code'),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -365,11 +380,17 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                 CloserButton(
                   label: 'Share invite link',
                   icon: Icons.ios_share_rounded,
-                  onPressed: () => SharePlus.instance.share(
-                    ShareParams(
-                      text: 'Join me on Duosy 💌 so we can send things to each other’s home screen: ${inv.link} (code ${inv.code})',
-                    ),
-                  ),
+                  onPressed: () async {
+                    // A code that ran out is replaced before it's sent.
+                    if (!inv.expiresAt.isAfter(DateTime.now())) await _load();
+                    final fresh = _invite ?? inv;
+                    await SharePlus.instance.share(
+                      ShareParams(
+                        text:
+                            'Join me on Duosy 💌 so we can send things to each other’s home screen: ${fresh.link} (code ${fresh.code})',
+                      ),
+                    );
+                  },
                 ),
               ],
               const Spacer(),

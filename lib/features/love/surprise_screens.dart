@@ -497,13 +497,16 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
     setState(() => _busy = true);
     final now = DateTime.now();
     // "Surprise them": a random moment in the next 24 h, never in the middle
-    // of the night (09:00–22:00 their side, assuming the same timezone).
+    // of the night (09:00–22:00 on their clock: they may live elsewhere).
     var at = now;
     if (_later) {
       final r = math.Random();
+      final zone = ref.read(partnerProvider).value?.timezone;
+      final known = zone != null && zone.isNotEmpty && zone != 'UTC';
       for (var i = 0; i < 20; i++) {
         final t = now.add(Duration(minutes: 30 + r.nextInt(24 * 60 - 30)));
-        if (t.hour >= 9 && t.hour < 22) {
+        final theirs = known ? wallClockIn(zone, t) : t;
+        if (theirs.hour >= 9 && theirs.hour < 22) {
           at = t;
           break;
         }

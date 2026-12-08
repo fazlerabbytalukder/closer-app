@@ -319,6 +319,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
               voiceMs: (_voice?.durationMs ?? 0).clamp(0, ChatMessage.maxVoiceMs),
               kiss: _kiss,
             ),
+            night: ref.read(tonightProvider)?.night,
           ),
     );
     if (!mounted) return;

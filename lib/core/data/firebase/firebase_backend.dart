@@ -1564,6 +1564,7 @@ class FirebaseBackend implements CloserBackend {
     final col = _db.collection('pairs/$pairId/timeline');
     final data = <String, Object?>{
       'date': Timestamp.fromDate(entry.date),
+      'dateKey': dayKey(entry.date),
       'title': _clip(entry.title.trim(), TimelineEntry.maxTitle),
       'emoji': entry.emoji,
       'note': _clip(entry.note.trim(), TimelineEntry.maxNote),
@@ -2050,7 +2051,13 @@ class FirebaseBackend implements CloserBackend {
     // they leave too.
     final partnerHere = partner?.isInChat(now) ?? false;
     final partnerRead = partner?.readAt;
-    final q = await _db.collection('pairs/$pairId/messages').where('ttl', isEqualTo: ChatTtl.viewed.name).get();
+    // Capped: it runs on every enter, leave and resume (the rest goes next
+    // time, or with the server's cleanup).
+    final q = await _db
+        .collection('pairs/$pairId/messages')
+        .where('ttl', isEqualTo: ChatTtl.viewed.name)
+        .limit(300)
+        .get();
     final batch = _db.batch();
     final seen = <String>[];
     var n = 0;
@@ -2163,6 +2170,12 @@ class FirebaseBackend implements CloserBackend {
       if (failed) 'reason': 'failed',
       if (decline) 'reason': 'decline',
     });
+  }
+
+  @override
+  Future<String?> endUnanswered(String callId) async {
+    final r = await _call('endCall', {'callId': callId, 'reason': 'timeout'});
+    return r['status'] == null ? r['current'] as String? : null;
   }
 
   @override
@@ -2285,13 +2298,13 @@ class FirebaseBackend implements CloserBackend {
       .transform(_emptyOnPermissionDenied());
 
   @override
-  Future<void> sendGoodnight(GoodnightEntry entry) async {
+  Future<void> sendGoodnight(GoodnightEntry entry, {String? night}) async {
     checkGoodnight(entry);
     final pairId = await _requirePairId();
     final photo = entry.momentPhotoPath == null ? null : await uploadPhoto(entry.momentPhotoPath!);
     final voice = entry.voicePath == null ? null : await uploadAudio(entry.voicePath!);
-    final night = Goodnight.keyFor(DateTime.now());
-    await _db.doc('pairs/$pairId/goodnights/$night').set({
+    final key = night ?? Goodnight.keyFor(DateTime.now());
+    await _db.doc('pairs/$pairId/goodnights/$key').set({
       'entries': {
         _uid: {
           'message': _clip(entry.message.trim(), GoodnightEntry.maxText),

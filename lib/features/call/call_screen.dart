@@ -337,7 +337,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       });
       // Nobody picked up in time.
       _ringTimeout = Timer(Duration(milliseconds: join.ringMs), () {
-        if (_phase == _Phase.ringing) unawaited(_hangUp(timeout: true));
+        if (_phase == _Phase.ringing) unawaited(_ringOut());
       });
     }
     _watch = _backend.watchCall(join.callId).listen(_onCall);
@@ -464,6 +464,24 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
 
   void _externalHangUp() {
     if (!_closing) unawaited(_hangUp());
+  }
+
+  /// Nobody picked up in time. If they answered just as the ring ran out,
+  /// the server says so and the call goes on ("Connecting…" comes with the
+  /// call's update) instead of ending on "No answer".
+  Future<void> _ringOut() async {
+    final id = _callId;
+    String? current;
+    if (id != null) {
+      try {
+        current = await _backend.endUnanswered(id).timeout(const Duration(seconds: 8));
+      } on Object catch (e) {
+        CallLog.problem('endCall', e);
+      }
+    }
+    if (!mounted || _closing) return;
+    if (current == 'accepted' || _phase != _Phase.ringing) return;
+    await _finish('No answer');
   }
 
   Future<void> _hangUp({bool timeout = false, bool failed = false, String? text}) async {

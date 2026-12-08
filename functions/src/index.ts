@@ -10,7 +10,7 @@ export {sendItem, sendTap, grantRewardedSends, reactItem, revealAdmirer} from ".
 export {submitMissMeter} from "./missMeter";
 export {onCapsuleCreated, capsuleUnlocks} from "./capsules";
 export {onEventCreated, onEventAlarmWritten, onTodoCreated, onTodoUpdated, onWishCreated, onWishWritten} from "./shared";
-export {onMessageCreated, onSnapOpened, onSavedMessageDeleted, onMessageUnsent, chatCleanup, onMessageDeleted, onGoodnightWritten} from "./chat";
+export {onMessageCreated, onMessageUnsent, chatCleanup, onMessageDeleted, onGoodnightWritten} from "./chat";
 export {makeThumbnail} from "./thumbnails";
 export {submitAnswer, setQuestionPack, askAdultConfirm} from "./questions";
 export {startGame, submitGameAnswers, cancelGame, setGameSchedule, scheduledGames, gameReminders} from "./games";

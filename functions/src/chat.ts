@@ -9,7 +9,7 @@
  * activity, and send the evening goodnight reminder.
  */
 import {onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritten} from "firebase-functions/v2/firestore";
-import {FieldValue, QueryDocumentSnapshot, Timestamp} from "firebase-admin/firestore";
+import {DocumentData, DocumentReference, FieldValue, QueryDocumentSnapshot, Timestamp} from "firebase-admin/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {db, REGION, PairDoc, UserDoc, getUser, firstName, notify, notifyChat, localDateKey, localHour, logger, sendMulticast} from "./common";
@@ -101,39 +101,31 @@ async function announceMessage(pairId: string, messageId: string, d: FirebaseFir
  * and clear its ref, so it can't be opened again. Saved or not: saving only
  * keeps it from disappearing on the chat's schedule.
  */
-export const onSnapOpened = onDocumentUpdated(
-  {document: "pairs/{pairId}/messages/{messageId}", region: REGION},
-  async (event) => {
-    const after = event.data?.after.data();
-    if (!after || after.type !== "snap" || !after.mediaPath) return;
-    if (Number(after.views ?? 0) < Number(after.viewLimit ?? 1)) return;
-    try {
-      await getStorage().bucket().file(String(after.mediaPath)).delete({ignoreNotFound: true});
-    } catch (e) {
-      logger.warn("snap media delete failed", {path: after.mediaPath, e});
-    }
-    await event.data!.after.ref.update({mediaPath: null});
-  },
-);
+async function snapUsedUp(ref: DocumentReference, after: DocumentData): Promise<void> {
+  if (after.type !== "snap" || !after.mediaPath) return;
+  if (Number(after.views ?? 0) < Number(after.viewLimit ?? 1)) return;
+  try {
+    await getStorage().bucket().file(String(after.mediaPath)).delete({ignoreNotFound: true});
+  } catch (e) {
+    logger.warn("snap media delete failed", {path: after.mediaPath, e});
+  }
+  await ref.update({mediaPath: null});
+}
 
 /**
  * A saved message deleted by its sender (older app versions don't unsave
  * it themselves): put it back on its old disappearing setting, so the
  * "Message deleted" line doesn't stay forever.
  */
-export const onSavedMessageDeleted = onDocumentUpdated(
-  {document: "pairs/{pairId}/messages/{messageId}", region: REGION},
-  async (event) => {
-    const after = event.data?.after.data();
-    if (!after || after.saved !== true || after.deletedAt == null) return;
-    await event.data!.after.ref.update({
-      ttl: typeof after.savedFrom === "string" ? after.savedFrom : "never",
-      saved: FieldValue.delete(),
-      savedBy: FieldValue.delete(),
-      savedFrom: FieldValue.delete(),
-    });
-  },
-);
+async function savedMessageDeleted(ref: DocumentReference, after: DocumentData): Promise<void> {
+  if (after.saved !== true || after.deletedAt == null) return;
+  await ref.update({
+    ttl: typeof after.savedFrom === "string" ? after.savedFrom : "never",
+    saved: FieldValue.delete(),
+    savedBy: FieldValue.delete(),
+    savedFrom: FieldValue.delete(),
+  });
+}
 
 /**
  * A message its sender deleted ("unsend"): the partner's chat head or chat
@@ -142,12 +134,21 @@ export const onSavedMessageDeleted = onDocumentUpdated(
 /** What a reply shows in place of a message that was deleted for both. */
 export const UNSENT_PREVIEW = "🚫 Message deleted";
 
+/**
+ * Every update of a chat message, in one function (three separate ones ran
+ * on every reaction, view and "played"): a used-up snap loses its photo, a
+ * deleted saved message goes back to its old setting, a finished upload is
+ * announced, and an unsent message is taken out of the partner's phone.
+ */
 export const onMessageUnsent = onDocumentUpdated(
   {document: "pairs/{pairId}/messages/{messageId}", region: REGION},
   async (event) => {
     const before = event.data?.before.data();
     const after = event.data?.after.data();
     if (!before || !after) return;
+    const ref = event.data!.after.ref;
+    await snapUsedUp(ref, after);
+    await savedMessageDeleted(ref, after);
     // Also here (one trigger for updates): a photo / voice / snap whose file
     // finished uploading is announced now (onMessageCreated waited).
     if (before.uploading === true && after.uploading !== true && after.deletedAt == null) {
@@ -226,7 +227,10 @@ export const chatCleanup = onSchedule(
         if (q.size < 400) break;
       }
     }
-    deleted += await cleanupSeenMessages();
+    // A backstop (the app clears seen ones when the reader leaves the
+    // chat), and it reads every "after viewing" message still waiting to be
+    // seen: every 6 hours is enough.
+    if (new Date().getUTCHours() % 6 === 0) deleted += await cleanupSeenMessages();
     deleted += await cleanupStuckUploads();
     if (deleted > 0) logger.info("chatCleanup", {deleted});
   },
@@ -408,8 +412,21 @@ export async function remindGoodnight(
     }
     const tz = own ?? pair.timezone;
     if (localHour(now, tz) !== GOODNIGHT_HOUR) continue;
-    // The app files tonight under the date on the person's own phone.
-    const entries = await entriesOf(localDateKey(now, tz));
+    // The app files tonight under the date on the person's own phone, or
+    // joins the partner's doc a day either side (they live in another
+    // timezone) when the partner said goodnight in the last 14 hours.
+    const DAY = 24 * 3600 * 1000;
+    const keys = [localDateKey(now, tz), localDateKey(new Date(now.getTime() - DAY), tz),
+      localDateKey(new Date(now.getTime() + DAY), tz)];
+    const all = await Promise.all(keys.map(entriesOf));
+    const recent = (e: unknown) => {
+      const at = (e as {sentAt?: {toMillis?: () => number}} | undefined)?.sentAt?.toMillis?.() ?? 0;
+      return Math.abs(now.getTime() - at) <= 14 * 3600 * 1000;
+    };
+    const entries: Record<string, unknown> = {...all[0]};
+    for (const other of all.slice(1)) {
+      for (const [who, e] of Object.entries(other)) if (!(who in entries) && recent(e)) entries[who] = e;
+    }
     if (uid in entries) continue;
     const partner = pair.memberIds.find((m) => m !== uid);
     const partnerName = partner ? firstName(await userOf(partner), "your person") : "your person";

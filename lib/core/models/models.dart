@@ -1321,6 +1321,20 @@ class Countdown {
   /// 8:00 PM") rather than in the morning: not a whole number of days.
   bool get remindsAtClock => !hasTime && remindMinutesBefore % minutesPerDay != 0;
 
+  /// This event's day in [year]: 29 February falls on the 28th in years
+  /// without one (and is back on the 29th in leap years).
+  DateTime _onYear(int year) {
+    final last = DateTime(year, date.month + 1, 0).day;
+    return DateTime(year, date.month, date.day > last ? last : date.day);
+  }
+
+  /// [m] less [minutes]: whole days as calendar days (the same clock time
+  /// across a daylight-saving change), the rest as minutes.
+  static DateTime _before(DateTime m, int minutes) {
+    final days = minutes ~/ minutesPerDay;
+    return DateTime(m.year, m.month, m.day - days, m.hour, m.minute).subtract(Duration(minutes: minutes % minutesPerDay));
+  }
+
   /// The picked clock time on its day before [day], by the calendar (a
   /// daylight-saving change in between doesn't move it an hour).
   DateTime _clockBefore(DateTime day) {
@@ -1368,7 +1382,7 @@ class Countdown {
       final base = tries == 0 ? now : DateTime(now.year + 1, now.month, now.day);
       final day = nextOccurrence(base);
       final at = hasTime
-          ? DateTime(day.year, day.month, day.day, date.hour, date.minute).subtract(Duration(minutes: remindMinutesBefore))
+          ? _before(DateTime(day.year, day.month, day.day, date.hour, date.minute), remindMinutesBefore)
           : remindsAtClock
           ? _clockBefore(day)
           : DateTime(day.year, day.month, day.day - remindDaysBefore, alarmHourAllDay);
@@ -1388,7 +1402,7 @@ class Countdown {
     final end = endDate == null ? start : DateTime(endDate!.year, endDate!.month, endDate!.day);
     if (repeatsYearly) {
       if (d.isBefore(start)) return false;
-      final s = DateTime(d.year, start.month, start.day);
+      final s = _onYear(d.year);
       final e = s.add(end.difference(start));
       return !d.isBefore(s) && !d.isAfter(e);
     }
@@ -1432,7 +1446,7 @@ class Countdown {
     var d = DateTime(date.year, date.month, date.day);
     if (repeatsYearly) {
       while (d.isBefore(today)) {
-        d = DateTime(d.year + 1, d.month, d.day);
+        d = _onYear(d.year + 1);
       }
     }
     return d;
@@ -1458,7 +1472,7 @@ class Countdown {
       // go in the morning, and "It's today" too).
       if (!remindsAtClock) return null;
       final day = nextOccurrence(now);
-      for (final d in [day, if (repeatsYearly) DateTime(day.year + 1, day.month, day.day)]) {
+      for (final d in [day, if (repeatsYearly) _onYear(day.year + 1)]) {
         final at = _clockBefore(d);
         if (at.isAfter(now)) return at;
       }
@@ -1467,10 +1481,13 @@ class Countdown {
     final first = nextMoment(now);
     final moments = [
       first,
-      if (repeatsYearly) DateTime(first.year + 1, first.month, first.day, first.hour, first.minute),
+      if (repeatsYearly) () {
+        final next = _onYear(first.year + 1);
+        return DateTime(next.year, next.month, next.day, first.hour, first.minute);
+      }(),
     ];
     for (final m in moments) {
-      final before = m.subtract(Duration(minutes: remindMinutesBefore));
+      final before = _before(m, remindMinutesBefore);
       if (remindMinutesBefore > 0 && before.isAfter(now)) return before;
       if (m.isAfter(now)) return m;
     }
@@ -2086,17 +2103,23 @@ class Capsule {
   };
 
   /// When the next reason should unlock, given the author's existing
-  /// capsules: one reason a day at 08:00. The first one (or the first after
-  /// a gap) unlocks today.
-  static DateTime nextReasonUnlock(Iterable<Capsule> mine, DateTime now) {
-    final today8 = DateTime(now.year, now.month, now.day, 8);
+  /// capsules: one reason a day at 08:00 in the reader's [timezone] (this
+  /// phone's when unknown). The first one (or the first after a gap)
+  /// unlocks today.
+  static DateTime nextReasonUnlock(Iterable<Capsule> mine, DateTime now, {String? timezone}) {
+    // 'UTC' is what a profile has before its phone reported a zone.
+    final zone = timezone == null || timezone.isEmpty || timezone == 'UTC' ? null : timezone;
+    DateTime wall(DateTime t) => zone == null ? t : wallClockIn(zone, t);
+    DateTime at8(int y, int m, int d) => zone == null ? DateTime(y, m, d, 8) : instantIn(zone, y, m, d, 8, 0);
+    final n = wall(now);
+    final today8 = at8(n.year, n.month, n.day);
     final asap = now.isBefore(today8) ? today8 : now;
     final reasons = mine.where((c) => c.kind == CapsuleKind.reason).toList();
     if (reasons.isEmpty) return asap;
-    final last = reasons.map((c) => c.unlockAt).reduce((a, b) => a.isAfter(b) ? a : b);
-    final next = DateTime(last.year, last.month, last.day + 1, 8);
+    final last = wall(reasons.map((c) => c.unlockAt).reduce((a, b) => a.isAfter(b) ? a : b));
+    final next = at8(last.year, last.month, last.day + 1);
     final lastDay = DateTime(last.year, last.month, last.day);
-    final today = DateTime(now.year, now.month, now.day);
+    final today = DateTime(n.year, n.month, n.day);
     // Behind schedule (nothing queued for today yet): unlock today.
     if (lastDay.isBefore(today)) return asap;
     return next;
@@ -2186,7 +2209,9 @@ class TimelineEntry {
 
   factory TimelineEntry.fromJson(String id, Map<String, dynamic> j) => TimelineEntry(
     id: id,
-    date: _date(j['date']) ?? DateTime.now(),
+    // The day itself (dateKey), so a partner in another timezone sees the
+    // same date; older entries only have the instant.
+    date: parseDayKey(j['dateKey']) ?? _date(j['date']) ?? DateTime.now(),
     title: _typed(j['title']),
     emoji: j['emoji'] as String? ?? '💞',
     note: _typed(j['note']),
@@ -2222,6 +2247,7 @@ class TimelineEntry {
 
   Map<String, dynamic> toJson() => {
     'date': _ms(date),
+    'dateKey': dayKey(date),
     'title': title,
     'emoji': emoji,
     'note': note,
@@ -3203,6 +3229,29 @@ class Goodnight {
   static String keyFor(DateTime now) {
     final d = now.hour < nightEndsHour ? now.subtract(const Duration(days: 1)) : now;
     return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+  }
+
+  /// How recent the partner's goodnight must be to count as this night when
+  /// it's filed under a neighbouring date (they're in another timezone).
+  static const sameNightWindow = Duration(hours: 14);
+
+  /// Tonight's ritual for whoever is asking: the doc for [now]'s night, or
+  /// one dated a day either side where [partnerUid] said goodnight within
+  /// [sameNightWindow] (and [me] hasn't yet). Partners in different
+  /// timezones file the same night under different dates; without this
+  /// each would wait for the other on their own date.
+  static Goodnight? tonight(List<Goodnight> all, DateTime now, {String? me, String? partnerUid}) {
+    final key = keyFor(now);
+    final exact = all.where((g) => g.night == key).firstOrNull;
+    if (exact != null && (exact.doneBy(partnerUid) || exact.doneBy(me))) return exact;
+    if (partnerUid != null) {
+      for (final g in all) {
+        if (g.night == key || g.doneBy(me)) continue;
+        final at = g.entries[partnerUid]?.sentAt;
+        if (at != null && now.difference(at).abs() <= sameNightWindow) return g;
+      }
+    }
+    return exact;
   }
 
   /// Evening (18:00–05:00), when the ritual is meant to happen.

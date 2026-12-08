@@ -68,7 +68,13 @@ async function claimAndNotify(ref: DocumentReference, pairId: string): Promise<b
   if (!claimed) return false;
   const pair = (await db.doc(`pairs/${pairId}`).get()).data() as PairDoc | undefined;
   if (!pair || pair.status !== "active") return false;
-  await notifyUnlocked(pairId, ref.id, claimed);
+  try {
+    await notifyUnlocked(pairId, ref.id, claimed);
+  } catch (e) {
+    // Not told: let the 15-minute job try again instead of never.
+    await ref.update({notified: false}).catch(() => undefined);
+    throw e;
+  }
   return true;
 }
 

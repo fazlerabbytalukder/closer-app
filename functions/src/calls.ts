@@ -194,6 +194,9 @@ export const startCall = onCall(CALL_OPTS, async (req) => {
     return {answered: null, stale: open.docs.map((d) => d.id)};
   });
   if (started.answered) {
+    // As in answerCall: this person's other phones stop ringing for it.
+    await pushCall(uid, {type: "call_answered", callId: started.answered, pairId: ctx.pairId}, RING_MS)
+      .catch((e) => logger.warn("call_answered push failed", {e}));
     return {...joinInfo(started.answered, agoraUid(ctx.pair.memberIds, uid)), answered: true};
   }
   // What's left of earlier calls ends, so only the new one rings.
@@ -336,7 +339,11 @@ export const endCall = onCall(CALL_OPTS, async (req) => {
     // "failed": the callee couldn't take it (microphone blocked): not a no.
     return c.calleeId === uid && reason !== "timeout" && reason !== "failed" ? "declined" : "missed";
   }, undefined, (c) => c.status === "ringing" && c.calleeId === uid && req.data?.reason === "failed");
-  return {status};
+  if (status) return {status};
+  // Nothing changed: say where the call is. A caller whose ring ran out just
+  // as the callee answered gets "accepted" and stays on instead of leaving.
+  const now = (await db.doc(`pairs/${ctx.pairId}/calls/${callId}`).get()).get("status");
+  return {status: null, current: typeof now === "string" ? now : null};
 });
 
 /** How long an "I'm on the call" from the app lasts (it's sent every minute). */

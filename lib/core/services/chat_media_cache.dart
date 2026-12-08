@@ -7,6 +7,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
@@ -246,6 +247,33 @@ abstract final class ChatMediaCache {
   /// Media open on screen right now (a snap playing): never deleted from
   /// under the player. The viewer forgets it itself when it closes.
   static final inUse = <String>{};
+
+  /// Signing out: every downloaded voice note, snap and photo goes, so the
+  /// next account on this phone can't find the last one's on disk.
+  static Future<void> clearAll() async {
+    for (final t in _retryTimers.values) {
+      t.cancel();
+    }
+    _retryTimers.clear();
+    _wanted.clear();
+    _files.clear();
+    _photosWarmed.clear();
+    _photosReady.clear();
+    _progress.clear();
+    try {
+      final dir = await _folder();
+      if (dir.existsSync()) await dir.delete(recursive: true);
+    } on Object catch (e) {
+      debugPrint('chat media clear: $e');
+    }
+    _dir = null;
+    try {
+      await DefaultCacheManager().emptyCache();
+    } on Object catch (e) {
+      debugPrint('image cache clear: $e');
+    }
+    _changed();
+  }
 
   /// Drops this phone's copy of [ref] (a snap used up, a deleted message).
   /// Only copies this cache made are deleted, never a file it was handed.

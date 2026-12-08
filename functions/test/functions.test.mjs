@@ -357,6 +357,9 @@ describe("calls", () => {
   });
 
   test("a call missed in quiet hours is told when they end", async () => {
+    // Earlier calls' notices may still be landing: let them, then start clean.
+    await new Promise((r) => setTimeout(r, 1500));
+    for (const d of (await db.collection("deferredNotices").where("uid", "==", bob.uid).get()).docs) await d.ref.delete();
     const h = new Date().getUTCHours();
     await db.doc(`users/${bob.uid}`).update({
       timezone: "UTC", notificationPrefs: {quietHours: {start: h, end: (h + 2) % 24}},
@@ -959,7 +962,14 @@ describe("the hourly job reads little", () => {
   test("countdown reminders use each member's timezone from the pair", async () => {
     // 08:00 in Dhaka, 03:00 in London.
     const now = new Date("2026-06-01T02:00:00Z");
-    const c = await pairRef.collection("countdowns").add({title: "Trip", dateKey: "2026-06-01", remindDaysBefore: 1});
+    // As the app writes it: the day (dateKey) and its moment (date).
+    const c = await pairRef.collection("countdowns").add({
+      title: "Trip", dateKey: "2026-06-01", date: Timestamp.fromDate(new Date("2026-05-31T18:00:00Z")), remindDaysBefore: 1,
+    });
+    // Long past: not read by the morning job at all.
+    await pairRef.collection("countdowns").add({
+      title: "Old", dateKey: "2025-01-01", date: Timestamp.fromDate(new Date("2024-12-31T18:00:00Z")), remindDaysBefore: 0,
+    });
     const pair = (await pairRef.get()).data();
     await countdownHour(pairRef, pair, now, {[alice.uid]: "Asia/Dhaka", [bob.uid]: "Europe/London"});
     const sent = (await c.get()).get("remindedFor") ?? {};

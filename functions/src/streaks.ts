@@ -372,12 +372,18 @@ export function nextOccurrence(dateKey: string, repeatsYearly: boolean, today: s
   if (!repeatsYearly) return dateKey;
   const [, m, d] = dateKey.split("-");
   let year = Number(today.slice(0, 4));
-  let key = `${year}-${m}-${d}`;
+  let key = dayInYear(year, m, d);
   if (key < today) {
     year += 1;
-    key = `${year}-${m}-${d}`;
+    key = dayInYear(year, m, d);
   }
   return key;
+}
+
+/** [m]-[d] in [year]; 29 February is the 28th in years without one. */
+function dayInYear(year: number, m: string, d: string): string {
+  const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  return `${year}-${m}-${m === "02" && d === "29" && !leap ? "28" : d}`;
 }
 
 /** Day reminders for countdowns go out at this hour, in each member's own time. */
@@ -401,8 +407,16 @@ export async function countdownHour(
   const morningIds = pair.memberIds.filter((uid) => localHour(now, tzs[uid] ?? pair.timezone) === COUNTDOWN_HOUR);
   if (morningIds.length === 0) return;
   const morning = await Promise.all(morningIds.map(async (uid) => ({uid, user: await getUser(uid)})));
-  const countdowns = await ref.collection("countdowns").get();
-  for (const c of countdowns.docs) {
+  // Yearly ones, and one-offs from two days ago on: past events, which
+  // only pile up, aren't read every morning.
+  const col = ref.collection("countdowns");
+  const [yearly, coming] = await Promise.all([
+    col.where("repeatsYearly", "==", true).get(),
+    col.where("date", ">=", Timestamp.fromMillis(now.getTime() - 2 * 24 * 3600 * 1000)).get(),
+  ]);
+  const seen = new Set<string>();
+  const countdowns = [...yearly.docs, ...coming.docs].filter((d) => !seen.has(d.id) && seen.add(d.id));
+  for (const c of countdowns) {
     const data = c.data();
     // Countdowns with a time of day are handled by countdownTimedReminders.
     if (data.hasTime === true) continue;
@@ -495,9 +509,13 @@ export function describeLead(ms: number): string {
   return unit(mins, "minute");
 }
 
-function addYear(d: Date): Date {
+/** [d] moved [years] on; 29 February lands on the 28th in years without one. */
+function yearsLater(d: Date, years: number): Date {
   const n = new Date(d.getTime());
-  n.setUTCFullYear(n.getUTCFullYear() + 1);
+  n.setUTCDate(1);
+  n.setUTCFullYear(d.getUTCFullYear() + years);
+  const last = new Date(Date.UTC(n.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  n.setUTCDate(Math.min(d.getUTCDate(), last));
   return n;
 }
 
@@ -514,14 +532,16 @@ export function planTimedReminder(
   now: Date,
   allDay = false,
 ): {occurrence: Date; isMoment: boolean; next: Date | null} {
+  // Each year counted from the first one, so a leap day is back on the 29th.
+  let years = 0;
   let occurrence = eventAt;
   if (repeatsYearly) {
-    while (occurrence.getTime() < remindAt.getTime() - 30000) occurrence = addYear(occurrence);
+    while (occurrence.getTime() < remindAt.getTime() - 30000) occurrence = yearsLater(eventAt, ++years);
   }
   if (allDay) {
     // An all-day event reminded at a picked time: just that, never "It's
     // time!" at midnight (the morning job says "It's today").
-    const following = addYear(occurrence);
+    const following = yearsLater(eventAt, years + 1);
     return {occurrence, isMoment: false, next: repeatsYearly ? new Date(following.getTime() - remindMinutes * 60000) : null};
   }
   const isMoment = remindAt.getTime() >= occurrence.getTime() - 30000;
@@ -529,7 +549,7 @@ export function planTimedReminder(
   if (!isMoment) {
     next = occurrence;
   } else if (repeatsYearly) {
-    const following = addYear(occurrence);
+    const following = yearsLater(eventAt, years + 1);
     const before = new Date(following.getTime() - remindMinutes * 60000);
     next = remindMinutes > 0 && before > now ? before : following;
   } else {

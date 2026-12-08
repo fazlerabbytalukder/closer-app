@@ -330,6 +330,10 @@ abstract class CloserBackend {
   /// ringing screen's Decline (ignored for a call answered elsewhere).
   Future<void> endCall(String callId, {bool timeout = false, bool failed = false, bool decline = false});
 
+  /// The caller's ring ran out: ends the call unless it was answered just
+  /// then. Returns the call's status when it didn't end it ("accepted").
+  Future<String?> endUnanswered(String callId);
+
   /// Their phone hasn't confirmed it rings a while in: send an ordinary
   /// "is calling you" notification, which Android shows even then.
   Future<void> nudgeCall(String callId);
@@ -350,7 +354,9 @@ abstract class CloserBackend {
 
   /// Saves the caller's entry for tonight (see [Goodnight.keyFor]).
   /// Media paths in [entry] are local files; the backend uploads them.
-  Future<void> sendGoodnight(GoodnightEntry entry);
+  /// Says goodnight for [night] (tonight's doc as [Goodnight.tonight] found
+  /// it, so both partners share one), or the phone's own night.
+  Future<void> sendGoodnight(GoodnightEntry entry, {String? night});
 
   // -------------------------------------------------------------- insights
   /// Daily moods of both members (from `updateMood`), newest first.

@@ -324,9 +324,10 @@ service cloud.firestore {
       // "Our love timeline": both members add, edit and remove moments.
       match /timeline/{entryId} {
         function validEntry(d) {
-          return d.keys().hasOnly(['date', 'title', 'emoji', 'note', 'photoPath',
+          return d.keys().hasOnly(['date', 'dateKey', 'title', 'emoji', 'note', 'photoPath',
                                    'createdBy', 'createdAt', 'updatedAt'])
             && d.date is timestamp
+            && (!('dateKey' in d) || (d.dateKey is string && d.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
             && d.title is string && d.title.size() > 0 && d.title.size() <= 60
             && d.emoji is string && d.emoji.size() <= 16
             && d.note is string && d.note.size() <= 500

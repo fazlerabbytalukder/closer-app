@@ -26,6 +26,28 @@ void main() {
       expect(c.nextOccurrence(now), DateTime(2027, 3));
     });
 
+    test('a 29 February birthday is on the 28th in other years, and the 29th in leap ones', () {
+      final c = Countdown(id: 'a', title: 'Birthday', date: DateTime(2024, 2, 29), createdBy: 'u', repeatsYearly: true);
+      expect(c.nextOccurrence(DateTime(2027, 2)), DateTime(2027, 2, 28));
+      expect(c.nextOccurrence(DateTime(2027, 3)), DateTime(2028, 2, 29));
+      expect(c.occursOn(DateTime(2027, 2, 28)), isTrue);
+      expect(c.occursOn(DateTime(2027, 3)), isFalse);
+    });
+
+    test('a reminder days before keeps its clock time across a daylight-saving change', () {
+      final c = Countdown(
+        id: 'a',
+        title: 'Dinner',
+        date: DateTime(2026, 3, 29, 19),
+        createdBy: 'u',
+        hasTime: true,
+        remindMinutesBefore: Countdown.minutesPerDay,
+      );
+      final at = c.nextReminderAt(DateTime(2026, 3));
+      expect(at?.hour, 19);
+      expect(at?.day, 28);
+    });
+
     test('one-off past dates stay in the past', () {
       final c = Countdown(id: 'a', title: 'Old', date: DateTime(2026), createdBy: 'u');
       expect(c.daysLeft(now), isNegative);

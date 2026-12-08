@@ -5,6 +5,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -202,6 +203,14 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
   // for when it signs in again.
   await flags.signedOut();
   await backend.signOut();
+  await _clearPhone();
+}
+
+/// What the last account left on this phone: downloaded media and
+/// notifications still in the shade.
+Future<void> _clearPhone() async {
+  await ChatMediaCache.clearAll();
+  await NotificationService.instance.cancelAll();
 }
 
 /// Asks, then deletes the account. Used by Privacy & data and, for people
@@ -224,6 +233,7 @@ Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
   if (!await runAction(context, backend.deleteAccount)) return;
   await WidgetBridge.clear();
   await flags.clear();
+  await _clearPhone();
 }
 
 /// Exports the memories (of [pairId], or the current pair) and opens the

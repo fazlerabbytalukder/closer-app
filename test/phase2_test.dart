@@ -57,6 +57,15 @@ void main() {
       final now = DateTime(2026, 11, 15, 7);
       expect(Capsule.nextReasonUnlock([_reason(DateTime(2026, 11, 1, 8))], now), DateTime(2026, 11, 15, 8));
     });
+
+    test("08:00 on the reader's clock when they live elsewhere", () {
+      // 22:00 UTC is 07:00 the next morning in Tokyo: today's reason opens at 08:00 there.
+      final now = DateTime.utc(2026, 11, 14, 22).toLocal();
+      final first = Capsule.nextReasonUnlock(const [], now, timezone: 'Asia/Tokyo');
+      expect(first.isAtSameMomentAs(DateTime.utc(2026, 11, 14, 23)), isTrue);
+      final next = Capsule.nextReasonUnlock([_reason(first)], now, timezone: 'Asia/Tokyo');
+      expect(next.isAtSameMomentAs(DateTime.utc(2026, 11, 15, 23)), isTrue);
+    });
   });
 
   group('checkCapsule', () {
