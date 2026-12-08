@@ -546,8 +546,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     final me = ref.watch(authUidProvider).value;
     final name = ref.watch(partnerNameProvider);
     if (g == null) {
-      return Scaffold(
-        appBar: AppBar(),
+      return HeaderPage(
         body: found.isLoading
             ? const SkeletonPage()
             : const EmptyState(emoji: '🎲', title: 'Game not found', body: 'It may have been from an earlier pairing.'),

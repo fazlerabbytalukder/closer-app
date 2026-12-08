@@ -114,9 +114,9 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
     final myLabel = ref.watch(myLabelForPartnerProvider);
     final theirLabel = ref.watch(partnerLabelForMeProvider);
     if (pair == null || me == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('Relationship')),
-        body: const SkeletonPage(),
+      return const HeaderPage(
+        title: 'Relationship',
+        body: SkeletonPage(),
       );
     }
     final realName = (partner?.displayName.isNotEmpty ?? false) ? partner!.displayName : 'your person';

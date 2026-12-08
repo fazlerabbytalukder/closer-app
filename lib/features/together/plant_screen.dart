@@ -50,7 +50,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
     final name = ref.watch(partnerNameProvider);
     final plus = ref.watch(isPlusProvider);
     if (pair == null) {
-      return Scaffold(appBar: AppBar(), body: const SkeletonPage());
+      return const HeaderPage(title: 'Your plant', body: SkeletonPage());
     }
     final s = pair.streak;
     final plant = pair.plant;

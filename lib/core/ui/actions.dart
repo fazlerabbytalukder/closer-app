@@ -58,20 +58,17 @@ Future<bool> confirm(
   String ok = 'OK',
   bool destructive = false,
 }) async {
-  final res = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(title),
-      content: Text(body),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          style: destructive ? TextButton.styleFrom(foregroundColor: Theme.of(ctx).colorScheme.error) : null,
-          child: Text(ok),
-        ),
-      ],
-    ),
+  // The design system's dialog: tinted icon, title, muted line, a pill
+  // (red when it deletes or ends something) and a quiet Cancel.
+  final res = await showSoftDialog(
+    context,
+    icon: Icon(destructive ? Icons.warning_amber_rounded : Icons.help_outline_rounded),
+    title: title,
+    body: body,
+    ok: ok,
+    cancel: 'Cancel',
+    tone: destructive ? SoftTone.red : SoftTone.violet,
+    destructive: destructive,
   );
   return res ?? false;
 }

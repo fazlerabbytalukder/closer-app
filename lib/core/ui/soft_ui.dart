@@ -1062,6 +1062,7 @@ Future<bool?> showSoftDialog(
   required String ok,
   String cancel = 'Not now',
   SoftTone tone = SoftTone.violet,
+  bool destructive = false,
 }) {
   return showDialog<bool>(
     context: context,
@@ -1076,7 +1077,12 @@ Future<bool?> showSoftDialog(
           children: [
             SoftSheetHeader(icon: icon, title: title, subtitle: body, tone: tone, centered: true),
             const SizedBox(height: 22),
-            PillButton(label: ok, height: 52, onPressed: () => Navigator.pop(ctx, true)),
+            PillButton(
+              label: ok,
+              height: 52,
+              color: destructive ? SoftTone.red.icon : Brand.royal,
+              onPressed: () => Navigator.pop(ctx, true),
+            ),
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -1162,4 +1168,72 @@ PreferredSizeWidget softAppBar(BuildContext context, String title, {List<Widget>
     title: Text(title, style: context.tt.headlineSmall),
     actions: actions,
   );
+}
+
+/// Floating bottom-right pill ("+ New question", "Add a task"): 54 tall,
+/// icon and bold label, violet (or pink) with a soft glow.
+class SoftFab extends StatelessWidget {
+  const SoftFab({required this.icon, required this.label, required this.onTap, super.key, this.color = Brand.royal});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: dark
+            ? null
+            : [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 28, offset: const Offset(0, 14), spreadRadius: -10)],
+      ),
+      child: Material(
+        color: color,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 54,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 20, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text(label, style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A page with the white pill header over [body] (loading and "not found"
+/// states, simple pages).
+class HeaderPage extends StatelessWidget {
+  const HeaderPage({required this.body, super.key, this.title = ''});
+
+  final String title;
+  final Widget body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PlainPageHeader(title: title, boxed: true),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
 }

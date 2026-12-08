@@ -31,9 +31,7 @@ Future<void> startGameFlow(BuildContext context, WidgetRef ref, {bool replace = 
       SoftOptionTile(
         icon: Icons.edit_note_rounded,
         title: GameSource.mine.label,
-        subtitle: mine.isEmpty
-            ? 'Write your own questions first'
-            : 'Pick up to 5 of yours. Ours fill the rest',
+        subtitle: mine.isEmpty ? 'Write your own questions first' : 'Pick up to 5 of yours. Ours fill the rest',
         tone: SoftTone.pink,
         onTap: () => Navigator.pop(context, GameSource.mine),
       ),
@@ -147,15 +145,14 @@ class MyQuestionsScreen extends ConsumerWidget {
     final name = ref.watch(partnerNameProvider);
     final list = async.value ?? const <MyQuestion>[];
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'new-question',
-        onPressed: () => context.push('/games/questions/new'),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('New question'),
+      floatingActionButton: SoftFab(
+        onTap: () => context.push('/games/questions/new'),
+        icon: Icons.add_rounded,
+        label: 'New question',
       ),
       body: Column(
         children: [
-          const PlainPageHeader(title: 'My questions'),
+          const PlainPageHeader(title: 'My questions', boxed: true),
           Expanded(
             child: !async.hasValue
                 ? const SkeletonList()
@@ -269,7 +266,9 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
 
   MyQuestion? get _existing => widget.questionId == null
       ? null
-      : (ref.read(myQuestionsProvider).value ?? const <MyQuestion>[]).where((q) => q.id == widget.questionId).firstOrNull;
+      : (ref.read(myQuestionsProvider).value ?? const <MyQuestion>[])
+            .where((q) => q.id == widget.questionId)
+            .firstOrNull;
 
   @override
   void dispose() {
@@ -375,13 +374,9 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
         children: [
           PlainPageHeader(
             title: editing ? 'Edit question' : 'New question',
+            boxed: true,
             actions: [
-              if (editing)
-                IconButton(
-                  tooltip: 'Delete',
-                  onPressed: _delete,
-                  icon: const Icon(Icons.delete_outline_rounded),
-                ),
+              if (editing) CircleIconButton(icon: Icons.delete_outline_rounded, tooltip: 'Delete', onTap: _delete),
             ],
           ),
           Expanded(
@@ -389,8 +384,8 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
               children: [
                 if (!editing && _text.text.trim().isEmpty) ...[
-                  Text('Need an idea? Tap one', style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 8),
+                  Text('Need an idea? Tap one', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
@@ -401,19 +396,26 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
                   ),
                   const SizedBox(height: Space.m),
                 ],
+                Text('Question', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
                 TextField(
                   controller: _text,
                   maxLength: MyQuestion.maxText,
                   minLines: 1,
                   maxLines: 3,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(labelText: 'Question', hintText: 'My favourite street food is…'),
+                  decoration: softFieldDecoration(
+                    context,
+                    hint: 'My favourite street food is…',
+                    max: MyQuestion.maxText,
+                    length: _text.text.length,
+                  ),
                   onChanged: (_) => setState(() {}),
                 ),
-                const SizedBox(height: Space.s),
+                const SizedBox(height: 20),
                 Text(
                   'Options · tap the one that’s true for you',
-                  style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -423,59 +425,36 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
                 const SizedBox(height: Space.s),
                 for (var i = 0; i < _options.length; i++)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: IconButton(
-                            tooltip: 'This is my answer',
-                            onPressed: () => setState(() => _answer = i),
-                            icon: Icon(
-                              _answer == i ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                              color: _answer == i ? SoftTone.mint.icon : context.cc.muted,
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: TextField(
-                            controller: _options[i],
-                            maxLength: MyQuestion.maxOption,
-                            textCapitalization: TextCapitalization.sentences,
-                            decoration: InputDecoration(labelText: 'Option ${i + 1}'),
-                            onChanged: (_) => setState(() {}),
-                          ),
-                        ),
-                        if (_options.length > MyQuestion.minOptions)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 6),
-                            child: IconButton(
-                              tooltip: 'Remove option',
-                              onPressed: () => setState(() {
-                                _options.removeAt(i).dispose();
-                                if (_answer == i) {
-                                  _answer = null;
-                                } else if (_answer != null && _answer! > i) {
-                                  _answer = _answer! - 1;
-                                }
-                              }),
-                              icon: const Icon(Icons.close_rounded),
-                            ),
-                          ),
-                      ],
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: _OptionField(
+                      controller: _options[i],
+                      index: i,
+                      chosen: _answer == i,
+                      onChoose: () => setState(() => _answer = i),
+                      onChanged: () => setState(() {}),
+                      onRemove: _options.length > MyQuestion.minOptions
+                          ? () => setState(() {
+                              _options.removeAt(i).dispose();
+                              if (_answer == i) {
+                                _answer = null;
+                              } else if (_answer != null && _answer! > i) {
+                                _answer = _answer! - 1;
+                              }
+                            })
+                          : null,
                     ),
                   ),
                 if (_options.length < MyQuestion.maxOptions)
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
+                      style: TextButton.styleFrom(backgroundColor: SoftTone.violet.fill(context)),
                       onPressed: () => setState(() => _options.add(TextEditingController())),
-                      icon: const Icon(Icons.add_rounded),
+                      icon: const Icon(Icons.add_rounded, size: 18),
                       label: const Text('Add option'),
                     ),
                   ),
-                const SizedBox(height: Space.m),
+                const SizedBox(height: 22),
                 PillButton(
                   label: editing ? 'Save' : 'Add question',
                   loading: _saving,
@@ -540,7 +519,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
     return Scaffold(
       body: Column(
         children: [
-          const PlainPageHeader(title: 'Game schedule'),
+          const PlainPageHeader(title: 'Game schedule', boxed: true),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
@@ -569,7 +548,10 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                           ],
                         ),
                       ),
-                      SoftSwitch(value: s.enabled, onChanged: (v) => set(s.copyWith(enabled: v))),
+                      SoftSwitch(
+                        value: s.enabled,
+                        onChanged: (v) => set(s.copyWith(enabled: v)),
+                      ),
                     ],
                   ),
                 ),
@@ -614,7 +596,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                           },
                           child: Row(
                             children: [
-                              const Icon(Icons.schedule_rounded),
+                              const IconTile(icon: Icons.schedule_rounded, tone: SoftTone.violet, size: 42, filled: true),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
@@ -668,6 +650,98 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One option: a white field with a round "this is my answer" check on the
+/// left (mint when chosen) and a remove button.
+class _OptionField extends StatelessWidget {
+  const _OptionField({
+    required this.controller,
+    required this.index,
+    required this.chosen,
+    required this.onChoose,
+    required this.onChanged,
+    required this.onRemove,
+  });
+
+  final TextEditingController controller;
+  final int index;
+  final bool chosen;
+  final VoidCallback onChoose;
+  final VoidCallback onChanged;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      padding: const EdgeInsets.fromLTRB(6, 4, 4, 4),
+      decoration: BoxDecoration(
+        color: chosen ? SoftTone.mint.fill(context) : context.cc.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: chosen ? SoftTone.mint.icon.withValues(alpha: 0.5) : context.cs.outlineVariant.withValues(alpha: 0.6),
+          width: chosen ? 1.6 : 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            selected: chosen,
+            label: 'This is my answer',
+            child: GestureDetector(
+              onTap: onChoose,
+              child: Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: chosen ? SoftTone.mint.icon : Colors.transparent,
+                    border: chosen
+                        ? null
+                        : Border.all(color: dark ? Colors.white38 : const Color(0xFFC6B6FF), width: 2),
+                  ),
+                  child: chosen ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: TextField(
+              controller: controller,
+              maxLength: MyQuestion.maxOption,
+              textCapitalization: TextCapitalization.sentences,
+              style: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+              decoration: InputDecoration(
+                hintText: 'Option ${index + 1}',
+                filled: false,
+                isDense: true,
+                counterText: '',
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+              ),
+              onChanged: (_) => onChanged(),
+            ),
+          ),
+          if (onRemove != null)
+            IconButton(
+              tooltip: 'Remove option',
+              onPressed: onRemove,
+              icon: Icon(Icons.close_rounded, size: 20, color: context.cc.muted),
+            ),
         ],
       ),
     );

@@ -1,5 +1,4 @@
 import 'package:closer_app/core/models/models.dart';
-import 'package:closer_app/core/theme/gloss.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Brand tokens from the Duosy Figma file: violet primary, candy pink and
@@ -174,12 +173,6 @@ abstract final class AppTheme {
   /// Heading font (Figma: Fredoka SemiBold) for titles and big numbers.
   static const displayFamily = 'Fredoka';
 
-  /// Flat design: a soft lift at rest, none when pressed or disabled.
-  static final _buttonElevation = WidgetStateProperty.resolveWith<double>((states) {
-    if (states.contains(WidgetState.disabled) || states.contains(WidgetState.pressed)) return 0;
-    return 2;
-  });
-
   /// Date/time picker buttons: a matching pair of 44px pills (lavender
   /// Cancel, violet OK), at least 96 wide so a short "OK" never squeezes
   /// into a circle. The pickers only pad their button row by 8px, so each
@@ -302,7 +295,7 @@ abstract final class AppTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: text.titleLarge,
+        titleTextStyle: text.headlineSmall?.copyWith(fontSize: 21),
       ),
       cardTheme: CardThemeData(
         color: cc.card,
@@ -310,64 +303,76 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.card)),
       ),
-      // Flat 12px-radius buttons; the primary gets the royal-blue gradient
-      // (painted by Gloss over the deep royal base colour).
+      // Same as the design system's PillButton: solid violet pill, bold
+      // white label, no sheen, pale lavender when disabled.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 52),
-          shape: controlShape,
+          shape: const StadiumBorder(),
           backgroundColor: Brand.royal,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: scheme.surfaceContainerHigh,
-          textStyle: text.labelLarge,
-          shadowColor: Brand.royal.withValues(alpha: 0.6),
-          backgroundBuilder: Gloss.builder(),
-        ).copyWith(elevation: _buttonElevation),
+          disabledBackgroundColor: dark ? Brand.royal.withValues(alpha: 0.3) : const Color(0xFFDCD3FB),
+          disabledForegroundColor: dark ? Colors.white.withValues(alpha: 0.5) : const Color(0xFF8C7BD6),
+          textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+          elevation: 0,
+        ),
       ),
-      // Secondary: light primary tint with a blue outline (Figma "Button CTA").
+      // Secondary: the lavender pill with a violet label (no outline).
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, 52),
-          shape: controlShape,
-          textStyle: text.labelLarge,
+          shape: const StadiumBorder(),
+          textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w800),
           foregroundColor: dark ? Brand.blue100 : Brand.royal,
-          backgroundColor: dark ? Brand.darkSurfaceHigh : Brand.blue50,
-          side: BorderSide(color: dark ? scheme.outline : Brand.blue300, width: 1.2),
+          backgroundColor: dark ? Brand.royal.withValues(alpha: 0.18) : Brand.blue50,
+          side: BorderSide.none,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 44),
-          shape: controlShape,
-          foregroundColor: scheme.primary,
-          textStyle: text.labelMedium,
+          shape: const StadiumBorder(),
+          foregroundColor: dark ? Brand.blue100 : scheme.primary,
+          textStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w800),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(shape: controlShape)),
+      // Same as softFieldDecoration: white, 16px corners, a faint outline
+      // and a violet one when focused.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: dark ? Brand.darkSurface : Colors.white,
+        fillColor: cc.card,
         hintStyle: text.bodyMedium?.copyWith(color: cc.muted),
-        contentPadding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 14),
+        counterStyle: text.labelSmall?.copyWith(color: cc.muted),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Radii.control),
-          borderSide: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Radii.control),
-          borderSide: BorderSide(color: scheme.outlineVariant),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(Radii.control),
-          borderSide: BorderSide(color: scheme.primary, width: 1.5),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: scheme.primary, width: 1.6),
         ),
       ),
+      // Lavender pills; solid violet with a white label when chosen.
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        side: BorderSide(color: scheme.outlineVariant),
-        backgroundColor: dark ? Brand.darkSurface : Colors.white,
-        selectedColor: scheme.primaryContainer,
-        labelStyle: text.labelMedium,
+        shape: const StadiumBorder(),
+        side: BorderSide.none,
+        backgroundColor: dark ? Brand.royal.withValues(alpha: 0.18) : Brand.blue50,
+        selectedColor: Brand.royal,
+        checkmarkColor: Colors.white,
+        labelStyle: text.labelMedium?.copyWith(
+          color: WidgetStateColor.resolveWith(
+            (s) => s.contains(WidgetState.selected) ? Colors.white : (dark ? Colors.white : Brand.royal),
+          ),
+        ),
+        secondaryLabelStyle: text.labelMedium?.copyWith(color: Colors.white),
+        showCheckmark: false,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       ),
       listTileTheme: ListTileThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.small)),
@@ -381,13 +386,18 @@ abstract final class AppTheme {
         linearTrackColor: scheme.primaryContainer,
       ),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: scheme.surface,
+        backgroundColor: cc.card,
+        surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Radii.card))),
+        dragHandleColor: dark ? Colors.white24 : const Color(0xFFDCD3FB),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.card)),
+        backgroundColor: cc.card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        titleTextStyle: text.headlineSmall?.copyWith(fontSize: 21),
+        contentTextStyle: text.bodyMedium?.copyWith(color: cc.muted, height: 1.45),
       ),
       // Date picker in the Duosy style: white card, violet header, bold
       // days, solid violet selected day, pink ring on today, violet pill OK.
@@ -495,17 +505,25 @@ abstract final class AppTheme {
         height: 68,
       ),
       // Figma toggles: solid primary track, white thumb, no outline.
+      // Like SoftSwitch: violet track when on, lavender when off, white knob.
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),
-        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Brand.blue500 : null),
+        thumbColor: const WidgetStatePropertyAll(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? Brand.royal
+              : (dark ? scheme.surfaceContainerHigh : const Color(0xFFE4DDFB)),
+        ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       checkboxTheme: CheckboxThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Brand.blue500 : null),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+        side: BorderSide(color: dark ? Colors.white38 : const Color(0xFFC6B6FF), width: 1.6),
+        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Brand.royal : null),
       ),
       radioTheme: RadioThemeData(
-        fillColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Brand.blue500 : null),
+        fillColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? Brand.royal : (dark ? Colors.white38 : const Color(0xFFC6B6FF)),
+        ),
       ),
     );
   }

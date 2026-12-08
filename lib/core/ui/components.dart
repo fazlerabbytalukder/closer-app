@@ -42,14 +42,34 @@ class CloserButton extends StatelessWidget {
             ],
           );
     final onTap = loading ? null : onPressed;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Full width: the design system's pill button (violet, pink, or the
+    // lavender secondary). Hugging its label: the themed pill buttons.
+    if (expand && kind != CloserButtonKind.ghost) {
+      return switch (kind) {
+        CloserButtonKind.accent => PillButton(
+          label: label,
+          icon: icon,
+          loading: loading,
+          color: const Color(0xFFD6246E),
+          onPressed: onPressed,
+        ),
+        CloserButtonKind.secondary => PillButton(
+          label: label,
+          icon: icon,
+          loading: loading,
+          glow: false,
+          color: dark ? Brand.royal.withValues(alpha: 0.18) : Brand.blue50,
+          foreground: dark ? Brand.blue100 : Brand.royal,
+          onPressed: onPressed,
+        ),
+        _ => PillButton(label: label, icon: icon, loading: loading, onPressed: onPressed),
+      };
+    }
     final Widget button = switch (kind) {
       CloserButtonKind.primary => FilledButton(onPressed: onTap, child: child),
       CloserButtonKind.accent => FilledButton(
-        style: FilledButton.styleFrom(
-          backgroundColor: context.cc.accent,
-          foregroundColor: Colors.white,
-          shadowColor: context.cc.accent,
-        ),
+        style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD6246E), foregroundColor: Colors.white),
         onPressed: onTap,
         child: child,
       ),
@@ -80,18 +100,18 @@ class CloserCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // The design system's white card: 24px corners and a soft violet glow.
     return Container(
       decoration: BoxDecoration(
         color: gradient == null ? (color ?? context.cc.card) : null,
         gradient: gradient,
-        borderRadius: BorderRadius.circular(Radii.card),
-        border: dark && gradient == null ? Border.all(color: context.cs.outlineVariant.withValues(alpha: 0.6)) : null,
-        boxShadow: dark ? null : Shadows.card,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: dark || color != null || gradient != null ? null : softCardShadow,
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.card),
+          borderRadius: BorderRadius.circular(24),
           onTap: onTap,
           child: Padding(padding: padding, child: child),
         ),
@@ -340,14 +360,24 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(emoji, style: const TextStyle(fontSize: 56)),
-            const SizedBox(height: Space.m),
-            Text(title, style: context.tt.titleLarge, textAlign: TextAlign.center),
+            // Emoji on a lavender tile, as on the redesigned empty cards.
+            Container(
+              width: 88,
+              height: 88,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: SoftTone.violet.fill(context),
+                borderRadius: BorderRadius.circular(28),
+              ),
+              child: Text(emoji, style: const TextStyle(fontSize: 42)),
+            ),
+            const SizedBox(height: 18),
+            Text(title, style: context.tt.headlineSmall?.copyWith(fontSize: 21), textAlign: TextAlign.center),
             if (body != null) ...[
-              const SizedBox(height: Space.s),
+              const SizedBox(height: 6),
               Text(
                 body!,
-                style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+                style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.45),
                 textAlign: TextAlign.center,
               ),
             ],

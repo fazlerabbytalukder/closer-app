@@ -84,7 +84,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     final partner = ref.watch(partnerProvider).value;
     final name = ref.watch(partnerNameProvider);
     if (q == null || me == null) {
-      return Scaffold(appBar: AppBar(), body: const SkeletonPage());
+      return const HeaderPage(body: SkeletonPage());
     }
     final answered = q.myAnswer != null;
     final partnerUid = q.answeredBy.firstWhere((u) => u != me.uid, orElse: () => '');
@@ -266,10 +266,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                     onPressed: _ctrl.text.trim().isEmpty ? null : _submit,
                   ),
                   if (editing)
-                    TextButton(
-                      onPressed: () => setState(() => _editing = false),
-                      child: const Text('Cancel'),
-                    ),
+                    TextButton(onPressed: () => setState(() => _editing = false), child: const Text('Cancel')),
                 ] else if (!q.revealed) ...[
                   _AnswerBubble(name: 'You', text: q.myAnswer!, mine: true, onPage: true),
                   // Changeable until $name answers; then both are revealed as they are.
@@ -517,43 +514,54 @@ class QuestionHistoryScreen extends ConsumerWidget {
     final window = ref.watch(pastQuestionsWindowProvider);
     final more = past.length >= window;
     return Scaffold(
-      appBar: AppBar(title: const Text('Past questions')),
-      body: past.isEmpty
-          ? const EmptyState(
-              emoji: '🗂️',
-              title: 'No past questions yet',
-              body: 'Answer together each day to build your collection.',
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.all(Space.m),
-              itemCount: past.length + (more ? 1 : 0),
-              separatorBuilder: (_, _) => const SizedBox(height: Space.m),
-              itemBuilder: (context, i) {
-                if (i == past.length) return _LoadOlderQuestions(key: ValueKey(window));
-                final q = past[i];
-                final partnerUid = q.answers.keys.firstWhere((k) => k != me?.uid, orElse: () => '');
-                return CloserCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        // "3 Dec 2026 · Day 72 · Food & kitchen"
-                        [_historyDate(q.date), questionJourney(q, short: true)]
-                            .where((s) => s.isNotEmpty)
-                            .join(' · '),
-                        style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(q.text, style: context.tt.titleMedium),
-                      const SizedBox(height: Space.s),
-                      _AnswerBubble(name: 'You', text: q.answers[me?.uid] ?? '—'),
-                      const SizedBox(height: Space.s),
-                      _AnswerBubble(name: name, text: q.answers[partnerUid] ?? '—'),
-                    ],
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const PlainPageHeader(title: 'Past questions', boxed: true),
+          Expanded(
+            child: past.isEmpty
+                ? const EmptyState(
+                    emoji: '🗂️',
+                    title: 'No past questions yet',
+                    body: 'Answer together each day to build your collection.',
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                    itemCount: past.length + (more ? 1 : 0),
+                    separatorBuilder: (_, _) => const SizedBox(height: Space.m),
+                    itemBuilder: (context, i) {
+                      if (i == past.length) return _LoadOlderQuestions(key: ValueKey(window));
+                      final q = past[i];
+                      final partnerUid = q.answers.keys.firstWhere((k) => k != me?.uid, orElse: () => '');
+                      return CloserCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              // "3 Dec 2026 · Day 72 · Food & kitchen"
+                              [
+                                _historyDate(q.date),
+                                questionJourney(q, short: true),
+                              ].where((s) => s.isNotEmpty).join(' · '),
+                              style: context.tt.labelSmall?.copyWith(
+                                color: context.cc.muted,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(q.text, style: context.tt.titleMedium),
+                            const SizedBox(height: Space.s),
+                            _AnswerBubble(name: 'You', text: q.answers[me?.uid] ?? '—'),
+                            const SizedBox(height: Space.s),
+                            _AnswerBubble(name: name, text: q.answers[partnerUid] ?? '—'),
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -778,14 +786,11 @@ class _PackRow extends StatelessWidget {
                         color: SoftTone.violet.fill(context),
                         borderRadius: BorderRadius.circular(999),
                       ),
-                      child: Text(
-                        switch (progress) {
-                          null => '${pack.questions.length} questions',
-                          (day: final d, year: 1) => 'Day $d of ${pack.questions.length}',
-                          (day: final d, year: final y) => 'Year $y · Day $d of ${pack.questions.length}',
-                        },
-                        style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w800),
-                      ),
+                      child: Text(switch (progress) {
+                        null => '${pack.questions.length} questions',
+                        (day: final d, year: 1) => 'Day $d of ${pack.questions.length}',
+                        (day: final d, year: final y) => 'Year $y · Day $d of ${pack.questions.length}',
+                      }, style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w800)),
                     ),
                   ],
                 ),
