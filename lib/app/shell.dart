@@ -5,37 +5,97 @@ import 'dart:ui' show lerpDouble;
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Soft gradient backdrop + a floating notched dock (plan 9.3).
-class AppShell extends StatelessWidget {
+/// Soft gradient backdrop + a floating notched dock (plan 9.3). The dock
+/// slides away while a page is scrolled down and comes back on the way up.
+class AppShell extends StatefulWidget {
   const AppShell({required this.shell, super.key});
 
   final StatefulNavigationShell shell;
 
   @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  bool _dockShown = true;
+
+  void _showDock(bool shown) {
+    if (shown != _dockShown) setState(() => _dockShown = shown);
+  }
+
+  @override
+  void didUpdateWidget(AppShell old) {
+    super.didUpdateWidget(old);
+    // A new tab always starts with the dock showing.
+    if (old.shell.currentIndex != widget.shell.currentIndex) _dockShown = true;
+  }
+
+  /// Hides on a downward drag, shows on an upward one or back at the top.
+  /// Sideways scrollers (photo strips, tab pages) are ignored.
+  bool _onScroll(ScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical) return false;
+    if (n is UserScrollNotification) {
+      switch (n.direction) {
+        case ScrollDirection.reverse:
+          // Not on pages too short to scroll.
+          if (n.metrics.maxScrollExtent > 0) _showDock(false);
+        case ScrollDirection.forward:
+          _showDock(true);
+        case ScrollDirection.idle:
+          break;
+      }
+    } else if (n is ScrollUpdateNotification && n.metrics.pixels <= n.metrics.minScrollExtent) {
+      _showDock(true);
+    } else if (n is ScrollEndNotification && n.metrics.pixels >= n.metrics.maxScrollExtent) {
+      // Nothing more below: bring it back to reach the tabs.
+      _showDock(true);
+    }
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final shell = widget.shell;
     void go(int branch) {
       unawaited(branch == 2 ? HapticFeedback.mediumImpact() : HapticFeedback.selectionClick());
+      _showDock(true);
       shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
     }
 
     return Scaffold(
       extendBody: true,
       backgroundColor: Colors.transparent,
-      body: SoftBackground(child: shell),
-      bottomNavigationBar: _NotchDock(
-        selected: shell.currentIndex,
-        onSelect: go,
-        tabs: const [
-          _Tab(AppIcons.home, AppIcons.homeFilled, 'Home'),
-          _Tab(AppIcons.favorite, AppIcons.favoriteFilled, 'Together'),
-          _Tab(AppIcons.add, AppIcons.add, 'Send to their widget'),
-          _Tab(AppIcons.image, AppIcons.imageFilled, 'Memories'),
-          _Tab(AppIcons.person, AppIcons.personFilled, 'Me'),
-        ],
+      body: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: SoftBackground(child: shell),
+      ),
+      bottomNavigationBar: AnimatedSlide(
+        offset: Offset(0, _dockShown ? 0 : 1.3),
+        duration: const Duration(milliseconds: 320),
+        curve: _dockShown ? Curves.easeOutCubic : Curves.easeInCubic,
+        child: AnimatedOpacity(
+          opacity: _dockShown ? 1 : 0,
+          duration: const Duration(milliseconds: 260),
+          child: IgnorePointer(
+            ignoring: !_dockShown,
+            child: _NotchDock(
+              selected: shell.currentIndex,
+              onSelect: go,
+              tabs: const [
+                _Tab(AppIcons.home, AppIcons.homeFilled, 'Home'),
+                _Tab(AppIcons.favorite, AppIcons.favoriteFilled, 'Together'),
+                _Tab(AppIcons.add, AppIcons.add, 'Send to their widget'),
+                _Tab(AppIcons.image, AppIcons.imageFilled, 'Memories'),
+                _Tab(AppIcons.person, AppIcons.personFilled, 'Me'),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
