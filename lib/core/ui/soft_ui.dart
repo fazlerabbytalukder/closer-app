@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
-
 /// Clean, flat page backdrop behind the main tabs (pale primary-50 in light
 /// mode, deep navy in dark), as in the design system's screens.
 class SoftBackground extends StatelessWidget {
@@ -1029,19 +1028,23 @@ Future<T?> showSoftSheet<T>(BuildContext context, {required Widget header, requi
     isScrollControlled: true,
     showDragHandle: true,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
-    builder: (ctx) => SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              header,
-              const SizedBox(height: 18),
-              for (final (i, c) in children.indexed) ...[if (i > 0) const SizedBox(height: 10), c],
-            ],
+    // Lifted above the keyboard when a field in the sheet has focus.
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+      child: SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                header,
+                const SizedBox(height: 18),
+                for (final (i, c) in children.indexed) ...[if (i > 0) const SizedBox(height: 10), c],
+              ],
+            ),
           ),
         ),
       ),

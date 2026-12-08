@@ -76,80 +76,76 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final upcoming = events.where((e) => !e.isPast(now) && e.daysLeft(now) <= 60).toList()
       ..sort((a, b) => a.nextMoment(now).compareTo(b.nextMoment(now)));
 
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final isToday = _isSameDay(_selected, now);
+    // Our own design in the Figma style (no frame for this screen): light
+    // header, countdown cards, a white month card with round day cells, the
+    // picked day's plans, what's coming up, and a violet "Plan something"
+    // pill in the bottom-right corner.
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Our calendar'),
-        actions: [IconButton(tooltip: 'Add to calendar', icon: const Icon(Icons.add_rounded), onPressed: _add)],
-      ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Add to calendar',
-        onPressed: _add,
-        child: const Icon(Icons.add_rounded),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, 100),
+      body: Stack(
         children: [
-          if (countdowns.isNotEmpty) ...[
-            SizedBox(
-              height: 128,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: countdowns.length,
-                separatorBuilder: (_, _) => const SizedBox(width: Space.s),
-                itemBuilder: (_, i) => _CountdownCard(c: countdowns[i], now: now, big: i == 0),
-              ),
-            ),
-            const SizedBox(height: Space.m),
-          ],
-          // An event rings as an alarm here too (your partner may have set
-          // it), but this phone hasn't allowed alarms on the minute.
-          if (upcoming.any((e) => e.alarm) && ref.watch(_ringsOnTimeProvider).value == false) ...[
-            CloserCard(
-              onTap: () => unawaited(EventAlarms.requestPermissions()),
-              child: Row(
-                children: [
-                  const Icon(Icons.alarm_rounded),
-                  const SizedBox(width: Space.m),
-                  Expanded(
-                    child: Text(
-                      'Allow alarms so they ring right on time on this phone. Tap to allow.',
-                      style: context.tt.bodyMedium,
+          Column(
+            children: [
+              const PlainPageHeader(title: 'Our calendar', titleSize: 22),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset + 100),
+                  children: [
+                    if (countdowns.isNotEmpty) ...[
+                      SizedBox(
+                        height: 132,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          itemCount: countdowns.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 10),
+                          itemBuilder: (_, i) => _CountdownCard(c: countdowns[i], now: now, big: i == 0),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    // An event rings as an alarm here too (your partner may have set
+                    // it), but this phone hasn't allowed alarms on the minute.
+                    if (upcoming.any((e) => e.alarm) && ref.watch(_ringsOnTimeProvider).value == false) ...[
+                      _AlarmNotice(onTap: () => unawaited(EventAlarms.requestPermissions())),
+                      const SizedBox(height: 16),
+                    ],
+                    _CalendarCard(
+                      child: _MonthGrid(
+                        month: _month,
+                        selected: _selected,
+                        events: events,
+                        onMonth: (m) => setState(() => _month = m),
+                        onDay: (d) => setState(() => _selected = d),
+                        onLongPress: _add,
+                      ),
                     ),
-                  ),
-                ],
+                    _SectionTitle(
+                      isToday ? 'Today' : DateFormat('EEEE d MMMM').format(_selected),
+                      subtitle: isToday ? DateFormat('EEEE d MMMM').format(_selected) : null,
+                      action: _SmallPill(label: 'Add', icon: Icons.add_rounded, onTap: _add),
+                    ),
+                    if (onSelected.isEmpty)
+                      _NothingPlanned(onTap: _add)
+                    else
+                      for (final e in onSelected) EventTile(event: e, day: _selected),
+                    if (upcoming.isNotEmpty) ...[
+                      const _SectionTitle('Coming up'),
+                      for (final e in upcoming.take(10)) EventTile(event: e),
+                    ],
+                    const SizedBox(height: 16),
+                    const AdBanner(),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: Space.m),
-          ],
-          CloserCard(
-            padding: const EdgeInsets.fromLTRB(Space.s, Space.s, Space.s, Space.m),
-            child: _MonthGrid(
-              month: _month,
-              selected: _selected,
-              events: events,
-              onMonth: (m) => setState(() => _month = m),
-              onDay: (d) => setState(() => _selected = d),
-              onLongPress: _add,
-            ),
+            ],
           ),
-          SectionHeader(
-            _isSameDay(_selected, now) ? 'Today' : DateFormat('EEEE d MMMM').format(_selected),
-            action: 'Add',
-            onAction: _add,
+          Positioned(
+            right: 20,
+            bottom: (bottomInset > 20 ? bottomInset : 20) + 4,
+            child: _PlanButton(onTap: _add),
           ),
-          if (onSelected.isEmpty)
-            Text(
-              'Nothing planned. Tap Add to plan something 💫',
-              style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
-            )
-          else
-            for (final e in onSelected) EventTile(event: e, day: _selected),
-          if (upcoming.isNotEmpty) ...[
-            const SectionHeader('Coming up'),
-            for (final e in upcoming.take(10)) EventTile(event: e),
-          ],
-          const SizedBox(height: Space.m),
-          const AdBanner(),
         ],
       ),
     );
@@ -158,6 +154,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
 bool _isSameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
 
+/// Category colour as a soft card fill (a dim version in dark mode).
+Color _categoryTint(BuildContext context, EventCategory c) =>
+    categoryColor(c).withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.22 : 0.14);
+
+/// The next countdowns. The first one is the brand violet-to-pink gradient
+/// with white text; the rest are soft tints of their category colour.
 class _CountdownCard extends StatelessWidget {
   const _CountdownCard({required this.c, required this.now, required this.big});
 
@@ -168,37 +170,285 @@ class _CountdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = c.daysLeft(now);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = categoryColor(c.category);
+    final fg = big ? Colors.white : context.cs.onSurface;
     return SizedBox(
-      width: big ? 220 : 150,
-      child: CloserCard(
-        onTap: () => context.push('/calendar/edit?id=${c.id}'),
-        gradient: LinearGradient(
-          colors: big
-              ? context.cc.gradient
-              : [categoryColor(c.category), categoryColor(c.category).withValues(alpha: 0.7)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+      width: big ? 210 : 148,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: big && !dark
+              ? const [BoxShadow(color: Color(0x4D7A45F0), blurRadius: 24, offset: Offset(0, 12), spreadRadius: -8)]
+              : null,
         ),
-        padding: const EdgeInsets.all(Space.s + 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(c.emoji, style: TextStyle(fontSize: big ? 26 : 22)),
-            const Spacer(),
-            Text(
-              days == 0 ? 'Today!' : '$days ${days == 1 ? 'day' : 'days'}',
-              style: (big ? context.tt.headlineSmall : context.tt.titleLarge)?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
+        child: Material(
+          color: big ? null : _categoryTint(context, c.category),
+          borderRadius: BorderRadius.circular(26),
+          clipBehavior: Clip.antiAlias,
+          child: Ink(
+            decoration: big
+                ? const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Brand.heroStart, Color(0xFFE45CB0)],
+                    ),
+                  )
+                : null,
+            child: InkWell(
+              onTap: () => context.push('/calendar/edit?id=${c.id}'),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: big ? Colors.white.withValues(alpha: 0.22) : context.cc.card,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(c.emoji, style: const TextStyle(fontSize: 20, height: 1)),
+                    ),
+                    const Spacer(),
+                    Text(
+                      days == 0 ? 'Today!' : '$days ${days == 1 ? 'day' : 'days'}',
+                      style: context.tt.headlineSmall?.copyWith(
+                        fontSize: big ? 24 : 20,
+                        color: big ? Colors.white : (dark ? Colors.white : accent),
+                        height: 1.1,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      c.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.tt.labelMedium?.copyWith(fontSize: 13, color: fg.withValues(alpha: 0.85)),
+                    ),
+                  ],
+                ),
               ),
             ),
-            Text(
-              c.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.tt.bodyMedium?.copyWith(color: Colors.white),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White card with radius 28 and the soft violet lift, around the month.
+class _CalendarCard extends StatelessWidget {
+  const _CalendarCard({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+      decoration: BoxDecoration(
+        color: context.cc.card,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: dark ? null : softCardShadow,
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Yellow notice when this phone hasn't allowed exact alarms.
+class _AlarmNotice extends StatelessWidget {
+  const _AlarmNotice({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: SoftTone.yellow.fill(context),
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          child: Row(
+            children: [
+              const IconTile(icon: Icons.alarm_rounded, tone: SoftTone.yellow, size: 42),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Allow alarms', style: context.tt.titleSmall),
+                    const SizedBox(height: 2),
+                    Text(
+                      'So they ring right on time on this phone. Tap to allow.',
+                      style: context.tt.bodySmall?.copyWith(height: 1.35, color: context.cc.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: SoftTone.yellow.icon),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Section title ("Today", "Coming up") with an optional muted line under
+/// it and an action on the right.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.subtitle, this.action});
+
+  final String title;
+  final String? subtitle;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: context.tt.titleMedium?.copyWith(fontSize: 18)),
+                if (subtitle != null) Text(subtitle!, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
+              ],
             ),
-          ],
+          ),
+          ?action,
+        ],
+      ),
+    );
+  }
+}
+
+/// Small lavender pill with a violet icon and label ("+ Add").
+class _SmallPill extends StatelessWidget {
+  const _SmallPill({required this.label, required this.icon, required this.onTap});
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? Colors.white : Brand.royal;
+    return Material(
+      color: SoftTone.violet.fill(context),
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 7, 14, 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: fg),
+              const SizedBox(width: 4),
+              Text(label, style: context.tt.labelMedium?.copyWith(color: fg)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Empty day: a white card with a lavender calendar tile, inviting a plan.
+class _NothingPlanned extends StatelessWidget {
+  const _NothingPlanned({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: dark ? null : softCardShadow),
+      child: Material(
+        color: context.cc.card,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                const IconTile(icon: Icons.event_available_rounded, tone: SoftTone.violet, size: 44, filled: true),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Nothing planned', style: context.tt.titleSmall),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Tap to plan something together 💫',
+                        style: context.tt.bodySmall?.copyWith(height: 1.35, color: context.cc.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Violet "+ Plan something" pill with a soft glow (bottom-right corner).
+class _PlanButton extends StatelessWidget {
+  const _PlanButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: dark
+            ? null
+            : const [BoxShadow(color: Color(0x806A3DF0), blurRadius: 28, offset: Offset(0, 14), spreadRadius: -10)],
+      ),
+      child: Material(
+        color: Brand.royal,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 54,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text('Plan something', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -231,29 +481,51 @@ class _MonthGrid extends StatelessWidget {
     final today = DateTime.now();
     final weekdays = [for (var i = 0; i < 7; i++) DateFormat('E').format(DateTime(2024, 1, 1 + i)).substring(0, 2)];
 
+    final thisMonth = month.year == today.year && month.month == today.month;
     return Column(
       children: [
-        Row(
-          children: [
-            IconButton(
-              tooltip: 'Previous month',
-              icon: const Icon(Icons.chevron_left_rounded),
-              onPressed: () => onMonth(DateTime(month.year, month.month - 1)),
-            ),
-            Expanded(
-              child: Text(
-                DateFormat('MMMM yyyy').format(month),
-                textAlign: TextAlign.center,
-                style: context.tt.titleMedium,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(6, 0, 0, 0),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(DateFormat('MMMM').format(month), style: context.tt.headlineSmall?.copyWith(fontSize: 21)),
+                    Text(
+                      '${month.year}',
+                      style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cc.muted),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            IconButton(
-              tooltip: 'Next month',
-              icon: const Icon(Icons.chevron_right_rounded),
-              onPressed: () => onMonth(DateTime(month.year, month.month + 1)),
-            ),
-          ],
+              if (!thisMonth) ...[
+                _SmallPill(
+                  label: 'Today',
+                  icon: Icons.today_rounded,
+                  onTap: () {
+                    onMonth(DateTime(today.year, today.month));
+                    onDay(DateTime(today.year, today.month, today.day));
+                  },
+                ),
+                const SizedBox(width: 6),
+              ],
+              _MonthArrow(
+                icon: Icons.chevron_left_rounded,
+                tooltip: 'Previous month',
+                onTap: () => onMonth(DateTime(month.year, month.month - 1)),
+              ),
+              const SizedBox(width: 6),
+              _MonthArrow(
+                icon: Icons.chevron_right_rounded,
+                tooltip: 'Next month',
+                onTap: () => onMonth(DateTime(month.year, month.month + 1)),
+              ),
+            ],
+          ),
         ),
+        const SizedBox(height: 14),
         Row(
           children: [
             for (final w in weekdays)
@@ -261,17 +533,20 @@ class _MonthGrid extends StatelessWidget {
                 child: Text(
                   w,
                   textAlign: TextAlign.center,
-                  style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
+                  style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w800, color: context.cc.muted),
                 ),
               ),
           ],
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         GridView.count(
           crossAxisCount: 7,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 0.95,
+          childAspectRatio: 0.92,
+          // No safe-area padding: without an app bar the grid would take the
+          // status bar inset as an empty row on top.
+          padding: EdgeInsets.zero,
           children: [
             for (var i = 0; i < cells; i++)
               if (i < lead || i >= lead + daysInMonth)
@@ -311,53 +586,96 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = context.cc.accent;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Picked: solid violet circle, white number. Today (not picked): a
+    // lavender circle with a violet number. No rings or borders.
+    final fill = selected
+        ? Brand.royal
+        : today
+        ? SoftTone.violet.fill(context)
+        : Colors.transparent;
+    final number = selected
+        ? Colors.white
+        : today
+        ? (dark ? Colors.white : Brand.royal)
+        : context.cs.onSurface;
     return Semantics(
       button: true,
       selected: selected,
       label: '${DateFormat('EEEE d MMMM').format(day)}, ${events.length} event${events.length == 1 ? '' : 's'}',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => onTap(day),
         onLongPress: () => onLongPress(day),
-        child: Container(
-          margin: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            color: selected ? accent : null,
-            borderRadius: BorderRadius.circular(12),
-            border: today && !selected ? Border.all(color: accent, width: 1.5) : null,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: fill,
+                boxShadow: selected && !dark
+                    ? const [
+                        BoxShadow(color: Color(0x596A3DF0), blurRadius: 14, offset: Offset(0, 6), spreadRadius: -4),
+                      ]
+                    : null,
+              ),
+              child: Text(
                 '${day.day}',
-                style: context.tt.bodyMedium?.copyWith(
-                  color: selected ? Colors.white : null,
-                  fontWeight: today || selected ? FontWeight.w700 : FontWeight.w500,
+                style: context.tt.labelMedium?.copyWith(
+                  fontSize: 14,
+                  color: number,
+                  fontWeight: selected || today ? FontWeight.w800 : FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 2),
-              SizedBox(
-                height: 6,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (final e in events.take(3))
-                      Container(
-                        width: 5,
-                        height: 5,
-                        margin: const EdgeInsets.symmetric(horizontal: 1),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: selected ? Colors.white : categoryColor(e.category),
-                        ),
-                      ),
-                  ],
-                ),
+            ),
+            const SizedBox(height: 3),
+            SizedBox(
+              height: 5,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (final e in events.take(3))
+                    Container(
+                      width: 5,
+                      height: 5,
+                      margin: const EdgeInsets.symmetric(horizontal: 1),
+                      decoration: BoxDecoration(shape: BoxShape.circle, color: categoryColor(e.category)),
+                    ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Small lavender round button for the month arrows.
+class _MonthArrow extends StatelessWidget {
+  const _MonthArrow({required this.icon, required this.tooltip, required this.onTap});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: SoftTone.violet.fill(context),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(width: 36, height: 36, child: Icon(icon, size: 22, color: dark ? Colors.white : Brand.royal)),
         ),
       ),
     );
@@ -404,49 +722,82 @@ class EventTile extends ConsumerWidget {
         'All day',
       if (e.repeatsYearly) 'every year',
     ].join(' · ');
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final accent = categoryColor(e.category);
+    final tint = accent.withValues(alpha: dark ? 0.22 : 0.14);
+    // White card: the emoji in a tile tinted by its category, title and
+    // details, and a tinted "12d" pill for countdowns.
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s),
-      child: CloserCard(
-        onTap: () => context.push('/calendar/edit?id=${e.id}'),
-        padding: const EdgeInsets.all(Space.s + 4),
-        child: Row(
-          children: [
-            Container(
-              width: 4,
-              height: 40,
-              decoration: BoxDecoration(color: categoryColor(e.category), borderRadius: BorderRadius.circular(4)),
-            ),
-            const SizedBox(width: Space.s + 4),
-            Text(e.emoji, style: const TextStyle(fontSize: 26)),
-            const SizedBox(width: Space.s + 4),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.only(bottom: 10),
+      child: DecoratedBox(
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: dark ? null : softCardShadow),
+        child: Material(
+          color: context.cc.card,
+          borderRadius: BorderRadius.circular(22),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: () => context.push('/calendar/edit?id=${e.id}'),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+              child: Row(
                 children: [
-                  Text(e.title, style: context.tt.titleSmall),
-                  Text(
-                    [
-                      when,
-                      if (e.place.isNotEmpty) e.place,
-                      if (e.isDate && e.isVirtual) 'online' else if (e.isDate) 'in person',
-                    ].join(' · '),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                  Container(
+                    width: 46,
+                    height: 46,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(15)),
+                    child: Text(e.emoji, style: const TextStyle(fontSize: 22, height: 1)),
                   ),
-                  if (theirs != null)
-                    Text(
-                      theirs,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.tt.bodySmall?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w700),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          e.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.tt.titleSmall?.copyWith(color: context.cs.onSurface),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            when,
+                            if (e.place.isNotEmpty) e.place,
+                            if (e.isDate && e.isVirtual) 'online' else if (e.isDate) 'in person',
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                        ),
+                        if (theirs != null)
+                          Text(
+                            theirs,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.tt.bodySmall?.copyWith(
+                              color: context.cs.primary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                      ],
                     ),
+                  ),
+                  if (e.showAsCountdown && !e.isPast(now)) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(999)),
+                      child: Text(
+                        '${e.daysLeft(now)}d',
+                        style: context.tt.labelMedium?.copyWith(color: dark ? Colors.white : accent),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-            if (e.showAsCountdown && !e.isPast(now))
-              Text('${e.daysLeft(now)}d', style: context.tt.titleMedium?.copyWith(color: context.cc.secondary)),
-          ],
+          ),
         ),
       ),
     );

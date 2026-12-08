@@ -50,10 +50,10 @@ void main() {
     expect(find.textContaining('Your boyfriend'), findsOneWidget);
     expect(find.text('Calls you their girlfriend'), findsOneWidget);
     expect(find.text('Sleepy'), findsOneWidget);
-    expect(find.text('At the gym'), findsOneWidget);
-    expect(find.textContaining('for Sagor Khan'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('5 day streak'), 200);
-    expect(find.text('Best: 9 days'), findsOneWidget);
+    expect(find.text('“At the gym”'), findsOneWidget);
+    expect(find.textContaining(' there'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('5 day streak · best 9'), 200);
+    expect(find.text('5 day streak · best 9'), findsOneWidget);
   });
 
   testWidgets('a nickname leads, with their own name under it', (tester) async {

@@ -336,10 +336,124 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (x != null) setState(() => _photo = x.path);
   }
 
+  Future<void> _save() async {
+    setState(() => _busy = true);
+    final backend = ref.read(backendProvider);
+    final ok = await runAction(context, () async {
+      await backend.updateProfile(displayName: _name.text.trim(), photoFilePath: _photo);
+      if (!widget.editing) await backend.setAgeConfirmed(confirmed: _age);
+    });
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok && widget.editing && mounted) context.pop();
+  }
+
+  /// Figma "edit profile screen": white pill header, pink photo card with the
+  /// mascot, a white name field card and the violet Save button.
+  Widget _buildEdit(BuildContext context, AppUser? me) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final valid = _name.text.trim().isNotEmpty;
+    return Scaffold(
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const PlainPageHeader(title: 'Edit profile', boxed: true),
+          Expanded(
+            child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+              children: [
+                _EditPhotoCard(
+                  name: _name.text,
+                  photo: _photo ?? me?.photoUrl,
+                  onTap: _pick,
+                ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.06, end: 0),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 10),
+                  decoration: BoxDecoration(
+                    color: context.cc.card,
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: dark
+                        ? null
+                        : const [
+                            BoxShadow(
+                              color: Color(0x476A3DF0),
+                              blurRadius: 30,
+                              offset: Offset(0, 14),
+                              spreadRadius: -14,
+                            ),
+                          ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your name',
+                        style: TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: dark ? const Color(0xFFB9A6FF) : Brand.royal,
+                        ),
+                      ),
+                      TextField(
+                        controller: _name,
+                        textCapitalization: TextCapitalization.words,
+                        maxLength: 24,
+                        style: TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          color: context.cs.onSurface,
+                        ),
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          counterText: '',
+                          hintText: 'e.g. Jamie',
+                          contentPadding: EdgeInsets.symmetric(vertical: 6),
+                        ),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ],
+                  ),
+                ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 8, 8, 0),
+                  child: Text(
+                    '${_name.text.length}/24',
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                      color: context.cc.muted,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                PillButton(
+                  label: 'Save',
+                  loading: _busy,
+                  onPressed: valid ? _save : null,
+                ).animate().fadeIn(delay: 180.ms, duration: 400.ms),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(meProvider).value;
-    final valid = _name.text.trim().isNotEmpty && (_age || widget.editing);
+    if (widget.editing) return _buildEdit(context, me);
+    final valid = _name.text.trim().isNotEmpty && _age;
     final top = MediaQuery.paddingOf(context).top;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final canBack = Navigator.of(context).canPop();
@@ -451,31 +565,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                             if (!widget.editing) ...[
                               const SizedBox(height: 12),
-                              _AgeConfirmRow(
-                                value: _age,
-                                onChanged: (v) => setState(() => _age = v),
-                              ),
+                              _AgeConfirmRow(value: _age, onChanged: (v) => setState(() => _age = v)),
                             ],
                             const SizedBox(height: 18),
                             PillButton(
                               label: widget.editing ? 'Save' : 'Continue',
                               loading: _busy,
-                              onPressed: !valid
-                                  ? null
-                                  : () async {
-                                      setState(() => _busy = true);
-                                      final backend = ref.read(backendProvider);
-                                      final ok = await runAction(context, () async {
-                                        await backend.updateProfile(
-                                          displayName: _name.text.trim(),
-                                          photoFilePath: _photo,
-                                        );
-                                        if (!widget.editing) await backend.setAgeConfirmed(confirmed: _age);
-                                      });
-                                      if (!mounted) return;
-                                      setState(() => _busy = false);
-                                      if (ok && widget.editing && context.mounted) context.pop();
-                                    },
+                              onPressed: valid ? _save : null,
                             ),
                             // Signed in with the wrong account, or not 18:
                             // a way out instead of being stuck here.
@@ -515,6 +611,111 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pink card on Edit profile: big photo with a white ring and a violet camera
+/// badge, a hint line and the mascot peeking in from the corner.
+class _EditPhotoCard extends StatelessWidget {
+  const _EditPhotoCard({required this.name, required this.photo, required this.onTap});
+
+  final String name;
+  final String? photo;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: dark
+            ? null
+            : const [BoxShadow(color: Color(0x80FF5C9E), blurRadius: 30, offset: Offset(0, 16), spreadRadius: -14)],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: ColoredBox(
+          color: const Color(0xFFFF9CCB),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -6,
+                bottom: -28,
+                child: IgnorePointer(
+                  child: Image.asset('assets/together/streak_mascot.png', width: 86, height: 94)
+                      .animate(onPlay: loopUnlessStill(context, reverse: true))
+                      .moveY(begin: 0, end: -4, duration: 1800.ms, curve: Curves.easeInOut),
+                ),
+              ),
+              SizedBox(
+                width: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                  child: Column(
+                    children: [
+                      Semantics(
+                        button: true,
+                        label: 'Change photo',
+                        child: GestureDetector(
+                          onTap: onTap,
+                          child: SizedBox(
+                            width: 112,
+                            height: 112,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  width: 112,
+                                  height: 112,
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white,
+                                    boxShadow: [
+                                      BoxShadow(color: Color(0x33C2185B), blurRadius: 18, offset: Offset(0, 8)),
+                                    ],
+                                  ),
+                                  child: Avatar(name: name, photo: photo, size: 106),
+                                ),
+                                Positioned(
+                                  right: 0,
+                                  bottom: 0,
+                                  child: Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: Brand.royal,
+                                      border: Border.all(color: Colors.white, width: 2.5),
+                                    ),
+                                    child: const Icon(Icons.photo_camera_outlined, size: 16, color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Tap the photo to change it',
+                        style: TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                          color: Brand.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -3,8 +3,9 @@ import 'dart:math' as math;
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
-import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,11 +13,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _partnerColor = Color(0xFFFF6B8A);
-
-/// "You" in charts: purple, so it never matches the partner's pink (the
-/// theme accent is pink in couple mode).
-const _meColor = Color(0xFF1770FF);
+/// Chart colours from the Figma "insights screen": you in pink, your
+/// partner in violet.
+const _meColor = Color(0xFFFF5C9E);
+const _partnerColor = Color(0xFF6A3DF0);
 
 /// Something you did together, with who did it and when (for charts).
 typedef Act = ({String uid, DateTime at, String kind});
@@ -166,6 +166,10 @@ final _insightsProvider = Provider<InsightData?>((ref) {
 
 /// Relationship progress & insights (F17): milestones, activity, who does
 /// what, mood trends and memorable moments.
+///
+/// Figma "insights screen": a white pill header, a pink hero with the
+/// mascot, milestone cards (pink with a check when reached), lavender chart
+/// cards, tinted number tiles and polaroid-style moments.
 class InsightsScreen extends ConsumerWidget {
   const InsightsScreen({super.key});
 
@@ -177,7 +181,14 @@ class InsightsScreen extends ConsumerWidget {
     final d = ref.watch(_insightsProvider);
     final name = ref.watch(partnerNameProvider);
     if (d == null) {
-      return Scaffold(appBar: AppBar(), body: const SkeletonPage());
+      return const Scaffold(
+        body: Column(
+          children: [
+            PlainPageHeader(title: 'Our insights', boxed: true),
+            Expanded(child: SkeletonPage()),
+          ],
+        ),
+      );
     }
     final now = DateTime.now();
     final since = d.pair.anniversary ?? d.pair.pairedAt;
@@ -185,56 +196,189 @@ class InsightsScreen extends ConsumerWidget {
     final couple = d.pair.mode == PairMode.couple;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Our insights')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, Space.xl),
+      body: Column(
         children: [
-          CloserCard(
-            gradient: LinearGradient(colors: context.cc.gradient, begin: Alignment.topLeft, end: Alignment.bottomRight),
-            child: Row(
+          const PlainPageHeader(title: 'Our insights', boxed: true),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.paddingOf(context).bottom + 32),
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '$days',
-                        style: context.tt.displaySmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        d.pair.anniversary != null
-                            ? (couple ? 'days together' : 'days of friendship')
-                            : 'days on Duosy',
-                        style: context.tt.titleMedium?.copyWith(color: Colors.white),
-                      ),
-                    ],
-                  ),
+                _Hero(
+                  days: days,
+                  label: d.pair.anniversary != null
+                      ? (couple ? 'days together' : 'days of friendship')
+                      : 'days on Duosy',
+                  streak: d.pair.streak.count,
+                  best: d.pair.streak.best,
+                  taps: d.pair.stats.tapsSent,
                 ),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '🔥 ${d.pair.streak.count} day streak',
-                      style: context.tt.titleSmall?.copyWith(color: Colors.white),
-                    ),
-                    Text('best ${d.pair.streak.best}', style: context.tt.bodySmall?.copyWith(color: Colors.white70)),
-                  ],
-                ),
+                _Milestones(d: d, name: name),
+                const _SectionTitle('Time together, week by week'),
+                _WeeklyChart(d: d, name: name, now: now),
+                const _SectionTitle('Who does what'),
+                _Participation(d: d, name: name),
+                const _SectionTitle('Mood, last 2 weeks'),
+                _MoodTrend(d: d, name: name, now: now),
+                const _SectionTitle('By the numbers'),
+                _Numbers(d: d, name: name),
+                const _SectionTitle('Memorable moments'),
+                _Moments(d: d),
               ],
             ),
           ),
-          const SectionHeader('Milestones'),
-          _Milestones(d: d, name: name),
-          const SectionHeader('Time together, week by week'),
-          _WeeklyChart(d: d, name: name, now: now),
-          const SectionHeader('Who does what'),
-          _Participation(d: d, name: name),
-          const SectionHeader('Mood, last 2 weeks'),
-          _MoodTrend(d: d, name: name, now: now),
-          const SectionHeader('By the numbers'),
-          _Numbers(d: d, name: name),
-          const SectionHeader('Memorable moments'),
-          _Moments(d: d),
+        ],
+      ),
+    );
+  }
+}
+
+bool _isDark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
+
+/// Lavender panel behind the charts (Figma #F3EEFF, radius 30).
+Color _panel(BuildContext context) => _isDark(context) ? context.cc.card : const Color(0xFFF3EEFF);
+
+/// Bar track and divider lines inside a panel.
+Color _track(BuildContext context) => _isDark(context) ? Colors.white12 : const Color(0xFFE6DEFA);
+
+/// Section title (Fredoka 20) with an optional muted line under it.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.subtitle});
+
+  final String title;
+  final String? subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 26, bottom: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: context.tt.titleLarge?.copyWith(fontSize: 20, height: 1.2)),
+          if (subtitle != null) ...[
+            const SizedBox(height: 2),
+            Text(subtitle!, style: context.tt.bodyMedium?.copyWith(fontSize: 13, color: context.cc.muted)),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Lavender rounded panel that holds a chart.
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child, this.padding = const EdgeInsets.fromLTRB(16, 18, 16, 16), this.onTap});
+
+  final Widget child;
+  final EdgeInsets padding;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: _panel(context),
+      borderRadius: BorderRadius.circular(30),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(padding: padding, child: child),
+      ),
+    );
+  }
+}
+
+/// Pink hero: the day count, streak and love-tap pills, and the mascot
+/// peeking in from the bottom right.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.days, required this.label, required this.streak, required this.best, required this.taps});
+
+  final int days;
+  final String label;
+  final int streak;
+  final int best;
+  final int taps;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: _isDark(context)
+            ? null
+            : const [BoxShadow(color: Color(0x80FF5C9E), blurRadius: 30, offset: Offset(0, 16), spreadRadius: -14)],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: ColoredBox(
+          color: const Color(0xFFFF9CCB),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -8,
+                bottom: -22,
+                child: IgnorePointer(
+                  child: Image.asset('assets/together/streak_mascot.png', width: 104, height: 114)
+                      .animate(onPlay: loopUnlessStill(context, reverse: true))
+                      .moveY(begin: 0, end: -4, duration: 1800.ms, curve: Curves.easeInOut),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 100, 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('$days', style: context.tt.displayMedium?.copyWith(fontSize: 48, height: 1, color: Brand.ink)),
+                    const SizedBox(height: 6),
+                    Text(label, style: context.tt.titleSmall?.copyWith(fontSize: 20, height: 1.2, color: Brand.ink)),
+                    const SizedBox(height: 12),
+                    _HeroPill(
+                      icon: Icons.local_fire_department_outlined,
+                      iconColor: const Color(0xFFC2185B),
+                      label: '$streak day streak · best $best',
+                    ),
+                    const SizedBox(height: 6),
+                    _HeroPill(
+                      icon: Icons.favorite_rounded,
+                      iconColor: const Color(0xFFC2185B),
+                      label: '$taps love tap${taps == 1 ? '' : 's'}',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroPill extends StatelessWidget {
+  const _HeroPill({required this.icon, required this.iconColor, required this.label});
+
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 28,
+      padding: const EdgeInsets.fromLTRB(10, 0, 13, 0),
+      decoration: const ShapeDecoration(color: Colors.white, shape: StadiumBorder()),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: iconColor),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.labelMedium?.copyWith(fontSize: 13, color: Brand.ink),
+            ),
+          ),
         ],
       ),
     );
@@ -256,15 +400,15 @@ class _Legend extends StatelessWidget {
           height: 10,
           decoration: BoxDecoration(color: c, shape: BoxShape.circle),
         ),
-        const SizedBox(width: 4),
-        Text(label, style: context.tt.labelSmall),
+        const SizedBox(width: 6),
+        Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cs.onSurface)),
       ],
     );
     return Row(
       children: [
         dot(_meColor, 'You'),
-        const SizedBox(width: Space.m),
-        dot(_partnerColor, name),
+        const SizedBox(width: 16),
+        Flexible(child: dot(_partnerColor, name)),
       ],
     );
   }
@@ -289,34 +433,39 @@ class _Milestones extends StatelessWidget {
     final reasonsRevealed = d.capsules
         .where((c) => c.kind == CapsuleKind.reason && c.isUnlocked(DateTime.now()))
         .length;
-    final list = <(String, String, bool, String)>[
-      ('📲', 'Connected on Duosy', true, DateFormat('d MMM yyyy').format(d.pair.pairedAt)),
+    final list = <(IconData, String, bool, String)>[
+      (Icons.phone_iphone_rounded, 'Connected on Duosy', true, DateFormat('d MMM yyyy').format(d.pair.pairedAt)),
       (
-        '📸',
+        Icons.photo_camera_outlined,
         'First photo',
         first != null,
         first == null ? 'Send one!' : DateFormat('d MMM yyyy').format(first.createdAt),
       ),
-      ('🔥', '7-day streak', best >= 7, best >= 7 ? 'Done' : '$best / 7'),
-      ('🌿', '30-day streak', best >= 30, best >= 30 ? 'Done' : '$best / 30'),
-      ('💯', '100-day streak', best >= 100, best >= 100 ? 'Done' : '$best / 100'),
-      ('🌸', 'A whole year', best >= 365, best >= 365 ? 'Full bloom!' : '$best / 365'),
-      ('🗂️', '100 shared memories', shared >= 100, '${math.min(shared, 100)} / 100'),
+      (Icons.local_fire_department_outlined, '7-day streak', best >= 7, best >= 7 ? 'Done' : '$best / 7'),
+      (Icons.eco_outlined, '30-day streak', best >= 30, best >= 30 ? 'Done' : '$best / 30'),
+      (Icons.workspace_premium_outlined, '100-day streak', best >= 100, best >= 100 ? 'Done' : '$best / 100'),
+      (Icons.local_florist_outlined, 'A whole year', best >= 365, best >= 365 ? 'Full bloom!' : '$best / 365'),
+      (Icons.collections_outlined, '100 shared memories', shared >= 100, '${math.min(shared, 100)} / 100'),
       (
-        '💑',
+        Icons.favorite_border_rounded,
         'First date planned & done',
         datesDone.isNotEmpty,
         datesDone.isEmpty ? 'Plan one' : DateFormat('d MMM yyyy').format(datesDone.first.date),
       ),
       (
-        '💌',
+        Icons.mail_outline_rounded,
         'First letter opened',
         lettersRead.isNotEmpty,
         lettersRead.isEmpty ? 'Write one' : DateFormat('d MMM yyyy').format(lettersRead.first.openedAt!),
       ),
-      ('💗', '25 reasons revealed', reasonsRevealed >= 25, '${math.min(reasonsRevealed, 25)} / 25'),
       (
-        '☀️',
+        Icons.volunteer_activism_outlined,
+        '25 reasons revealed',
+        reasonsRevealed >= 25,
+        '${math.min(reasonsRevealed, 25)} / 25',
+      ),
+      (
+        Icons.wb_sunny_outlined,
         '50 daily questions',
         d.pair.stats.questionsAnswered >= 50,
         '${math.min(d.pair.stats.questionsAnswered, 50)} / 50',
@@ -324,48 +473,99 @@ class _Milestones extends StatelessWidget {
     ];
     final done = list.where((m) => m.$3).length;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('$done of ${list.length} reached', style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
-        const SizedBox(height: Space.s),
+        _SectionTitle('Milestones', subtitle: '$done of ${list.length} reached'),
         SizedBox(
-          height: 118,
+          height: 136,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
             itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(width: Space.s),
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (_, i) {
-              final (emoji, title, reached, sub) = list[i];
-              return Container(
-                width: 112,
-                padding: const EdgeInsets.all(Space.s + 2),
-                decoration: BoxDecoration(
-                  color: reached ? context.cc.accentTint : context.cc.card,
-                  borderRadius: BorderRadius.circular(Radii.small + 6),
-                  border: Border.all(color: reached ? context.cc.accent : Colors.transparent, width: 1.5),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Opacity(
-                      opacity: reached ? 1 : 0.35,
-                      child: Text(emoji, style: const TextStyle(fontSize: 26)),
-                    ),
-                    const Spacer(),
-                    Text(title, maxLines: 2, style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
-                    Text(
-                      sub,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
-                    ),
-                  ],
-                ),
+              final (icon, title, reached, sub) = list[i];
+              return _MilestoneCard(
+                icon: icon,
+                title: title,
+                sub: sub,
+                reached: reached,
               ).animate(delay: (i * 40).ms).fadeIn().moveX(begin: 12, end: 0);
             },
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Figma milestone card: 124 × 136, radius 22. Reached: pink with a pink
+/// ring and a check badge; not yet: white with a lavender icon tile.
+class _MilestoneCard extends StatelessWidget {
+  const _MilestoneCard({required this.icon, required this.title, required this.sub, required this.reached});
+
+  final IconData icon;
+  final String title;
+  final String sub;
+  final bool reached;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = _isDark(context);
+    const pink = Color(0xFFC2185B);
+    return Container(
+      width: 124,
+      padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
+      decoration: BoxDecoration(
+        color: reached ? SoftTone.pink.fill(context) : context.cc.card,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: reached ? const Color(0xFFFF8FC4) : Colors.transparent, width: 2),
+        boxShadow: reached || dark ? null : softCardShadow,
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: reached ? (dark ? Colors.white12 : Colors.white) : SoftTone.violet.fill(context),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(icon, size: 20, color: reached ? pink : (dark ? Colors.white70 : Brand.grey700)),
+              ),
+              const Spacer(),
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.tt.titleSmall?.copyWith(fontSize: 13, height: 1.2),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
+              ),
+            ],
+          ),
+          if (reached)
+            Positioned(
+              top: -2,
+              right: 0,
+              child: Container(
+                width: 20,
+                height: 20,
+                decoration: const BoxDecoration(color: pink, shape: BoxShape.circle),
+                child: const Icon(Icons.check_rounded, size: 13, color: Colors.white),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -382,18 +582,19 @@ class _WeeklyChart extends StatelessWidget {
     final weeks = d.weekly(now);
     final maxV = weeks.map((w) => math.max(w.$2, w.$3)).fold<int>(1, math.max);
     final total = weeks.fold<int>(0, (s, w) => s + w.$2 + w.$3);
-    return CloserCard(
+    return _Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$total things shared in 8 weeks', style: context.tt.titleSmall),
+          Text('$total things shared in 8 weeks', style: context.tt.titleSmall?.copyWith(fontSize: 16)),
+          const SizedBox(height: 2),
           Text(
             'Photos, notes, messages, love notes, goodnights and finished to-dos',
-            style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+            style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: context.cc.muted),
           ),
-          const SizedBox(height: Space.m),
+          const SizedBox(height: 18),
           SizedBox(
-            height: 140,
+            height: 160,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -407,7 +608,7 @@ class _WeeklyChart extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
                             _Bar(value: mine / maxV, color: _meColor, delay: i * 60, tooltip: 'You: $mine'),
-                            const SizedBox(width: 2),
+                            const SizedBox(width: 3),
                             _Bar(
                               value: theirs / maxV,
                               color: _partnerColor,
@@ -416,10 +617,11 @@ class _WeeklyChart extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 8),
                         Text(
                           DateFormat('d/M').format(start),
-                          style: context.tt.labelSmall?.copyWith(fontSize: 9, color: context.cc.muted),
+                          maxLines: 1,
+                          style: context.tt.labelSmall?.copyWith(fontSize: 11, color: context.cc.muted),
                         ),
                       ],
                     ),
@@ -427,7 +629,7 @@ class _WeeklyChart extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: Space.s),
+          const SizedBox(height: 14),
           _Legend(name: name),
         ],
       ),
@@ -435,6 +637,7 @@ class _WeeklyChart extends StatelessWidget {
   }
 }
 
+/// One rounded bar; an empty week shows a small pale pill.
 class _Bar extends StatelessWidget {
   const _Bar({required this.value, required this.color, required this.delay, required this.tooltip});
 
@@ -445,6 +648,13 @@ class _Bar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (value <= 0) {
+      return Container(
+        width: 10,
+        height: 6,
+        decoration: BoxDecoration(color: _track(context), borderRadius: BorderRadius.circular(5)),
+      );
+    }
     return Tooltip(
       message: tooltip,
       child: TweenAnimationBuilder<double>(
@@ -452,10 +662,46 @@ class _Bar extends StatelessWidget {
         duration: Duration(milliseconds: 700 + delay),
         curve: Curves.easeOutCubic,
         builder: (_, v, _) => Container(
-          width: 9,
-          height: 4 + 104 * v,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(4)),
+          width: 10,
+          height: 10 + 122 * v,
+          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5)),
         ),
+      ),
+    );
+  }
+}
+
+/// Lavender panel with an icon tile and a line, for a chart with no data
+/// yet.
+class _EmptyPanel extends StatelessWidget {
+  const _EmptyPanel({required this.icon, required this.text, this.onTap});
+
+  final IconData icon;
+  final String text;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return _Panel(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: _isDark(context) ? Colors.white12 : Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, size: 22, color: _isDark(context) ? Colors.white : Brand.royal),
+          ),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Text(text, style: context.tt.bodyMedium?.copyWith(height: 1.4, color: context.cs.onSurface)),
+          ),
+          if (onTap != null) Icon(Icons.chevron_right_rounded, color: context.cc.muted),
+        ],
       ),
     );
   }
@@ -470,58 +716,77 @@ class _Participation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = [
-      ('📸', 'Photos & notes', d.split('items')),
-      ('💬', 'Chat messages', d.split('chat')),
-      ('💌', 'Reasons, letters & surprises', d.split('love')),
-      ('🌙', 'Goodnights', d.split('goodnight')),
-      ('✅', 'To-dos finished', d.split('todos')),
+      (Icons.photo_camera_outlined, 'Photos & notes', d.split('items')),
+      (Icons.chat_bubble_outline_rounded, 'Chat messages', d.split('chat')),
+      (Icons.mail_outline_rounded, 'Reasons, letters & surprises', d.split('love')),
+      (Icons.bedtime_outlined, 'Goodnights', d.split('goodnight')),
+      (Icons.task_alt_rounded, 'To-dos finished', d.split('todos')),
     ].where((r) => r.$3.$1 + r.$3.$2 > 0).toList();
     if (rows.isEmpty) {
-      return Text(
-        'Start sharing and you’ll see who does what here.',
-        style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
-      );
+      return const _EmptyPanel(icon: Icons.groups_2_outlined, text: 'Start sharing and you’ll see who does what here.');
     }
-    return CloserCard(
+    final numbers = context.tt.labelLarge?.copyWith(fontSize: 16);
+    return _Panel(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (emoji, label, (mine, theirs)) in rows)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Space.s + 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+          for (final (i, (icon, label, (mine, theirs))) in rows.indexed) ...[
+            if (i > 0)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Divider(height: 1, thickness: 1, color: _track(context)),
+              ),
+            Row(
+              children: [
+                Icon(icon, size: 20, color: context.cs.onSurface),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                ),
+                const SizedBox(width: 8),
+                Text.rich(
+                  TextSpan(
                     children: [
-                      Text('$emoji $label', style: context.tt.titleSmall),
-                      const Spacer(),
-                      Text('$mine · $theirs', style: context.tt.labelMedium?.copyWith(color: context.cc.muted)),
+                      TextSpan(
+                        text: '$mine',
+                        style: numbers?.copyWith(color: _meColor),
+                      ),
+                      TextSpan(
+                        text: ' · ',
+                        style: numbers?.copyWith(color: context.cs.onSurface),
+                      ),
+                      TextSpan(
+                        text: '$theirs',
+                        style: numbers?.copyWith(color: _partnerColor),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 4),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: SizedBox(
-                      height: 10,
-                      child: Row(
-                        children: [
-                          if (mine > 0)
-                            Expanded(
-                              flex: mine,
-                              child: const ColoredBox(color: _meColor),
-                            ),
-                          if (theirs > 0)
-                            Expanded(
-                              flex: theirs,
-                              child: const ColoredBox(color: _partnerColor),
-                            ),
-                        ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: SizedBox(
+                height: 8,
+                child: Row(
+                  children: [
+                    if (mine > 0)
+                      Expanded(
+                        flex: mine,
+                        child: const ColoredBox(color: _meColor),
                       ),
-                    ),
-                  ),
-                ],
+                    if (theirs > 0)
+                      Expanded(
+                        flex: theirs,
+                        child: const ColoredBox(color: _partnerColor),
+                      ),
+                  ],
+                ),
               ),
             ),
+          ],
+          const SizedBox(height: 18),
           _Legend(name: name),
         ],
       ),
@@ -547,9 +812,10 @@ class _MoodTrend extends StatelessWidget {
     final mine = series(d.me);
     final theirs = series(d.partner);
     if (mine.every((v) => v == null) && theirs.every((v) => v == null)) {
-      return CloserCard(
+      return _EmptyPanel(
+        icon: Icons.sentiment_satisfied_alt_rounded,
+        text: 'Set your mood each day and your trends show up here 😊',
         onTap: () => context.push('/mood'),
-        child: Text('Set your mood each day and your trends show up here 😊', style: context.tt.bodyMedium),
       );
     }
     String common(String uid) {
@@ -561,12 +827,13 @@ class _MoodTrend extends StatelessWidget {
       return counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
     }
 
-    return CloserCard(
+    final line = context.tt.titleSmall?.copyWith(height: 1.45);
+    return _Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            height: 120,
+            height: 110,
             child: CustomPaint(
               size: Size.infinite,
               painter: _MoodPainter(
@@ -574,25 +841,27 @@ class _MoodTrend extends StatelessWidget {
                 theirs: theirs,
                 me: _meColor,
                 partner: _partnerColor,
-                grid: context.cc.muted.withValues(alpha: 0.2),
+                grid: _track(context),
+                ring: _panel(context),
               ),
             ),
           ),
+          const SizedBox(height: 18),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
                 DateFormat('d MMM').format(days.first),
-                style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
+                style: context.tt.labelMedium?.copyWith(fontSize: 12, color: context.cc.muted),
               ),
-              Text('Today', style: context.tt.labelSmall?.copyWith(color: context.cc.muted)),
+              Text('Today', style: context.tt.labelMedium?.copyWith(fontSize: 12, color: context.cc.muted)),
             ],
           ),
-          const SizedBox(height: Space.s),
+          const SizedBox(height: 12),
           _Legend(name: name),
-          const SizedBox(height: Space.s),
-          Text('Your most common mood: ${common(d.me)}', style: context.tt.bodySmall),
-          Text('$name’s most common mood: ${common(d.partner)}', style: context.tt.bodySmall),
+          const SizedBox(height: 12),
+          Text('Your most common mood: ${common(d.me)}', style: line),
+          Text('$name’s most common mood: ${common(d.partner)}', style: line),
         ],
       ),
     );
@@ -600,7 +869,14 @@ class _MoodTrend extends StatelessWidget {
 }
 
 class _MoodPainter extends CustomPainter {
-  _MoodPainter({required this.mine, required this.theirs, required this.me, required this.partner, required this.grid});
+  _MoodPainter({
+    required this.mine,
+    required this.theirs,
+    required this.me,
+    required this.partner,
+    required this.grid,
+    required this.ring,
+  });
 
   final List<int?> mine;
   final List<int?> theirs;
@@ -608,28 +884,34 @@ class _MoodPainter extends CustomPainter {
   final Color partner;
   final Color grid;
 
+  /// Panel colour, drawn as a ring around each dot.
+  final Color ring;
+
   @override
   void paint(Canvas canvas, Size size) {
     final gridPaint = Paint()
       ..color = grid
       ..strokeWidth = 1;
-    for (var i = 1; i <= 5; i++) {
+    for (var i = 1; i <= 5; i += 2) {
       final y = size.height - (i - 1) / 4 * (size.height - 12) - 6;
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
     void line(List<int?> values, Color color) {
       final paint = Paint()
         ..color = color
-        ..strokeWidth = 3
+        ..strokeWidth = 3.5
         ..style = PaintingStyle.stroke
-        ..strokeCap = StrokeCap.round;
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
       final dot = Paint()..color = color;
+      final halo = Paint()..color = ring;
       final path = Path();
+      final dots = <Offset>[];
       var started = false;
       for (var i = 0; i < values.length; i++) {
         final v = values[i];
         if (v == null) continue;
-        final x = values.length == 1 ? size.width / 2 : i / (values.length - 1) * size.width;
+        final x = values.length == 1 ? size.width / 2 : 6 + i / (values.length - 1) * (size.width - 12);
         final y = size.height - (v - 1) / 4 * (size.height - 12) - 6;
         if (started) {
           path.lineTo(x, y);
@@ -637,9 +919,14 @@ class _MoodPainter extends CustomPainter {
           path.moveTo(x, y);
           started = true;
         }
-        canvas.drawCircle(Offset(x, y), 3.5, dot);
+        dots.add(Offset(x, y));
       }
       canvas.drawPath(path, paint);
+      for (final o in dots) {
+        canvas
+          ..drawCircle(o, 6, halo)
+          ..drawCircle(o, 4.5, dot);
+      }
     }
 
     line(theirs, partner);
@@ -647,7 +934,8 @@ class _MoodPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MoodPainter old) => old.mine != mine || old.theirs != theirs || old.me != me;
+  bool shouldRepaint(_MoodPainter old) =>
+      old.mine != mine || old.theirs != theirs || old.me != me || old.ring != ring || old.grid != grid;
 }
 
 class _Numbers extends StatelessWidget {
@@ -675,49 +963,84 @@ class _Numbers extends StatelessWidget {
     final missMe = avgMiss(d.me);
     final missThem = avgMiss(d.partner);
     final tiles = [
-      ('📸', '${s.itemsSent}', 'photos, notes & doodles'),
-      ('💗', '${s.tapsSent}', 'love taps'),
-      ('☀️', '${s.questionsAnswered}', 'questions answered together'),
-      ('🎯', avgGame == null ? '–' : '${(avgGame * 100).round()}%', 'average quiz score'),
-      ('🥺', missMe == null ? '–' : '${missMe.round()}% · ${missThem?.round() ?? '–'}%', 'miss-o-meter (you · $name)'),
+      (Icons.photo_camera_outlined, SoftTone.pink, '${s.itemsSent}', 'photos, notes & doodles'),
+      (Icons.favorite_border_rounded, SoftTone.pink, '${s.tapsSent}', 'love taps'),
+      (Icons.wb_sunny_outlined, SoftTone.yellow, '${s.questionsAnswered}', 'questions answered together'),
       (
-        '💑',
+        Icons.track_changes_rounded,
+        SoftTone.violet,
+        avgGame == null ? '–' : '${(avgGame * 100).round()}%',
+        'average quiz score',
+      ),
+      (
+        Icons.sentiment_satisfied_alt_outlined,
+        SoftTone.blue,
+        missMe == null ? '–' : '${missMe.round()}% · ${missThem?.round() ?? '–'}%',
+        'miss-o-meter (you · $name)',
+      ),
+      (
+        Icons.calendar_today_outlined,
+        SoftTone.mint,
         '${dates.length}',
         ratings.isEmpty
             ? 'dates'
             : 'dates · ${(ratings.reduce((a, b) => a + b) / ratings.length).toStringAsFixed(1)} ❤️ avg',
       ),
-      ('🌙', '$bothGoodnight', 'nights you both said goodnight'),
-      ('💌', '${d.capsules.length}', 'reasons, letters & surprises'),
+      (Icons.bedtime_outlined, SoftTone.blue, '$bothGoodnight', 'nights you both said goodnight'),
+      (Icons.mail_outline_rounded, SoftTone.pink, '${d.capsules.length}', 'reasons, letters & surprises'),
     ];
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: Space.s,
-      crossAxisSpacing: Space.s,
-      childAspectRatio: 1.45,
+    Widget tile((IconData, SoftTone, String, String) t) {
+      final (icon, tone, value, label) = t;
+      return Container(
+        constraints: const BoxConstraints(minHeight: 148),
+        padding: const EdgeInsets.fromLTRB(16, 16, 14, 14),
+        decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(24)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: _isDark(context) ? Colors.white12 : Colors.white,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, size: 20, color: _isDark(context) ? Colors.white : tone.icon),
+            ),
+            const SizedBox(height: 16),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: context.tt.headlineSmall?.copyWith(fontSize: 26, height: 1.1)),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.labelMedium?.copyWith(fontSize: 13, height: 1.3, color: context.cc.muted),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Two per row (Figma: 169 × 148, 12 apart); a row grows with its text.
+    return Column(
       children: [
-        for (final (emoji, value, label) in tiles)
-          CloserCard(
-            padding: const EdgeInsets.all(Space.s + 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        for (var i = 0; i < tiles.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(emoji, style: const TextStyle(fontSize: 20)),
-                const Spacer(),
-                FittedBox(
-                  child: Text(value, style: context.tt.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-                ),
-                Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
-                ),
+                Expanded(child: tile(tiles[i])),
+                const SizedBox(width: 12),
+                Expanded(child: i + 1 < tiles.length ? tile(tiles[i + 1]) : const SizedBox()),
               ],
             ),
           ),
+        ],
       ],
     );
   }
@@ -734,9 +1057,9 @@ class _Moments extends StatelessWidget {
       ..sort((a, b) => b.reactions.length.compareTo(a.reactions.length));
     final latest = [...d.timeline]..sort((a, b) => b.date.compareTo(a.date));
     if (loved.isEmpty && latest.isEmpty) {
-      return Text(
-        'React to photos and add moments to your timeline to see them here.',
-        style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+      return const _EmptyPanel(
+        icon: Icons.auto_awesome_outlined,
+        text: 'React to photos and add moments to your timeline to see them here.',
       );
     }
     return Column(
@@ -744,64 +1067,123 @@ class _Moments extends StatelessWidget {
       children: [
         if (loved.isNotEmpty)
           SizedBox(
-            height: 110,
-            child: ListView(
+            height: 176,
+            child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              children: [
-                for (final i in loved.take(8))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: GestureDetector(
-                      onTap: () => context.push('/item/${i.id}'),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(Radii.small),
-                        child: SizedBox(
-                          width: 110,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              StoredImage(i.thumbPath),
-                              Positioned(
-                                right: 4,
-                                bottom: 4,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(99),
-                                  ),
-                                  child: Text(i.reactions.values.toSet().join(), style: const TextStyle(fontSize: 12)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+              clipBehavior: Clip.none,
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              itemCount: math.min(loved.length, 8),
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (_, n) {
+                final i = loved[n];
+                return _Polaroid(
+                  path: i.thumbPath,
+                  reactions: i.reactions.values.toSet().join(),
+                  // Alternate a slight tilt, like photos on a board.
+                  turn: n.isEven ? 0.007 : -0.007,
+                  onTap: () => context.push('/item/${i.id}'),
+                );
+              },
             ),
           ),
         for (final t in latest.take(3))
           Padding(
-            padding: const EdgeInsets.only(top: Space.s),
-            child: CloserCard(
-              onTap: () => context.push('/timeline'),
-              padding: const EdgeInsets.all(Space.s + 4),
-              child: Row(
-                children: [
-                  Text(t.emoji, style: const TextStyle(fontSize: 24)),
-                  const SizedBox(width: Space.s + 4),
-                  Expanded(child: Text(t.title, style: context.tt.titleSmall)),
-                  Text(
-                    DateFormat('d MMM yyyy').format(t.date),
-                    style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
+            padding: const EdgeInsets.only(top: 12),
+            child: Material(
+              color: context.cc.card,
+              borderRadius: BorderRadius.circular(22),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => context.push('/timeline'),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: SoftTone.pink.fill(context),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Text(t.emoji, style: const TextStyle(fontSize: 22)),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          t.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.tt.titleSmall,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        DateFormat('d MMM yyyy').format(t.date),
+                        style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Figma moment card: a white frame (142 × 156, radius 20) with the photo
+/// inside, a slight tilt, a violet glow and the reactions in a white pill.
+class _Polaroid extends StatelessWidget {
+  const _Polaroid({required this.path, required this.reactions, required this.turn, required this.onTap});
+
+  final String? path;
+  final String reactions;
+  final double turn;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      turns: AlwaysStoppedAnimation(turn),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 142,
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 22),
+          decoration: BoxDecoration(
+            color: _isDark(context) ? context.cc.card : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: _isDark(context)
+                ? null
+                : const [BoxShadow(color: Color(0x476A3DF0), blurRadius: 30, offset: Offset(0, 14), spreadRadius: -12)],
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: SizedBox.square(dimension: 126, child: StoredImage(path)),
+              ),
+              Positioned(
+                right: -4,
+                bottom: -8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(99),
+                    boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 6, offset: Offset(0, 2))],
+                  ),
+                  child: Text(reactions, style: const TextStyle(fontSize: 14)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -614,6 +614,7 @@ class CodeScreen extends ConsumerStatefulWidget {
 
 class _CodeScreenState extends ConsumerState<CodeScreen> {
   final _ctrl = TextEditingController();
+  final _focus = FocusNode();
   bool _busy = false;
 
   @override
@@ -631,6 +632,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
   @override
   void dispose() {
     _ctrl.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -654,58 +656,228 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
   @override
   Widget build(BuildContext context) {
     final simulated = ref.watch(backendProvider).isSimulated;
-    return Scaffold(
-      // Opened from an invite link there is nothing to go back to: back goes
-      // to the start of pairing instead of leaving no way out.
-      appBar: AppBar(
-        leading: context.canPop()
-            ? null
-            : IconButton(
-                tooltip: 'Back',
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: () => context.go('/mode'),
-              ),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.l),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text('Enter their code', style: context.tt.headlineSmall),
-              const SizedBox(height: Space.s),
-              Text(
-                simulated
-                    ? 'Demo mode: any 6 characters connect you with a simulated partner.'
-                    : 'Find it in their Duosy app under “Invite your person”.',
-                style: context.tt.bodyLarge?.copyWith(color: context.cc.muted),
-              ),
-              const SizedBox(height: Space.xl),
-              TextField(
-                controller: _ctrl,
-                autofocus: true,
-                maxLength: 6,
-                textAlign: TextAlign.center,
-                textCapitalization: TextCapitalization.characters,
-                style: context.tt.headlineMedium?.copyWith(letterSpacing: 10),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp('[a-zA-Z0-9]')),
-                  TextInputFormatter.withFunction(
-                    (o, n) => n.copyWith(text: n.text.toUpperCase()),
+    final top = MediaQuery.paddingOf(context).top;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Figma style: violet header with a white title, a white card over its
+    // rounded edge holding six code boxes and the violet Connect pill.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Stack(
+                    children: [
+                      const Positioned.fill(child: HeroBackdrop(radius: 32)),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(24, top + 12, 24, 92),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Transform.translate(
+                              offset: const Offset(-8, 0),
+                              child: HeaderIconButton(
+                                icon: Icons.arrow_back_rounded,
+                                tooltip: 'Back',
+                                // Opened from an invite link there is nothing to go
+                                // back to: back goes to the start of pairing
+                                // instead of leaving no way out.
+                                onTap: () => context.canPop() ? context.pop() : context.go('/mode'),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            const Text(
+                              'Enter their code',
+                              style: TextStyle(
+                                fontFamily: AppTheme.displayFamily,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 26,
+                                height: 1.25,
+                                color: Colors.white,
+                              ),
+                            ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.15, end: 0),
+                            const SizedBox(height: 8),
+                            Text(
+                              simulated
+                                  ? 'Demo mode: any 6 characters connect you with a simulated partner.'
+                                  : 'Find it in their Duosy app under “Invite your person”.',
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                                height: 1.45,
+                                color: Colors.white.withValues(alpha: 0.82),
+                              ),
+                            ).animate().fadeIn(delay: 100.ms, duration: 450.ms),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
+                  // White card over the header's rounded edge.
+                  Transform.translate(
+                    offset: const Offset(0, -62),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                        decoration: BoxDecoration(
+                          color: context.cc.card,
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: dark ? null : softCardShadow,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                const IconTile(icon: Icons.key_rounded, tone: SoftTone.violet, filled: true, size: 36),
+                                const SizedBox(width: 10),
+                                Text(
+                                  'Invite code',
+                                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            _CodeBoxes(
+                              controller: _ctrl,
+                              focusNode: _focus,
+                              field: TextField(
+                                controller: _ctrl,
+                                focusNode: _focus,
+                                autofocus: true,
+                                maxLength: 6,
+                                textCapitalization: TextCapitalization.characters,
+                                autocorrect: false,
+                                enableSuggestions: false,
+                                showCursor: false,
+                                // The boxes underneath show the code; the field
+                                // itself is invisible but takes the typing.
+                                style: const TextStyle(color: Colors.transparent, fontSize: 1),
+                                inputFormatters: [
+                                  FilteringTextInputFormatter.allow(RegExp('[a-zA-Z0-9]')),
+                                  TextInputFormatter.withFunction(
+                                    (o, n) => n.copyWith(text: n.text.toUpperCase()),
+                                  ),
+                                ],
+                                decoration: const InputDecoration(
+                                  counterText: '',
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  filled: false,
+                                ),
+                                onChanged: (_) => setState(() {}),
+                                onSubmitted: (_) => _submit(),
+                              ),
+                            ),
+                            const SizedBox(height: 18),
+                            PillButton(
+                              label: 'Connect',
+                              icon: Icons.favorite_rounded,
+                              loading: _busy,
+                              onPressed: _ctrl.text.trim().length == 6 ? _submit : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ).animate().fadeIn(delay: 200.ms, duration: 450.ms).slideY(begin: 0.1, end: 0),
+                  ),
+                  const Spacer(),
+                  const PeekingMascots(),
                 ],
-                decoration: const InputDecoration(hintText: 'ABC123', counterText: ''),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _submit(),
               ),
-              const SizedBox(height: Space.l),
-              CloserButton(
-                label: 'Connect',
-                loading: _busy,
-                onPressed: _ctrl.text.trim().length == 6 ? _submit : null,
-              ),
-            ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Six rounded boxes showing the code one character each; the box to type
+/// into next is outlined in violet. [field] sits invisibly on top and takes
+/// the taps, typing and pasting.
+class _CodeBoxes extends StatelessWidget {
+  const _CodeBoxes({required this.controller, required this.focusNode, required this.field});
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final Widget field;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([controller, focusNode]),
+      builder: (context, _) {
+        final text = controller.text;
+        final focused = focusNode.hasFocus;
+        return Semantics(
+          label: 'Invite code',
+          value: text,
+          child: SizedBox(
+            height: 58,
+            child: Stack(
+              children: [
+                Row(
+                  children: [
+                    for (var i = 0; i < 6; i++) ...[
+                      if (i > 0) SizedBox(width: i == 3 ? 14 : 8),
+                      Expanded(
+                        child: _CodeBox(
+                          char: i < text.length ? text[i] : null,
+                          active: focused && (i == text.length || (text.length == 6 && i == 5)),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                Positioned.fill(child: ExcludeSemantics(child: field)),
+              ],
+            ),
           ),
+        );
+      },
+    );
+  }
+}
+
+class _CodeBox extends StatelessWidget {
+  const _CodeBox({required this.char, required this.active});
+
+  final String? char;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final filled = char != null;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: filled ? SoftTone.violet.fill(context) : context.cc.card,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: active
+              ? context.cs.primary
+              : filled
+              ? Colors.transparent
+              : context.cs.outlineVariant.withValues(alpha: 0.6),
+          width: active ? 2 : 1.4,
+        ),
+      ),
+      child: Text(
+        char ?? '',
+        style: TextStyle(
+          fontFamily: AppTheme.displayFamily,
+          fontWeight: FontWeight.w700,
+          fontSize: 24,
+          color: context.cs.onSurface,
         ),
       ),
     );
