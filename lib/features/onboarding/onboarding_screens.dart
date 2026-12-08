@@ -7,6 +7,7 @@ import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -39,7 +40,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   Future<void> _offerAddGoogleAccount(BuildContext context) async {
     final go = await showSoftDialog(
       context,
-      icon: const Icon(Icons.person_add_alt_1_rounded),
+      icon: const AppIcon(AppIcons.personAddAlt1),
       title: 'Add a Google account',
       body:
           'There’s no Google account on this phone yet. Add one in your phone’s settings, '
@@ -129,7 +130,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                             children: [
                               PillButton(
                                 label: 'Continue with Google',
-                                icon: Icons.person_outline_rounded,
+                                icon: AppIcons.person,
                                 loading: _busy,
                                 onPressed: () async {
                                   setState(() => _busy = true);
@@ -284,7 +285,7 @@ class _MissYouTile extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.25)),
-            child: const Icon(Icons.mail_outline_rounded, size: 19, color: Colors.white),
+            child: const AppIcon(AppIcons.mail, size: 19, color: Colors.white),
           ),
           const SizedBox(height: 10),
           const Text(
@@ -484,7 +485,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               Transform.translate(
                                 offset: const Offset(-8, 0),
                                 child: HeaderIconButton(
-                                  icon: Icons.arrow_back_rounded,
+                                  icon: AppIcons.arrowBack,
                                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                                   onTap: () => Navigator.of(context).maybePop(),
                                 ),
@@ -693,7 +694,7 @@ class _EditPhotoCard extends StatelessWidget {
                                       color: Brand.royal,
                                       border: Border.all(color: Colors.white, width: 2.5),
                                     ),
-                                    child: const Icon(Icons.photo_camera_outlined, size: 16, color: Colors.white),
+                                    child: const AppIcon(AppIcons.photoCamera, size: 16, color: Colors.white),
                                   ),
                                 ),
                               ],
@@ -770,7 +771,7 @@ class _PhotoPicker extends StatelessWidget {
                     border: Border.all(color: Colors.white, width: 3),
                     boxShadow: const [BoxShadow(color: Color(0x40C2185B), blurRadius: 12, offset: Offset(0, 4))],
                   ),
-                  child: const Icon(Icons.camera_alt_rounded, size: 18, color: Colors.white),
+                  child: const AppIcon(AppIcons.cameraAlt, size: 18, color: Colors.white),
                 ),
               ),
             ],
@@ -924,7 +925,7 @@ class _PairedScreenState extends ConsumerState<PairedScreen> {
                                 Row(
                                   children: [
                                     const IconTile(
-                                      icon: Icons.widgets_outlined,
+                                      icon: AppIcons.widgets,
                                       tone: SoftTone.violet,
                                       filled: true,
                                       size: 48,
@@ -947,7 +948,7 @@ class _PairedScreenState extends ConsumerState<PairedScreen> {
                                 const SizedBox(height: 18),
                                 PillButton(
                                   label: 'Set up my widget',
-                                  icon: Icons.add_to_home_screen_rounded,
+                                  icon: AppIcons.addToHomeScreen,
                                   onPressed: () => context.go('/widget-tutorial'),
                                 ),
                               ],
@@ -1029,7 +1030,7 @@ class _ConnectedAvatars extends StatelessWidget {
                         border: Border.all(color: Colors.white, width: 3),
                         boxShadow: const [BoxShadow(color: Color(0x40C2185B), blurRadius: 12, offset: Offset(0, 4))],
                       ),
-                      child: const Icon(Icons.favorite_rounded, size: 20, color: Colors.white),
+                      child: const AppIcon(AppIcons.favoriteFilled, size: 20, color: Colors.white),
                     )
                     .animate(onPlay: loopUnlessStill(context, reverse: true))
                     .scaleXY(begin: 0.92, end: 1.08, duration: 900.ms, curve: Curves.easeInOut),
@@ -1037,12 +1038,12 @@ class _ConnectedAvatars extends StatelessWidget {
           const Positioned(
             left: -22,
             top: 4,
-            child: Icon(Icons.auto_awesome_rounded, size: 20, color: Color(0xFFFFD1EC)),
+            child: AppIcon(AppIcons.autoAwesomeFilled, size: 20, color: Color(0xFFFFD1EC)),
           ),
           const Positioned(
             right: -18,
             bottom: 18,
-            child: Icon(Icons.auto_awesome_rounded, size: 14, color: Colors.white70),
+            child: AppIcon(AppIcons.autoAwesomeFilled, size: 14, color: Colors.white70),
           ),
         ],
       ),
@@ -1104,7 +1105,7 @@ class _WidgetTutorialScreenState extends ConsumerState<WidgetTutorialScreen> {
           if (canPin) ...[
             PillButton(
               label: 'Add widget to home screen',
-              icon: Icons.add_to_home_screen_rounded,
+              icon: AppIcons.addToHomeScreen,
               onPressed: () async {
                 await WidgetBridge.requestPin(WidgetReceivers.partnerPhoto);
               },
@@ -1331,7 +1332,7 @@ class NotificationsPermissionScreen extends ConsumerWidget {
                             children: [
                               PillButton(
                                 label: 'Turn on notifications',
-                                icon: Icons.notifications_active_outlined,
+                                icon: AppIcons.notificationsActive,
                                 onPressed: () async {
                                   final allowed = await NotificationService.instance.requestPermission();
                                   if (!context.mounted) return;
@@ -1410,7 +1411,7 @@ class _NotifyHero extends StatelessWidget {
                       color: Colors.white,
                       boxShadow: [BoxShadow(color: Color(0x40311A8C), blurRadius: 26, offset: Offset(0, 12))],
                     ),
-                    child: const Icon(Icons.notifications_rounded, size: 50, color: Brand.royal)
+                    child: const AppIcon(AppIcons.notificationsFilled, size: 50, color: Brand.royal)
                         .animate(onPlay: loopUnlessStill(context))
                         .shake(delay: 600.ms, duration: 700.ms, hz: 4, rotation: 0.12)
                         .then(delay: 1800.ms),
@@ -1437,7 +1438,7 @@ class _NotifyHero extends StatelessWidget {
             top: mid - 128,
             child: Transform.rotate(
               angle: -0.05,
-              child: _SampleNotice(icon: Icons.photo_outlined, tone: SoftTone.pink, title: name, text: 'New photo 📸'),
+              child: _SampleNotice(icon: AppIcons.photo, tone: SoftTone.pink, title: name, text: 'New photo 📸'),
             ).animate().fadeIn(delay: 300.ms, duration: 450.ms).slideX(begin: -0.15, end: 0),
           ),
           Positioned(
@@ -1446,7 +1447,7 @@ class _NotifyHero extends StatelessWidget {
             child: Transform.rotate(
               angle: 0.04,
               child: _SampleNotice(
-                icon: Icons.favorite_border_rounded,
+                icon: AppIcons.favorite,
                 tone: SoftTone.violet,
                 title: name,
                 text: 'Heart tap 💗',
@@ -1485,7 +1486,7 @@ class _SampleNotice extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: tone.background, borderRadius: BorderRadius.circular(11)),
-            child: Icon(icon, size: 18, color: tone.icon),
+            child: AppIcon(icon, size: 18, color: tone.icon, twoTone: true),
           ),
           const SizedBox(width: 10),
           Flexible(

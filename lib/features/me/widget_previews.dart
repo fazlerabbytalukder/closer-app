@@ -1,6 +1,7 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/plant_art.dart';
@@ -433,7 +434,7 @@ class FakeHomeScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(13),
         boxShadow: const [BoxShadow(color: Color(0x1A6A3DF0), blurRadius: 8, offset: Offset(0, 3))],
       ),
-      child: Icon(i, color: violet, size: 19),
+      child: AppIcon(i, color: violet, size: 19),
     );
     final now = DateTime.now();
     return Container(
@@ -498,10 +499,10 @@ class FakeHomeScreen extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                app(Icons.phone_rounded),
-                app(Icons.chat_bubble_rounded),
-                app(Icons.camera_alt_rounded),
-                app(Icons.music_note_rounded),
+                app(AppIcons.phone),
+                app(AppIcons.chatBubbleFilled),
+                app(AppIcons.cameraAlt),
+                app(AppIcons.musicNote),
               ],
             ),
           ),

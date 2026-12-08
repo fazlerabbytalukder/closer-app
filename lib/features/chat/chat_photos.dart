@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -223,7 +224,7 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
               onPressed: _saving ? null : _save,
               color: Colors.white,
               disabledColor: Colors.white38,
-              icon: const Icon(Icons.download_rounded),
+              icon: const AppIcon(AppIcons.download),
             ),
         ],
       ),

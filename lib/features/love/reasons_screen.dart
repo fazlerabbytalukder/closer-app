@@ -6,6 +6,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -135,7 +136,7 @@ class _ForMe extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         children: [
           _PinkEmptyCard(
-            badge: Icons.favorite_rounded,
+            badge: AppIcons.favoriteFilled,
             title: 'No reasons yet',
             body: 'When $name writes reasons for you, one opens here every day.',
           ),
@@ -363,7 +364,7 @@ class _SealedReasonState extends ConsumerState<_SealedReason> {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(15)),
-                        child: Icon(Icons.mail_outline_rounded, size: 24, color: SoftTone.pink.icon)
+                        child: AppIcon(AppIcons.mail, size: 24, color: SoftTone.pink.icon)
                             .animate(onPlay: loopUnlessStill(context, reverse: true))
                             .scaleXY(begin: 1, end: 1.1, duration: 800.ms, curve: Curves.easeInOut),
                       ),
@@ -394,7 +395,7 @@ class _SealedReasonState extends ConsumerState<_SealedReason> {
                           ],
                         ),
                       ),
-                      Icon(Icons.chevron_right_rounded, color: fg, size: 26),
+                      AppIcon(AppIcons.chevronRight, color: fg, size: 26),
                     ],
                   ),
                 ),
@@ -559,7 +560,7 @@ class _PinkEmptyCard extends StatelessWidget {
                       color: Colors.white,
                       boxShadow: [BoxShadow(color: Color(0x33C2185B), blurRadius: 12, offset: Offset(0, 4))],
                     ),
-                    child: Icon(badge, size: 21, color: _deepPink),
+                    child: AppIcon(badge, size: 21, color: _deepPink),
                   ),
                 ),
               ],
@@ -729,7 +730,7 @@ class _ByMe extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 110),
               children: [
                 _PinkEmptyCard(
-                  badge: Icons.edit_outlined,
+                  badge: AppIcons.edit,
                   title: 'Write your first reason',
                   body: 'Add as many as you like, up to 100. $name gets one every morning.',
                   action: 'Add a reason',
@@ -833,10 +834,10 @@ class _WrittenCard extends StatelessWidget {
     final read = capsule.openedAt != null;
     final delivered = capsule.isUnlocked(now);
     final (icon, tone, status) = read
-        ? (Icons.done_all_rounded, SoftTone.mint, 'Read by $name ✓')
+        ? (AppIcons.doneAll, SoftTone.mint, 'Read by $name ✓')
         : delivered
-        ? (Icons.mark_email_unread_outlined, SoftTone.pink, 'Delivered, not read yet')
-        : (Icons.schedule_rounded, SoftTone.violet, opensIn(capsule.unlockAt, now));
+        ? (AppIcons.markEmailUnread, SoftTone.pink, 'Delivered, not read yet')
+        : (AppIcons.schedule, SoftTone.violet, opensIn(capsule.unlockAt, now));
     return _WhiteCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -864,7 +865,7 @@ class _WrittenCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(icon, size: 14, color: tone.icon),
+                      AppIcon(icon, size: 14, color: tone.icon, twoTone: true),
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
@@ -889,7 +890,7 @@ class _WrittenCard extends StatelessWidget {
             IconButton(
               tooltip: 'Delete',
               visualDensity: VisualDensity.compact,
-              icon: Icon(Icons.delete_outline_rounded, color: context.cc.muted, size: 21),
+              icon: AppIcon(AppIcons.delete, color: context.cc.muted, size: 21),
               onPressed: onDelete,
             ),
         ],
@@ -933,7 +934,7 @@ class _AddButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.add_rounded, size: 22, color: fg),
+                AppIcon(AppIcons.add, size: 22, color: fg),
                 const SizedBox(width: 8),
                 Text(
                   'Add a reason',

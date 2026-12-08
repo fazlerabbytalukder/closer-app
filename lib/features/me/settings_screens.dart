@@ -10,6 +10,7 @@ import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/motion.dart';
@@ -62,7 +63,7 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 const _SettingsTitle('Relationship'),
                 _TintCardRow(
-                  icon: Icons.favorite_border_rounded,
+                  icon: AppIcons.favorite,
                   tone: SoftTone.pink,
                   title: 'Relationship type, labels & anniversary',
                   subtitle: [
@@ -80,7 +81,7 @@ class SettingsScreen extends ConsumerWidget {
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
-                      icon: Icons.touch_app_outlined,
+                      icon: AppIcons.touchApp,
                       tone: SoftTone.pink,
                       title: 'Thinking-of-you taps',
                       trailing: SoftSwitch(
@@ -90,7 +91,7 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => update(prefs.copyWith(taps: !prefs.taps)),
                     ),
                     _SettingsRow(
-                      icon: Icons.help_outline_rounded,
+                      icon: AppIcons.help,
                       tone: SoftTone.yellow,
                       title: 'Daily question',
                       trailing: SoftSwitch(
@@ -100,7 +101,7 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => update(prefs.copyWith(questions: !prefs.questions)),
                     ),
                     _SettingsRow(
-                      icon: Icons.chat_bubble_outline_rounded,
+                      icon: AppIcons.chatBubble,
                       tone: SoftTone.violet,
                       title: 'Chat & goodnights',
                       trailing: SoftSwitch(
@@ -111,7 +112,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     if (Platform.isAndroid) const _ChatHeadsTile(),
                     _SettingsRow(
-                      icon: Icons.eco_outlined,
+                      icon: AppIcons.eco,
                       tone: SoftTone.mint,
                       title: 'Plant & calendar reminders',
                       trailing: SoftSwitch(
@@ -121,7 +122,7 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => update(prefs.copyWith(reminders: !prefs.reminders)),
                     ),
                     const _SettingsRow(
-                      icon: Icons.photo_outlined,
+                      icon: AppIcons.photo,
                       tone: SoftTone.blue,
                       title: 'Photos, notes & doodles',
                       subtitle: 'Always delivered to your widget. Change the sound in Android settings.',
@@ -133,7 +134,7 @@ class SettingsScreen extends ConsumerWidget {
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
-                      icon: Icons.bedtime_outlined,
+                      icon: AppIcons.bedtime,
                       tone: SoftTone.violet,
                       title: 'Quiet hours',
                       subtitle: quiet
@@ -186,7 +187,7 @@ class SettingsScreen extends ConsumerWidget {
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
-                      icon: Icons.notifications_active_outlined,
+                      icon: AppIcons.notificationsActive,
                       tone: SoftTone.blue,
                       title: 'Allow notifications',
                       subtitle: 'Android permission',
@@ -227,7 +228,7 @@ class SettingsScreen extends ConsumerWidget {
                     ),
                     if (Platform.isAndroid)
                       _SettingsRow(
-                        icon: Icons.call_outlined,
+                        icon: AppIcons.call,
                         tone: SoftTone.mint,
                         title: 'Incoming call pop-up',
                         subtitle: 'Let calls show on top of the screen',
@@ -244,9 +245,9 @@ class SettingsScreen extends ConsumerWidget {
                       child: Row(
                         children: [
                           for (final (i, (mode, label, icon)) in const [
-                            (ThemeMode.system, 'System', Icons.brightness_auto_outlined),
-                            (ThemeMode.light, 'Light', Icons.light_mode_outlined),
-                            (ThemeMode.dark, 'Dark', Icons.dark_mode_outlined),
+                            (ThemeMode.system, 'System', AppIcons.brightnessAuto),
+                            (ThemeMode.light, 'Light', AppIcons.lightMode),
+                            (ThemeMode.dark, 'Dark', AppIcons.darkMode),
                           ].indexed) ...[
                             if (i > 0) const SizedBox(width: 8),
                             Expanded(
@@ -362,14 +363,14 @@ Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
 Future<void> exportAndShareMemories(BuildContext context, CloserBackend backend, {String? pairId}) async {
   // It takes minutes on the server: one at a time, and say it's under way.
   if (_exporting) {
-    showToast(context, 'Your export is still being made. It opens when it’s ready.', icon: Icons.hourglass_top_rounded);
+    showToast(context, 'Your export is still being made. It opens when it’s ready.', icon: AppIcons.hourglassTop);
     return;
   }
   _exporting = true;
   showToast(
     context,
     'Making your export… This can take a few minutes. It opens when it’s ready.',
-    icon: Icons.hourglass_top_rounded,
+    icon: AppIcons.hourglassTop,
   );
   String? path;
   bool ok;
@@ -423,7 +424,7 @@ class PrivacyScreen extends ConsumerWidget {
                   _SettingsGroup(
                     children: [
                       _SettingsRow(
-                        icon: Icons.download_rounded,
+                        icon: AppIcons.download,
                         tone: SoftTone.mint,
                         title: 'Export our memories',
                         subtitle: 'Photos + a JSON file',
@@ -431,7 +432,7 @@ class PrivacyScreen extends ConsumerWidget {
                         onTap: export,
                       ),
                       _SettingsRow(
-                        icon: Icons.link_off_rounded,
+                        icon: AppIcons.linkOff,
                         tone: SoftTone.yellow,
                         title: 'Unpair from $name',
                         subtitle: 'Shared memories are deleted after 7 days',
@@ -457,14 +458,14 @@ class PrivacyScreen extends ConsumerWidget {
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
-                      icon: Icons.logout_rounded,
+                      icon: AppIcons.logout,
                       tone: SoftTone.violet,
                       title: 'Sign out',
                       trailing: const _Chevron(),
                       onTap: () => confirmSignOut(context, ref),
                     ),
                     _SettingsRow(
-                      icon: Icons.delete_outline_rounded,
+                      icon: AppIcons.delete,
                       tone: SoftTone.red,
                       title: 'Delete my account',
                       subtitle: 'Permanently, with everything you sent',
@@ -478,14 +479,14 @@ class PrivacyScreen extends ConsumerWidget {
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
-                      icon: Icons.policy_outlined,
+                      icon: AppIcons.policy,
                       tone: SoftTone.blue,
                       title: 'Privacy policy',
                       trailing: const _OpenIcon(),
                       onTap: () => launchUrl(Uri.parse('https://duosy-f5bc2.web.app/privacy')),
                     ),
                     _SettingsRow(
-                      icon: Icons.description_outlined,
+                      icon: AppIcons.description,
                       tone: SoftTone.violet,
                       title: 'Terms of use',
                       trailing: const _OpenIcon(),
@@ -537,7 +538,7 @@ class _PrivacyPromise extends StatelessWidget {
                   color: dark ? Colors.white12 : Colors.white,
                   borderRadius: BorderRadius.circular(15),
                 ),
-                child: Icon(Icons.shield_outlined, size: 23, color: dark ? Colors.white : Brand.royal),
+                child: AppIcon(AppIcons.shield, size: 23, color: dark ? Colors.white : Brand.royal),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -560,9 +561,9 @@ class _PrivacyPromise extends StatelessWidget {
             spacing: 6,
             runSpacing: 6,
             children: [
-              _FactPill(icon: Icons.person_off_outlined, label: 'No strangers'),
-              _FactPill(icon: Icons.location_off_outlined, label: 'No photo location'),
-              _FactPill(icon: Icons.lock_outline_rounded, label: 'Encrypted'),
+              _FactPill(icon: AppIcons.personOff, label: 'No strangers'),
+              _FactPill(icon: AppIcons.locationOff, label: 'No photo location'),
+              _FactPill(icon: AppIcons.lock, label: 'Encrypted'),
             ],
           ),
         ],
@@ -587,7 +588,7 @@ class _FactPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: dark ? Colors.white : Brand.royal),
+          AppIcon(icon, size: 14, color: dark ? Colors.white : Brand.royal),
           const SizedBox(width: 5),
           Text(
             label,
@@ -624,38 +625,38 @@ class HelpScreen extends StatelessWidget {
                   q: 'How fast do photos arrive?',
                   a: 'Usually within a few seconds. Some phones delay background work to save battery — see “Widget not updating?”.',
                   tone: SoftTone.blue,
-                  icon: Icons.bolt_outlined,
+                  icon: AppIcons.bolt,
                 ),
                 if (AppConfig.monetizationEnabled)
                   const _Faq(
                     q: 'Is Duosy Plus shared?',
                     a: 'Yes. One subscription covers both of you. If you unpair, Plus stays with whoever bought it.',
                     tone: SoftTone.yellow,
-                    icon: Icons.workspace_premium_outlined,
+                    icon: AppIcons.workspacePremium,
                   ),
                 const _Faq(
                   q: 'How do we connect?',
                   a: 'One of you taps “Invite your person” and sends the 6-character code (or link). The other taps “I have a code” and enters it. You’re connected as soon as the code is accepted, as a couple or as best friends, whichever the inviter chose. You can change the relationship type later in Settings → Relationship.',
                   tone: SoftTone.violet,
-                  icon: Icons.link_rounded,
+                  icon: AppIcons.link,
                 ),
                 const _Faq(
                   q: 'What counts for the streak?',
                   a: 'Sending something, a heart tap, or answering the daily question. A day counts when you both do something.',
                   tone: SoftTone.pink,
-                  icon: Icons.local_fire_department_outlined,
+                  icon: AppIcons.localFireDepartment,
                 ),
                 const _Faq(
                   q: 'Can I change my person?',
                   a: 'Unpair in Privacy & data, then invite someone new.',
                   tone: SoftTone.mint,
-                  icon: Icons.swap_horiz_rounded,
+                  icon: AppIcons.swapHoriz,
                 ),
                 const _SettingsTitle('Get in touch'),
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
-                      icon: Icons.flag_outlined,
+                      icon: AppIcons.flag,
                       tone: SoftTone.red,
                       title: 'Report a problem',
                       subtitle: 'Tell us what went wrong',
@@ -663,7 +664,7 @@ class HelpScreen extends StatelessWidget {
                       onTap: () => launchUrl(Uri.parse('https://duosy-f5bc2.web.app/#contact')),
                     ),
                     _SettingsRow(
-                      icon: Icons.star_outline_rounded,
+                      icon: AppIcons.star,
                       tone: SoftTone.yellow,
                       title: 'Rate Duosy',
                       subtitle: 'It really helps us grow',
@@ -790,7 +791,7 @@ class _FaqState extends State<_Faq> {
                         AnimatedRotation(
                           turns: _open ? 0.5 : 0,
                           duration: const Duration(milliseconds: 240),
-                          child: Icon(Icons.keyboard_arrow_down_rounded, color: context.cs.onSurface),
+                          child: AppIcon(AppIcons.keyboardArrowDown, color: context.cs.onSurface),
                         ),
                       ],
                     ),
@@ -873,7 +874,7 @@ class WidgetHelpScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 PillButton(
                   label: 'Refresh my widgets now',
-                  icon: Icons.refresh_rounded,
+                  icon: AppIcons.refresh,
                   height: 54,
                   onPressed: () async {
                     await WidgetBridge.updateAll();
@@ -1002,7 +1003,7 @@ class _OemCardState extends State<_OemCard> {
                           color: dark ? Colors.white12 : Colors.white,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Icon(Icons.smartphone_rounded, size: 19, color: dark ? Colors.white : Brand.royal),
+                        child: AppIcon(AppIcons.smartphoneFilled, size: 19, color: dark ? Colors.white : Brand.royal),
                       ),
                       const SizedBox(width: 13),
                       Expanded(
@@ -1021,7 +1022,7 @@ class _OemCardState extends State<_OemCard> {
                       AnimatedRotation(
                         turns: _open ? 0.5 : 0,
                         duration: const Duration(milliseconds: 240),
-                        child: Icon(Icons.keyboard_arrow_down_rounded, size: 22, color: ink),
+                        child: AppIcon(AppIcons.keyboardArrowDown, size: 22, color: ink),
                       ),
                     ],
                   ),
@@ -1139,7 +1140,7 @@ class _ChatHeadsTileState extends ConsumerState<_ChatHeadsTile> with WidgetsBind
       children: [
         Divider(height: 1, color: dark ? Colors.white10 : const Color(0xFFEEE9F8)),
         _SettingsRow(
-          icon: Icons.bubble_chart_outlined,
+          icon: AppIcons.bubbleChart,
           tone: SoftTone.blue,
           title: 'Chat heads',
           subtitle: !on
@@ -1324,7 +1325,7 @@ class _TintCardRow extends StatelessWidget {
                   color: dark ? Colors.white12 : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, size: 21, color: dark ? Colors.white : tone.icon),
+                child: AppIcon(icon, size: 21, color: dark ? Colors.white : tone.icon, twoTone: true),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -1346,7 +1347,7 @@ class _TintCardRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: ink),
+              AppIcon(AppIcons.chevronRight, color: ink),
             ],
           ),
         ),
@@ -1359,14 +1360,14 @@ class _Chevron extends StatelessWidget {
   const _Chevron();
 
   @override
-  Widget build(BuildContext context) => Icon(Icons.chevron_right_rounded, color: context.cc.muted);
+  Widget build(BuildContext context) => AppIcon(AppIcons.chevronRight, color: context.cc.muted);
 }
 
 class _OpenIcon extends StatelessWidget {
   const _OpenIcon();
 
   @override
-  Widget build(BuildContext context) => Icon(Icons.open_in_new_rounded, size: 18, color: context.cc.muted);
+  Widget build(BuildContext context) => AppIcon(AppIcons.openInNew, size: 18, color: context.cc.muted);
 }
 
 /// Small mint tag ("Always on").
@@ -1421,7 +1422,7 @@ class _HourButton extends StatelessWidget {
                 style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: context.cs.primary),
               ),
               const SizedBox(width: 4),
-              Icon(Icons.expand_more_rounded, size: 18, color: context.cs.primary),
+              AppIcon(AppIcons.expandMore, size: 18, color: context.cs.primary),
             ],
           ),
         ),
@@ -1460,7 +1461,7 @@ class _ThemeChoice extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 14),
               child: Column(
                 children: [
-                  Icon(icon, size: 22, color: fg),
+                  AppIcon(icon, size: 22, color: fg),
                   const SizedBox(height: 6),
                   Text(
                     label,

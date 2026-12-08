@@ -2,6 +2,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -113,13 +114,13 @@ class _TabSwitch extends StatelessWidget {
           Tab(
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: [Icon(Icons.favorite_rounded, size: 18), SizedBox(width: 6), Text('Together')],
+              children: [AppIcon(AppIcons.favoriteFilled, size: 18), SizedBox(width: 6), Text('Together')],
             ),
           ),
           Tab(
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: [Icon(Icons.card_giftcard_rounded, size: 18), SizedBox(width: 6), Text('Gifts')],
+              children: [AppIcon(AppIcons.cardGiftcard, size: 18), SizedBox(width: 6), Text('Gifts')],
             ),
           ),
         ],
@@ -543,7 +544,7 @@ class _NoteCard extends StatelessWidget {
               ],
             ),
           ),
-          if (onTap != null) Icon(Icons.chevron_right_rounded, color: context.cc.muted),
+          if (onTap != null) AppIcon(AppIcons.chevronRight, color: context.cc.muted),
         ],
       ),
     );
@@ -648,14 +649,14 @@ class _DoneToggle extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.check_circle_rounded, size: 18, color: SoftTone.mint.icon),
+              AppIcon(AppIcons.checkCircleFilled, size: 18, color: SoftTone.mint.icon),
               const SizedBox(width: 6),
               Text('Done together ($count)', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: fg)),
               const SizedBox(width: 2),
               AnimatedRotation(
                 turns: open ? 0.5 : 0,
                 duration: 200.ms,
-                child: Icon(Icons.expand_more_rounded, size: 20, color: SoftTone.mint.icon),
+                child: AppIcon(AppIcons.expandMore, size: 20, color: SoftTone.mint.icon),
               ),
             ],
           ),
@@ -737,7 +738,7 @@ class _WishCard extends ConsumerWidget {
                         children: [
                           if (showCategory) _MetaChip(label: '${w.category.emoji} ${w.category.label}', tone: tone),
                           if (w.price.isNotEmpty)
-                            _MetaChip(icon: Icons.sell_outlined, label: w.price, tone: SoftTone.yellow),
+                            _MetaChip(icon: AppIcons.sell, label: w.price, tone: SoftTone.yellow),
                         ],
                       ),
                     ],
@@ -748,7 +749,7 @@ class _WishCard extends ConsumerWidget {
                       children: [
                         if (claimable)
                           _ActionPill(
-                            icon: claimed ? Icons.check_rounded : Icons.card_giftcard_rounded,
+                            icon: claimed ? AppIcons.check : AppIcons.cardGiftcard,
                             label: claimed ? 'You’re getting this 🤫' : 'I’ll get this',
                             tone: SoftTone.pink,
                             solid: claimed ? _giftPink : null,
@@ -762,7 +763,7 @@ class _WishCard extends ConsumerWidget {
                           )
                         else
                           _ActionPill(
-                            icon: done ? Icons.check_circle_rounded : Icons.check_rounded,
+                            icon: done ? AppIcons.checkCircleFilled : AppIcons.check,
                             label: done ? (w.isGift ? 'Got it 🎉' : 'Done ✓') : (w.isGift ? 'I got it' : 'We did it!'),
                             tone: SoftTone.mint,
                             solid: done ? SoftTone.mint.icon : null,
@@ -773,7 +774,7 @@ class _WishCard extends ConsumerWidget {
                           ),
                         if (w.url.isNotEmpty)
                           _ActionPill(
-                            icon: Icons.open_in_new_rounded,
+                            icon: AppIcons.openInNew,
                             label: 'Open link',
                             tone: SoftTone.violet,
                             onTap: () => _openLink(w.url),
@@ -808,7 +809,7 @@ class _MetaChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 13, color: fg), const SizedBox(width: 3)],
+          if (icon != null) ...[AppIcon(icon, size: 13, color: fg, twoTone: true), const SizedBox(width: 3)],
           Flexible(
             child: Text(
               label,
@@ -851,7 +852,7 @@ class _ActionPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 16, color: fg),
+                AppIcon(icon, size: 16, color: fg),
                 const SizedBox(width: 5),
                 Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: fg)),
               ],
@@ -901,7 +902,7 @@ class _AddWishButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(gifts ? Icons.card_giftcard_rounded : Icons.add_rounded, size: 20, color: Colors.white),
+                  AppIcon(gifts ? AppIcons.cardGiftcard : AppIcons.add, size: 20, color: Colors.white),
                   const SizedBox(width: 8),
                   Text(
                     gifts ? 'Add a gift wish' : 'Add a wish',
@@ -1042,7 +1043,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
               titleSize: 22,
               actions: [
                 if (e != null && !readOnly)
-                  CircleIconButton(icon: Icons.delete_outline_rounded, tooltip: 'Delete', onTap: () => _delete(e)),
+                  CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: () => _delete(e)),
               ],
             ),
             Expanded(
@@ -1081,7 +1082,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
           ),
           if (e.price.isNotEmpty) ...[
             const SizedBox(height: 12),
-            _MetaChip(icon: Icons.sell_outlined, label: e.price, tone: SoftTone.yellow),
+            _MetaChip(icon: AppIcons.sell, label: e.price, tone: SoftTone.yellow),
           ],
           if (e.note.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -1094,7 +1095,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
       const SizedBox(height: 16),
       PillButton(
         label: 'Open link',
-        icon: Icons.open_in_new_rounded,
+        icon: AppIcons.openInNew,
         height: 52,
         glow: false,
         color: SoftTone.violet.fill(context),
@@ -1157,14 +1158,14 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
     _SoftField(
       controller: _url,
       hint: 'Link (optional)',
-      icon: Icons.link_rounded,
+      icon: AppIcons.link,
       max: Wish.maxUrl,
       radius: 27,
       keyboard: TextInputType.url,
       capitalize: false,
     ),
     const SizedBox(height: 8),
-    _SoftField(controller: _price, hint: 'Price (optional)', icon: Icons.sell_outlined, max: Wish.maxPrice, radius: 27),
+    _SoftField(controller: _price, hint: 'Price (optional)', icon: AppIcons.sell, max: Wish.maxPrice, radius: 27),
     const SizedBox(height: 10),
     if (_newPhoto != null || _storedPhoto == null || _removePhoto)
       PhotoField(path: _newPhoto, onChanged: (p) => setState(() => _newPhoto = p))
@@ -1177,7 +1178,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
               top: 8,
               right: 8,
               child: CircleIconButton(
-                icon: Icons.close_rounded,
+                icon: AppIcons.close,
                 tooltip: 'Remove photo',
                 onTap: () => setState(() => _removePhoto = true),
               ),
@@ -1188,7 +1189,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
     const SizedBox(height: 18),
     PillButton(
       label: _existing == null ? 'Add to wishlist' : 'Save',
-      icon: _existing == null ? (gift ? Icons.card_giftcard_rounded : Icons.auto_awesome_rounded) : null,
+      icon: _existing == null ? (gift ? AppIcons.cardGiftcard : AppIcons.autoAwesomeFilled) : null,
       color: gift ? _giftPink : Brand.royal,
       loading: _busy,
       onPressed: _title.text.trim().isEmpty ? null : _save,
@@ -1255,7 +1256,7 @@ class _KindChip extends StatelessWidget {
                   Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cs.onSurface)),
                   if (selected) ...[
                     const SizedBox(width: 6),
-                    Icon(Icons.check_circle_rounded, size: 16, color: tone.icon),
+                    AppIcon(AppIcons.checkCircleFilled, size: 16, color: tone.icon),
                   ],
                 ],
               ),
@@ -1323,7 +1324,7 @@ class _SoftField extends StatelessWidget {
                   ? null
                   : Padding(
                       padding: const EdgeInsets.only(left: 14, right: 8),
-                      child: Icon(icon, size: 20, color: dark ? Colors.white70 : Brand.royal),
+                      child: AppIcon(icon, size: 20, color: dark ? Colors.white70 : Brand.royal),
                     ),
               prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 24),
               filled: true,

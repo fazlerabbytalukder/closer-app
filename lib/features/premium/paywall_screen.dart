@@ -1,6 +1,7 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -30,13 +31,13 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   bool _busy = false;
 
   static const _features = [
-    (Icons.photo_library_outlined, SoftTone.pink, 'Unlimited photos, notes & doodles'),
-    (Icons.nightlight_outlined, SoftTone.violet, 'All question packs — deep talk, long distance, spicy'),
-    (Icons.event_outlined, SoftTone.blue, 'Unlimited countdowns'),
-    (Icons.photo_camera_outlined, SoftTone.mint, 'Every memory, forever'),
-    (Icons.palette_outlined, SoftTone.yellow, 'All widget themes & sticker packs'),
-    (Icons.ac_unit_rounded, SoftTone.blue, '3 streak freezes a month'),
-    (Icons.block_rounded, SoftTone.red, 'No ads'),
+    (AppIcons.photoLibrary, SoftTone.pink, 'Unlimited photos, notes & doodles'),
+    (AppIcons.nightlight, SoftTone.violet, 'All question packs — deep talk, long distance, spicy'),
+    (AppIcons.event, SoftTone.blue, 'Unlimited countdowns'),
+    (AppIcons.photoCamera, SoftTone.mint, 'Every memory, forever'),
+    (AppIcons.palette, SoftTone.yellow, 'All widget themes & sticker packs'),
+    (AppIcons.acUnit, SoftTone.blue, '3 streak freezes a month'),
+    (AppIcons.block, SoftTone.red, 'No ads'),
   ];
 
   String get _headline => switch (widget.trigger) {
@@ -93,7 +94,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                           Align(
                             alignment: Alignment.centerRight,
                             child: HeaderIconButton(
-                              icon: Icons.close_rounded,
+                              icon: AppIcons.close,
                               tooltip: 'Close',
                               onTap: () => context.pop(),
                             ),
@@ -155,7 +156,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                                         ),
                                       ),
                                     ),
-                                    Icon(Icons.check_rounded, size: 18, color: SoftTone.mint.icon),
+                                    AppIcon(AppIcons.check, size: 18, color: SoftTone.mint.icon),
                                   ],
                                 ),
                               ),
@@ -221,7 +222,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                   ] else ...[
                     PillButton(
                       label: 'Start 7-day free trial',
-                      icon: Icons.auto_awesome_rounded,
+                      icon: AppIcons.autoAwesomeFilled,
                       color: const Color(0xFFD6246E),
                       loading: _busy,
                       onPressed: _buy,
@@ -266,7 +267,7 @@ class _PlusTag extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.auto_awesome_rounded, size: 15, color: Colors.white),
+        const AppIcon(AppIcons.autoAwesomeFilled, size: 15, color: Colors.white),
         const SizedBox(width: 5),
         Text(
           active ? 'Plus is on' : 'Duosy Plus',
@@ -327,7 +328,7 @@ class _Plan extends StatelessWidget {
                       ? null
                       : Border.all(color: dark ? Colors.white38 : const Color(0xFFC6B6FF), width: 2),
                 ),
-                child: selected ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
+                child: selected ? const AppIcon(AppIcons.check, size: 16, color: Colors.white) : null,
               ),
               const SizedBox(width: 13),
               Expanded(

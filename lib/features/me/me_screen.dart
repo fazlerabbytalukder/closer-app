@@ -1,6 +1,7 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -99,13 +100,13 @@ class MeScreen extends ConsumerWidget {
                 _WhiteGroup(
                   children: [
                     _GroupRow(
-                      icon: Icons.dashboard_customize_outlined,
+                      icon: AppIcons.dashboardCustomize,
                       tone: SoftTone.violet,
                       title: 'My widgets & themes',
                       onTap: () => context.push('/widgets'),
                     ),
                     _GroupRow(
-                      icon: Icons.build_outlined,
+                      icon: AppIcons.build,
                       tone: SoftTone.yellow,
                       title: 'Widget not updating?',
                       onTap: () => context.push('/widget-help'),
@@ -115,37 +116,37 @@ class MeScreen extends ConsumerWidget {
                 const _SectionTitle('Settings'),
                 if (pair != null)
                   _TintRow(
-                    icon: Icons.person_outline_rounded,
+                    icon: AppIcons.person,
                     tone: SoftTone.violet,
                     title: '$name’s profile',
                     onTap: () => openPartnerProfile(context),
                   ),
                 _TintRow(
-                  icon: Icons.favorite_border_rounded,
+                  icon: AppIcons.favorite,
                   tone: SoftTone.pink,
                   title: 'Relationship',
                   onTap: () => context.push('/relationship'),
                 ),
                 _TintRow(
-                  icon: Icons.show_chart_rounded,
+                  icon: AppIcons.showChart,
                   tone: SoftTone.mint,
                   title: 'Our insights',
                   onTap: () => context.push('/insights'),
                 ),
                 _TintRow(
-                  icon: Icons.tune_rounded,
+                  icon: AppIcons.tune,
                   tone: SoftTone.blue,
                   title: 'Notifications & appearance',
                   onTap: () => context.push('/settings'),
                 ),
                 _TintRow(
-                  icon: Icons.shield_outlined,
+                  icon: AppIcons.shield,
                   tone: SoftTone.violet,
                   title: 'Privacy & data',
                   onTap: () => context.push('/privacy'),
                 ),
                 _TintRow(
-                  icon: Icons.help_outline_rounded,
+                  icon: AppIcons.help,
                   tone: SoftTone.yellow,
                   title: 'Help & feedback',
                   onTap: () => context.push('/help'),
@@ -155,7 +156,7 @@ class MeScreen extends ConsumerWidget {
                 _WhiteGroup(
                   children: [
                     _GroupRow(
-                      icon: Icons.logout_rounded,
+                      icon: AppIcons.logout,
                       tone: SoftTone.red,
                       title: 'Sign out',
                       chevron: false,
@@ -240,7 +241,7 @@ class _ProfileRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            _HeaderButton(icon: Icons.edit_outlined, tooltip: 'Edit profile', onTap: onEdit),
+            _HeaderButton(icon: AppIcons.edit, tooltip: 'Edit profile', onTap: onEdit),
           ],
         ),
       ),
@@ -267,7 +268,7 @@ class _HeaderButton extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: SizedBox(width: 44, height: 44, child: Icon(icon, color: Colors.white, size: 20)),
+          child: SizedBox(width: 44, height: 44, child: AppIcon(icon, color: Colors.white, size: 20)),
         ),
       ),
     );
@@ -306,11 +307,11 @@ class _MoodCard extends StatelessWidget {
                     decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(15)),
                     alignment: Alignment.center,
                     child: emoji == null
-                        ? Icon(
-                            Icons.sentiment_satisfied_alt_outlined,
+                        ? AppIcon(
+                            AppIcons.sentimentSatisfiedAlt,
                             color: _isDark(context) ? Colors.white : tone.icon,
                             size: 24,
-                          )
+                          twoTone: true,)
                         : Text(emoji!, style: const TextStyle(fontSize: 23)),
                   ),
                   const SizedBox(width: 14),
@@ -329,7 +330,7 @@ class _MoodCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: context.cs.onSurface),
+                  AppIcon(AppIcons.chevronRight, color: context.cs.onSurface),
                 ],
               ),
             ),
@@ -384,11 +385,11 @@ class _PlusCard extends StatelessWidget {
                       color: plus ? context.cc.card : Colors.white.withValues(alpha: 0.22),
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    child: Icon(
-                      Icons.workspace_premium_rounded,
+                    child: AppIcon(
+                      AppIcons.workspacePremiumFilled,
                       size: 22,
                       color: plus ? SoftTone.yellow.icon : Colors.white,
-                    ),
+                    twoTone: true,),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -409,7 +410,7 @@ class _PlusCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: fg),
+                  AppIcon(AppIcons.chevronRight, color: fg),
                 ],
               ),
             ),
@@ -494,11 +495,11 @@ class _GroupRow extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(15)),
-                child: Icon(icon, size: 21, color: _isDark(context) ? Colors.white : tone.icon),
+                child: AppIcon(icon, size: 21, color: _isDark(context) ? Colors.white : tone.icon, twoTone: true),
               ),
               const SizedBox(width: 14),
               Expanded(child: Text(title, style: context.tt.titleSmall?.copyWith(fontSize: 15.5))),
-              if (chevron) Icon(Icons.chevron_right_rounded, color: context.cs.onSurface),
+              if (chevron) AppIcon(AppIcons.chevronRight, color: context.cs.onSurface),
             ],
           ),
         ),
@@ -541,11 +542,11 @@ class _TintRow extends StatelessWidget {
                       color: dark ? Colors.white12 : Colors.white,
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    child: Icon(icon, size: 21, color: dark ? Colors.white : tone.icon),
+                    child: AppIcon(icon, size: 21, color: dark ? Colors.white : tone.icon, twoTone: true),
                   ),
                   const SizedBox(width: 14),
                   Expanded(child: Text(title, style: context.tt.titleSmall?.copyWith(fontSize: 15.5))),
-                  Icon(Icons.chevron_right_rounded, color: context.cs.onSurface),
+                  AppIcon(AppIcons.chevronRight, color: context.cs.onSurface),
                 ],
               ),
             ),

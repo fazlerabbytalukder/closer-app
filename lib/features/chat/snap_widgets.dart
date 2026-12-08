@@ -7,6 +7,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/services/screen_guard.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/foundation.dart';
@@ -86,7 +87,7 @@ Future<int?> showPhotoViewsSheet(BuildContext context, String localPath, String 
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 SoftSheetHeader(
-                  icon: const Icon(Icons.image_outlined),
+                  icon: const AppIcon(AppIcons.image),
                   title: 'Send a photo',
                   subtitle: views == 0
                       ? 'It stays in your chat like any other message.'
@@ -98,21 +99,21 @@ Future<int?> showPhotoViewsSheet(BuildContext context, String localPath, String 
                 const SizedBox(height: 16),
                 Row(
                   children: [
-                    option(0, Icons.all_inclusive_rounded, SoftTone.yellow, 'No limit'),
+                    option(0, AppIcons.allInclusive, SoftTone.yellow, 'No limit'),
                     const SizedBox(width: 10),
-                    option(1, Icons.looks_one_outlined, SoftTone.violet, 'View once'),
+                    option(1, AppIcons.looksOne, SoftTone.violet, 'View once'),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
-                    option(2, Icons.looks_two_outlined, SoftTone.pink, 'View 2 times'),
+                    option(2, AppIcons.looksTwo, SoftTone.pink, 'View 2 times'),
                     const SizedBox(width: 10),
-                    option(3, Icons.looks_3_outlined, SoftTone.mint, 'View 3 times'),
+                    option(3, AppIcons.looks3, SoftTone.mint, 'View 3 times'),
                   ],
                 ),
                 const SizedBox(height: 20),
-                PillButton(label: 'Send photo', icon: Icons.send_rounded, onPressed: () => Navigator.pop(ctx, views)),
+                PillButton(label: 'Send photo', icon: AppIcons.sendFilled, onPressed: () => Navigator.pop(ctx, views)),
               ],
             ),
           ),
@@ -209,7 +210,7 @@ class _VideoSnapSheetState extends State<_VideoSnapSheet> {
               children: [
                 Expanded(
                   child: SoftOptionTile(
-                    icon: Icons.looks_one_outlined,
+                    icon: AppIcons.looksOne,
                     title: 'Watch once',
                     selected: _views == 1,
                     onTap: () => setState(() => _views = 1),
@@ -218,7 +219,7 @@ class _VideoSnapSheetState extends State<_VideoSnapSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: SoftOptionTile(
-                    icon: Icons.looks_two_outlined,
+                    icon: AppIcons.looksTwo,
                     tone: SoftTone.pink,
                     title: 'Watch twice',
                     selected: _views == 2,
@@ -230,7 +231,7 @@ class _VideoSnapSheetState extends State<_VideoSnapSheet> {
             const SizedBox(height: 20),
             PillButton(
               label: 'Send snap',
-              icon: Icons.send_rounded,
+              icon: AppIcons.sendFilled,
               onPressed: !_ready || ms <= 0 ? null : () => Navigator.pop(context, (views: _views, durationMs: ms)),
             ),
           ],

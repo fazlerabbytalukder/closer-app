@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -100,7 +101,7 @@ class PartnerProfileScreen extends ConsumerWidget {
                         Transform.translate(
                           offset: const Offset(-8, 0),
                           child: HeaderIconButton(
-                            icon: Icons.arrow_back_rounded,
+                            icon: AppIcons.arrowBack,
                             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                             onTap: () => Navigator.of(context).maybePop(),
                           ),
@@ -164,13 +165,13 @@ class PartnerProfileScreen extends ConsumerWidget {
                     _ActionCard(
                       children: [
                         _Action(
-                          icon: Icons.chat_bubble_outline_rounded,
+                          icon: AppIcons.chatBubble,
                           label: 'Message',
                           tone: SoftTone.violet,
                           onTap: () => context.push('/chat'),
                         ),
                         _Action(
-                          icon: Icons.call_outlined,
+                          icon: AppIcons.call,
                           label: 'Call',
                           tone: SoftTone.mint,
                           onTap: () {
@@ -181,7 +182,7 @@ class PartnerProfileScreen extends ConsumerWidget {
                           },
                         ),
                         _Action(
-                          icon: Icons.favorite_border_rounded,
+                          icon: AppIcons.favorite,
                           label: 'Send love',
                           tone: SoftTone.pink,
                           onTap: () => context.push('/send'),
@@ -207,7 +208,7 @@ class PartnerProfileScreen extends ConsumerWidget {
                         child: _InfoTile(
                           tone: SoftTone.yellow,
                           leading: mood == null
-                              ? const Icon(Icons.sentiment_satisfied_alt_rounded)
+                              ? const AppIcon(AppIcons.sentimentSatisfiedAltFilled)
                               : Text(mood.emoji, style: const TextStyle(fontSize: 22)),
                           title: mood == null ? 'No mood today' : mood.label,
                           subtitle: mood == null ? 'Hasn’t set one yet' : 'Set ${timeAgo(mood.updatedAt, now)}',
@@ -235,16 +236,16 @@ class PartnerProfileScreen extends ConsumerWidget {
                   since: 'Since ${DateFormat('d MMMM yyyy').format(since)}',
                   pills: [
                     (
-                      Icons.local_fire_department_outlined,
+                      AppIcons.localFireDepartment,
                       '${pair.streak.count} day streak · ${pair.streak.best > pair.streak.count ? 'best ${pair.streak.best}' : 'your best yet'}',
                     ),
                     if (pair.lastMetAt case final met?)
-                      (Icons.people_outline_rounded, 'Last together ${DateFormat('d MMM yyyy').format(met)}'),
+                      (AppIcons.people, 'Last together ${DateFormat('d MMM yyyy').format(met)}'),
                   ],
                 ).animate().fadeIn(delay: 240.ms, duration: 450.ms).slideY(begin: 0.06, end: 0),
                 const SizedBox(height: 16),
                 _TintRow(
-                  icon: Icons.edit_outlined,
+                  icon: AppIcons.edit,
                   tone: SoftTone.violet,
                   title: 'Nickname & what you call each other',
                   subtitle: 'In relationship settings',
@@ -377,7 +378,7 @@ class _Action extends StatelessWidget {
                   color: dark ? Colors.white12 : Colors.white,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(icon, size: 20, color: dark ? Colors.white : tone.icon),
+                child: AppIcon(icon, size: 20, color: dark ? Colors.white : tone.icon),
               ),
               const SizedBox(height: 7),
               Text(
@@ -484,7 +485,7 @@ class _TheirTime extends StatelessWidget {
     final night = theirs.hour >= 22 || theirs.hour < 7;
     return _InfoTile(
       tone: night ? SoftTone.violet : SoftTone.blue,
-      leading: Icon(night ? Icons.bedtime_outlined : Icons.schedule_rounded),
+      leading: AppIcon(night ? AppIcons.bedtime : AppIcons.schedule),
       title: 'It’s ${DateFormat.jm().format(theirs)} there',
       subtitle: subtitle,
     );
@@ -510,7 +511,7 @@ class _StatusCard extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const IconTile(icon: Icons.format_quote_rounded, tone: SoftTone.pink, size: 42, filled: true),
+          const IconTile(icon: AppIcons.formatQuote, tone: SoftTone.pink, size: 42, filled: true),
           const SizedBox(width: 13),
           Expanded(
             child: Column(
@@ -591,7 +592,7 @@ class _TogetherCard extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(icon, size: 15, color: const Color(0xFFC2185B)),
+                              AppIcon(icon, size: 15, color: const Color(0xFFC2185B)),
                               const SizedBox(width: 6),
                               Flexible(
                                 child: Text(
@@ -653,7 +654,7 @@ class _TintRow extends StatelessWidget {
                   color: dark ? Colors.white12 : Colors.white,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(icon, size: 20, color: dark ? Colors.white : tone.icon),
+                child: AppIcon(icon, size: 20, color: dark ? Colors.white : tone.icon),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -674,7 +675,7 @@ class _TintRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: ink),
+              AppIcon(AppIcons.chevronRight, color: ink),
             ],
           ),
         ),

@@ -2,6 +2,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -33,7 +34,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
     final result = await showSoftSheet<(String, String)?>(
       context,
       header: SoftSheetHeader(
-        icon: const Icon(Icons.checklist_rounded),
+        icon: const AppIcon(AppIcons.checklist),
         title: existing == null ? 'New list' : 'Edit list',
         subtitle: existing == null
             ? 'Groceries, trip prep, the house… one list for each'
@@ -127,7 +128,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
     final saved = await showSoftSheet<bool>(
       context,
       header: SoftSheetHeader(
-        icon: Icon(existing == null ? Icons.add_task_rounded : Icons.edit_note_rounded),
+        icon: AppIcon(existing == null ? AppIcons.addTask : AppIcons.editNote),
         title: existing == null ? 'New task' : 'Edit task',
         subtitle: existing == null ? 'For you, for them, or for both of you' : null,
       ),
@@ -174,7 +175,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                 titleSize: 22,
                 actions: [
                   CircleIconButton(
-                    icon: _mineOnly ? Icons.person_rounded : Icons.people_alt_rounded,
+                    icon: _mineOnly ? AppIcons.personFilled : AppIcons.peopleAlt,
                     tooltip: _mineOnly ? 'Show everything' : 'Show only mine',
                     onTap: () => setState(() => _mineOnly = !_mineOnly),
                   ),
@@ -342,7 +343,7 @@ class _NewListPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.add_rounded, size: 18, color: fg),
+              AppIcon(AppIcons.add, size: 18, color: fg),
               const SizedBox(width: 4),
               Text(
                 'New list',
@@ -577,13 +578,13 @@ class _EmptyCard extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                const _WhoChip(label: 'You', tone: SoftTone.violet, icon: Icons.person_rounded),
-                _WhoChip(label: ref.watch(partnerNameProvider), tone: SoftTone.pink, icon: Icons.favorite_rounded),
-                const _WhoChip(label: 'Both', tone: SoftTone.mint, icon: Icons.people_alt_rounded),
+                const _WhoChip(label: 'You', tone: SoftTone.violet, icon: AppIcons.personFilled),
+                _WhoChip(label: ref.watch(partnerNameProvider), tone: SoftTone.pink, icon: AppIcons.favoriteFilled),
+                const _WhoChip(label: 'Both', tone: SoftTone.mint, icon: AppIcons.peopleAlt),
               ],
             ),
             const SizedBox(height: 22),
-            PillButton(label: 'Add your first task', icon: Icons.add_task_rounded, height: 52, onPressed: onAdd),
+            PillButton(label: 'Add your first task', icon: AppIcons.addTask, height: 52, onPressed: onAdd),
           ],
         ),
       ),
@@ -650,7 +651,7 @@ class _DoneToggle extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.check_circle_rounded, size: 18, color: SoftTone.mint.icon),
+                AppIcon(AppIcons.checkCircleFilled, size: 18, color: SoftTone.mint.icon),
                 const SizedBox(width: 6),
                 Text(
                   'Done ($count)',
@@ -663,7 +664,7 @@ class _DoneToggle extends StatelessWidget {
                 AnimatedRotation(
                   turns: open ? 0.5 : 0,
                   duration: 200.ms,
-                  child: Icon(Icons.expand_more_rounded, size: 20, color: SoftTone.mint.icon),
+                  child: AppIcon(AppIcons.expandMore, size: 20, color: SoftTone.mint.icon),
                 ),
               ],
             ),
@@ -705,7 +706,7 @@ class _TodoRow extends ConsumerWidget {
       if (showList && list != null) _MetaChip(label: '${list.emoji} ${list.title}', tone: SoftTone.violet),
       if (due != null && !t.isDone)
         _MetaChip(
-          icon: overdue ? Icons.error_outline_rounded : Icons.event_rounded,
+          icon: overdue ? AppIcons.error : AppIcons.eventFilled,
           label: overdue
               ? 'Overdue · ${DateFormat('d MMM').format(due)}'
               : dueToday
@@ -713,13 +714,13 @@ class _TodoRow extends ConsumerWidget {
               : DateFormat('EEE d MMM').format(due),
           tone: overdue ? SoftTone.red : (dueToday ? SoftTone.yellow : SoftTone.blue),
         ),
-      if (doneByOther) _MetaChip(icon: Icons.check_rounded, label: 'Done by $name', tone: SoftTone.mint),
+      if (doneByOther) _MetaChip(icon: AppIcons.check, label: 'Done by $name', tone: SoftTone.mint),
     ];
     final (whoLabel, whoTone, whoIcon) = t.assignee == null
-        ? ('Both', SoftTone.mint, Icons.people_alt_rounded)
+        ? ('Both', SoftTone.mint, AppIcons.peopleAlt)
         : t.assignee == me
-        ? ('You', SoftTone.violet, Icons.person_rounded)
-        : (name, SoftTone.pink, Icons.favorite_rounded);
+        ? ('You', SoftTone.violet, AppIcons.personFilled)
+        : (name, SoftTone.pink, AppIcons.favoriteFilled);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AnimatedOpacity(
@@ -803,7 +804,7 @@ class _CheckCircle extends StatelessWidget {
                     ? null
                     : Border.all(color: _dark(context) ? Colors.white38 : const Color(0xFFC9BCFA), width: 2.2),
               ),
-              child: done ? const Icon(Icons.check_rounded, size: 17, color: Colors.white) : null,
+              child: done ? const AppIcon(AppIcons.check, size: 17, color: Colors.white) : null,
             ),
           ),
         ),
@@ -829,7 +830,7 @@ class _MetaChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 13, color: fg), const SizedBox(width: 3)],
+          if (icon != null) ...[AppIcon(icon, size: 13, color: fg, twoTone: true), const SizedBox(width: 3)],
           Flexible(
             child: Text(
               label,
@@ -862,7 +863,7 @@ class _WhoChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: fg),
+          AppIcon(icon, size: 14, color: fg),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -906,7 +907,7 @@ class _AddTaskButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.add_task_rounded, size: 20, color: Colors.white),
+                  const AppIcon(AppIcons.addTask, size: 20, color: Colors.white),
                   const SizedBox(width: 8),
                   Text('Add a task', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
                 ],
@@ -1161,7 +1162,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
             Expanded(
               child: _Choice(
                 expand: true,
-                leading: const Icon(Icons.person_rounded),
+                leading: const AppIcon(AppIcons.personFilled),
                 label: 'Me',
                 selected: _who == _Who.me,
                 onTap: () => setState(() => _who = _Who.me),
@@ -1171,7 +1172,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
             Expanded(
               child: _Choice(
                 expand: true,
-                leading: const Icon(Icons.favorite_rounded),
+                leading: const AppIcon(AppIcons.favoriteFilled),
                 label: name,
                 selected: _who == _Who.partner,
                 onTap: () => setState(() => _who = _Who.partner),
@@ -1181,7 +1182,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
             Expanded(
               child: _Choice(
                 expand: true,
-                leading: const Icon(Icons.people_alt_rounded),
+                leading: const AppIcon(AppIcons.peopleAlt),
                 label: 'Both',
                 selected: _who == _Who.both,
                 onTap: () => setState(() => _who = _Who.both),
@@ -1203,7 +1204,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
                 onTap: () => setState(() => _due = _dueFor(days)),
               ),
             _Choice(
-              leading: const Icon(Icons.event_rounded),
+              leading: const AppIcon(AppIcons.eventFilled),
               label: custom ? DateFormat('EEE d MMM').format(_due!) : 'Pick a date',
               selected: custom,
               onTap: _pickDate,
@@ -1222,7 +1223,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
                     if (ok && context.mounted) Navigator.pop(context, true);
                   },
             style: TextButton.styleFrom(foregroundColor: SoftTone.red.icon),
-            icon: const Icon(Icons.delete_outline_rounded, size: 20),
+            icon: const AppIcon(AppIcons.delete, size: 20),
             label: const Text('Delete task'),
           ),
         ],

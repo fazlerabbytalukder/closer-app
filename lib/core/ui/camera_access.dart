@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
@@ -13,7 +14,7 @@ bool isCameraDenied(Object e) => e is PlatformException && e.code == 'camera_acc
 Future<void> showCameraDenied(BuildContext context) async {
   final open = await showSoftDialog(
     context,
-    icon: const Icon(Icons.no_photography_outlined),
+    icon: const AppIcon(AppIcons.noPhotography),
     title: 'Camera is off for Duosy',
     body: 'Turn on the camera for Duosy in Settings to take a photo.',
     ok: 'Open Settings',

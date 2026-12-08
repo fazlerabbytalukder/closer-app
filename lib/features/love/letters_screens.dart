@@ -5,6 +5,7 @@ import 'package:closer_app/core/data/closer_backend.dart' show checkCapsule;
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
@@ -89,7 +90,7 @@ class LettersScreen extends ConsumerWidget {
                                   title: c.title.isEmpty ? 'A letter from $name' : c.title,
                                   subtitle: 'Opened ${DateFormat('d MMM yyyy').format(c.openedAt!)}',
                                   tone: SoftTone.mint,
-                                  icon: Icons.mail_outline_rounded,
+                                  icon: AppIcons.mail,
                                   onTap: () => context.push('/letters/${c.id}'),
                                 ),
                         ),
@@ -114,7 +115,7 @@ class LettersScreen extends ConsumerWidget {
                             tone: c.openedAt != null
                                 ? SoftTone.mint
                                 : (c.isUnlocked(now) ? SoftTone.pink : SoftTone.violet),
-                            icon: c.isUnlocked(now) ? Icons.mail_outline_rounded : Icons.lock_outline_rounded,
+                            icon: c.isUnlocked(now) ? AppIcons.mail : AppIcons.lock,
                             onTap: () => context.push('/letters/${c.id}'),
                           ),
                         ),
@@ -171,10 +172,10 @@ class _SoftChip extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (selected) ...[
-                  const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+                  const AppIcon(AppIcons.check, size: 16, color: Colors.white),
                   const SizedBox(width: 5),
                 ] else if (icon != null) ...[
-                  Icon(icon, size: 16, color: dark ? Colors.white : Brand.royal),
+                  AppIcon(icon, size: 16, color: dark ? Colors.white : Brand.royal),
                   const SizedBox(width: 6),
                 ],
                 Text(
@@ -227,7 +228,7 @@ class _WriteButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.edit_outlined, size: 18, color: Colors.white),
+                const AppIcon(AppIcons.edit, size: 18, color: Colors.white),
                 const SizedBox(width: 8),
                 Text(
                   'Write a letter',
@@ -277,8 +278,8 @@ class _PinkLetterCard extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                    child: Icon(
-                      ready ? Icons.mail_outline_rounded : Icons.lock_outline_rounded,
+                    child: AppIcon(
+                      ready ? AppIcons.mail : AppIcons.lock,
                       size: 18,
                       color: _letterPink,
                     ),
@@ -360,7 +361,7 @@ class _LetterRow extends StatelessWidget {
                   color: dark ? Colors.white.withValues(alpha: 0.12) : Colors.white,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, size: 20, color: tone.icon),
+                child: AppIcon(icon, size: 20, color: tone.icon, twoTone: true),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -386,7 +387,7 @@ class _LetterRow extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: dark ? Colors.white : Brand.ink),
+              AppIcon(AppIcons.chevronRight, color: dark ? Colors.white : Brand.ink),
             ],
           ),
         ),
@@ -660,7 +661,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                             shape: BoxShape.circle,
                             boxShadow: [BoxShadow(color: Color(0x55FF5C9E), blurRadius: 14, offset: Offset(0, 6))],
                           ),
-                          child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 22),
+                          child: const AppIcon(AppIcons.favoriteFilled, color: Colors.white, size: 22),
                         ),
                       ),
                     ],
@@ -686,7 +687,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                         ),
                       _SoftChip(
                         label: 'Pick a date',
-                        icon: Icons.calendar_today_outlined,
+                        icon: AppIcons.calendarToday,
                         fill: context.cc.card,
                         outlined: true,
                         selected: _whenLabel == 'custom',
@@ -705,7 +706,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.lock_clock_outlined, size: 20, color: SoftTone.violet.icon),
+                          AppIcon(AppIcons.lockClock, size: 20, color: SoftTone.violet.icon, twoTone: true),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -723,7 +724,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                   const SizedBox(height: 26),
                   PillButton(
                     label: 'Seal the letter',
-                    icon: Icons.lock_outline_rounded,
+                    icon: AppIcons.lock,
                     color: _letterPink,
                     loading: _busy,
                     onPressed: _seal,
@@ -816,7 +817,7 @@ class _LetterScreenState extends ConsumerState<LetterScreen> {
             actions: [
               if (mine && !c.isUnlocked(now))
                 CircleIconButton(
-                  icon: Icons.delete_outline_rounded,
+                  icon: AppIcons.delete,
                   tooltip: 'Delete letter',
                   onTap: () async {
                     final ok = await confirm(
@@ -940,11 +941,11 @@ class _EnvelopeArt extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                child: const Icon(Icons.lock_outline_rounded, size: 19, color: Color(0xFFF6D9F4)),
+                child: const AppIcon(AppIcons.lock, size: 19, color: Color(0xFFF6D9F4)),
               ),
             )
           else
-            Positioned(top: 20, child: Icon(Icons.favorite_rounded, size: 38, color: color)),
+            Positioned(top: 20, child: AppIcon(AppIcons.favoriteFilled, size: 38, color: color)),
         ],
       ),
     );
@@ -1055,7 +1056,7 @@ class _Sealed extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.lock_outline_rounded, size: 15, color: _letterPink),
+                      const AppIcon(AppIcons.lock, size: 15, color: _letterPink),
                       const SizedBox(width: 5),
                       Text(
                         '${parts.join(' ')} to go',
@@ -1139,7 +1140,7 @@ class _PinkNoticeCard extends StatelessWidget {
                   const SizedBox(height: 20),
                   SizedBox(
                     width: 180,
-                    child: PillButton(label: action!, icon: Icons.edit_outlined, height: 48, onPressed: onAction),
+                    child: PillButton(label: action!, icon: AppIcons.edit, height: 48, onPressed: onAction),
                   ),
                 ],
               ],
@@ -1198,7 +1199,7 @@ class _Unopened extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 26),
-        PillButton(label: 'Open the letter', icon: Icons.mail_outline_rounded, color: _letterPink, onPressed: onOpen),
+        PillButton(label: 'Open the letter', icon: AppIcons.mail, color: _letterPink, onPressed: onOpen),
       ],
     );
   }
@@ -1281,7 +1282,7 @@ class _Paper extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: [BoxShadow(color: Color(0x55FF5C9E), blurRadius: 14, offset: Offset(0, 6))],
             ),
-            child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 24),
+            child: const AppIcon(AppIcons.favoriteFilled, color: Colors.white, size: 24),
           ),
         ),
       ],

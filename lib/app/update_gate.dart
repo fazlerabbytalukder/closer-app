@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,7 +60,7 @@ class UpdatePage extends StatelessWidget {
                 const Spacer(),
                 PillButton(
                   label: 'Update Duosy',
-                  icon: Icons.system_update_rounded,
+                  icon: AppIcons.systemUpdate,
                   onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).ignore(),
                 ),
               ],

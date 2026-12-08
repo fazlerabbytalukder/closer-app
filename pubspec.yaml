@@ -81,7 +81,6 @@ dependencies:
   video_compress: ^3.1.4
   package_info_plus: ^10.2.2
   camera: ^0.12.2
-
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -131,5 +130,26 @@ flutter:
           weight: 700
         - asset: assets/fonts/Nunito/Nunito-ExtraBold.ttf
           weight: 800
+    # Duosy icons (all MIT): COCO (the Figma pack), Iconsax/Vuesax for what
+    # COCO lacks and Fluent for the rest; see lib/core/ui/app_icons.dart.
+    - family: CocoLine
+      fonts:
+        - asset: assets/fonts/Coco/CocoLine.ttf
+    - family: CocoBold
+      fonts:
+        - asset: assets/fonts/Coco/CocoBold.ttf
+    - family: IconsaxLinear
+      fonts:
+        - asset: assets/fonts/Iconsax/IconsaxLinear.ttf
+    - family: IconsaxBold
+      fonts:
+        - asset: assets/fonts/Iconsax/IconsaxBold.ttf
+    - family: FluentRegular
+      fonts:
+        - asset: assets/fonts/Fluent/FluentSystemIcons-Regular.ttf
+    - family: FluentFilled
+      fonts:
+        - asset: assets/fonts/Fluent/FluentSystemIcons-Filled.ttf
+
 
 

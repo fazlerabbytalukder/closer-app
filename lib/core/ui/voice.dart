@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/motion.dart';
@@ -130,7 +131,7 @@ class _RecordingBarState extends State<RecordingBar> {
       children: [
         IconButton(
           tooltip: 'Cancel recording',
-          icon: const Icon(Icons.delete_outline_rounded),
+          icon: const AppIcon(AppIcons.delete),
           onPressed: widget.onCancel,
         ),
         Container(
@@ -167,7 +168,7 @@ class _RecordingBarState extends State<RecordingBar> {
         const SizedBox(width: 8),
         IconButton.filled(
           tooltip: 'Send voice message',
-          icon: const Icon(Icons.send_rounded),
+          icon: const AppIcon(AppIcons.sendFilled),
           onPressed: widget.onDone,
         ),
       ],
@@ -325,7 +326,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
           _loading = false;
           _playing = false;
         });
-        showToast(context, 'Couldn’t play that voice message', icon: Icons.volume_off_rounded);
+        showToast(context, 'Couldn’t play that voice message', icon: AppIcons.volumeOff);
       }
     }
   }
@@ -333,7 +334,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
   Widget _playButton(Color fg) => IconButton(
     padding: EdgeInsets.zero,
     tooltip: _playing ? 'Pause' : 'Play voice message',
-    icon: Icon(_playing ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded, color: fg, size: 36),
+    icon: AppIcon(_playing ? AppIcons.pauseCircleFilled : AppIcons.playCircleFill, color: fg, size: 36),
     onPressed: widget.mediaPath == null ? null : _toggle,
   );
 
@@ -369,7 +370,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
                       return IconButton(
                         padding: EdgeInsets.zero,
                         tooltip: 'Download',
-                        icon: Icon(Icons.download_rounded, color: fg, size: 28),
+                        icon: AppIcon(AppIcons.download, color: fg, size: 28),
                         onPressed: () => ChatMediaCache.ensure(backend, path, photo: false, force: true),
                       );
                     }

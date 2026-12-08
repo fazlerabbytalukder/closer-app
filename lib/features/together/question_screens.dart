@@ -5,6 +5,7 @@ import 'package:closer_app/core/data/content.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -105,12 +106,12 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
             title: '${pack.emoji} ${pack.title}',
             actions: [
               HeaderIconButton(
-                icon: Icons.style_outlined,
+                icon: AppIcons.style,
                 tooltip: 'Question packs',
                 onTap: () => context.push('/packs'),
               ),
               HeaderIconButton(
-                icon: Icons.history_rounded,
+                icon: AppIcons.history,
                 tooltip: 'History',
                 onTap: () => context.push('/question/history'),
               ),
@@ -262,7 +263,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                   const SizedBox(height: 14),
                   PillButton(
                     label: editing ? 'Update my answer' : 'Lock in my answer',
-                    icon: editing ? Icons.check_rounded : Icons.lock_outline_rounded,
+                    icon: editing ? AppIcons.check : AppIcons.lock,
                     loading: _busy,
                     onPressed: _ctrl.text.trim().isEmpty ? null : _submit,
                   ),
@@ -280,16 +281,16 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                           ..text = q.myAnswer!
                           ..selection = TextSelection.collapsed(offset: q.myAnswer!.length);
                       }),
-                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      icon: const AppIcon(AppIcons.edit, size: 18),
                       label: const Text('Edit my answer'),
                     ),
                   ),
                   const SizedBox(height: 4),
-                  _LockedAnswer(label: 'Waiting for $name', icon: Icons.hourglass_top_rounded),
+                  _LockedAnswer(label: 'Waiting for $name', icon: AppIcons.hourglassTop),
                   const SizedBox(height: 14),
                   PillButton(
                     label: 'Nudge $name',
-                    icon: Icons.notifications_active_outlined,
+                    icon: AppIcons.notificationsActive,
                     onPressed: () async {
                       final ok = await runAction(context, () => ref.read(backendProvider).sendTap());
                       if (ok && context.mounted) showToast(context, 'Nudged $name 💗');
@@ -313,7 +314,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  PillButton(label: 'Share this card', icon: Icons.ios_share_rounded, onPressed: _share),
+                  PillButton(label: 'Share this card', icon: AppIcons.iosShare, onPressed: _share),
                 ],
                 const SizedBox(height: 16),
                 Text(
@@ -405,7 +406,7 @@ class _AnswerBubble extends StatelessWidget {
 /// Mint card standing in for the partner's hidden answer: faint text bars
 /// and a white pill with a lock (Figma "Sam answered — answer to unlock").
 class _LockedAnswer extends StatelessWidget {
-  const _LockedAnswer({required this.label, this.icon = Icons.lock_outline_rounded});
+  const _LockedAnswer({required this.label, this.icon = AppIcons.lock});
 
   final String label;
   final IconData icon;
@@ -444,7 +445,7 @@ class _LockedAnswer extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 16, color: context.cs.onSurface),
+                  AppIcon(icon, size: 16, color: context.cs.onSurface),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
@@ -600,12 +601,12 @@ class QuestionPacksScreen extends ConsumerWidget {
 
   /// Outline icon and colour per pack (Figma "question packs screen").
   static (IconData, SoftTone) _look(String id) => switch (id) {
-    'everyday' => (Icons.wb_sunny_outlined, SoftTone.yellow),
-    'deep' => (Icons.dark_mode_outlined, SoftTone.blue),
-    'longDistance' => (Icons.flight_outlined, SoftTone.mint),
-    'bestFriends' => (Icons.people_outline_rounded, SoftTone.violet),
-    'spicy' => (Icons.local_fire_department_outlined, SoftTone.pink),
-    _ => (Icons.style_outlined, SoftTone.violet),
+    'everyday' => (AppIcons.wbSunny, SoftTone.yellow),
+    'deep' => (AppIcons.darkMode, SoftTone.blue),
+    'longDistance' => (AppIcons.flight, SoftTone.mint),
+    'bestFriends' => (AppIcons.people, SoftTone.violet),
+    'spicy' => (AppIcons.localFireDepartment, SoftTone.pink),
+    _ => (AppIcons.style, SoftTone.violet),
   };
 
   @override
@@ -804,12 +805,12 @@ class _PackRow extends StatelessWidget {
                         width: 26,
                         height: 26,
                         decoration: const BoxDecoration(color: Brand.royal, shape: BoxShape.circle),
-                        child: const Icon(Icons.check_rounded, size: 17, color: Colors.white),
+                        child: const AppIcon(AppIcons.check, size: 17, color: Colors.white),
                       )
                     : locked
                     ? Transform.rotate(
                         angle: math.pi / 12,
-                        child: const Icon(Icons.workspace_premium_rounded, color: Brand.amber),
+                        child: const AppIcon(AppIcons.workspacePremiumFilled, color: Brand.amber),
                       )
                     : Container(
                         width: 26,

@@ -5,6 +5,7 @@ import 'package:closer_app/core/data/closer_backend.dart' show checkCapsule;
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
@@ -23,7 +24,7 @@ const _types = <_TypeInfo>[
   (
     type: SurpriseType.note,
     emoji: '🤫',
-    icon: Icons.sticky_note_2_outlined,
+    icon: AppIcons.stickyNote2,
     tone: SoftTone.pink,
     title: 'Secret note',
     subtitle: 'A few words, wrapped up',
@@ -31,7 +32,7 @@ const _types = <_TypeInfo>[
   (
     type: SurpriseType.photo,
     emoji: '📸',
-    icon: Icons.photo_camera_outlined,
+    icon: AppIcons.photoCamera,
     tone: SoftTone.violet,
     title: 'Surprise photo',
     subtitle: 'A picture they’ll unwrap',
@@ -39,7 +40,7 @@ const _types = <_TypeInfo>[
   (
     type: SurpriseType.compliment,
     emoji: '🌟',
-    icon: Icons.star_border_rounded,
+    icon: AppIcons.star,
     tone: SoftTone.yellow,
     title: 'Compliment',
     subtitle: 'Make their day',
@@ -47,7 +48,7 @@ const _types = <_TypeInfo>[
   (
     type: SurpriseType.gift,
     emoji: '🎁',
-    icon: Icons.card_giftcard_rounded,
+    icon: AppIcons.cardGiftcard,
     tone: SoftTone.mint,
     title: 'Virtual gift',
     subtitle: 'Flowers, cake, a teddy…',
@@ -187,7 +188,7 @@ class _TypeTile extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(12)),
-                  child: Icon(info.icon, size: 21, color: info.tone.icon),
+                  child: AppIcon(info.icon, size: 21, color: info.tone.icon),
                 ),
                 const Spacer(),
                 Text(
@@ -256,7 +257,7 @@ class _SurpriseForYouCard extends StatelessWidget {
                         width: 56,
                         height: 56,
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17)),
-                        child: const Icon(Icons.card_giftcard_rounded, size: 28, color: _giftPink),
+                        child: const AppIcon(AppIcons.cardGiftcard, size: 28, color: _giftPink),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -342,7 +343,7 @@ class _OpenedTile extends StatelessWidget {
       tone: t.tone,
       trailing: onCancel == null
           ? null
-          : IconButton(tooltip: 'Call it off', icon: const Icon(Icons.close_rounded), onPressed: onCancel),
+          : IconButton(tooltip: 'Call it off', icon: const AppIcon(AppIcons.close), onPressed: onCancel),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -440,7 +441,7 @@ class _UnwrapViewState extends ConsumerState<_UnwrapView> {
                             const SizedBox(height: Space.l),
                             CloserButton(
                               label: 'Send a heart back',
-                              icon: Icons.favorite_rounded,
+                              icon: AppIcons.favoriteFilled,
                               kind: CloserButtonKind.accent,
                               onPressed: () async {
                                 final ok = await runAction(
@@ -684,7 +685,7 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
           children: [
             Expanded(
               child: _WhenOption(
-                icon: Icons.bolt_rounded,
+                icon: AppIcons.boltFilled,
                 tone: SoftTone.violet,
                 label: 'Right now',
                 selected: !_later,
@@ -694,7 +695,7 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: _WhenOption(
-                icon: Icons.casino_outlined,
+                icon: AppIcons.casino,
                 tone: SoftTone.yellow,
                 label: 'Surprise them',
                 selected: _later,
@@ -716,7 +717,7 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
         const SizedBox(height: 22),
         PillButton(
           label: _later ? 'Schedule the surprise' : 'Send the surprise',
-          icon: Icons.card_giftcard_rounded,
+          icon: AppIcons.cardGiftcard,
           color: _giftPink,
           height: 54,
           loading: _busy,
@@ -853,8 +854,8 @@ class _WhenOption extends StatelessWidget {
                       color: selected ? context.cc.card : tone.fill(context),
                       borderRadius: BorderRadius.circular(11),
                     ),
-                    child: Icon(
-                      selected ? Icons.check_rounded : icon,
+                    child: AppIcon(
+                      selected ? AppIcons.check : icon,
                       size: 20,
                       color: selected ? context.cs.primary : tone.icon,
                     ),

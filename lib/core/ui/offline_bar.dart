@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/core/services/chat_media_cache.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A thin bar across the top while the phone has no connection, so an empty
@@ -76,8 +77,8 @@ class _OfflineBarState extends State<OfflineBar> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      offline ? Icons.cloud_off_rounded : Icons.cloud_done_rounded,
+                    AppIcon(
+                      offline ? AppIcons.cloudOff : AppIcons.cloudDone,
                       color: Colors.white,
                       size: 16,
                     ),

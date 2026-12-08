@@ -2,6 +2,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -95,7 +96,7 @@ class _AnswerRow extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(color: tone.fill(context), shape: BoxShape.circle),
-            child: Icon(right ? Icons.check_rounded : Icons.close_rounded, size: 18, color: tone.icon),
+            child: AppIcon(right ? AppIcons.check : AppIcons.close, size: 18, color: tone.icon, twoTone: true),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -171,7 +172,7 @@ class GamesScreen extends ConsumerWidget {
                               width: 44,
                               height: 44,
                               decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                              child: const Icon(Icons.track_changes_rounded, color: _deepPink, size: 26),
+                              child: const AppIcon(AppIcons.trackChanges, color: _deepPink, size: 26),
                             ),
                             const SizedBox(height: 14),
                             Padding(
@@ -212,7 +213,7 @@ class GamesScreen extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: _SetupCard(
-                          icon: Icons.edit_note_rounded,
+                          icon: AppIcons.editNote,
                           tone: SoftTone.pink,
                           title: 'My questions',
                           subtitle: switch (myQuestions.length) {
@@ -226,7 +227,7 @@ class GamesScreen extends ConsumerWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: _SetupCard(
-                          icon: Icons.event_repeat_rounded,
+                          icon: AppIcons.eventRepeat,
                           tone: SoftTone.violet,
                           title: 'Schedule',
                           subtitle: _nextGameText(context, schedule, me, name),
@@ -257,9 +258,9 @@ class GamesScreen extends ConsumerWidget {
                           children: [
                             IconTile(
                               icon: switch (g.status) {
-                                GameStatus.done => Icons.emoji_events_outlined,
-                                GameStatus.cancelled => Icons.block_rounded,
-                                _ => Icons.hourglass_empty_rounded,
+                                GameStatus.done => AppIcons.emojiEvents,
+                                GameStatus.cancelled => AppIcons.block,
+                                _ => AppIcons.hourglassEmpty,
                               },
                               tone: switch (g.status) {
                                 GameStatus.done => SoftTone.mint,
@@ -360,7 +361,7 @@ class _StatsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const IconTile(icon: Icons.insights_rounded, tone: SoftTone.mint, size: 36, filled: true),
+              const IconTile(icon: AppIcons.insights, tone: SoftTone.mint, size: 36, filled: true),
               const SizedBox(width: 10),
               Expanded(
                 child: Text('Your scores', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -522,13 +523,13 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     final text = '🎯 How well do you know me? $who scored ${g.score}/${g.questions.length} about $about. $verdict';
     final ttl = ref.read(pairProvider).value?.chatTtl;
     final ok = await runAction(context, () => ref.read(backendProvider).sendMessage(ChatDraft(text: text, ttl: ttl)));
-    if (ok && mounted) showToast(context, 'Sent to the chat', icon: Icons.chat_bubble_rounded, tone: SoftTone.pink);
+    if (ok && mounted) showToast(context, 'Sent to the chat', icon: AppIcons.chatBubbleFilled, tone: SoftTone.pink);
   }
 
   Future<void> _cancel(Game g) async {
     final yes = await showSoftDialog(
       context,
-      icon: const Icon(Icons.block_rounded),
+      icon: const AppIcon(AppIcons.block),
       title: 'Cancel this game?',
       body: 'Nobody gets a score. You can start a new one any time.',
       ok: 'Cancel game',
@@ -577,11 +578,11 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         children: [
           const EmptyState(emoji: '✅', title: 'All answered', body: 'Send them, or go back to change your last one.'),
           const SizedBox(height: Space.m),
-          CloserButton(label: 'Send my answers', icon: Icons.send_rounded, onPressed: () => _submit(g, toAsk)),
+          CloserButton(label: 'Send my answers', icon: AppIcons.sendFilled, onPressed: () => _submit(g, toAsk)),
           const SizedBox(height: Space.s),
           CloserButton(
             label: 'Change my last answer',
-            icon: Icons.undo_rounded,
+            icon: AppIcons.undo,
             kind: CloserButtonKind.secondary,
             onPressed: _back,
           ),
@@ -665,7 +666,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
             Center(
               child: TextButton.icon(
                 onPressed: _back,
-                icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                icon: const AppIcon(AppIcons.arrowBack, size: 18),
                 label: const Text('Previous question'),
               ),
             ),
@@ -683,7 +684,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                   if (g.status.isOpen)
                     IconButton(
                       tooltip: 'Cancel game',
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const AppIcon(AppIcons.close),
                       onPressed: () => _cancel(g),
                     ),
                 ],
@@ -803,7 +804,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         const SizedBox(height: 22),
         PillButton(
           label: 'Share result',
-          icon: Icons.ios_share_rounded,
+          icon: AppIcons.iosShare,
           glow: false,
           color: SoftTone.violet.fill(context),
           foreground: Theme.of(context).brightness == Brightness.dark ? Colors.white : Brand.royal,
@@ -815,7 +816,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         const SizedBox(height: 10),
         PillButton(
           label: 'Send to chat',
-          icon: Icons.chat_bubble_outline_rounded,
+          icon: AppIcons.chatBubble,
           glow: false,
           color: SoftTone.pink.fill(context),
           foreground: _deepPink,

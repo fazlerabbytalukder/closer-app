@@ -4,6 +4,7 @@ import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
@@ -109,7 +110,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _Heading(icon: Icons.palette_outlined, title: 'Theme', trailing: paletteFor(shown).name),
+                      _Heading(icon: AppIcons.palette, title: 'Theme', trailing: paletteFor(shown).name),
                       const SizedBox(height: Space.s),
                       SizedBox(
                         height: 80,
@@ -146,7 +147,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                       : const SizedBox(width: double.infinity),
                 ),
                 const SizedBox(height: Space.l),
-                const _Heading(icon: Icons.add_to_home_screen_rounded, title: 'Add a widget'),
+                const _Heading(icon: AppIcons.addToHomeScreen, title: 'Add a widget'),
                 const SizedBox(height: Space.s),
                 GridView.count(
                   crossAxisCount: 2,
@@ -199,7 +200,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     }
     return CloserButton(
       label: 'Use ${paletteFor(id).name} on my widgets',
-      icon: Icons.check_rounded,
+      icon: AppIcons.check,
       onPressed: () => _apply(id),
     );
   }
@@ -230,7 +231,7 @@ class _Heading extends StatelessWidget {
           width: 30,
           height: 30,
           decoration: BoxDecoration(color: SoftTone.pink.fill(context), shape: BoxShape.circle),
-          child: Icon(icon, size: 17, color: SoftTone.pink.icon),
+          child: AppIcon(icon, size: 17, color: SoftTone.pink.icon, twoTone: true),
         ),
         const SizedBox(width: Space.s),
         Text(title, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
@@ -330,7 +331,7 @@ class _WidgetCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                PillButton(label: 'Add', icon: Icons.add_rounded, height: 36, glow: false, onPressed: info.onAdd),
+                PillButton(label: 'Add', icon: AppIcons.add, height: 36, glow: false, onPressed: info.onAdd),
               ],
             ),
           ),
@@ -421,8 +422,8 @@ class _ThemeSwatch extends StatelessWidget {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
-                      Icon(
-                        selected ? Icons.check_rounded : Icons.favorite_rounded,
+                      AppIcon(
+                        selected ? AppIcons.check : AppIcons.favoriteFilled,
                         color: palette.text.withValues(alpha: selected ? 1 : 0.85),
                         size: 20,
                       ),
@@ -430,7 +431,7 @@ class _ThemeSwatch extends StatelessWidget {
                         const Positioned(
                           top: 4,
                           right: 4,
-                          child: Icon(Icons.workspace_premium_rounded, size: 15, color: Brand.amber),
+                          child: AppIcon(AppIcons.workspacePremiumFilled, size: 15, color: Brand.amber),
                         ),
                     ],
                   ),

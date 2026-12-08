@@ -4,6 +4,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -224,7 +225,7 @@ class _NotBuiltYet extends StatelessWidget {
         const SizedBox(height: 18),
         PillButton(
           label: 'Build theirs',
-          icon: Icons.favorite_rounded,
+          icon: AppIcons.favoriteFilled,
           onPressed: () => DefaultTabController.of(context).animateTo(1),
         ),
       ],
@@ -283,7 +284,7 @@ class _HeroCard extends StatelessWidget {
                             child: Opacity(
                               opacity: d.opacity,
                               child: d.heart
-                                  ? Icon(Icons.favorite_rounded, size: d.size, color: Colors.white)
+                                  ? AppIcon(AppIcons.favoriteFilled, size: d.size, color: Colors.white)
                                   : CustomPaint(size: Size.square(d.size), painter: const _SparklePainter()),
                             ),
                           )
@@ -394,7 +395,7 @@ class _GradientHeart extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Icon(Icons.favorite_rounded, size: size + 6, color: Colors.white),
+          AppIcon(AppIcons.favoriteFilled, size: size + 6, color: Colors.white),
           ShaderMask(
             blendMode: BlendMode.srcIn,
             shaderCallback: (r) => const LinearGradient(
@@ -402,7 +403,7 @@ class _GradientHeart extends StatelessWidget {
               end: Alignment.bottomCenter,
               colors: [Color(0xFFFF8FC4), Color(0xFFE0245E)],
             ).createShader(r),
-            child: Icon(Icons.favorite_rounded, size: size, color: Colors.white),
+            child: AppIcon(AppIcons.favoriteFilled, size: size, color: Colors.white),
           ),
         ],
       ),
@@ -443,7 +444,7 @@ class _ShrineView extends ConsumerWidget {
     final label = await showSoftSheet<String>(
       context,
       header: const SoftSheetHeader(
-        icon: Icon(Icons.favorite_border_rounded),
+        icon: AppIcon(AppIcons.favorite),
         title: 'A favourite thing',
         subtitle: 'What is it about them?',
       ),
@@ -592,7 +593,7 @@ class _ShrineView extends ConsumerWidget {
         if (editable) ...[
           const SizedBox(height: 12),
           _EditSection(
-            icon: Icons.image_outlined,
+            icon: AppIcons.image,
             tone: SoftTone.pink,
             title: 'Photos',
             subtitle: shrine.photos.isEmpty
@@ -604,7 +605,7 @@ class _ShrineView extends ConsumerWidget {
             ],
           ),
           _EditSection(
-            icon: Icons.favorite_border_rounded,
+            icon: AppIcons.favorite,
             tone: SoftTone.violet,
             title: 'Favourite things',
             subtitle: 'Their favourite song, food, place…',
@@ -612,7 +613,7 @@ class _ShrineView extends ConsumerWidget {
             children: favorites,
           ),
           _EditSection(
-            icon: Icons.chat_bubble_outline_rounded,
+            icon: AppIcons.chatBubble,
             tone: SoftTone.mint,
             title: 'Messages',
             subtitle: 'Leave little messages to read anytime',
@@ -620,7 +621,7 @@ class _ShrineView extends ConsumerWidget {
             children: messages,
           ),
           _EditSection(
-            icon: Icons.place_outlined,
+            icon: AppIcons.place,
             tone: SoftTone.yellow,
             title: 'Shared memories',
             subtitle: 'Pin favourite memories you sent each other',
@@ -635,20 +636,20 @@ class _ShrineView extends ConsumerWidget {
           ),
         ] else ...[
           const _SectionTitle('Photos'),
-          if (shrine.photos.isEmpty) const _EmptySlot(icon: Icons.image_outlined, text: 'No photos yet') else photoGrid,
+          if (shrine.photos.isEmpty) const _EmptySlot(icon: AppIcons.image, text: 'No photos yet') else photoGrid,
           const _SectionTitle('Favourite things'),
           if (favorites.isEmpty)
-            const _EmptySlot(icon: Icons.favorite_border_rounded, text: 'Nothing here yet')
+            const _EmptySlot(icon: AppIcons.favorite, text: 'Nothing here yet')
           else
             ...favorites,
           const _SectionTitle('Messages'),
           if (messages.isEmpty)
-            const _EmptySlot(icon: Icons.chat_bubble_outline_rounded, text: 'No messages yet')
+            const _EmptySlot(icon: AppIcons.chatBubble, text: 'No messages yet')
           else
             ...messages,
           const _SectionTitle('Shared memories'),
           if (pinned.isEmpty)
-            const _EmptySlot(icon: Icons.place_outlined, text: 'No memories pinned yet')
+            const _EmptySlot(icon: AppIcons.place, text: 'No memories pinned yet')
           else
             memories,
         ],
@@ -706,7 +707,7 @@ class _ShrineView extends ConsumerWidget {
                   child: const SizedBox(
                     width: 34,
                     height: 34,
-                    child: Icon(Icons.edit_outlined, size: 16, color: Brand.ink),
+                    child: AppIcon(AppIcons.edit, size: 16, color: Brand.ink),
                   ),
                 ),
               ),
@@ -868,7 +869,7 @@ class _EmptySlot extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: _muted(context)),
+            AppIcon(icon, size: 20, color: _muted(context)),
             const SizedBox(width: 11),
             Expanded(
               child: Text(text, style: context.tt.bodySmall?.copyWith(fontSize: 13, color: _muted(context))),
@@ -1062,7 +1063,7 @@ class _EditSection extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(15)),
-                  child: Icon(icon, size: 21, color: tone.icon),
+                  child: AppIcon(icon, size: 21, color: tone.icon, twoTone: true),
                 ),
                 const SizedBox(width: 13),
                 Expanded(
@@ -1088,7 +1089,7 @@ class _EditSection extends StatelessWidget {
                         child: const SizedBox(
                           width: 36,
                           height: 36,
-                          child: Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                          child: AppIcon(AppIcons.add, size: 20, color: Colors.white),
                         ),
                       ),
                     ),
@@ -1122,7 +1123,7 @@ class _MemoryPicker extends ConsumerWidget {
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
               child: SoftSheetHeader(
-                icon: Icon(Icons.place_outlined),
+                icon: AppIcon(AppIcons.place),
                 tone: SoftTone.yellow,
                 title: 'Pin a memory',
                 subtitle: 'Pick one you sent each other',

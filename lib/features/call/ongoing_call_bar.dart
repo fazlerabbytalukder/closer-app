@@ -1,3 +1,4 @@
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/features/call/call_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,8 +38,8 @@ class OngoingCallBar extends StatelessWidget {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(
-                            Icons.call_rounded,
+                          const AppIcon(
+                            AppIcons.callFilled,
                             color: Colors.white,
                             size: 16,
                           ),

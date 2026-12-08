@@ -5,6 +5,7 @@ import 'package:closer_app/app/router.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -166,7 +167,7 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                                   Row(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      const IconTile(icon: Icons.photo_library_outlined, tone: SoftTone.yellow),
+                                      const IconTile(icon: AppIcons.photoLibrary, tone: SoftTone.yellow),
                                       const SizedBox(width: 12),
                                       Expanded(
                                         child: Column(
@@ -194,7 +195,7 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                                   const SizedBox(height: 12),
                                   PillButton(
                                     label: 'Export memories',
-                                    icon: Icons.download_rounded,
+                                    icon: AppIcons.download,
                                     height: 44,
                                     glow: false,
                                     onPressed: () => exportAndShareMemories(
@@ -225,7 +226,7 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                             ),
                             child: Row(
                               children: [
-                                const IconTile(icon: Icons.key_rounded, tone: SoftTone.blue, filled: true, size: 36),
+                                const IconTile(icon: AppIcons.key, tone: SoftTone.blue, filled: true, size: 36),
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
@@ -239,13 +240,13 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                           const SizedBox(height: 16),
                           PillButton(
                             label: 'Invite your person',
-                            icon: Icons.send_rounded,
+                            icon: AppIcons.sendFilled,
                             onPressed: () => _next('/invite'),
                           ),
                           const SizedBox(height: 10),
                           PillButton(
                             label: 'I have a code',
-                            icon: Icons.keyboard_rounded,
+                            icon: AppIcons.keyboard,
                             glow: false,
                             color: SoftTone.violet.fill(context),
                             foreground: context.cs.primary,
@@ -345,7 +346,7 @@ class _LabelPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (selected) ...[Icon(Icons.check_rounded, size: 16, color: tone.icon), const SizedBox(width: 4)],
+                if (selected) ...[AppIcon(AppIcons.check, size: 16, color: tone.icon), const SizedBox(width: 4)],
                 Text(label, style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
               ],
             ),
@@ -433,7 +434,7 @@ class _ModeTile extends StatelessWidget {
                       color: selected ? tone.icon : Colors.transparent,
                       border: selected ? null : Border.all(color: context.cs.outlineVariant, width: 2),
                     ),
-                    child: selected ? const Icon(Icons.check_rounded, size: 17, color: Colors.white) : null,
+                    child: selected ? const AppIcon(AppIcons.check, size: 17, color: Colors.white) : null,
                   ),
                 ],
               ),
@@ -509,7 +510,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                 const SizedBox(height: Space.xs),
                 Text(describeError(error), style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
                 const SizedBox(height: Space.l),
-                CloserButton(label: 'Try again', icon: Icons.refresh_rounded, onPressed: _load),
+                CloserButton(label: 'Try again', icon: AppIcons.refresh, onPressed: _load),
               ] else if (inv == null)
                 // The code card and share button, shimmering, while the code comes.
                 const _InviteSkeleton()
@@ -533,7 +534,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                           unawaited(Clipboard.setData(ClipboardData(text: inv.code)));
                           showToast(context, 'Code copied');
                         },
-                        icon: const Icon(Icons.copy_rounded, size: 18),
+                        icon: const AppIcon(AppIcons.copy, size: 18),
                         label: const Text('Copy code'),
                       ),
                       // A code still in use is reused, so it may have less than 48 hours left.
@@ -552,7 +553,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                               text,
                               TextButton.icon(
                                 onPressed: _load,
-                                icon: const Icon(Icons.refresh_rounded, size: 18),
+                                icon: const AppIcon(AppIcons.refresh, size: 18),
                                 label: const Text('Get a new code'),
                               ),
                             ],
@@ -565,7 +566,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                 const SizedBox(height: Space.l),
                 CloserButton(
                   label: 'Share invite link',
-                  icon: Icons.ios_share_rounded,
+                  icon: AppIcons.iosShare,
                   onPressed: () async {
                     // A code that ran out is replaced before it's sent.
                     if (!inv.expiresAt.isAfter(DateTime.now())) await _load();
@@ -684,7 +685,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                             Transform.translate(
                               offset: const Offset(-8, 0),
                               child: HeaderIconButton(
-                                icon: Icons.arrow_back_rounded,
+                                icon: AppIcons.arrowBack,
                                 tooltip: 'Back',
                                 // Opened from an invite link there is nothing to go
                                 // back to: back goes to the start of pairing
@@ -738,7 +739,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                           children: [
                             Row(
                               children: [
-                                const IconTile(icon: Icons.key_rounded, tone: SoftTone.violet, filled: true, size: 36),
+                                const IconTile(icon: AppIcons.key, tone: SoftTone.violet, filled: true, size: 36),
                                 const SizedBox(width: 10),
                                 Text(
                                   'Invite code',
@@ -782,7 +783,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                             const SizedBox(height: 18),
                             PillButton(
                               label: 'Connect',
-                              icon: Icons.favorite_rounded,
+                              icon: AppIcons.favoriteFilled,
                               loading: _busy,
                               onPressed: _ctrl.text.trim().length == 6 ? _submit : null,
                             ),

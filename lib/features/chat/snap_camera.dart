@@ -4,6 +4,7 @@ import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:flutter/services.dart';
@@ -211,7 +212,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
       }
       // Not used: don't leave it in the phone's storage.
       unawaited(File(file.path).delete().then((_) {}, onError: (Object _) {}));
-      if (keep) showToast(context, 'Tap to start, tap again to stop', icon: Icons.videocam_rounded);
+      if (keep) showToast(context, 'Tap to start, tap again to stop', icon: AppIcons.videocam);
     } on CameraException catch (e) {
       _failed(e);
     } finally {
@@ -321,7 +322,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
                           IconButton(
                             tooltip: 'Close',
                             onPressed: _busy ? null : () => Navigator.of(context).pop(),
-                            icon: const Icon(Icons.close_rounded, color: Colors.white, size: 30),
+                            icon: const AppIcon(AppIcons.close, color: Colors.white, size: 30),
                           ),
                           const Spacer(),
                           // The countdown, the same on every phone.
@@ -372,7 +373,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
                                 : IconButton(
                                     tooltip: 'Switch camera',
                                     onPressed: _busy || !ready ? null : _flip,
-                                    icon: const Icon(Icons.flip_camera_android_rounded, color: Colors.white, size: 30),
+                                    icon: const AppIcon(AppIcons.flipCameraAndroid, color: Colors.white, size: 30),
                                   ),
                           ),
                         ],

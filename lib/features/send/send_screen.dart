@@ -11,6 +11,7 @@ import 'package:closer_app/core/services/location.dart';
 import 'package:closer_app/core/services/note_renderer.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/camera_access.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
@@ -163,21 +164,21 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
     final source = await showSoftSheet<ImageSource>(
       context,
       header: const SoftSheetHeader(
-        icon: Icon(Icons.add_photo_alternate_outlined),
+        icon: AppIcon(AppIcons.addPhotoAlternate),
         title: 'Another photo',
         subtitle: 'Stickers and your caption stay.',
         tone: SoftTone.pink,
       ),
       children: [
         SoftOptionTile(
-          icon: Icons.photo_camera_outlined,
+          icon: AppIcons.photoCamera,
           title: 'Camera',
           subtitle: 'Take a new one',
           tone: SoftTone.pink,
           onTap: () => Navigator.pop(context, ImageSource.camera),
         ),
         SoftOptionTile(
-          icon: Icons.image_outlined,
+          icon: AppIcons.image,
           title: 'Gallery',
           subtitle: 'Pick one you have',
           onTap: () => Navigator.pop(context, ImageSource.gallery),
@@ -200,7 +201,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
       geoFuture = retakeOnly && known != null ? Future.syncValue(known) : LocationService.current();
       x = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 2000, maxHeight: 2000, imageQuality: 92);
     } on CloserException catch (e) {
-      if (mounted) showToast(context, e.message, icon: Icons.location_off_rounded);
+      if (mounted) showToast(context, e.message, icon: AppIcons.locationOffFilled);
       return;
     } on MissingPluginException {
       // New native plugin (geolocator) not in this build: needs a full rebuild.
@@ -208,7 +209,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
         showToast(
           context,
           'Location isn’t ready in this build — stop the app and run it again.',
-          icon: Icons.location_off_rounded,
+          icon: AppIcons.locationOffFilled,
         );
       }
       return;
@@ -218,7 +219,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
         return;
       }
       debugPrint('Location capture failed: $e\n$st');
-      if (mounted) showToast(context, 'Couldn’t open the camera or location ($e).', icon: Icons.location_off_rounded);
+      if (mounted) showToast(context, 'Couldn’t open the camera or location ($e).', icon: AppIcons.locationOffFilled);
       return;
     }
     if (!mounted) return;
@@ -246,9 +247,9 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
       final geo = await find();
       if (mounted) setState(() => _geo = geo);
     } on CloserException catch (e) {
-      if (mounted) showToast(context, e.message, icon: Icons.location_off_rounded);
+      if (mounted) showToast(context, e.message, icon: AppIcons.locationOffFilled);
     } on Object {
-      if (mounted) showToast(context, 'Couldn’t find your location. Try again.', icon: Icons.location_off_rounded);
+      if (mounted) showToast(context, 'Couldn’t find your location. Try again.', icon: AppIcons.locationOffFilled);
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -271,7 +272,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                     Text(name, style: ctx.tt.titleSmall),
                     if (isPlus && !plus) ...[
                       const SizedBox(width: 6),
-                      const Icon(Icons.workspace_premium_rounded, size: 16, color: Brand.amber),
+                      const AppIcon(AppIcons.workspacePremiumFilled, size: 16, color: Brand.amber),
                     ],
                   ],
                 ),
@@ -360,7 +361,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             : _secret && _type != ItemType.location
             ? 'Sent anonymously 🕵️ Reveal it from Memories when you’re ready'
             : 'Sent to $name’s widget 💌',
-        icon: queued ? Icons.schedule_send_rounded : Icons.check_circle_rounded,
+        icon: queued ? AppIcons.scheduleSend : AppIcons.checkCircleFilled,
       );
       context.pop();
     }
@@ -446,7 +447,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
           // (Figma "send photo screen").
           VioletPageHeader(
             title: 'Send',
-            leadingIcon: Icons.close_rounded,
+            leadingIcon: AppIcons.close,
             leadingTooltip: 'Close',
             backdropHeight: 156,
             actions: [
@@ -467,10 +468,10 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             child: Row(
               children: [
                 for (final (i, t) in const [
-                  (Icons.photo_camera_outlined, 'Photo'),
-                  (Icons.sticky_note_2_outlined, 'Note'),
-                  (Icons.edit_outlined, 'Doodle'),
-                  (Icons.location_on_outlined, 'Location'),
+                  (AppIcons.photoCamera, 'Photo'),
+                  (AppIcons.stickyNote2, 'Note'),
+                  (AppIcons.edit, 'Doodle'),
+                  (AppIcons.locationOn, 'Location'),
                 ].indexed) ...[
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
@@ -516,7 +517,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                   const SizedBox(height: 14),
                   PillButton(
                     label: 'Send to $name’s widget',
-                    icon: Icons.send_outlined,
+                    icon: AppIcons.send,
                     loading: _sending,
                     onPressed: _canSend ? _send : null,
                   ),
@@ -564,7 +565,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                   child: Row(
                     children: [
                       IconTile(
-                        icon: _stickers.isEmpty ? Icons.pinch_outlined : Icons.emoji_emotions_outlined,
+                        icon: _stickers.isEmpty ? AppIcons.pinch : AppIcons.emojiEmotions,
                         tone: SoftTone.pink,
                         size: 34,
                         filled: true,
@@ -641,14 +642,14 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _SourceButton(
-                          icon: Icons.photo_camera_outlined,
+                          icon: AppIcons.photoCamera,
                           label: 'Camera',
                           primary: true,
                           onTap: () => _pick(ImageSource.camera),
                         ),
                         const SizedBox(width: 10),
                         _SourceButton(
-                          icon: Icons.image_outlined,
+                          icon: AppIcons.image,
                           label: 'Gallery',
                           onTap: () => _pick(ImageSource.gallery),
                         ),
@@ -688,7 +689,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             trailing: IconButton(
               tooltip: 'Rotate',
               onPressed: () => _framer.currentState?.rotate(),
-              icon: Icon(Icons.rotate_90_degrees_cw_outlined, color: context.cc.muted),
+              icon: AppIcon(AppIcons.rotate90DegreesCw, color: context.cc.muted),
             ),
           ),
           // Caption pill and round tool buttons (Figma "send location after
@@ -701,9 +702,9 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                   child: _CaptionPill(controller: _caption, maxLength: Item.maxCaption),
                 ),
                 const SizedBox(width: 10),
-                CircleIconButton(icon: Icons.emoji_emotions_outlined, tooltip: 'Add sticker', onTap: _pickStickers),
+                CircleIconButton(icon: AppIcons.emojiEmotions, tooltip: 'Add sticker', onTap: _pickStickers),
                 const SizedBox(width: 10),
-                CircleIconButton(icon: Icons.refresh_rounded, tooltip: 'Choose another photo', onTap: _changePhoto),
+                CircleIconButton(icon: AppIcons.refresh, tooltip: 'Choose another photo', onTap: _changePhoto),
               ],
             ),
           ),
@@ -851,7 +852,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                     ),
                     child: Row(
                       children: [
-                        Icon(Icons.notes_rounded, size: 21, color: context.cs.onSurface),
+                        AppIcon(AppIcons.notes, size: 21, color: context.cs.onSurface),
                         Expanded(
                           child: SliderTheme(
                             data: SliderTheme.of(context).copyWith(
@@ -874,18 +875,18 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                         ),
                         _ToolButton(
                           tooltip: 'Eraser',
-                          icon: _doodle.eraser ? Icons.auto_fix_high_outlined : Icons.edit_outlined,
+                          icon: _doodle.eraser ? AppIcons.autoFixHigh : AppIcons.edit,
                           active: _doodle.eraser,
                           onTap: _doodle.toggleEraser,
                         ),
                         _ToolButton(
                           tooltip: 'Undo',
-                          icon: Icons.undo_rounded,
+                          icon: AppIcons.undo,
                           onTap: _doodle.isEmpty ? null : _doodle.undo,
                         ),
                         _ToolButton(
                           tooltip: photo == null ? 'Draw over a photo' : 'Remove photo',
-                          icon: photo == null ? Icons.image_outlined : Icons.hide_image_outlined,
+                          icon: photo == null ? AppIcons.image : AppIcons.hideImage,
                           onTap: () => photo == null
                               ? _pick(ImageSource.gallery, forDoodle: true)
                               : setState(() => _doodlePhoto = null),
@@ -946,7 +947,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                                 shape: BoxShape.circle,
                                 boxShadow: [BoxShadow(color: Color(0x33C2185B), blurRadius: 10, offset: Offset(0, 4))],
                               ),
-                              child: Icon(Icons.location_on_outlined, size: 23, color: SoftTone.pink.icon),
+                              child: AppIcon(AppIcons.locationOn, size: 23, color: SoftTone.pink.icon),
                             ),
                           ),
                         ],
@@ -969,7 +970,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                       width: 190,
                       child: PillButton(
                         label: 'Open camera',
-                        icon: Icons.photo_camera_outlined,
+                        icon: AppIcons.photoCamera,
                         height: 50,
                         loading: _locating,
                         onPressed: _captureLocation,
@@ -1034,13 +1035,13 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
               ),
               const SizedBox(width: 10),
               CircleIconButton(
-                icon: Icons.gps_fixed_rounded,
+                icon: AppIcons.gpsFixed,
                 tooltip: 'Update location',
                 onTap: _locating ? null : _refreshLocation,
               ),
               const SizedBox(width: 10),
               CircleIconButton(
-                icon: Icons.photo_camera_outlined,
+                icon: AppIcons.photoCamera,
                 tooltip: 'Retake photo',
                 onTap: _locating ? null : () => _captureLocation(retakeOnly: true),
               ),
@@ -1079,7 +1080,7 @@ class _LocationStamp extends StatelessWidget {
             decoration: const BoxDecoration(color: Color(0xFFFFE3F0), shape: BoxShape.circle),
             child: locating
                 ? const Center(child: AppLoader.small(color: Color(0xFFC2185B)))
-                : const Icon(Icons.location_on_outlined, color: Color(0xFFC2185B), size: 22),
+                : const AppIcon(AppIcons.locationOn, color: Color(0xFFC2185B), size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1167,7 +1168,7 @@ class _ToolButton extends StatelessWidget {
           child: SizedBox(
             width: 42,
             height: 42,
-            child: Icon(
+            child: AppIcon(
               icon,
               size: 21,
               color: onTap == null
@@ -1217,7 +1218,7 @@ class _KindTile extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 21, color: fg),
+                  AppIcon(icon, size: 21, color: fg),
                   const SizedBox(height: 4),
                   Text(
                     label,
@@ -1265,7 +1266,7 @@ class _SourceButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, size: 19, color: fg),
+                AppIcon(icon, size: 19, color: fg),
                 const SizedBox(width: 8),
                 Text(
                   label,
@@ -1499,7 +1500,7 @@ class _FontPicker extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (selected == id) ...[
-                          const Icon(Icons.check_rounded, size: 17, color: Colors.white),
+                          const AppIcon(AppIcons.check, size: 17, color: Colors.white),
                           const SizedBox(width: 4),
                         ],
                         Text(

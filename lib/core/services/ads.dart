@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -96,7 +97,7 @@ class AdBanner extends ConsumerWidget {
                 Text('Ad', style: context.tt.labelSmall?.copyWith(color: context.cc.muted)),
                 const SizedBox(width: Space.m),
                 const Expanded(child: Text('Go ad-free with Duosy Plus — for both of you ✨')),
-                const Icon(Icons.chevron_right_rounded),
+                const AppIcon(AppIcons.chevronRight),
                 const SizedBox(width: Space.s),
               ],
             ),

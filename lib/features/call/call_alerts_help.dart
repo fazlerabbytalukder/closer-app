@@ -1,4 +1,5 @@
 import 'package:closer_app/core/services/call_alerts.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +27,7 @@ Future<bool> showCallAlertsHelp(BuildContext context, {CallAlertStatus? status})
   }
   final go = await showSoftDialog(
     context,
-    icon: const Icon(Icons.call_rounded),
+    icon: const AppIcon(AppIcons.callFilled),
     title: 'Let calls pop up',
     body: body,
     ok: 'Open settings',

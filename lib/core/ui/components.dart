@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/theme/gloss.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -39,7 +40,7 @@ class CloserButton extends StatelessWidget {
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[Icon(icon, size: 20), const SizedBox(width: 8)],
+              if (icon != null) ...[AppIcon(icon, size: 20), const SizedBox(width: 8)],
               Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
             ],
           );
@@ -232,7 +233,7 @@ class AvatarPair extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(3),
               decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-              child: Icon(Icons.favorite, size: size * 0.32, color: context.cc.accent),
+              child: AppIcon(AppIcons.favoriteFilled, size: size * 0.32, color: context.cc.accent),
             ),
           ),
         ],
@@ -249,7 +250,7 @@ class LockedCard extends StatelessWidget {
     required this.label,
     super.key,
     this.onTap,
-    this.icon = Icons.lock_rounded,
+    this.icon = AppIcons.lockFilled,
     this.locked = true,
     this.sigma = 8,
   });
@@ -287,7 +288,7 @@ class LockedCard extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 16),
+                  AppIcon(icon, size: 16),
                   const SizedBox(width: 6),
                   Text(label, style: context.tt.labelMedium),
                 ],
@@ -316,7 +317,7 @@ class CounterChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 16, color: c), const SizedBox(width: 4)],
+          if (icon != null) ...[AppIcon(icon, size: 16, color: c, twoTone: true), const SizedBox(width: 4)],
           Text(label, style: context.tt.labelSmall?.copyWith(color: c)),
         ],
       ),
@@ -433,7 +434,7 @@ class RoundIconButton extends StatelessWidget {
             child: SizedBox(
               width: size,
               height: size,
-              child: Icon(icon, color: color, size: size * 0.48),
+              child: AppIcon(icon, color: color, size: size * 0.48),
             ),
           ),
         ),
@@ -449,7 +450,7 @@ void showToast(BuildContext context, String message, {IconData? icon, SoftTone? 
   showToastCard(
     ScaffoldMessenger.of(context),
     message: message,
-    icon: icon ?? Icons.favorite_rounded,
+    icon: icon ?? AppIcons.favoriteFilled,
     tone: tone ?? (icon == null ? SoftTone.pink : SoftTone.violet),
   );
 }
@@ -460,7 +461,7 @@ void showToastCard(
   ScaffoldMessengerState messenger, {
   required String message,
   String? title,
-  IconData icon = Icons.favorite_rounded,
+  IconData icon = AppIcons.favoriteFilled,
   SoftTone tone = SoftTone.violet,
   String? actionLabel,
   VoidCallback? onAction,

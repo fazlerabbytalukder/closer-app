@@ -12,6 +12,7 @@ import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/screen_guard.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/camera_access.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
@@ -283,7 +284,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final picked = await showSoftSheet<ChatTtl>(
       context,
       header: SoftSheetHeader(
-        icon: Icon(canChange ? Icons.timer_outlined : Icons.lock_outline_rounded),
+        icon: AppIcon(canChange ? AppIcons.timer : AppIcons.lock),
         tone: SoftTone.pink,
         title: 'Disappearing messages',
         subtitle: canChange
@@ -297,8 +298,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           Builder(
             builder: (ctx) => SoftOptionTile(
               icon: t == ChatTtl.never
-                  ? Icons.timer_off_outlined
-                  : (t == ChatTtl.viewed ? Icons.visibility_outlined : Icons.timer_outlined),
+                  ? AppIcons.timerOff
+                  : (t == ChatTtl.viewed ? AppIcons.visibility : AppIcons.timer),
               tone: toneFor(t),
               title: t == ChatTtl.fallback ? '${t.label} (default)' : t.label,
               subtitle: !canChange && t != current ? 'Ask $name for this' : t.description,
@@ -314,7 +315,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       final ok = await runAction(context, () => _backend.requestChatTtl(picked));
       if (ok && mounted) {
         hapticSoft();
-        showToast(context, 'Asked $name. It changes when $name accepts.', icon: Icons.send_rounded);
+        showToast(context, 'Asked $name. It changes when $name accepts.', icon: AppIcons.sendFilled);
       }
       return;
     }
@@ -535,7 +536,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final source = await showSoftSheet<ImageSource>(
       context,
       header: SoftSheetHeader(
-        icon: const Icon(Icons.image_outlined),
+        icon: const AppIcon(AppIcons.image),
         title: 'Send a photo',
         subtitle: 'It shows up in your chat with $_partnerName.',
       ),
@@ -633,7 +634,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   List<Widget> _sourceOptions() => [
     Builder(
       builder: (ctx) => SoftOptionTile(
-        icon: Icons.photo_camera_outlined,
+        icon: AppIcons.photoCamera,
         title: 'Camera',
         subtitle: 'Take a new photo',
         onTap: () => Navigator.pop(ctx, ImageSource.camera),
@@ -641,7 +642,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     ),
     Builder(
       builder: (ctx) => SoftOptionTile(
-        icon: Icons.photo_library_outlined,
+        icon: AppIcons.photoLibrary,
         tone: SoftTone.pink,
         title: 'Gallery',
         subtitle: 'Pick one from your photos',
@@ -658,7 +659,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         1 => 'Opened once',
         _ => 'Opened ${m.views} times',
       };
-      showToast(context, '$seen of ${m.viewLimit}', icon: Icons.visibility_rounded);
+      showToast(context, '$seen of ${m.viewLimit}', icon: AppIcons.visibilityFilled);
       return;
     }
     if (m.snapUsedUp) {
@@ -687,7 +688,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   Future<void> _savePhoto(ChatMessage m, String? me) async {
     final ok = await runAction(context, () => savePhotoToPhone(_backend, m.mediaPath));
     if (!ok || !mounted) return;
-    showToast(context, 'Saved to your photos', icon: Icons.download_done_rounded);
+    showToast(context, 'Saved to your photos', icon: AppIcons.downloadDone);
     // Saving their photo tells them, like a screenshot does: once per
     // photo, so saving it again doesn't keep pinging them.
     final told = savedNoticeSent(ref.read(messagesProvider).value ?? const <ChatMessage>[], m, me);
@@ -714,7 +715,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           showToastCard(
             ScaffoldMessenger.of(context),
             message: 'Turn on the microphone to send voice messages',
-            icon: Icons.mic_off_rounded,
+            icon: AppIcons.micOff,
             actionLabel: 'Settings',
             onAction: () => unawaited(Geolocator.openAppSettings()),
             duration: const Duration(seconds: 5),
@@ -725,7 +726,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       if (mounted) setState(() => _recording = true);
     } on Object catch (e) {
       debugPrint('Recording failed: $e');
-      if (mounted) showToast(context, 'Couldn’t start recording', icon: Icons.mic_off_rounded);
+      if (mounted) showToast(context, 'Couldn’t start recording', icon: AppIcons.micOff);
     }
   }
 
@@ -772,7 +773,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     showToast(
       context,
       saving ? 'Saved. This message won’t disappear' : 'Unsaved. ${_afterUnsave(m)}',
-      icon: saving ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+      icon: saving ? AppIcons.bookmarkFilled : AppIcons.bookmark,
       tone: SoftTone.yellow,
     );
   }
@@ -822,33 +823,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.reply_rounded),
+              leading: const AppIcon(AppIcons.reply),
               title: const Text('Reply'),
               onTap: () => Navigator.pop(ctx, 'reply'),
             ),
             if (m.canSave)
               ListTile(
-                leading: Icon(m.isSaved ? Icons.bookmark_remove_outlined : Icons.bookmark_add_outlined),
+                leading: AppIcon(m.isSaved ? AppIcons.bookmarkRemove : AppIcons.bookmarkAdd),
                 title: Text(m.isSaved ? 'Unsave' : 'Save in chat'),
                 subtitle: Text(m.isSaved ? _afterUnsave(m) : 'Never disappears'),
                 onTap: () => Navigator.pop(ctx, 'keep'),
               ),
             if (m.type == MessageType.text)
               ListTile(
-                leading: const Icon(Icons.copy_rounded),
+                leading: const AppIcon(AppIcons.copy),
                 title: const Text('Copy'),
                 onTap: () => Navigator.pop(ctx, 'copy'),
               ),
             if (m.type == MessageType.photo && m.mediaPath != null)
               ListTile(
-                leading: const Icon(Icons.download_rounded),
+                leading: const AppIcon(AppIcons.download),
                 title: const Text('Save to phone'),
                 subtitle: mine ? null : Text('$_partnerName will see that you saved it'),
                 onTap: () => Navigator.pop(ctx, 'save'),
               ),
             if (mine)
               ListTile(
-                leading: Icon(Icons.delete_outline_rounded, color: ctx.cs.error),
+                leading: AppIcon(AppIcons.delete, color: ctx.cs.error),
                 title: Text('Delete for both of us', style: TextStyle(color: ctx.cs.error)),
                 onTap: () => Navigator.pop(ctx, 'delete'),
               ),
@@ -972,7 +973,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                   children: [
                     if (!widget.inBubble) ...[
                       _RoundIconButton(
-                        icon: Icons.arrow_back_rounded,
+                        icon: AppIcons.arrowBack,
                         tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                         onTap: () => Navigator.of(context).maybePop(),
                       ),
@@ -1031,14 +1032,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                     ),
                     const SizedBox(width: 6),
                     if (!widget.inBubble && !_backend.isSimulated) ...[
-                      _RoundIconButton(icon: Icons.call_rounded, tooltip: 'Audio call', onTap: _call),
+                      _RoundIconButton(icon: AppIcons.callFilled, tooltip: 'Audio call', onTap: _call),
                       const SizedBox(width: 6),
                     ],
                     _TtlChip(ttl: ttl, onTap: _pickTtl),
                     if (widget.inBubble) ...[
                       const SizedBox(width: 6),
                       _RoundIconButton(
-                        icon: Icons.open_in_full_rounded,
+                        icon: AppIcons.openInFull,
                         tooltip: 'Open in Duosy',
                         onTap: () => launchUrl(Uri.parse('closer://chat'), mode: LaunchMode.externalApplication),
                       ),
@@ -1235,7 +1236,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                   ),
                   IconButton(
                     tooltip: 'Cancel reply',
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const AppIcon(AppIcons.close),
                     onPressed: () => setState(() => _replyTo = null),
                   ),
                 ],
@@ -1262,7 +1263,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           _ComposerIcon(
                             tooltip: 'Send a photo',
                             onTap: _sending ? null : _pickPhoto,
-                            child: Icon(Icons.image_outlined, color: context.cs.primary, size: 23),
+                            child: AppIcon(AppIcons.image, color: context.cs.primary, size: 23),
                           ),
                           if (_text.text.trim().isEmpty)
                             _ComposerIcon(
@@ -1312,8 +1313,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                             onTap: _sending ? null : (_text.text.trim().isEmpty ? _startRecording : _sendText),
                             child: _sending && _text.text.trim().isNotEmpty
                                 ? const AppLoader.small(color: Colors.white)
-                                : Icon(
-                                    _text.text.trim().isEmpty ? Icons.mic_none_rounded : Icons.send_rounded,
+                                : AppIcon(
+                                    _text.text.trim().isEmpty ? AppIcons.mic : AppIcons.sendFilled,
                                     color: Colors.white,
                                     size: 23,
                                   ),
@@ -1611,8 +1612,8 @@ class _TtlBanner extends StatelessWidget {
                     alignment: PlaceholderAlignment.middle,
                     child: Padding(
                       padding: const EdgeInsets.only(right: 5),
-                      child: Icon(
-                        ttl == ChatTtl.never ? Icons.timer_off_outlined : Icons.timer_outlined,
+                      child: AppIcon(
+                        ttl == ChatTtl.never ? AppIcons.timerOff : AppIcons.timer,
                         size: 15,
                         color: context.cc.muted,
                       ),
@@ -1713,7 +1714,7 @@ class _SnapTile extends StatelessWidget {
               border: gone ? Border.all(color: fg.withValues(alpha: 0.4), width: 1.5) : null,
             ),
             child: download
-                ? Icon(Icons.download_rounded, size: 20, color: fg)
+                ? AppIcon(AppIcons.download, size: 20, color: fg, twoTone: true)
                 : waiting
                 ? Padding(
                     padding: const EdgeInsets.all(6),
@@ -1838,9 +1839,9 @@ class _OutgoingAlbum extends StatelessWidget {
                           width: 26,
                           height: 26,
                           child: p.queued
-                              ? const Icon(Icons.schedule_rounded, color: Colors.white, size: 24)
+                              ? const AppIcon(AppIcons.schedule, color: Colors.white, size: 24)
                               : p.failed
-                              ? const Icon(Icons.refresh_rounded, color: Colors.white, size: 24)
+                              ? const AppIcon(AppIcons.refresh, color: Colors.white, size: 24)
                               : CircularProgressIndicator(
                                   value: progress == 0 ? null : progress,
                                   strokeWidth: 2.6,
@@ -1862,7 +1863,7 @@ class _OutgoingAlbum extends StatelessWidget {
                               width: 24,
                               height: 24,
                               decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
-                              child: const Icon(Icons.close_rounded, color: Colors.white, size: 16),
+                              child: const AppIcon(AppIcons.close, color: Colors.white, size: 16),
                             ),
                           ),
                         ),
@@ -1923,9 +1924,9 @@ class _OutgoingBubble extends StatelessWidget {
       width: size,
       height: size,
       child: queued
-          ? Icon(Icons.schedule_rounded, color: color, size: size)
+          ? AppIcon(AppIcons.schedule, color: color, size: size)
           : failed
-          ? Icon(Icons.refresh_rounded, color: color, size: size)
+          ? AppIcon(AppIcons.refresh, color: color, size: size)
           : CircularProgressIndicator(
               value: pct == 0 ? null : progress,
               strokeWidth: size > 24 ? 3 : 2.2,
@@ -1944,7 +1945,7 @@ class _OutgoingBubble extends StatelessWidget {
           width: 28,
           height: 28,
           decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
-          child: const Icon(Icons.close_rounded, color: Colors.white, size: 18),
+          child: const AppIcon(AppIcons.close, color: Colors.white, size: 18),
         ),
       ),
     );
@@ -2094,7 +2095,7 @@ class _DownloadBadge extends StatelessWidget {
     width: 44,
     height: 44,
     decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x66000000)),
-    child: const Icon(Icons.download_rounded, color: Colors.white, size: 26),
+    child: const AppIcon(AppIcons.download, color: Colors.white, size: 26),
   );
 }
 
@@ -2493,10 +2494,10 @@ class _BubbleState extends State<_Bubble> {
               alignment: _drag > 0 ? Alignment.centerLeft : Alignment.centerRight,
               child: Opacity(
                 opacity: (_drag.abs() / _trigger).clamp(0.0, 1.0),
-                child: Icon(
+                child: AppIcon(
                   _drag > 0
-                      ? (saved ? Icons.bookmark_remove_rounded : Icons.bookmark_add_rounded)
-                      : Icons.reply_rounded,
+                      ? (saved ? AppIcons.bookmarkRemove : AppIcons.bookmarkAdd)
+                      : AppIcons.reply,
                   color: _drag > 0 ? Brand.amber : context.cc.muted,
                 ),
               ),
@@ -2560,7 +2561,7 @@ class _BubbleState extends State<_Bubble> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.bookmark_rounded, size: 12, color: Brand.amber),
+                        const AppIcon(AppIcons.bookmarkFilled, size: 12, color: Brand.amber),
                         const SizedBox(width: 3),
                         Text(
                           'Saved',
@@ -2589,7 +2590,7 @@ class _BubbleState extends State<_Bubble> {
                         ),
                         if (mine && m.pending) ...[
                           const SizedBox(width: 3),
-                          Icon(Icons.schedule_rounded, size: 11, color: context.cc.muted),
+                          AppIcon(AppIcons.schedule, size: 11, color: context.cc.muted),
                         ] else if (mine && widget.seen) ...[
                           const SizedBox(width: 6),
                           Text(
@@ -2645,7 +2646,7 @@ class _RoundIconButton extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: SizedBox(width: 42, height: 42, child: Icon(icon, size: 21, color: context.cs.primary)),
+          child: SizedBox(width: 42, height: 42, child: AppIcon(icon, size: 21, color: context.cs.primary)),
         ),
       ),
     );
@@ -2676,8 +2677,8 @@ class _TtlChip extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  ttl == ChatTtl.never ? Icons.timer_off_outlined : Icons.timer_outlined,
+                AppIcon(
+                  ttl == ChatTtl.never ? AppIcons.timerOff : AppIcons.timer,
                   size: 17,
                   color: dark ? const Color(0xFFFF9CCB) : ink,
                 ),

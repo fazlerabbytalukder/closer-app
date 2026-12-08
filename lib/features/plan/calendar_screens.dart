@@ -7,6 +7,7 @@ import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -124,7 +125,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     _SectionTitle(
                       isToday ? 'Today' : DateFormat('EEEE d MMMM').format(_selected),
                       subtitle: isToday ? DateFormat('EEEE d MMMM').format(_selected) : null,
-                      action: _SmallPill(label: 'Add', icon: Icons.add_rounded, onTap: _add),
+                      action: _SmallPill(label: 'Add', icon: AppIcons.add, onTap: _add),
                     ),
                     if (onSelected.isEmpty)
                       _NothingPlanned(onTap: _add)
@@ -279,7 +280,7 @@ class _AlarmNotice extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
           child: Row(
             children: [
-              const IconTile(icon: Icons.alarm_rounded, tone: SoftTone.yellow, size: 42),
+              const IconTile(icon: AppIcons.alarm, tone: SoftTone.yellow, size: 42),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -294,7 +295,7 @@ class _AlarmNotice extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: SoftTone.yellow.icon),
+              AppIcon(AppIcons.chevronRight, color: SoftTone.yellow.icon),
             ],
           ),
         ),
@@ -357,7 +358,7 @@ class _SmallPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 18, color: fg),
+              AppIcon(icon, size: 18, color: fg),
               const SizedBox(width: 4),
               Text(label, style: context.tt.labelMedium?.copyWith(color: fg)),
             ],
@@ -389,7 +390,7 @@ class _NothingPlanned extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             child: Row(
               children: [
-                const IconTile(icon: Icons.event_available_rounded, tone: SoftTone.violet, size: 44, filled: true),
+                const IconTile(icon: AppIcons.eventAvailable, tone: SoftTone.violet, size: 44, filled: true),
                 const SizedBox(width: 13),
                 Expanded(
                   child: Column(
@@ -442,7 +443,7 @@ class _PlanButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                  const AppIcon(AppIcons.add, size: 20, color: Colors.white),
                   const SizedBox(width: 8),
                   Text('Plan something', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
                 ],
@@ -503,7 +504,7 @@ class _MonthGrid extends StatelessWidget {
               if (!thisMonth) ...[
                 _SmallPill(
                   label: 'Today',
-                  icon: Icons.today_rounded,
+                  icon: AppIcons.todayFilled,
                   onTap: () {
                     onMonth(DateTime(today.year, today.month));
                     onDay(DateTime(today.year, today.month, today.day));
@@ -512,13 +513,13 @@ class _MonthGrid extends StatelessWidget {
                 const SizedBox(width: 6),
               ],
               _MonthArrow(
-                icon: Icons.chevron_left_rounded,
+                icon: AppIcons.chevronLeft,
                 tooltip: 'Previous month',
                 onTap: () => onMonth(DateTime(month.year, month.month - 1)),
               ),
               const SizedBox(width: 6),
               _MonthArrow(
-                icon: Icons.chevron_right_rounded,
+                icon: AppIcons.chevronRight,
                 tooltip: 'Next month',
                 onTap: () => onMonth(DateTime(month.year, month.month + 1)),
               ),
@@ -675,7 +676,7 @@ class _MonthArrow extends StatelessWidget {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: SizedBox(width: 36, height: 36, child: Icon(icon, size: 22, color: dark ? Colors.white : Brand.royal)),
+          child: SizedBox(width: 36, height: 36, child: AppIcon(icon, size: 22, color: dark ? Colors.white : Brand.royal)),
         ),
       ),
     );
@@ -1044,11 +1045,11 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     // Not one of the presets: it was set with "Custom…".
     final custom = !values.contains(current);
     IconData iconFor(int m) => switch (m) {
-      0 => Icons.notifications_active_outlined,
-      < 60 => Icons.timer_outlined,
-      < Countdown.minutesPerDay => Icons.schedule_rounded,
-      < 7 * Countdown.minutesPerDay => Icons.today_outlined,
-      _ => Icons.date_range_outlined,
+      0 => AppIcons.notificationsActive,
+      < 60 => AppIcons.timer,
+      < Countdown.minutesPerDay => AppIcons.schedule,
+      < 7 * Countdown.minutesPerDay => AppIcons.today,
+      _ => AppIcons.dateRange,
     };
     SoftTone toneFor(int m) => switch (m) {
       0 => SoftTone.pink,
@@ -1059,7 +1060,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     final picked = await showSoftSheet<int>(
       context,
       header: SoftSheetHeader(
-        icon: const Icon(Icons.notifications_none_rounded),
+        icon: const AppIcon(AppIcons.notifications),
         tone: SoftTone.yellow,
         title: 'Remind us',
         subtitle: _isAllDay
@@ -1079,7 +1080,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
           ),
         Builder(
           builder: (ctx) => SoftOptionTile(
-            icon: Icons.tune_rounded,
+            icon: AppIcons.tune,
             tone: SoftTone.yellow,
             title: 'Custom…',
             // A custom time is the one in use: say so, ticked.
@@ -1140,7 +1141,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
           Expanded(
             child: Text(text, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
           ),
-          trailing ?? Icon(Icons.edit_outlined, size: 20, color: context.cs.onSurface),
+          trailing ?? AppIcon(AppIcons.edit, size: 20, color: context.cs.onSurface),
         ],
       ),
     ),
@@ -1181,7 +1182,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                   IconButton(
                     tooltip: 'Delete',
                     color: Colors.white,
-                    icon: const Icon(Icons.delete_outline_rounded),
+                    icon: const AppIcon(AppIcons.delete),
                     onPressed: () async {
                       final yes = await confirm(
                         context,
@@ -1347,7 +1348,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                       children: [
                         Expanded(
                           child: _ChoicePill(
-                            leading: const Icon(Icons.favorite_rounded, size: 17),
+                            leading: const AppIcon(AppIcons.favoriteFilled, size: 17),
                             label: 'In person',
                             selected: !_virtual,
                             expand: true,
@@ -1357,7 +1358,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: _ChoicePill(
-                            leading: const Icon(Icons.videocam_rounded, size: 18),
+                            leading: const AppIcon(AppIcons.videocam, size: 18),
                             label: 'Online',
                             selected: _virtual,
                             expand: true,
@@ -1369,7 +1370,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                     const SizedBox(height: 14),
                   ],
                   _pickerRow(
-                    Icons.calendar_today_outlined,
+                    AppIcons.calendarToday,
                     SoftTone.pink,
                     DateFormat('EEEE d MMMM yyyy').format(_date),
                     () async {
@@ -1388,7 +1389,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                     },
                   ),
                   if (!_allDay && _endDate == null) ...[
-                    _pickerRow(Icons.schedule_rounded, SoftTone.mint, _time.format(context), () async {
+                    _pickerRow(AppIcons.schedule, SoftTone.mint, _time.format(context), () async {
                       final t = await showTimePicker(context: context, initialTime: _time);
                       if (t != null) setState(() => _time = t);
                     }),
@@ -1408,7 +1409,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                   ],
                   if (_endDate != null)
                     _pickerRow(
-                      Icons.date_range_rounded,
+                      AppIcons.dateRangeFilled,
                       SoftTone.violet,
                       'Until ${DateFormat('EEEE d MMMM yyyy').format(_endDate!)}',
                       () async {
@@ -1422,7 +1423,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                       },
                       trailing: IconButton(
                         tooltip: 'Single day',
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const AppIcon(AppIcons.close),
                         onPressed: () => setState(() => _endDate = null),
                       ),
                     ),
@@ -1493,7 +1494,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                   _FieldCard(
                     controller: _place,
                     maxLength: Countdown.maxPlace,
-                    icon: _virtual ? Icons.link_rounded : Icons.place_outlined,
+                    icon: _virtual ? AppIcons.link : AppIcons.place,
                     hint: _virtual && _category == EventCategory.date
                         ? 'Call link or app (optional)'
                         : 'Where (optional)',
@@ -1503,7 +1504,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                   _FieldCard(
                     controller: _note,
                     maxLength: Countdown.maxNote,
-                    icon: Icons.notes_rounded,
+                    icon: AppIcons.notes,
                     hint: 'Notes (optional)',
                     multiline: true,
                     onChanged: () => setState(() {}),
@@ -1525,7 +1526,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Icon(Icons.expand_more_rounded, color: context.cs.primary),
+                        AppIcon(AppIcons.expandMore, color: context.cs.primary),
                       ],
                     ),
                   ),
@@ -1745,7 +1746,7 @@ class _FieldCard extends StatelessWidget {
           focusedBorder: none,
           filled: false,
           contentPadding: const EdgeInsets.symmetric(vertical: 16),
-          prefixIcon: Icon(icon, color: context.cs.primary, size: 22),
+          prefixIcon: AppIcon(icon, color: context.cs.primary, size: 22),
           suffixIcon: Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Text(
@@ -1886,7 +1887,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SoftSheetHeader(
-              icon: const Icon(Icons.tune_rounded),
+              icon: const AppIcon(AppIcons.tune),
               tone: SoftTone.yellow,
               title: 'Remind us before',
               subtitle: widget.daysOnly
@@ -1932,7 +1933,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
             const SizedBox(height: 6),
             TextButton.icon(
               onPressed: _pickMoment,
-              icon: const Icon(Icons.event_rounded, size: 20),
+              icon: const AppIcon(AppIcons.eventFilled, size: 20),
               label: Text(
                 widget.daysOnly ? 'Or pick a day & time' : 'Or pick a date & time',
                 style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800),

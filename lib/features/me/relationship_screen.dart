@@ -5,6 +5,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -169,7 +170,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.favorite_border_rounded, size: 14, color: context.cc.muted),
+                      AppIcon(AppIcons.favorite, size: 14, color: context.cc.muted),
                       const SizedBox(width: 4),
                       Flexible(
                         child: Text(
@@ -201,7 +202,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                   children: [
                     Expanded(
                       child: _TypeTile(
-                        icon: Icons.favorite_border_rounded,
+                        icon: AppIcons.favorite,
                         tone: SoftTone.violet,
                         title: 'Couple',
                         selected: couple,
@@ -211,7 +212,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _TypeTile(
-                        icon: Icons.people_outline_rounded,
+                        icon: AppIcons.people,
                         tone: SoftTone.mint,
                         title: 'Best friends',
                         selected: !couple,
@@ -256,7 +257,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                         ? null
                         : IconButton(
                             tooltip: 'Remove nickname',
-                            icon: const Icon(Icons.close_rounded),
+                            icon: const AppIcon(AppIcons.close),
                             onPressed: () {
                               _nick.clear();
                               unawaited(_update(nickname: '', done: 'Nickname removed'));
@@ -290,7 +291,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                   onTap: () => _pickDate(pair),
                   child: Row(
                     children: [
-                      const IconTile(icon: Icons.favorite_border_rounded, tone: SoftTone.mint),
+                      const IconTile(icon: AppIcons.favorite, tone: SoftTone.mint),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Text(
@@ -303,13 +304,13 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                       if (pair.anniversary != null)
                         IconButton(
                           tooltip: 'Remove date',
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const AppIcon(AppIcons.close),
                           onPressed: () => _update(clearAnniversary: true, done: 'Date removed'),
                         )
                       else
                         const Padding(
                           padding: EdgeInsets.only(right: 4),
-                          child: Icon(Icons.calendar_today_outlined, size: 20),
+                          child: AppIcon(AppIcons.calendarToday, size: 20),
                         ),
                     ],
                   ),
@@ -318,7 +319,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                   const SizedBox(height: Space.s),
                   CloserButton(
                     label: couple ? 'Count down to our anniversary' : 'Count down to our friendiversary',
-                    icon: Icons.event_repeat_rounded,
+                    icon: AppIcons.eventRepeat,
                     kind: CloserButtonKind.secondary,
                     onPressed: () => _addAnniversaryCountdown(pair),
                   ),
@@ -347,7 +348,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                   },
                   child: Row(
                     children: [
-                      const IconTile(icon: Icons.link_off_rounded, tone: SoftTone.red),
+                      const IconTile(icon: AppIcons.linkOff, tone: SoftTone.red),
                       const SizedBox(width: 14),
                       Expanded(
                         child: Column(
@@ -466,7 +467,7 @@ class _LabelPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (selected) ...[Icon(Icons.check_rounded, size: 16, color: tone.icon), const SizedBox(width: 4)],
+                if (selected) ...[AppIcon(AppIcons.check, size: 16, color: tone.icon), const SizedBox(width: 4)],
                 Text(label, style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
               ],
             ),
@@ -525,7 +526,7 @@ class _TypeTile extends StatelessWidget {
                         color: selected ? context.cc.card : tone.fill(context),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(icon, size: 22, color: selected ? accent : tone.icon),
+                      child: AppIcon(icon, size: 22, color: selected ? accent : tone.icon),
                     ),
                     const SizedBox(height: 8),
                     Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
@@ -540,7 +541,7 @@ class _TypeTile extends StatelessWidget {
                     width: 22,
                     height: 22,
                     decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                    child: const Icon(Icons.check_rounded, size: 15, color: Colors.white),
+                    child: const AppIcon(AppIcons.check, size: 15, color: Colors.white),
                   ),
                 ),
             ],

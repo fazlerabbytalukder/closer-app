@@ -5,6 +5,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/note_renderer.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/reactions.dart';
@@ -156,7 +157,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                       Expanded(
                         child: PillButton(
                           label: 'Photo',
-                          icon: Icons.photo_camera_outlined,
+                          icon: AppIcons.photoCamera,
                           height: 48,
                           onPressed: () => context.pushReplacement('/send?tab=photo'),
                         ),
@@ -165,7 +166,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                       Expanded(
                         child: PillButton(
                           label: 'Doodle',
-                          icon: Icons.edit_outlined,
+                          icon: AppIcons.edit,
                           height: 48,
                           glow: false,
                           color: SoftTone.violet.fill(context),
@@ -178,7 +179,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                   const SizedBox(height: 10),
                   PillButton(
                     label: 'Send a heart',
-                    icon: Icons.favorite_rounded,
+                    icon: AppIcons.favoriteFilled,
                     height: 48,
                     color: _heartPink,
                     onPressed: () async {

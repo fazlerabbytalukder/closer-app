@@ -2,13 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Soft gradient backdrop + a floating frosted-glass dock, with the raised
-/// Send button in the centre (plan 9.3).
+/// Soft gradient backdrop + a floating dock, with the raised Send button in
+/// the centre (plan 9.3).
 class AppShell extends StatelessWidget {
   const AppShell({required this.shell, super.key});
 
@@ -21,38 +22,40 @@ class AppShell extends StatelessWidget {
       shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
     }
 
-    // Branch indices: 0 home, 1 together, 2 memories, 3 me.
+    // Branch indices: 0 home, 1 together, 2 memories, 3 me. Dock slots skip
+    // the Send button in slot 2.
     return Scaffold(
       extendBody: true,
       backgroundColor: Colors.transparent,
       body: SoftBackground(child: shell),
       bottomNavigationBar: _Dock(
+        selectedSlot: const [0, 1, 3, 4][shell.currentIndex],
         children: [
           _NavItem(
-            icon: Icons.home_outlined,
-            selectedIcon: Icons.home_rounded,
+            icon: AppIcons.home,
+            selectedIcon: AppIcons.homeFilled,
             label: 'Home',
             selected: shell.currentIndex == 0,
             onTap: () => go(0),
           ),
           _NavItem(
-            icon: Icons.favorite_border_rounded,
-            selectedIcon: Icons.favorite_rounded,
+            icon: AppIcons.favorite,
+            selectedIcon: AppIcons.favoriteFilled,
             label: 'Together',
             selected: shell.currentIndex == 1,
             onTap: () => go(1),
           ),
           const _SendButton(),
           _NavItem(
-            icon: Icons.image_outlined,
-            selectedIcon: Icons.image_rounded,
+            icon: AppIcons.image,
+            selectedIcon: AppIcons.imageFilled,
             label: 'Memories',
             selected: shell.currentIndex == 2,
             onTap: () => go(2),
           ),
           _NavItem(
-            icon: Icons.person_outline_rounded,
-            selectedIcon: Icons.person_rounded,
+            icon: AppIcons.person,
+            selectedIcon: AppIcons.personFilled,
             label: 'Me',
             selected: shell.currentIndex == 3,
             onTap: () => go(3),
@@ -64,20 +67,24 @@ class AppShell extends StatelessWidget {
 }
 
 /// Floating white dock (Figma: 358 × 68 pill with a violet glow); the Send
-/// button rises 10 px above it.
+/// button rises above it. A soft pill slides to the selected tab.
 class _Dock extends StatelessWidget {
-  const _Dock({required this.children});
+  const _Dock({required this.selectedSlot, required this.children});
 
+  /// Slot of the selected tab (the Send button is the middle slot).
+  final int selectedSlot;
   final List<Widget> children;
 
-  static const _height = 78.0;
+  static const _height = 80.0;
   static const _dockHeight = 68.0;
+  static const _pillTop = 9.0;
+  static const _pillSize = Size(56, 32);
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final radius = BorderRadius.circular(_dockHeight / 2);
+    final slots = children.length;
     return Padding(
       padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, math.max(bottomInset, Space.m)),
       child: SizedBox(
@@ -90,16 +97,48 @@ class _Dock extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: dark ? Brand.darkSurface : Colors.white,
-                  borderRadius: radius,
-                  border: dark ? Border.all(color: Colors.white.withValues(alpha: 0.08)) : null,
+                  borderRadius: BorderRadius.circular(_dockHeight / 2),
+                  border: Border.all(
+                    color: dark ? Colors.white.withValues(alpha: 0.08) : Brand.grey200.withValues(alpha: 0.7),
+                  ),
                   boxShadow: [
                     BoxShadow(
-                      color: dark ? Colors.black.withValues(alpha: 0.4) : const Color(0x386A3DF0),
-                      blurRadius: 30,
-                      offset: const Offset(0, 16),
-                      spreadRadius: -10,
+                      color: dark ? Colors.black.withValues(alpha: 0.45) : const Color(0x406A3DF0),
+                      blurRadius: 34,
+                      offset: const Offset(0, 18),
+                      spreadRadius: -12,
                     ),
+                    if (!dark) const BoxShadow(color: Color(0x0F1E1B3A), blurRadius: 6, offset: Offset(0, 2)),
                   ],
+                ),
+              ),
+            ),
+            // The sliding pill behind the selected tab's icon.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: _height - _dockHeight + _pillTop,
+              height: _pillSize.height,
+              child: AnimatedAlign(
+                duration: const Duration(milliseconds: 380),
+                curve: Curves.easeOutBack,
+                alignment: Alignment(-1 + 2 * selectedSlot / (slots - 1), 0),
+                child: FractionallySizedBox(
+                  widthFactor: 1 / slots,
+                  child: Center(
+                    child: Container(
+                      width: _pillSize.width,
+                      height: _pillSize.height,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(_pillSize.height / 2),
+                        gradient: LinearGradient(
+                          colors: dark
+                              ? [Brand.blue300.withValues(alpha: 0.30), Brand.blue300.withValues(alpha: 0.16)]
+                              : const [Color(0xFFF3EEFF), Color(0xFFE4D9FF)],
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -116,7 +155,8 @@ class _Dock extends StatelessWidget {
   }
 }
 
-/// A tab: soft tinted pill behind a filled icon when selected.
+/// A tab: filled icon in the primary colour over the sliding pill when
+/// selected, a quiet line icon otherwise.
 class _NavItem extends StatelessWidget {
   const _NavItem({
     required this.icon,
@@ -134,8 +174,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primary = context.cs.primary;
-    final fg = selected ? primary : Brand.grey700;
+    final fg = selected ? context.cs.primary : Brand.grey500;
     return Semantics(
       button: true,
       selected: selected,
@@ -147,29 +186,34 @@ class _NavItem extends StatelessWidget {
           child: SizedBox(
             height: _Dock._dockHeight,
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  width: 48,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    color: selected ? Brand.purpleTint : Brand.purpleTint.withValues(alpha: 0),
-                  ),
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
-                    transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
-                    child: Icon(selected ? selectedIcon : icon, key: ValueKey(selected), color: fg, size: 22),
+                const SizedBox(height: _Dock._pillTop),
+                SizedBox.fromSize(
+                  size: _Dock._pillSize,
+                  child: Center(
+                    child: AnimatedScale(
+                      scale: selected ? 1.08 : 1,
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeOutBack,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+                        child: AppIcon(selected ? selectedIcon : icon, key: ValueKey(selected), color: fg, size: 22),
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    label,
-                    style: context.tt.labelSmall?.copyWith(color: fg, fontSize: 12, fontWeight: FontWeight.w800),
+                  child: AnimatedDefaultTextStyle(
+                    duration: const Duration(milliseconds: 200),
+                    style: (context.tt.labelSmall ?? const TextStyle()).copyWith(
+                      color: fg,
+                      fontSize: 11.5,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                    ),
+                    child: Text(label),
                   ),
                 ),
               ],
@@ -181,7 +225,8 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-/// Raised round gradient button in the middle of the dock.
+/// Raised round gradient button in the middle of the dock, ringed in the
+/// dock's colour so it looks set into it.
 class _SendButton extends StatefulWidget {
   const _SendButton();
 
@@ -214,17 +259,21 @@ class _SendButtonState extends State<_SendButton> {
               scale: _down ? 0.9 : 1,
               duration: const Duration(milliseconds: 120),
               child: Container(
-                width: 58,
-                height: 58,
+                width: 62,
+                height: 62,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Brand.royal,
-                  border: Border.all(color: dark ? Brand.darkBg : Brand.cream, width: 2),
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Brand.royalLight, Brand.royal, Brand.blue700],
+                  ),
+                  border: Border.all(color: dark ? Brand.darkSurface : Colors.white, width: 4),
                   boxShadow: [
-                    BoxShadow(color: Brand.royal.withValues(alpha: 0.35), blurRadius: 16, offset: const Offset(0, 8)),
+                    BoxShadow(color: Brand.royal.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 8)),
                   ],
                 ),
-                child: const Icon(Icons.add_rounded, color: Colors.white, size: 32),
+                child: const AppIcon(AppIcons.add, color: Colors.white, size: 28),
               ),
             ),
           ),

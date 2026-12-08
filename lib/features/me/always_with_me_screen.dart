@@ -7,6 +7,7 @@ import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -88,7 +89,7 @@ class AlwaysWithMeScreen extends ConsumerWidget {
                     const SizedBox(height: 12),
                     PillButton(
                       label: 'Pick when we last met',
-                      icon: Icons.calendar_today_outlined,
+                      icon: AppIcons.calendarToday,
                       height: 52,
                       glow: false,
                       color: SoftTone.violet.fill(context),
@@ -104,22 +105,22 @@ class AlwaysWithMeScreen extends ConsumerWidget {
                     Text('What it shows', style: context.tt.titleMedium?.copyWith(fontSize: 18)),
                     const SizedBox(height: 14),
                     const _Bullet(
-                      Icons.photo_camera_outlined,
+                      AppIcons.photoCamera,
                       SoftTone.pink,
                       'A different memory photo every day, from what you two saved',
                     ),
                     _Bullet(
-                      Icons.mail_outline_rounded,
+                      AppIcons.mail,
                       SoftTone.violet,
                       'A sweet line of the day, or $name’s latest one-tap message',
                     ),
-                    const _Bullet(Icons.timer_outlined, SoftTone.mint, 'How long since you last saw each other'),
+                    const _Bullet(AppIcons.timer, SoftTone.mint, 'How long since you last saw each other'),
                   ],
                 ),
                 const SizedBox(height: 15),
                 PillButton(
                   label: 'Add to home screen',
-                  icon: Icons.smartphone_rounded,
+                  icon: AppIcons.smartphoneFilled,
                   onPressed: () async {
                     if (await WidgetBridge.canPin()) {
                       await WidgetBridge.requestPin(WidgetReceivers.alwaysWithMe);
@@ -210,7 +211,7 @@ class _Bullet extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(13)),
-            child: Icon(icon, size: 18, color: tone.icon),
+            child: AppIcon(icon, size: 18, color: tone.icon, twoTone: true),
           ),
           const SizedBox(width: 12),
           Expanded(

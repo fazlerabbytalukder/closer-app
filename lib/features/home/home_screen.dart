@@ -8,6 +8,7 @@ import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/theme/gloss.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -99,7 +100,7 @@ class _QueuedBanner extends ConsumerWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
-              const Icon(Icons.schedule_send_rounded, color: Brand.purple),
+              const AppIcon(AppIcons.scheduleSend, color: Brand.purple),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
@@ -136,7 +137,7 @@ class _FailedBanner extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
           child: Row(
             children: [
-              const Icon(Icons.error_outline_rounded, color: Color(0xFFD6246E)),
+              const AppIcon(AppIcons.error, color: Color(0xFFD6246E)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -251,14 +252,14 @@ class _Hero extends ConsumerWidget {
                     tooltip: 'Set your mood',
                     onTap: () => context.push('/mood'),
                     child: me.mood == null
-                        ? const Icon(Icons.sentiment_satisfied_alt_outlined, color: Colors.white, size: 22)
+                        ? const AppIcon(AppIcons.sentimentSatisfiedAlt, color: Colors.white, size: 22)
                         : Text(me.mood!.emoji, style: const TextStyle(fontSize: 19, height: 1.1)),
                   ),
                   const SizedBox(width: 8),
                   _Glass(
                     tooltip: 'Widgets',
                     onTap: () => context.push('/widgets'),
-                    child: const Icon(Icons.dashboard_customize_outlined, color: Colors.white, size: 21),
+                    child: const AppIcon(AppIcons.dashboardCustomize, color: Colors.white, size: 21),
                   ),
                   const SizedBox(width: 8),
                   const _ChatButton(),
@@ -307,7 +308,7 @@ class _Hero extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: StatTile(
-                      icon: Icons.local_fire_department_outlined,
+                      icon: AppIcons.localFireDepartment,
                       iconColor: const Color(0xFFD6246E),
                       tint: Brand.pinkTint,
                       label: 'Streak',
@@ -319,7 +320,7 @@ class _Hero extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: StatTile(
-                      icon: Icons.spa_outlined,
+                      icon: AppIcons.spa,
                       iconColor: Brand.green,
                       tint: Brand.greenTint,
                       label: 'Plant',
@@ -331,7 +332,7 @@ class _Hero extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: StatTile(
-                      icon: Icons.calendar_month_outlined,
+                      icon: AppIcons.calendarMonth,
                       iconColor: Brand.purple,
                       tint: Brand.purpleTint,
                       label: c == null ? 'Next date' : 'Countdown',
@@ -381,7 +382,7 @@ List<_Ritual> _ritualsFor(BuildContext context, WidgetRef ref, AppUser me, Pair 
   final tap = ref.watch(latestTapProvider).value;
   return [
     (
-      icon: Icons.photo_camera_outlined,
+      icon: AppIcons.photoCamera,
       iconColor: const Color(0xFFD6246E),
       title: 'Send a photo',
       subtitle: 'Land on $name’s home screen',
@@ -390,7 +391,7 @@ List<_Ritual> _ritualsFor(BuildContext context, WidgetRef ref, AppUser me, Pair 
       onTap: () => context.push('/send'),
     ),
     (
-      icon: Icons.wb_sunny_outlined,
+      icon: AppIcons.wbSunny,
       iconColor: const Color(0xFF9A6200),
       title: 'Answer today’s question',
       subtitle: q == null ? 'A new one every morning' : q.text,
@@ -399,7 +400,7 @@ List<_Ritual> _ritualsFor(BuildContext context, WidgetRef ref, AppUser me, Pair 
       onTap: () => context.push('/question'),
     ),
     (
-      icon: Icons.favorite_border_rounded,
+      icon: AppIcons.favorite,
       iconColor: Brand.purple,
       title: 'Send a heart tap',
       subtitle: 'A soft buzz that says “thinking of you”',
@@ -572,7 +573,7 @@ class _NoticeCard extends StatelessWidget {
                   color: dark ? context.cc.card : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, color: iconColor, size: 22),
+                child: AppIcon(icon, color: iconColor, size: 22),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -588,7 +589,7 @@ class _NoticeCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(Icons.chevron_right_rounded, color: context.cs.onSurface),
+              AppIcon(AppIcons.chevronRight, color: context.cs.onSurface),
             ],
           ),
         ),
@@ -634,7 +635,7 @@ class _WidgetNudge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _NoticeCard(
-      icon: Icons.phone_iphone_rounded,
+      icon: AppIcons.phoneIphone,
       iconColor: Brand.purple,
       color: const Color(0xFFF3EEFF),
       title: 'Add the Duosy widget to your home screen so you never miss a thing',
@@ -756,7 +757,7 @@ class _LatestCard extends ConsumerWidget {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.reply_rounded, size: 20, color: Brand.purple),
+                                  const AppIcon(AppIcons.reply, size: 20, color: Brand.purple),
                                   const SizedBox(width: 6),
                                   Text('Reply', style: context.tt.labelLarge?.copyWith(color: Brand.purple)),
                                 ],
@@ -882,7 +883,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.mail_outline_rounded, size: 15, color: Color(0xFFB0124F)),
+                                  const AppIcon(AppIcons.mail, size: 15, color: Color(0xFFB0124F), twoTone: true),
                                   const SizedBox(width: 6),
                                   Text(
                                     'Love tap',
@@ -1018,7 +1019,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                           child: const Gloss(
                             circle: true,
                             strength: 0.8,
-                            child: Center(child: Icon(Icons.favorite_rounded, color: Colors.white, size: 34)),
+                            child: Center(child: AppIcon(AppIcons.favoriteFilled, color: Colors.white, size: 34)),
                           ),
                         )
                         // Gentle heartbeat while idle.
@@ -1115,7 +1116,7 @@ class _QuestionCard extends ConsumerWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.wb_sunny_outlined, size: 15, color: Brand.purple),
+                        const AppIcon(AppIcons.wbSunny, size: 15, color: Brand.purple),
                         const SizedBox(width: 6),
                         Text('Question of the day', style: context.tt.labelMedium?.copyWith(color: Brand.purple)),
                       ],
@@ -1125,7 +1126,7 @@ class _QuestionCard extends ConsumerWidget {
                   if (q.revealed)
                     const Text('🎉')
                   else if (partnerAnswered && !answered)
-                    const Icon(Icons.hourglass_empty_rounded, color: Brand.purple, size: 22),
+                    const AppIcon(AppIcons.hourglassEmpty, color: Brand.purple, size: 22),
                 ],
               ),
               const SizedBox(height: 14),
@@ -1155,7 +1156,7 @@ class _ChatButton extends ConsumerWidget {
       child: _Glass(
         tooltip: unread > 0 ? 'Chat, $unread unread' : 'Chat',
         onTap: () => context.push('/chat'),
-        child: const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white, size: 21),
+        child: const AppIcon(AppIcons.chatBubble, color: Colors.white, size: 21),
       ),
     );
   }
@@ -1243,7 +1244,7 @@ class _GoodnightCard extends ConsumerWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white70),
+            const AppIcon(AppIcons.chevronRight, color: Colors.white70),
           ],
         ),
       ),
@@ -1269,10 +1270,10 @@ class _LoveInbox extends ConsumerWidget {
         : ('Today’s reason from $name is here', '/reasons');
     final more = fresh.length - 1;
     final icon = letters.isNotEmpty
-        ? Icons.mail_outline_rounded
+        ? AppIcons.mail
         : surprises > 0
-        ? Icons.card_giftcard_rounded
-        : Icons.favorite_border_rounded;
+        ? AppIcons.cardGiftcard
+        : AppIcons.favorite;
     return Padding(
       padding: const EdgeInsets.only(top: 16),
       child: _NoticeCard(

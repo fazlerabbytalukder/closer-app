@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
@@ -88,7 +89,7 @@ class NightPill extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 17, color: Colors.white),
+                AppIcon(icon, size: 17, color: Colors.white),
                 const SizedBox(width: 7),
                 Flexible(
                   child: Text(
@@ -139,12 +140,12 @@ class PhotoField extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = path;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    if (p == null && onDark) return NightPill(icon: Icons.image_outlined, label: label, onTap: _pick);
+    if (p == null && onDark) return NightPill(icon: AppIcons.image, label: label, onTap: _pick);
     if (p == null) {
       // Lavender pill with violet text (Duosy secondary button).
       return PillButton(
         label: label,
-        icon: Icons.add_photo_alternate_outlined,
+        icon: AppIcons.addPhotoAlternate,
         height: 52,
         glow: false,
         color: SoftTone.violet.fill(context),
@@ -172,12 +173,12 @@ class PhotoField extends StatelessWidget {
           Positioned(
             top: 10,
             right: 10,
-            child: CircleIconButton(icon: Icons.close_rounded, tooltip: 'Remove photo', onTap: () => onChanged(null)),
+            child: CircleIconButton(icon: AppIcons.close, tooltip: 'Remove photo', onTap: () => onChanged(null)),
           ),
           Positioned(
             bottom: 10,
             right: 10,
-            child: CircleIconButton(icon: Icons.edit_outlined, tooltip: 'Change photo', onTap: _pick),
+            child: CircleIconButton(icon: AppIcons.edit, tooltip: 'Change photo', onTap: _pick),
           ),
         ],
       ),

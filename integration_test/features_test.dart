@@ -17,6 +17,7 @@ import 'package:closer_app/core/data/local/local_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/note_renderer.dart';
 import 'package:closer_app/core/services/notifications.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/reactions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -288,7 +289,7 @@ void main() {
     await go('/dates');
     await tap(find.text('Set a date-night goal'), what: 'goal card');
     await tap(find.text('Save goal'));
-    await tap(find.byIcon(Icons.favorite_border_rounded), what: 'rate heart');
+    await tap(find.byIcon(AppIcons.favorite), what: 'rate heart');
     await shot('date_planner');
     await back();
 

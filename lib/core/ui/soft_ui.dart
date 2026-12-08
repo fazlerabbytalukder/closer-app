@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -222,7 +223,7 @@ class CheckDot extends StatelessWidget {
         color: done ? Brand.purple : Colors.transparent,
         border: done ? null : Border.all(color: Brand.blue100, width: 2),
       ),
-      child: done ? Icon(Icons.check_rounded, color: Colors.white, size: size * 0.66) : null,
+      child: done ? AppIcon(AppIcons.check, color: Colors.white, size: size * 0.66) : null,
     );
   }
 }
@@ -275,7 +276,7 @@ class RitualTile extends StatelessWidget {
                     color: dark ? iconColor.withValues(alpha: 0.18) : (tint ?? context.cs.surfaceContainer),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(icon, size: 22, color: iconColor),
+                  child: AppIcon(icon, size: 22, color: iconColor, twoTone: true),
                 ),
                 const SizedBox(width: 13),
                 Expanded(
@@ -358,7 +359,7 @@ class StatTile extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: dark ? iconColor.withValues(alpha: 0.18) : tint,
                   ),
-                  child: Icon(icon, size: 21, color: iconColor),
+                  child: AppIcon(icon, size: 21, color: iconColor, twoTone: true),
                 ),
                 const SizedBox(height: 8),
                 Text(label, style: context.tt.labelMedium?.copyWith(color: context.cc.muted)),
@@ -424,7 +425,7 @@ class VioletPageHeader extends StatelessWidget {
     this.child,
     this.backdropHeight = 104,
     this.actions = const [],
-    this.leadingIcon = Icons.arrow_back_rounded,
+    this.leadingIcon = AppIcons.arrowBack,
     this.leadingTooltip,
   });
 
@@ -468,7 +469,7 @@ class VioletPageHeader extends StatelessWidget {
                           child: SizedBox(
                             width: 40,
                             height: 40,
-                            child: Icon(leadingIcon, color: Colors.white, size: 20),
+                            child: AppIcon(leadingIcon, color: Colors.white, size: 20),
                           ),
                         ),
                       ),
@@ -516,7 +517,7 @@ class HeaderIconButton extends StatelessWidget {
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
-            child: SizedBox(width: 40, height: 40, child: Icon(icon, color: Colors.white, size: 20)),
+            child: SizedBox(width: 40, height: 40, child: AppIcon(icon, color: Colors.white, size: 20)),
           ),
         ),
       ),
@@ -601,7 +602,7 @@ class PlainPageHeader extends StatelessWidget {
                     child: SizedBox(
                       width: 40,
                       height: 40,
-                      child: Icon(Icons.arrow_back_rounded, size: 20, color: context.cs.primary),
+                      child: AppIcon(AppIcons.arrowBack, size: 20, color: context.cs.primary),
                     ),
                   ),
                 ),
@@ -626,7 +627,7 @@ class PlainPageHeader extends StatelessWidget {
       child: Row(
         children: [
           CircleIconButton(
-            icon: Icons.arrow_back_rounded,
+            icon: AppIcons.arrowBack,
             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
             onTap: () => Navigator.of(context).maybePop(),
           ),
@@ -672,7 +673,7 @@ class CircleIconButton extends StatelessWidget {
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: SizedBox(width: 44, height: 44, child: Icon(icon, size: 22, color: context.cs.primary)),
+              child: SizedBox(width: 44, height: 44, child: AppIcon(icon, size: 22, color: context.cs.primary)),
             ),
           ),
         ),
@@ -721,7 +722,7 @@ class IconTile extends StatelessWidget {
         color: filled ? tone.fill(context) : context.cc.card,
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
-      child: Icon(icon, size: size * 0.5, color: tone.icon),
+      child: AppIcon(icon, size: size * 0.5, color: tone.icon, twoTone: true),
     );
   }
 }
@@ -847,7 +848,7 @@ class PillButton extends StatelessWidget {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (icon != null) ...[Icon(icon, size: small ? 18 : 20, color: fg), const SizedBox(width: 6)],
+                        if (icon != null) ...[AppIcon(icon, size: small ? 18 : 20, color: fg), const SizedBox(width: 6)],
                         Flexible(
                           child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
                         ),
@@ -977,7 +978,7 @@ class SoftOptionTile extends StatelessWidget {
                       color: selected ? context.cc.card : t.fill(context),
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: Icon(icon, size: 21, color: selected ? accent : t.icon),
+                    child: AppIcon(icon, size: 21, color: selected ? accent : t.icon, twoTone: true),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -1004,7 +1005,7 @@ class SoftOptionTile extends StatelessWidget {
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                      child: const Icon(Icons.check_rounded, size: 16, color: Colors.white),
+                      child: const AppIcon(AppIcons.check, size: 16, color: Colors.white),
                     ),
                   ],
                 ],
@@ -1200,7 +1201,7 @@ class SoftFab extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 20, color: Colors.white),
+                  AppIcon(icon, size: 20, color: Colors.white),
                   const SizedBox(width: 8),
                   Text(label, style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
                 ],

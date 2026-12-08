@@ -4,6 +4,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/loader.dart';
@@ -329,7 +330,7 @@ class _EmptyScrapbook extends StatelessWidget {
             style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.4),
           ),
           const SizedBox(height: 20),
-          PillButton(label: 'Send something', icon: Icons.add_a_photo_outlined, height: 52, onPressed: onSend),
+          PillButton(label: 'Send something', icon: AppIcons.addAPhoto, height: 52, onPressed: onSend),
         ],
       ),
     );
@@ -440,7 +441,7 @@ class ItemViewerScreen extends ConsumerWidget {
           if (image != null)
             IconButton(
               tooltip: 'Share',
-              icon: const Icon(Icons.ios_share_rounded),
+              icon: const AppIcon(AppIcons.iosShare),
               onPressed: () => runAction(context, () async {
                 // A download URL: share the cached file (the photo is already on screen).
                 final path = image.startsWith('http') ? (await DefaultCacheManager().getSingleFile(image)).path : image;
@@ -451,7 +452,7 @@ class ItemViewerScreen extends ConsumerWidget {
           if (item != null && item.senderId == me)
             IconButton(
               tooltip: 'Take back',
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const AppIcon(AppIcons.delete),
               onPressed: () async {
                 final yes = await confirm(
                   context,
@@ -496,7 +497,7 @@ class ItemViewerScreen extends ConsumerWidget {
                       if (item.geo case final geo?)
                         TextButton.icon(
                           style: TextButton.styleFrom(foregroundColor: Colors.white),
-                          icon: const Icon(Icons.location_on_rounded),
+                          icon: const AppIcon(AppIcons.locationOnFilled),
                           label: Text(geo.place.isEmpty ? geo.coords : geo.place, overflow: TextOverflow.ellipsis),
                           onPressed: () => launchUrl(geo.mapsUri, mode: LaunchMode.externalApplication),
                         ),

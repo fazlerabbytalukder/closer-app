@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -332,13 +333,13 @@ class _Hero extends StatelessWidget {
                     Text(label, style: context.tt.titleSmall?.copyWith(fontSize: 20, height: 1.2, color: Brand.ink)),
                     const SizedBox(height: 12),
                     _HeroPill(
-                      icon: Icons.local_fire_department_outlined,
+                      icon: AppIcons.localFireDepartment,
                       iconColor: const Color(0xFFC2185B),
                       label: '$streak day streak · best $best',
                     ),
                     const SizedBox(height: 6),
                     _HeroPill(
-                      icon: Icons.favorite_rounded,
+                      icon: AppIcons.favoriteFilled,
                       iconColor: const Color(0xFFC2185B),
                       label: '$taps love tap${taps == 1 ? '' : 's'}',
                     ),
@@ -369,7 +370,7 @@ class _HeroPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 15, color: iconColor),
+          AppIcon(icon, size: 15, color: iconColor),
           const SizedBox(width: 6),
           Flexible(
             child: Text(
@@ -434,38 +435,38 @@ class _Milestones extends StatelessWidget {
         .where((c) => c.kind == CapsuleKind.reason && c.isUnlocked(DateTime.now()))
         .length;
     final list = <(IconData, String, bool, String)>[
-      (Icons.phone_iphone_rounded, 'Connected on Duosy', true, DateFormat('d MMM yyyy').format(d.pair.pairedAt)),
+      (AppIcons.phoneIphone, 'Connected on Duosy', true, DateFormat('d MMM yyyy').format(d.pair.pairedAt)),
       (
-        Icons.photo_camera_outlined,
+        AppIcons.photoCamera,
         'First photo',
         first != null,
         first == null ? 'Send one!' : DateFormat('d MMM yyyy').format(first.createdAt),
       ),
-      (Icons.local_fire_department_outlined, '7-day streak', best >= 7, best >= 7 ? 'Done' : '$best / 7'),
-      (Icons.eco_outlined, '30-day streak', best >= 30, best >= 30 ? 'Done' : '$best / 30'),
-      (Icons.workspace_premium_outlined, '100-day streak', best >= 100, best >= 100 ? 'Done' : '$best / 100'),
-      (Icons.local_florist_outlined, 'A whole year', best >= 365, best >= 365 ? 'Full bloom!' : '$best / 365'),
-      (Icons.collections_outlined, '100 shared memories', shared >= 100, '${math.min(shared, 100)} / 100'),
+      (AppIcons.localFireDepartment, '7-day streak', best >= 7, best >= 7 ? 'Done' : '$best / 7'),
+      (AppIcons.eco, '30-day streak', best >= 30, best >= 30 ? 'Done' : '$best / 30'),
+      (AppIcons.workspacePremium, '100-day streak', best >= 100, best >= 100 ? 'Done' : '$best / 100'),
+      (AppIcons.localFlorist, 'A whole year', best >= 365, best >= 365 ? 'Full bloom!' : '$best / 365'),
+      (AppIcons.collections, '100 shared memories', shared >= 100, '${math.min(shared, 100)} / 100'),
       (
-        Icons.favorite_border_rounded,
+        AppIcons.favorite,
         'First date planned & done',
         datesDone.isNotEmpty,
         datesDone.isEmpty ? 'Plan one' : DateFormat('d MMM yyyy').format(datesDone.first.date),
       ),
       (
-        Icons.mail_outline_rounded,
+        AppIcons.mail,
         'First letter opened',
         lettersRead.isNotEmpty,
         lettersRead.isEmpty ? 'Write one' : DateFormat('d MMM yyyy').format(lettersRead.first.openedAt!),
       ),
       (
-        Icons.volunteer_activism_outlined,
+        AppIcons.volunteerActivism,
         '25 reasons revealed',
         reasonsRevealed >= 25,
         '${math.min(reasonsRevealed, 25)} / 25',
       ),
       (
-        Icons.wb_sunny_outlined,
+        AppIcons.wbSunny,
         '50 daily questions',
         d.pair.stats.questionsAnswered >= 50,
         '${math.min(d.pair.stats.questionsAnswered, 50)} / 50',
@@ -535,7 +536,7 @@ class _MilestoneCard extends StatelessWidget {
                   color: reached ? (dark ? Colors.white12 : Colors.white) : SoftTone.violet.fill(context),
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(icon, size: 20, color: reached ? pink : (dark ? Colors.white70 : Brand.grey700)),
+                child: AppIcon(icon, size: 20, color: reached ? pink : (dark ? Colors.white70 : Brand.grey700), twoTone: true),
               ),
               const Spacer(),
               Text(
@@ -561,7 +562,7 @@ class _MilestoneCard extends StatelessWidget {
                 width: 20,
                 height: 20,
                 decoration: const BoxDecoration(color: pink, shape: BoxShape.circle),
-                child: const Icon(Icons.check_rounded, size: 13, color: Colors.white),
+                child: const AppIcon(AppIcons.check, size: 13, color: Colors.white),
               ),
             ),
         ],
@@ -694,13 +695,13 @@ class _EmptyPanel extends StatelessWidget {
               color: _isDark(context) ? Colors.white12 : Colors.white,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, size: 22, color: _isDark(context) ? Colors.white : Brand.royal),
+            child: AppIcon(icon, size: 22, color: _isDark(context) ? Colors.white : Brand.royal),
           ),
           const SizedBox(width: 13),
           Expanded(
             child: Text(text, style: context.tt.bodyMedium?.copyWith(height: 1.4, color: context.cs.onSurface)),
           ),
-          if (onTap != null) Icon(Icons.chevron_right_rounded, color: context.cc.muted),
+          if (onTap != null) AppIcon(AppIcons.chevronRight, color: context.cc.muted),
         ],
       ),
     );
@@ -716,14 +717,14 @@ class _Participation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = [
-      (Icons.photo_camera_outlined, 'Photos & notes', d.split('items')),
-      (Icons.chat_bubble_outline_rounded, 'Chat messages', d.split('chat')),
-      (Icons.mail_outline_rounded, 'Reasons, letters & surprises', d.split('love')),
-      (Icons.bedtime_outlined, 'Goodnights', d.split('goodnight')),
-      (Icons.task_alt_rounded, 'To-dos finished', d.split('todos')),
+      (AppIcons.photoCamera, 'Photos & notes', d.split('items')),
+      (AppIcons.chatBubble, 'Chat messages', d.split('chat')),
+      (AppIcons.mail, 'Reasons, letters & surprises', d.split('love')),
+      (AppIcons.bedtime, 'Goodnights', d.split('goodnight')),
+      (AppIcons.taskAlt, 'To-dos finished', d.split('todos')),
     ].where((r) => r.$3.$1 + r.$3.$2 > 0).toList();
     if (rows.isEmpty) {
-      return const _EmptyPanel(icon: Icons.groups_2_outlined, text: 'Start sharing and you’ll see who does what here.');
+      return const _EmptyPanel(icon: AppIcons.groups2, text: 'Start sharing and you’ll see who does what here.');
     }
     final numbers = context.tt.labelLarge?.copyWith(fontSize: 16);
     return _Panel(
@@ -738,7 +739,7 @@ class _Participation extends StatelessWidget {
               ),
             Row(
               children: [
-                Icon(icon, size: 20, color: context.cs.onSurface),
+                AppIcon(icon, size: 20, color: context.cs.onSurface),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
@@ -813,7 +814,7 @@ class _MoodTrend extends StatelessWidget {
     final theirs = series(d.partner);
     if (mine.every((v) => v == null) && theirs.every((v) => v == null)) {
       return _EmptyPanel(
-        icon: Icons.sentiment_satisfied_alt_rounded,
+        icon: AppIcons.sentimentSatisfiedAltFilled,
         text: 'Set your mood each day and your trends show up here 😊',
         onTap: () => context.push('/mood'),
       );
@@ -963,31 +964,31 @@ class _Numbers extends StatelessWidget {
     final missMe = avgMiss(d.me);
     final missThem = avgMiss(d.partner);
     final tiles = [
-      (Icons.photo_camera_outlined, SoftTone.pink, '${s.itemsSent}', 'photos, notes & doodles'),
-      (Icons.favorite_border_rounded, SoftTone.pink, '${s.tapsSent}', 'love taps'),
-      (Icons.wb_sunny_outlined, SoftTone.yellow, '${s.questionsAnswered}', 'questions answered together'),
+      (AppIcons.photoCamera, SoftTone.pink, '${s.itemsSent}', 'photos, notes & doodles'),
+      (AppIcons.favorite, SoftTone.pink, '${s.tapsSent}', 'love taps'),
+      (AppIcons.wbSunny, SoftTone.yellow, '${s.questionsAnswered}', 'questions answered together'),
       (
-        Icons.track_changes_rounded,
+        AppIcons.trackChanges,
         SoftTone.violet,
         avgGame == null ? '–' : '${(avgGame * 100).round()}%',
         'average quiz score',
       ),
       (
-        Icons.sentiment_satisfied_alt_outlined,
+        AppIcons.sentimentSatisfiedAlt,
         SoftTone.blue,
         missMe == null ? '–' : '${missMe.round()}% · ${missThem?.round() ?? '–'}%',
         'miss-o-meter (you · $name)',
       ),
       (
-        Icons.calendar_today_outlined,
+        AppIcons.calendarToday,
         SoftTone.mint,
         '${dates.length}',
         ratings.isEmpty
             ? 'dates'
             : 'dates · ${(ratings.reduce((a, b) => a + b) / ratings.length).toStringAsFixed(1)} ❤️ avg',
       ),
-      (Icons.bedtime_outlined, SoftTone.blue, '$bothGoodnight', 'nights you both said goodnight'),
-      (Icons.mail_outline_rounded, SoftTone.pink, '${d.capsules.length}', 'reasons, letters & surprises'),
+      (AppIcons.bedtime, SoftTone.blue, '$bothGoodnight', 'nights you both said goodnight'),
+      (AppIcons.mail, SoftTone.pink, '${d.capsules.length}', 'reasons, letters & surprises'),
     ];
     Widget tile((IconData, SoftTone, String, String) t) {
       final (icon, tone, value, label) = t;
@@ -1005,7 +1006,7 @@ class _Numbers extends StatelessWidget {
                 color: _isDark(context) ? Colors.white12 : Colors.white,
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: Icon(icon, size: 20, color: _isDark(context) ? Colors.white : tone.icon),
+              child: AppIcon(icon, size: 20, color: _isDark(context) ? Colors.white : tone.icon),
             ),
             const SizedBox(height: 16),
             FittedBox(
@@ -1058,7 +1059,7 @@ class _Moments extends StatelessWidget {
     final latest = [...d.timeline]..sort((a, b) => b.date.compareTo(a.date));
     if (loved.isEmpty && latest.isEmpty) {
       return const _EmptyPanel(
-        icon: Icons.auto_awesome_outlined,
+        icon: AppIcons.autoAwesome,
         text: 'React to photos and add moments to your timeline to see them here.',
       );
     }

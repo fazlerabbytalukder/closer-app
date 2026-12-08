@@ -3,6 +3,7 @@ import 'package:closer_app/core/data/content.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -114,7 +115,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                         ? null
                         : IconButton(
                             tooltip: 'Clear',
-                            icon: const Icon(Icons.close_rounded),
+                            icon: const AppIcon(AppIcons.close),
                             onPressed: () => setState(_status.clear),
                           ),
                   ),

@@ -1,5 +1,6 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
@@ -390,7 +391,7 @@ class _WhiteButton extends StatelessWidget {
               ),
               if (arrow) ...[
                 const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward_rounded, size: 18, color: Brand.ink),
+                const AppIcon(AppIcons.arrowForward, size: 18, color: Brand.ink),
               ],
             ],
           ),
@@ -540,7 +541,7 @@ class _HomeScreenArt extends StatelessWidget {
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.send_rounded, size: 14, color: Brand.ink),
+                  AppIcon(AppIcons.sendFilled, size: 14, color: Brand.ink),
                   SizedBox(width: 6),
                   Text(
                     'Sent',
@@ -801,7 +802,7 @@ class _PrivateArt extends StatelessWidget {
             padding: const EdgeInsets.all(6),
             child: const DecoratedBox(
               decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-              child: Icon(Icons.lock_outline_rounded, color: _C.violet, size: 24),
+              child: AppIcon(AppIcons.lock, color: _C.violet, size: 24),
             ),
           ).animate().scaleXY(begin: 0.6, end: 1, delay: 250.ms, duration: 500.ms, curve: Curves.easeOutBack),
         ),

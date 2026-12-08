@@ -4,6 +4,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -296,7 +297,7 @@ class _Picker extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          PillButton(label: 'Lock in my answer', icon: Icons.lock_outline_rounded, loading: busy, onPressed: onSubmit),
+          PillButton(label: 'Lock in my answer', icon: AppIcons.lock, loading: busy, onPressed: onSubmit),
         ],
       ),
     );

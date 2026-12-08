@@ -2,6 +2,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -50,7 +51,7 @@ class DatePlannerScreen extends ConsumerWidget {
     final picked = await showSoftSheet<(String, String, bool)>(
       context,
       header: const SoftSheetHeader(
-        icon: Icon(Icons.favorite_rounded),
+        icon: AppIcon(AppIcons.favoriteFilled),
         title: 'What kind of date?',
         subtitle: 'Pick an idea, or plan one of your own',
         tone: SoftTone.pink,
@@ -114,7 +115,7 @@ class DatePlannerScreen extends ConsumerWidget {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         _RoundButton(
-                          icon: Icons.remove_rounded,
+                          icon: AppIcons.remove,
                           tooltip: 'Fewer',
                           onTap: count > 1 ? () => setSheet(() => count--) : null,
                         ),
@@ -127,7 +128,7 @@ class DatePlannerScreen extends ConsumerWidget {
                           ),
                         ),
                         _RoundButton(
-                          icon: Icons.add_rounded,
+                          icon: AppIcons.add,
                           tooltip: 'More',
                           onTap: count < DateGoal.maxCount ? () => setSheet(() => count++) : null,
                         ),
@@ -205,7 +206,7 @@ class DatePlannerScreen extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: _Stat(
-                              icon: Icons.calendar_month_rounded,
+                              icon: AppIcons.calendarMonthFilled,
                               tone: SoftTone.violet,
                               value: '$thisMonth',
                               label: 'this month',
@@ -214,7 +215,7 @@ class DatePlannerScreen extends ConsumerWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: _Stat(
-                              icon: Icons.favorite_rounded,
+                              icon: AppIcons.favoriteFilled,
                               tone: SoftTone.pink,
                               value: '${past.length}',
                               label: 'dates so far',
@@ -223,7 +224,7 @@ class DatePlannerScreen extends ConsumerWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: _Stat(
-                              icon: Icons.star_rounded,
+                              icon: AppIcons.starFilled,
                               tone: SoftTone.yellow,
                               value: avg == null ? '–' : avg.toStringAsFixed(1),
                               label: 'avg rating',
@@ -240,7 +241,7 @@ class DatePlannerScreen extends ConsumerWidget {
                       'Coming up',
                       action: _SmallPill(
                         label: 'Calendar',
-                        icon: Icons.calendar_month_rounded,
+                        icon: AppIcons.calendarMonthFilled,
                         onTap: () => context.push('/calendar'),
                       ),
                     ),
@@ -311,7 +312,7 @@ class _GoalCard extends StatelessWidget {
                   style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: white70),
                 ),
                 const SizedBox(height: 12),
-                const _WhitePill(label: 'Set goal', icon: Icons.add_rounded),
+                const _WhitePill(label: 'Set goal', icon: AppIcons.add),
               ],
             ),
           ),
@@ -416,7 +417,7 @@ class _GoalCard extends StatelessWidget {
                       width: 34,
                       height: 34,
                       decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), shape: BoxShape.circle),
-                      child: const Icon(Icons.tune_rounded, size: 18, color: Colors.white),
+                      child: const AppIcon(AppIcons.tune, size: 18, color: Colors.white, twoTone: true),
                     ),
                   ),
               ],
@@ -456,7 +457,7 @@ class _WhitePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 17, color: _datePink), const SizedBox(width: 3)],
+          if (icon != null) ...[AppIcon(icon, size: 17, color: _datePink), const SizedBox(width: 3)],
           Text(
             label,
             style: context.tt.labelMedium?.copyWith(color: _datePink, fontWeight: FontWeight.w800),
@@ -525,8 +526,8 @@ class _Hearts extends StatelessWidget {
               child: Semantics(
                 button: onTap != null,
                 label: '$i heart${i == 1 ? '' : 's'}',
-                child: Icon(
-                  i <= value ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                child: AppIcon(
+                  i <= value ? AppIcons.favoriteFilled : AppIcons.favorite,
                   size: size,
                   color: Brand.pink,
                 ),
@@ -677,7 +678,7 @@ class _RatingChip extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
-          const Icon(Icons.favorite_rounded, size: 12, color: Brand.pink),
+          const AppIcon(AppIcons.favoriteFilled, size: 12, color: Brand.pink),
           const SizedBox(width: 2),
           Text(
             '$value',
@@ -717,7 +718,7 @@ class _NoDates extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.chevron_right_rounded, color: context.cc.muted),
+          AppIcon(AppIcons.chevronRight, color: context.cc.muted),
         ],
       ),
     );
@@ -822,7 +823,7 @@ class _SmallPill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 17, color: fg),
+              AppIcon(icon, size: 17, color: fg),
               const SizedBox(width: 5),
               Text(label, style: context.tt.labelMedium?.copyWith(color: fg)),
             ],
@@ -862,7 +863,7 @@ class _PlanDateButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.favorite_rounded, size: 20, color: Colors.white),
+                  const AppIcon(AppIcons.favoriteFilled, size: 20, color: Colors.white),
                   const SizedBox(width: 8),
                   Text('Plan a date', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
                 ],
@@ -899,7 +900,7 @@ class _RoundButton extends StatelessWidget {
             child: SizedBox(
               width: 48,
               height: 48,
-              child: Icon(icon, size: 24, color: dark ? Colors.white : Brand.royal),
+              child: AppIcon(icon, size: 24, color: dark ? Colors.white : Brand.royal),
             ),
           ),
         ),
@@ -993,7 +994,7 @@ class _IdeaPickerState extends State<_IdeaPicker> {
             Expanded(
               child: _Choice(
                 label: 'In person',
-                leading: const Icon(Icons.favorite_rounded),
+                leading: const AppIcon(AppIcons.favoriteFilled),
                 selected: !_virtual,
                 onTap: () => setState(() => _virtual = false),
               ),
@@ -1002,7 +1003,7 @@ class _IdeaPickerState extends State<_IdeaPicker> {
             Expanded(
               child: _Choice(
                 label: 'Online',
-                leading: const Icon(Icons.videocam_rounded),
+                leading: const AppIcon(AppIcons.videocam),
                 selected: _virtual,
                 onTap: () => setState(() => _virtual = true),
               ),
@@ -1022,7 +1023,7 @@ class _IdeaPickerState extends State<_IdeaPicker> {
                   _EmojiTile(emoji: w.category.emoji, tone: SoftTone.pink),
                   const SizedBox(width: 12),
                   Expanded(child: Text(w.title, style: context.tt.titleSmall)),
-                  Icon(Icons.chevron_right_rounded, color: context.cc.muted),
+                  AppIcon(AppIcons.chevronRight, color: context.cc.muted),
                 ],
               ),
             ),
@@ -1048,7 +1049,7 @@ class _IdeaPickerState extends State<_IdeaPicker> {
         const SizedBox(height: 22),
         PillButton(
           label: 'My own idea',
-          icon: Icons.edit_rounded,
+          icon: AppIcons.editFilled,
           height: 52,
           glow: false,
           color: SoftTone.violet.fill(context),

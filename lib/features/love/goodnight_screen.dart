@@ -6,6 +6,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
@@ -76,7 +77,7 @@ class GoodnightScreen extends ConsumerWidget {
                 child: Row(
                   children: [
                     HeaderIconButton(
-                      icon: Icons.arrow_back_rounded,
+                      icon: AppIcons.arrowBack,
                       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                       onTap: () => Navigator.of(context).maybePop(),
                     ),
@@ -127,7 +128,7 @@ class GoodnightScreen extends ConsumerWidget {
                                     color: Colors.white.withValues(alpha: 0.1),
                                     borderRadius: BorderRadius.circular(11),
                                   ),
-                                  child: const Icon(Icons.nightlight_outlined, size: 18, color: _ink),
+                                  child: const AppIcon(AppIcons.nightlight, size: 18, color: _ink, twoTone: true),
                                 )
                                 .animate(onPlay: loopUnlessStill(context, reverse: true))
                                 .fade(begin: 0.6, end: 1, duration: 1200.ms),
@@ -176,7 +177,7 @@ class _NightHero extends StatelessWidget {
         children: [
           Padding(
                 padding: const EdgeInsets.only(bottom: 18),
-                child: Transform.rotate(angle: -0.5, child: const Icon(Icons.nightlight_round, size: 46, color: _gold)),
+                child: Transform.rotate(angle: -0.5, child: const AppIcon(AppIcons.nightlightFilled, size: 46, color: _gold)),
               )
               .animate(onPlay: loopUnlessStill(context, reverse: true))
               .moveY(begin: 0, end: -5, duration: 2.seconds, curve: Curves.easeInOut),
@@ -285,12 +286,12 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
   Future<void> _record() async {
     try {
       if (!await _recorder.start()) {
-        if (mounted) showToast(context, 'Allow the microphone to record a voice note', icon: Icons.mic_off_rounded);
+        if (mounted) showToast(context, 'Allow the microphone to record a voice note', icon: AppIcons.micOff);
         return;
       }
       if (mounted) setState(() => _recording = true);
     } on Object {
-      if (mounted) showToast(context, 'Couldn’t start recording', icon: Icons.mic_off_rounded);
+      if (mounted) showToast(context, 'Couldn’t start recording', icon: AppIcons.micOff);
     }
   }
 
@@ -413,7 +414,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
               ),
               IconButton(
                 tooltip: 'Remove voice note',
-                icon: const Icon(Icons.delete_outline_rounded, color: _soft),
+                icon: const AppIcon(AppIcons.delete, color: _soft),
                 onPressed: () {
                   final f = File(_voice!.path);
                   setState(() => _voice = null);
@@ -440,7 +441,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
               if (showPhotoButton && showVoiceButton) const SizedBox(width: 10),
               if (showVoiceButton)
                 Expanded(
-                  child: NightPill(icon: Icons.mic_none_rounded, label: 'Voice note', onTap: _record),
+                  child: NightPill(icon: AppIcons.mic, label: 'Voice note', onTap: _record),
                 ),
             ],
           ),
@@ -468,7 +469,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
                     scale: _kiss ? 1.25 : 1,
                     duration: 300.ms,
                     curve: Curves.easeOutBack,
-                    child: const Icon(Icons.favorite_rounded, size: 17, color: Color(0xFFFF8CBB)),
+                    child: const AppIcon(AppIcons.favoriteFilled, size: 17, color: Color(0xFFFF8CBB)),
                   ),
                   const SizedBox(width: 7),
                   Text(
@@ -483,7 +484,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
         const SizedBox(height: 24),
         PillButton(
           label: 'Say goodnight',
-          icon: Icons.nightlight_outlined,
+          icon: AppIcons.nightlight,
           color: _hotPink,
           height: 52,
           loading: _busy,

@@ -2,6 +2,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -16,27 +17,27 @@ Future<void> startGameFlow(BuildContext context, WidgetRef ref, {bool replace = 
   final source = await showSoftSheet<GameSource>(
     context,
     header: const SoftSheetHeader(
-      icon: Icon(Icons.track_changes_rounded),
+      icon: AppIcon(AppIcons.trackChanges),
       title: 'Which questions?',
       subtitle: 'Your partner guesses your answers.',
       tone: SoftTone.pink,
     ),
     children: [
       SoftOptionTile(
-        icon: Icons.auto_awesome_rounded,
+        icon: AppIcons.autoAwesomeFilled,
         title: GameSource.duosy.label,
         subtitle: '5 of our 100 questions, new ones each time',
         onTap: () => Navigator.pop(context, GameSource.duosy),
       ),
       SoftOptionTile(
-        icon: Icons.edit_note_rounded,
+        icon: AppIcons.editNote,
         title: GameSource.mine.label,
         subtitle: mine.isEmpty ? 'Write your own questions first' : 'Pick up to 5 of yours. Ours fill the rest',
         tone: SoftTone.pink,
         onTap: () => Navigator.pop(context, GameSource.mine),
       ),
       SoftOptionTile(
-        icon: Icons.shuffle_rounded,
+        icon: AppIcons.shuffle,
         title: GameSource.mix.label,
         subtitle: mine.isEmpty ? 'Write your own questions first' : '2 of yours + 3 of ours',
         tone: SoftTone.mint,
@@ -46,7 +47,7 @@ Future<void> startGameFlow(BuildContext context, WidgetRef ref, {bool replace = 
   );
   if (source == null || !context.mounted) return;
   if (source != GameSource.duosy && mine.isEmpty) {
-    showToast(context, 'Write a question of your own first', icon: Icons.edit_note_rounded, tone: SoftTone.pink);
+    showToast(context, 'Write a question of your own first', icon: AppIcons.editNote, tone: SoftTone.pink);
     await context.push('/games/questions');
     return;
   }
@@ -147,7 +148,7 @@ class MyQuestionsScreen extends ConsumerWidget {
     return Scaffold(
       floatingActionButton: SoftFab(
         onTap: () => context.push('/games/questions/new'),
-        icon: Icons.add_rounded,
+        icon: AppIcons.add,
         label: 'New question',
       ),
       body: Column(
@@ -218,7 +219,7 @@ class _OptionChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (correct) ...[Icon(Icons.check_rounded, size: 14, color: tone.icon), const SizedBox(width: 4)],
+          if (correct) ...[AppIcon(AppIcons.check, size: 14, color: tone.icon, twoTone: true), const SizedBox(width: 4)],
           Text(
             text,
             style: context.tt.labelMedium?.copyWith(
@@ -307,7 +308,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
         ..addAll(options.map((o) => TextEditingController(text: o)));
       _answer = null;
     });
-    showToast(context, 'Now tap the answer that’s true for you', icon: Icons.touch_app_rounded, tone: SoftTone.mint);
+    showToast(context, 'Now tap the answer that’s true for you', icon: AppIcons.touchAppFilled, tone: SoftTone.mint);
   }
 
   bool get _valid =>
@@ -326,7 +327,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
   Future<void> _save() async {
     final problem = _problem;
     if (problem != null) {
-      showToast(context, problem, icon: Icons.info_outline_rounded, tone: SoftTone.yellow);
+      showToast(context, problem, icon: AppIcons.info, tone: SoftTone.yellow);
       return;
     }
     setState(() => _saving = true);
@@ -352,7 +353,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
   Future<void> _delete() async {
     final yes = await showSoftDialog(
       context,
-      icon: const Icon(Icons.delete_outline_rounded),
+      icon: const AppIcon(AppIcons.delete),
       title: 'Delete this question?',
       body: 'It won’t come up in games any more.',
       ok: 'Delete',
@@ -376,7 +377,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
             title: editing ? 'Edit question' : 'New question',
             boxed: true,
             actions: [
-              if (editing) CircleIconButton(icon: Icons.delete_outline_rounded, tooltip: 'Delete', onTap: _delete),
+              if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: _delete),
             ],
           ),
           Expanded(
@@ -450,7 +451,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
                     child: TextButton.icon(
                       style: TextButton.styleFrom(backgroundColor: SoftTone.violet.fill(context)),
                       onPressed: () => setState(() => _options.add(TextEditingController())),
-                      icon: const Icon(Icons.add_rounded, size: 18),
+                      icon: const AppIcon(AppIcons.add, size: 18),
                       label: const Text('Add option'),
                     ),
                   ),
@@ -487,7 +488,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
 
   Future<void> _save(GameSchedule s) async {
     if (s.enabled && s.days.isEmpty) {
-      showToast(context, 'Pick at least one day', icon: Icons.calendar_today_rounded, tone: SoftTone.yellow);
+      showToast(context, 'Pick at least one day', icon: AppIcons.calendarTodayFilled, tone: SoftTone.yellow);
       return;
     }
     setState(() => _saving = true);
@@ -498,7 +499,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
       showToast(
         context,
         s.enabled ? 'Games will arrive ${s.daysLabel.toLowerCase()} at ${_time(context, s)}' : 'Schedule turned off',
-        icon: Icons.event_available_rounded,
+        icon: AppIcons.eventAvailable,
         tone: SoftTone.mint,
       );
       context.pop();
@@ -528,7 +529,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                   onTap: () => set(s.copyWith(enabled: !s.enabled)),
                   child: Row(
                     children: [
-                      const IconTile(icon: Icons.event_repeat_rounded, tone: SoftTone.pink, size: 44, filled: true),
+                      const IconTile(icon: AppIcons.eventRepeat, tone: SoftTone.pink, size: 44, filled: true),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(
@@ -596,7 +597,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                           },
                           child: Row(
                             children: [
-                              const IconTile(icon: Icons.schedule_rounded, tone: SoftTone.violet, size: 42, filled: true),
+                              const IconTile(icon: AppIcons.schedule, tone: SoftTone.violet, size: 42, filled: true),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
@@ -622,9 +623,9 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                             padding: const EdgeInsets.only(bottom: 8),
                             child: SoftOptionTile(
                               icon: switch (src) {
-                                GameSource.duosy => Icons.auto_awesome_rounded,
-                                GameSource.mine => Icons.edit_note_rounded,
-                                GameSource.mix => Icons.shuffle_rounded,
+                                GameSource.duosy => AppIcons.autoAwesomeFilled,
+                                GameSource.mine => AppIcons.editNote,
+                                GameSource.mix => AppIcons.shuffle,
                               },
                               title: src.label,
                               subtitle: switch (src) {
@@ -712,7 +713,7 @@ class _OptionField extends StatelessWidget {
                         ? null
                         : Border.all(color: dark ? Colors.white38 : const Color(0xFFC6B6FF), width: 2),
                   ),
-                  child: chosen ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
+                  child: chosen ? const AppIcon(AppIcons.check, size: 16, color: Colors.white) : null,
                 ),
               ),
             ),
@@ -740,7 +741,7 @@ class _OptionField extends StatelessWidget {
             IconButton(
               tooltip: 'Remove option',
               onPressed: onRemove,
-              icon: Icon(Icons.close_rounded, size: 20, color: context.cc.muted),
+              icon: AppIcon(AppIcons.close, size: 20, color: context.cc.muted),
             ),
         ],
       ),

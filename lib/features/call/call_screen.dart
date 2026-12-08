@@ -6,6 +6,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/call_log.dart';
 import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' show Geolocator;
@@ -146,9 +147,9 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
           children: [
             for (final o in options)
               ListTile(
-                leading: Icon(_outputIcon(o)),
+                leading: AppIcon(_outputIcon(o)),
                 title: Text(_outputLabel(o)),
-                trailing: o == now ? const Icon(Icons.check_rounded) : null,
+                trailing: o == now ? const AppIcon(AppIcons.check) : null,
                 onTap: () => Navigator.of(context).pop(o),
               ),
             const SizedBox(height: 8),
@@ -164,7 +165,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     final now = _audio.output.value;
     final choice = _audio.bluetoothSeen || _audio.headphonesSeen;
     return _RoundAction(
-      icon: !choice && now == AudioOutput.phone ? Icons.volume_up_rounded : _outputIcon(now),
+      icon: !choice && now == AudioOutput.phone ? AppIcons.volumeUp : _outputIcon(now),
       label: choice ? _outputLabel(now) : 'Speaker',
       active: now != AudioOutput.phone,
       onTap: over
@@ -178,10 +179,10 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   }
 
   static IconData _outputIcon(AudioOutput o) => switch (o) {
-    AudioOutput.phone => Icons.phone_in_talk_rounded,
-    AudioOutput.speaker => Icons.volume_up_rounded,
-    AudioOutput.bluetooth => Icons.bluetooth_audio_rounded,
-    AudioOutput.headphones => Icons.headphones_rounded,
+    AudioOutput.phone => AppIcons.phoneInTalk,
+    AudioOutput.speaker => AppIcons.volumeUp,
+    AudioOutput.bluetooth => AppIcons.bluetoothAudio,
+    AudioOutput.headphones => AppIcons.headphones,
   };
 
   static String _outputLabel(AudioOutput o) => switch (o) {
@@ -647,7 +648,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                           : IconButton(
                               onPressed: _minimize,
                               tooltip: 'Go to chat (the call keeps going)',
-                              icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white, size: 32),
+                              icon: const AppIcon(AppIcons.keyboardArrowDown, color: Colors.white, size: 32),
                             ),
                     ),
                   ),
@@ -688,7 +689,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.mic_off_rounded, color: Colors.white, size: 16),
+                            const AppIcon(AppIcons.micOff, color: Colors.white, size: 16, twoTone: true),
                             const SizedBox(width: 6),
                             Text(
                               '$name muted',
@@ -714,7 +715,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.network_check_rounded, color: Color(0xFFFFD166), size: 16),
+                                  const AppIcon(AppIcons.networkCheck, color: Color(0xFFFFD166), size: 16, twoTone: true),
                                   const SizedBox(width: 6),
                                   Text(
                                     _audio.weak.value == WeakLink.you
@@ -732,7 +733,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                     const SizedBox(height: 28),
                     FilledButton.icon(
                       onPressed: () => unawaited(Geolocator.openAppSettings()),
-                      icon: const Icon(Icons.settings_rounded),
+                      icon: const AppIcon(AppIcons.settings),
                       label: const Text('Open settings'),
                       style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.blue700),
                     ),
@@ -753,7 +754,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
                         _RoundAction(
-                          icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                          icon: _muted ? AppIcons.micOff : AppIcons.micFilled,
                           label: _muted ? 'Unmute' : 'Mute',
                           active: _muted,
                           onTap: over
@@ -764,7 +765,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                                 },
                         ),
                         _RoundAction(
-                          icon: Icons.call_end_rounded,
+                          icon: AppIcons.callEnd,
                           label: 'End',
                           color: const Color(0xFFE53950),
                           size: 76,
@@ -820,7 +821,7 @@ class _RoundAction extends StatelessWidget {
               child: SizedBox(
                 width: size,
                 height: size,
-                child: Icon(icon, color: fg, size: size * 0.42),
+                child: AppIcon(icon, color: fg, size: size * 0.42),
               ),
             ),
           ),

@@ -3,6 +3,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/plant_art.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -140,7 +141,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
     return [
       ..._gap([
         _Tile(
-          icon: Icons.wb_sunny_outlined,
+          icon: AppIcons.wbSunny,
           tone: _Tone.yellow,
           title: 'Question of the day',
           subtitle: q == null
@@ -154,7 +155,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         ),
         _MissMeterTile(name: name, me: me),
         _Tile(
-          icon: Icons.psychology_alt_outlined,
+          icon: AppIcons.psychologyAlt,
           tone: _Tone.violet,
           title: 'How well do you know me?',
           subtitle: myTurn > 0
@@ -164,7 +165,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
           onTap: () => context.push('/games'),
         ),
         _Tile(
-          icon: Icons.visibility_off_outlined,
+          icon: AppIcons.visibilityOff,
           tone: _Tone.blue,
           title: 'Secret admirer',
           subtitle: 'Send $name an anonymous note or photo, reveal yourself later',
@@ -213,7 +214,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
     final partnerSaid = tonight?.doneBy(partner) ?? false;
     return _gap([
       _Tile(
-        icon: Icons.chat_bubble_outline_rounded,
+        icon: AppIcons.chatBubble,
         tone: _Tone.violet,
         title: 'Chat',
         subtitle: unread > 0
@@ -223,7 +224,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         onTap: () => context.push('/chat'),
       ),
       _Tile(
-        icon: Icons.bedtime_outlined,
+        icon: AppIcons.bedtime,
         tone: _Tone.blue,
         title: 'Goodnight ritual',
         subtitle: saidGoodnight && partnerSaid
@@ -237,7 +238,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         onTap: () => context.push('/goodnight'),
       ),
       _Tile(
-        icon: Icons.favorite_border_rounded,
+        icon: AppIcons.favorite,
         tone: _Tone.pink,
         title: mode == PairMode.couple ? '100 reasons I love you' : '100 reasons you’re special',
         subtitle: newReasons > 0
@@ -247,7 +248,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         onTap: () => context.push('/reasons'),
       ),
       _Tile(
-        icon: Icons.mail_outline_rounded,
+        icon: AppIcons.mail,
         tone: _Tone.mint,
         title: 'Letters from the future',
         subtitle: newLetters > 0
@@ -259,7 +260,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         onTap: () => context.push('/letters'),
       ),
       _Tile(
-        icon: Icons.card_giftcard_rounded,
+        icon: AppIcons.cardGiftcard,
         tone: _Tone.yellow,
         title: 'Surprise me',
         subtitle: newSurprises > 0 ? 'You have a surprise to unwrap!' : 'Secret notes, photos, compliments and gifts',
@@ -267,7 +268,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         onTap: () => context.push('/surprises'),
       ),
       _Tile(
-        icon: Icons.history_rounded,
+        icon: AppIcons.history,
         tone: _Tone.mint,
         title: mode == PairMode.couple ? 'Our love timeline' : 'Our friendship timeline',
         subtitle: timeline.isEmpty
@@ -276,7 +277,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         onTap: () => context.push('/timeline'),
       ),
       _Tile(
-        icon: Icons.local_fire_department_outlined,
+        icon: AppIcons.localFireDepartment,
         tone: _Tone.yellow,
         title: 'Love shrine',
         subtitle: partnerShrine != null && !partnerShrine.isEmpty
@@ -285,7 +286,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         onTap: () => context.push('/shrine'),
       ),
       _Tile(
-        icon: Icons.location_on_outlined,
+        icon: AppIcons.locationOn,
         tone: _Tone.pink,
         title: 'Always with me',
         subtitle: AlwaysWithMe.sinceLabel(ref.watch(pairProvider).value?.lastMetAt, now),
@@ -317,7 +318,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
     final days = next?.daysLeft(now);
     return _gap([
       _Tile(
-        icon: Icons.calendar_month_outlined,
+        icon: AppIcons.calendarMonth,
         tone: _Tone.violet,
         title: 'Our calendar',
         subtitle: next == null
@@ -330,7 +331,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         onTap: () => context.push('/calendar'),
       ),
       _Tile(
-        icon: Icons.restaurant_outlined,
+        icon: AppIcons.restaurant,
         tone: _Tone.pink,
         title: 'Date night',
         subtitle: goal != null
@@ -341,7 +342,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         onTap: () => context.push('/dates'),
       ),
       _Tile(
-        icon: Icons.checklist_rounded,
+        icon: AppIcons.checklist,
         tone: _Tone.mint,
         title: 'Our to-dos',
         subtitle: openTodos == 0
@@ -351,14 +352,14 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         onTap: () => context.push('/todos'),
       ),
       _Tile(
-        icon: Icons.insights_rounded,
+        icon: AppIcons.insights,
         tone: _Tone.blue,
         title: 'Our insights',
         subtitle: 'Milestones, moods and who does what',
         onTap: () => context.push('/insights'),
       ),
       _Tile(
-        icon: Icons.auto_awesome_outlined,
+        icon: AppIcons.autoAwesome,
         tone: _Tone.yellow,
         title: 'Wishlist',
         subtitle: openWishes == 0
@@ -410,7 +411,7 @@ class _SectionSwitch extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(on ? selectedIcon : icon, size: 20, color: fg),
+                  AppIcon(on ? selectedIcon : icon, size: 20, color: fg),
                   const SizedBox(width: 8),
                   Text(label, style: context.tt.labelLarge?.copyWith(color: fg)),
                   if (badge > 0) ...[const SizedBox(width: 8), _CountBadge('$badge', size: 20)],
@@ -432,9 +433,9 @@ class _SectionSwitch extends StatelessWidget {
       ),
       child: Row(
         children: [
-          segment(_Section.play, Icons.casino_outlined, Icons.casino_rounded, 'Play'),
-          segment(_Section.love, Icons.favorite_border_rounded, Icons.favorite_rounded, 'Love', badge: loveBadge),
-          segment(_Section.plan, Icons.calendar_today_outlined, Icons.calendar_today_rounded, 'Plan'),
+          segment(_Section.play, AppIcons.casino, AppIcons.casinoFilled, 'Play'),
+          segment(_Section.love, AppIcons.favorite, AppIcons.favoriteFilled, 'Love', badge: loveBadge),
+          segment(_Section.plan, AppIcons.calendarToday, AppIcons.calendarTodayFilled, 'Plan'),
         ],
       ),
     );
@@ -484,7 +485,7 @@ class _MissMeterTile extends ConsumerWidget {
         ? '$name answered. Your turn!'
         : 'Both pick how much, then reveal together';
     return _Tile(
-      icon: Icons.speed_rounded,
+      icon: AppIcons.speed,
       tone: _Tone.pink,
       title: 'How much do you miss me?',
       subtitle: subtitle,
@@ -537,7 +538,7 @@ class _Tile extends StatelessWidget {
                   color: dark ? context.cc.card : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: leading ?? Icon(icon, color: tone.icon, size: 22),
+                child: leading ?? AppIcon(icon, color: tone.icon, size: 22, twoTone: true),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -559,7 +560,7 @@ class _Tile extends StatelessWidget {
               if (badge != null)
                 _CountBadge(badge!)
               else
-                Icon(Icons.chevron_right_rounded, color: context.cs.onSurface),
+                AppIcon(AppIcons.chevronRight, color: context.cs.onSurface),
             ],
           ),
         ),
@@ -733,7 +734,7 @@ class _DayDot extends StatelessWidget {
         boxShadow: today ? [BoxShadow(color: Brand.purple.withValues(alpha: 0.35), blurRadius: 10)] : null,
       ),
       child: done && !today
-          ? const Icon(Icons.check_rounded, size: 17, color: Colors.white)
+          ? const AppIcon(AppIcons.check, size: 17, color: Colors.white)
           : Text(
               '$day',
               style: context.tt.labelLarge?.copyWith(

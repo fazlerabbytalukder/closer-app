@@ -4,6 +4,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -195,7 +196,7 @@ class _AddMomentButton extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                  const AppIcon(AppIcons.add, size: 20, color: Colors.white),
                   const SizedBox(width: 8),
                   Text('Add a moment', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
                 ],
@@ -302,10 +303,10 @@ class _MomentRow extends StatelessWidget {
   static IconData? _autoIcon(TimelineEntry m) {
     if (!m.auto) return null;
     return switch (m.emoji) {
-      '📲' => Icons.smartphone_outlined,
-      '📸' => Icons.photo_camera_outlined,
-      '🤝' => Icons.handshake_outlined,
-      _ => Icons.favorite_border_rounded,
+      '📲' => AppIcons.smartphone,
+      '📸' => AppIcons.photoCamera,
+      '🤝' => AppIcons.handshake,
+      _ => AppIcons.favorite,
     };
   }
 
@@ -332,7 +333,7 @@ class _MomentRow extends StatelessWidget {
                     border: Border.all(color: _timelinePink, width: 2),
                   ),
                   child: icon != null
-                      ? Icon(icon, size: 20, color: _timelinePink)
+                      ? AppIcon(icon, size: 20, color: _timelinePink)
                       : Text(m.emoji, style: const TextStyle(fontSize: 18)),
                 ),
                 if (!last)
@@ -546,7 +547,7 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
               title: editing ? 'Edit moment' : 'New moment',
               titleSize: 22,
               actions: [
-                if (editing) CircleIconButton(icon: Icons.delete_outline_rounded, tooltip: 'Delete', onTap: _delete),
+                if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: _delete),
               ],
             ),
             Expanded(
@@ -614,7 +615,7 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
                             top: 8,
                             right: 8,
                             child: CircleIconButton(
-                              icon: Icons.close_rounded,
+                              icon: AppIcons.close,
                               tooltip: 'Remove photo',
                               onTap: () => setState(() => _removePhoto = true),
                             ),
@@ -843,7 +844,7 @@ class _DateCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(15)),
-                child: const Icon(Icons.calendar_today_outlined, size: 20, color: _timelinePink),
+                child: const AppIcon(AppIcons.calendarToday, size: 20, color: _timelinePink),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -868,7 +869,7 @@ class _DateCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Icon(Icons.edit_outlined, size: 18, color: context.cs.onSurface),
+              AppIcon(AppIcons.edit, size: 18, color: context.cs.onSurface),
             ],
           ),
         ),

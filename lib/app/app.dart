@@ -12,6 +12,7 @@ import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/offline_bar.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -80,7 +81,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       messenger,
       title: n.title,
       message: n.body ?? '',
-      icon: Icons.notifications_active_rounded,
+      icon: AppIcons.notificationsActiveFilled,
       tone: SoftTone.pink,
       duration: const Duration(seconds: 5),
       actionLabel: route == null ? null : (n.action ?? 'Open'),

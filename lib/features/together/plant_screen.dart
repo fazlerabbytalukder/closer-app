@@ -4,6 +4,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/models/streak_rules.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/plant_art.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -75,7 +76,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
             title: 'Your plant',
             actions: [
               CircleIconButton(
-                icon: Icons.info_outline_rounded,
+                icon: AppIcons.info,
                 tooltip: 'How it works',
                 onTap: () => _showGuide(context, plus: plus, partner: name, plant: plant),
               ),
@@ -188,7 +189,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                                     color: SoftTone.violet.fill(context),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: Icon(Icons.view_in_ar_outlined, size: 20, color: SoftTone.violet.icon),
+                                  child: AppIcon(AppIcons.viewInAr, size: 20, color: SoftTone.violet.icon, twoTone: true),
                                 ),
                               ),
                             ),
@@ -236,7 +237,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                 Center(
                   child: TextButton.icon(
                     onPressed: () => _showGuide(context, plus: plus, partner: name, plant: plant),
-                    icon: Icon(Icons.help_outline_rounded, size: 20, color: context.cs.primary),
+                    icon: AppIcon(AppIcons.help, size: 20, color: context.cs.primary),
                     label: Text(
                       'How does the plant work?',
                       style: context.tt.titleSmall?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w800),
@@ -290,7 +291,7 @@ List<Widget> _banners(
   if (plant.health == PlantHealth.wilted && s.lostCount > 0 && recent(s.brokeDate)) {
     out.add(
       _Banner(
-        icon: Icons.heart_broken_outlined,
+        icon: AppIcons.heartBroken,
         tone: _Tone.sad,
         title: 'Your ${s.lostCount}-day streak ended ${day(s.brokeDate!)}',
         body: 'No freeze was left. Your plant kept its size and your best streak is saved. Both show up today to revive it.',
@@ -299,7 +300,7 @@ List<Widget> _banners(
   } else if (recent(s.lastFrozeDate) && s.count > 0) {
     out.add(
       _Banner(
-        icon: Icons.ac_unit_rounded,
+        icon: AppIcons.acUnit,
         tone: _Tone.info,
         title: 'A freeze covered ${day(s.lastFrozeDate!)}',
         body: 'Nobody lost anything: your ${s.count}-day streak is safe.',
@@ -310,7 +311,7 @@ List<Widget> _banners(
   if (s.bothActiveOn(today)) {
     out.add(
       _Banner(
-        icon: Icons.check_circle_outline_rounded,
+        icon: AppIcons.checkCircle,
         tone: _Tone.good,
         title: 'Today counts!',
         body: 'Come back tomorrow to make it ${s.count + 1} days.',
@@ -327,7 +328,7 @@ List<Widget> _banners(
     if (s.count == 0) {
       out.add(
         _Banner(
-          icon: Icons.eco_outlined,
+          icon: AppIcons.eco,
           tone: _Tone.info,
           title: plant.health == PlantHealth.wilted ? 'Revive your plant today' : 'Start your streak today',
           body: who,
@@ -337,7 +338,7 @@ List<Widget> _banners(
       final risky = s.freezesLeft == 0;
       out.add(
         _Banner(
-          icon: Icons.hourglass_bottom_rounded,
+          icon: AppIcons.hourglassBottom,
           tone: risky ? _Tone.sad : _Tone.info,
           title: '$time left today',
           body: risky
@@ -364,7 +365,7 @@ Future<void> _showGuide(BuildContext context, {required bool plus, required Stri
         final dark = Theme.of(context).brightness == Brightness.dark;
         final steps = [
           _GuideStep(
-            icon: Icons.people_outline_rounded,
+            icon: AppIcons.people,
             tone: SoftTone.violet,
             title: 'Show up every day, both of you',
             body:
@@ -372,13 +373,13 @@ Future<void> _showGuide(BuildContext context, {required bool plus, required Stri
                 'A day counts once you AND $partner have done one of these before midnight.',
           ),
           const _GuideStep(
-            icon: Icons.local_fire_department_outlined,
+            icon: AppIcons.localFireDepartment,
             tone: SoftTone.yellow,
             title: 'Your streak grows by one each day',
             body: 'Doing more on the same day doesn’t add more. One day together = +1.',
           ),
           const _GuideStep(
-            icon: Icons.eco_outlined,
+            icon: AppIcons.eco,
             tone: SoftTone.mint,
             title: 'The plant grows at milestones',
             body:
@@ -386,13 +387,13 @@ Future<void> _showGuide(BuildContext context, {required bool plus, required Stri
                 'It never shrinks.',
           ),
           const _GuideStep(
-            icon: Icons.notifications_none_rounded,
+            icon: AppIcons.notifications,
             tone: SoftTone.pink,
             title: 'A reminder at 8 pm',
             body: 'If your streak is running and someone hasn’t shown up yet, they get a gentle nudge.',
           ),
           _GuideStep(
-            icon: Icons.view_in_ar_outlined,
+            icon: AppIcons.viewInAr,
             tone: SoftTone.blue,
             title: 'Missed a day? A freeze saves you',
             body:
@@ -401,7 +402,7 @@ Future<void> _showGuide(BuildContext context, {required bool plus, required Stri
                 'They refill on the 1st and don’t carry over.',
           ),
           const _GuideStep(
-            icon: Icons.water_drop_outlined,
+            icon: AppIcons.waterDrop,
             tone: SoftTone.violet,
             title: 'No freezes left? The plant gets thirsty',
             body:
@@ -410,7 +411,7 @@ Future<void> _showGuide(BuildContext context, {required bool plus, required Stri
                 'reaches its next milestone.',
           ),
           const _GuideStep(
-            icon: Icons.local_florist_outlined,
+            icon: AppIcons.localFlorist,
             tone: SoftTone.pink,
             title: 'After one year: bloom years',
             body:
@@ -715,7 +716,7 @@ class _Check extends StatelessWidget {
               color: done ? Brand.green : null,
               border: done ? null : Border.all(color: const Color(0xFFC9BDF5), width: 2),
             ),
-            child: done ? const Icon(Icons.check_rounded, size: 17, color: Colors.white) : null,
+            child: done ? const AppIcon(AppIcons.check, size: 17, color: Colors.white) : null,
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -750,7 +751,7 @@ class _MilestonePill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(done ? Icons.check_rounded : Icons.lock_outline_rounded, size: 16, color: fg),
+          AppIcon(done ? AppIcons.check : AppIcons.lock, size: 16, color: fg, twoTone: true),
           const SizedBox(width: 5),
           Text(
             label,
