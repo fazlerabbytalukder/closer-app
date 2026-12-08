@@ -13,6 +13,7 @@ import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/offline_bar.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/tap_guard.dart';
 import 'package:closer_app/features/call/call_screen.dart';
@@ -281,9 +282,12 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       routerConfig: router,
       // Ignore taps while a page, dialog or sheet opens or closes.
       // The green "back to your call" bar sits above every page.
+      // Below it, a grey bar while there's no internet.
       // Too old a build: only the update page.
       builder: (context, child) => UpdateGate(
-        child: TapGuard(child: OngoingCallBar(child: child ?? const SizedBox.shrink())),
+        child: TapGuard(
+          child: OngoingCallBar(child: OfflineBar(child: child ?? const SizedBox.shrink())),
+        ),
       ),
       theme: AppTheme.build(Brightness.light, mode),
       darkTheme: AppTheme.build(Brightness.dark, mode),
