@@ -252,6 +252,8 @@ export const exportMemories = onCall<{pairId?: string}>(
     const dayOf = (v: unknown) => v instanceof Timestamp ? v.toDate().toISOString().slice(0, 10) : "undated";
     const addPhoto = async (path: unknown, folder: string, name: string) => {
       if (typeof path !== "string" || !path || added.has(path)) return;
+      // Paths come from pair docs members wrote: never read outside this pair.
+      if (!path.startsWith(`pairs/${pairId}/`) || path.includes("..")) return;
       const f = b.file(path);
       const [exists] = await f.exists();
       if (!exists) return;
@@ -400,6 +402,7 @@ export const deleteAccount = onCall(
     await Promise.all([
       db.doc(`devices/${uid}`).delete(),
       db.doc(`entitlements/${uid}`).delete(),
+      db.doc(`inviteTries/${uid}`).delete(),
       db.recursiveDelete(db.doc(`users/${uid}`)),
       b.deleteFiles({prefix: `users/${uid}/`}),
       b.deleteFiles({prefix: `exports/${uid}/`}),
@@ -429,6 +432,7 @@ export const dailyCleanup = onSchedule(
       try {
         await b.deleteFiles({prefix: `pairs/${pair.id}/`});
         await db.recursiveDelete(pair.ref);
+        await db.doc(`callLocks/${pair.id}`).delete();
       } catch (e) {
         logger.error("pair cleanup failed", {pairId: pair.id, e});
       }

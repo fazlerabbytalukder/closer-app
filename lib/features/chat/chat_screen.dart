@@ -671,7 +671,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       return;
     }
     await _send(
-      ChatDraft(type: MessageType.voice, localPath: clip.path, durationMs: clip.durationMs, replyTo: _replyTo),
+      ChatDraft(
+        type: MessageType.voice,
+        localPath: clip.path,
+        // Clamp: recording stops on a 250 ms tick, a little past the limit.
+        durationMs: clip.durationMs.clamp(1, ChatMessage.maxVoiceMs),
+        replyTo: _replyTo,
+      ),
     );
   }
 

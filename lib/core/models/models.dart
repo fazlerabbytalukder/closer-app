@@ -594,7 +594,9 @@ class Pair {
     widgetTheme: _map(j['widgetTheme']).cast<String, String>(),
     stats: PairStats.fromJson(_map(j['stats'])),
     timezone: j['timezone'] as String? ?? 'UTC',
-    anniversary: _date(j['anniversary']),
+    // The day itself (anniversaryKey), so both partners see the same date
+    // whatever their timezones; older pairs only have the timestamp.
+    anniversary: parseDayKey(j['anniversaryKey']) ?? _date(j['anniversary']),
     relationLabels: _map(j['relationLabels']).cast<String, String>(),
     nicknames: _map(j['nicknames']).cast<String, String>(),
     lastMetAt: _date(j['lastMetAt']),
@@ -680,8 +682,10 @@ class Pair {
   int? daysTogether(DateTime now) {
     final a = anniversary;
     if (a == null) return null;
-    final start = DateTime(a.year, a.month, a.day);
-    final today = DateTime(now.year, now.month, now.day);
+    // UTC dates: a local midnight-to-midnight span is 23 h after the clocks
+    // go forward, which inDays would round down.
+    final start = DateTime.utc(a.year, a.month, a.day);
+    final today = DateTime.utc(now.year, now.month, now.day);
     return today.difference(start).inDays;
   }
 
@@ -698,6 +702,7 @@ class Pair {
     'stats': stats.toJson(),
     'timezone': timezone,
     'anniversary': _ms(anniversary),
+    'anniversaryKey': anniversary == null ? null : dayKey(anniversary!),
     'relationLabels': relationLabels,
     'nicknames': nicknames,
     'lastMetAt': _ms(lastMetAt),
@@ -2735,7 +2740,14 @@ class ReplyRef {
   /// Short text: the message start, "📷 Photo" or "🎤 Voice message".
   final String preview;
 
-  Map<String, dynamic> toJson() => {'id': id, 'senderId': senderId, 'preview': preview};
+  /// The rules allow at most this many characters (firestore.rules, replyTo).
+  static const maxPreview = 200;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'senderId': senderId,
+    'preview': preview.length > maxPreview ? '${preview.substring(0, maxPreview - 1)}…' : preview,
+  };
 }
 
 /// One message in the private chat. `pairs/{pairId}/messages/{id}`.
@@ -2940,7 +2952,7 @@ class ChatMessage {
   /// One-line summary for replies and notifications.
   String get preview => switch (type) {
     _ when isDeleted => 'Deleted message',
-    MessageType.photo => text.isEmpty ? '📷 Photo' : '📷 $text',
+    MessageType.photo => text.isEmpty ? '📷 Photo' : '📷 ${_short(text)}',
     MessageType.voice => '🎤 Voice message',
     MessageType.snap => isVideoSnap ? '👻 Snap' : '📷 Photo',
     MessageType.event => switch (event) {
@@ -2953,8 +2965,10 @@ class ChatMessage {
       ChatEvent.call => CallStatus.parse(text) == CallStatus.ended || callAnswered ? 'Call' : 'Missed call',
       null => '✨ Update the app to see this',
     },
-    MessageType.text => text.length > 80 ? '${text.substring(0, 79)}…' : text,
+    MessageType.text => _short(text),
   };
+
+  static String _short(String t) => t.length > 80 ? '${t.substring(0, 79)}…' : t;
 
   /// What the partner is told about this message (a banner or notification),
   /// worded for them as the push is (functions/src/chat.ts `preview`).
@@ -3274,6 +3288,7 @@ class CallJoin {
     required this.token,
     required this.uid,
     this.ringMs = 45000,
+    this.answered = false,
   });
 
   factory CallJoin.fromJson(Map<String, dynamic> j) => CallJoin(
@@ -3282,6 +3297,7 @@ class CallJoin {
     token: j['token'] as String? ?? '',
     uid: (j['uid'] as num?)?.toInt() ?? 0,
     ringMs: (j['ringMs'] as num?)?.toInt() ?? 45000,
+    answered: j['answered'] == true,
   );
 
   final String callId;
@@ -3289,4 +3305,8 @@ class CallJoin {
   final String token;
   final int uid;
   final int ringMs;
+
+  /// The partner was calling at the same moment: startCall picked up their
+  /// call instead of starting a new one.
+  final bool answered;
 }

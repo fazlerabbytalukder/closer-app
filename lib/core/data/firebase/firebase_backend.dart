@@ -165,7 +165,8 @@ class FirebaseBackend implements CloserBackend {
 
   /// The session restored from the phone on launch is checked once (see
   /// [_stillValid]); later sign-ins come straight from the server.
-  // Starts once from the first auth event (see _sessionOk), never reset.
+  // Starts once from the first auth event (see _sessionOk); forgotten once
+  // it's found invalid (see _stillValid).
   Future<bool>? _savedSession;
   String? _savedSessionUid;
   bool _startupSeen = false;
@@ -195,6 +196,9 @@ class FirebaseBackend implements CloserBackend {
       if (e.code == 'user-not-found' || e.code == 'user-disabled' || e.code == 'user-token-expired') {
         debugPrint('Saved session is no longer valid (${e.code}): signing out');
         await signOut().catchError((Object _) {});
+        // A later sign-in with the same account is a fresh session, not this
+        // rejected one.
+        _savedSessionUid = null;
         return false;
       }
       return true;
@@ -497,11 +501,13 @@ class FirebaseBackend implements CloserBackend {
       }
       if (clearAnniversary) {
         update['anniversary'] = FieldValue.delete();
+        update['anniversaryKey'] = FieldValue.delete();
       } else if (anniversary != null) {
         if (anniversary.isAfter(DateTime.now())) {
           throw const CloserException('Pick a date in the past');
         }
         update['anniversary'] = Timestamp.fromDate(DateTime(anniversary.year, anniversary.month, anniversary.day));
+        update['anniversaryKey'] = dayKey(anniversary);
       }
       if (update.isNotEmpty) tx.update(ref, update);
     });
@@ -1091,19 +1097,26 @@ class FirebaseBackend implements CloserBackend {
     T Function(String id, Map<String, dynamic> data) parse, {
     String? orderBy,
     bool descending = false,
+    bool newestFirstLimit = false,
   }) {
     Query<Map<String, dynamic>> q = _db.collection(path);
-    if (orderBy != null) q = q.orderBy(orderBy, descending: descending);
+    // Oldest first, but the limit keeps the newest: a long-used list must
+    // still show what was just added.
+    final flip = newestFirstLimit && orderBy != null && !descending;
+    if (orderBy != null) q = q.orderBy(orderBy, descending: descending || flip);
     return q
         .limit(500)
         .snapshots()
-        .map((s) => s.docs.map((d) => parse(d.id, d.data())).toList())
+        .map((s) {
+          final list = s.docs.map((d) => parse(d.id, d.data())).toList();
+          return flip ? list.reversed.toList() : list;
+        })
         .transform(_emptyOnPermissionDenied());
   }
 
   @override
   Stream<List<TodoList>> watchTodoLists(String pairId) =>
-      _watchCol('pairs/$pairId/todoLists', TodoList.fromJson, orderBy: 'createdAt');
+      _watchCol('pairs/$pairId/todoLists', TodoList.fromJson, orderBy: 'createdAt', newestFirstLimit: true);
 
   @override
   Future<String> saveTodoList(TodoList list) async {
@@ -1132,7 +1145,12 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
-  Stream<List<Todo>> watchTodos(String pairId) => _watchCol('pairs/$pairId/todos', Todo.fromJson, orderBy: 'createdAt');
+  Stream<List<Todo>> watchTodos(String pairId) => _watchCol(
+    'pairs/$pairId/todos',
+    Todo.fromJson,
+    orderBy: 'createdAt',
+    newestFirstLimit: true,
+  );
 
   @override
   Future<void> saveTodo(Todo todo) async {

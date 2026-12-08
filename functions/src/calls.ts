@@ -151,33 +151,49 @@ async function finish(
   return result.status;
 }
 
-/** Ends what's left of earlier calls, so a new one can start. */
-async function endOpenCalls(pairId: string): Promise<void> {
-  const open = await db
-    .collection(`pairs/${pairId}/calls`)
-    .where("status", "in", ["ringing", "accepted"])
-    .get();
-  for (const d of open.docs) {
-    await finish(pairId, d.id, (c) => (c.status === "accepted" ? "ended" : "missed"));
-  }
-}
-
 export const startCall = onCall(CALL_OPTS, async (req) => {
   const uid = requireAuth(req);
   const ctx = await requirePair(uid);
-  if (!ctx.partnerUid) throw userError("failed-precondition", "not-paired", "You're not connected to anyone yet.");
-  await endOpenCalls(ctx.pairId);
-  const callRef = ctx.pairRef.collection("calls").doc();
-  await callRef.set({
-    callerId: uid,
-    calleeId: ctx.partnerUid,
-    status: "ringing",
-    createdAt: FieldValue.serverTimestamp(),
-    answeredAt: null,
-    ringingAt: null,
+  const partnerUid = ctx.partnerUid;
+  if (!partnerUid) throw userError("failed-precondition", "not-paired", "You're not connected to anyone yet.");
+  const calls = ctx.pairRef.collection("calls");
+  const callRef = calls.doc();
+  // One start at a time per pair (both write the lock), so two partners
+  // calling each other at once can't both create a call.
+  const lockRef = db.doc(`callLocks/${ctx.pairId}`);
+  const started = await db.runTransaction(async (tx) => {
+    await tx.get(lockRef);
+    const open = await tx.get(calls.where("status", "in", ["ringing", "accepted"]));
+    tx.set(lockRef, {at: FieldValue.serverTimestamp()});
+    // They're calling me right now: pick that call up instead.
+    const theirs = open.docs.find((d) => {
+      const c = d.data() as CallDoc;
+      const age = Date.now() - (c.createdAt?.toMillis() ?? 0);
+      return c.status === "ringing" && c.callerId === partnerUid && c.calleeId === uid && age < RING_MS;
+    });
+    if (theirs) {
+      tx.update(theirs.ref, {status: "accepted", answeredAt: FieldValue.serverTimestamp()});
+      return {answered: theirs.id, stale: [] as string[]};
+    }
+    tx.create(callRef, {
+      callerId: uid,
+      calleeId: partnerUid,
+      status: "ringing",
+      createdAt: FieldValue.serverTimestamp(),
+      answeredAt: null,
+      ringingAt: null,
+    });
+    return {answered: null, stale: open.docs.map((d) => d.id)};
   });
+  if (started.answered) {
+    return {...joinInfo(started.answered, agoraUid(ctx.pair.memberIds, uid)), answered: true};
+  }
+  // What's left of earlier calls ends, so only the new one rings.
+  for (const id of started.stale) {
+    await finish(ctx.pairId, id, (c) => (c.status === "accepted" ? "ended" : "missed"));
+  }
   await pushCall(
-    ctx.partnerUid,
+    partnerUid,
     {
       type: "call",
       callId: callRef.id,

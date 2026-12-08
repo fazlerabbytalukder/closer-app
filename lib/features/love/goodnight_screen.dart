@@ -316,7 +316,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
               moment: _moment.text,
               momentPhotoPath: _photo,
               voicePath: _voice?.path,
-              voiceMs: _voice?.durationMs ?? 0,
+              voiceMs: (_voice?.durationMs ?? 0).clamp(0, ChatMessage.maxVoiceMs),
               kiss: _kiss,
             ),
           ),

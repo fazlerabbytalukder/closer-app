@@ -103,7 +103,13 @@ export function limitError(limit: string, message: string, extra: Record<string,
 
 /** User-facing error with a stable `reason` the app can switch on. */
 export function userError(
-  code: "invalid-argument" | "failed-precondition" | "not-found" | "already-exists" | "permission-denied",
+  code:
+    | "invalid-argument"
+    | "failed-precondition"
+    | "not-found"
+    | "already-exists"
+    | "permission-denied"
+    | "resource-exhausted",
   reason: string,
   message: string,
 ): HttpsError {

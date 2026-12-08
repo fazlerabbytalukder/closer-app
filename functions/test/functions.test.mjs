@@ -296,9 +296,35 @@ describe("calls", () => {
 
   test("a new call ends the one left open", async () => {
     const first = await call(alice, "startCall");
-    const second = await call(bob, "startCall");
+    const second = await call(alice, "startCall");
     assert.equal((await callDoc(first.callId)).status, "missed");
     assert.equal((await callDoc(second.callId)).status, "ringing");
+  });
+
+  test("calling while they're calling you picks up their call", async () => {
+    const theirs = await call(alice, "startCall");
+    const mine = await call(bob, "startCall");
+    assert.equal(mine.callId, theirs.callId);
+    assert.equal(mine.answered, true);
+    assert.equal(mine.uid, 2);
+    assert.equal((await callDoc(theirs.callId)).status, "accepted");
+    assert.equal((await pairRef.collection("calls").get()).size, 1);
+  });
+
+  test("both calling at the same moment: one call, picked up by the other", async () => {
+    const [a, b] = await Promise.all([call(alice, "startCall"), call(bob, "startCall")]);
+    assert.equal(a.callId, b.callId);
+    assert.equal([a.answered, b.answered].filter(Boolean).length, 1);
+    assert.equal((await callDoc(a.callId)).status, "accepted");
+    assert.equal((await pairRef.collection("calls").get()).size, 1);
+  });
+
+  test("an old ringing call of theirs isn't picked up", async () => {
+    const old = await call(alice, "startCall");
+    await pairRef.collection("calls").doc(old.callId).update({createdAt: Timestamp.fromMillis(Date.now() - 60_000)});
+    const mine = await call(bob, "startCall");
+    assert.notEqual(mine.callId, old.callId);
+    assert.equal((await callDoc(old.callId)).status, "missed");
   });
 
   test("the 'is calling you' nudge: caller only, once, only while unconfirmed", async () => {

@@ -407,3 +407,25 @@ describe("snaps and voice notes in 'after viewing' chats", () => {
     await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/messages/v1`), {played: true}));
   });
 });
+
+describe("shrines", () => {
+  const shrine = (extra = {}) => ({
+    title: "For you",
+    theme: "rose",
+    coverPath: null,
+    photos: [],
+    favorites: [],
+    messages: [],
+    pinnedItemIds: [],
+    updatedAt: serverTimestamp(),
+    ...extra,
+  });
+
+  test("photos must be this pair's own files", async () => {
+    const mine = `pairs/${PAIR}/media/alice/a1.jpg`;
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/shrines/alice`), shrine({coverPath: mine, photos: [mine, mine]})));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/shrines/alice`), shrine({coverPath: "pairs/p2/media/carol/c1.jpg"})));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/shrines/alice`), shrine({photos: [mine, "exports/eve/all.zip"]})));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/shrines/alice`), shrine({photos: [mine, mine, mine, mine, mine, mine, mine, mine, "x"]})));
+  });
+});

@@ -481,11 +481,13 @@ class LocalBackend implements CloserBackend {
     }
     if (clearAnniversary) {
       p['anniversary'] = null;
+      p['anniversaryKey'] = null;
     } else if (anniversary != null) {
       if (anniversary.isAfter(DateTime.now())) {
         throw const CloserException('Pick a date in the past');
       }
       p['anniversary'] = DateTime(anniversary.year, anniversary.month, anniversary.day).millisecondsSinceEpoch;
+      p['anniversaryKey'] = dayKey(anniversary);
     }
     _commit();
   }

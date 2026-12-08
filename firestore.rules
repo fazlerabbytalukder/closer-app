@@ -155,7 +155,9 @@ service cloud.firestore {
 
       function validAnniversary() {
         let a = request.resource.data.get('anniversary', null);
-        return a == null || (a is timestamp && a <= request.time);
+        let k = request.resource.data.get('anniversaryKey', null);
+        return (a == null || (a is timestamp && a <= request.time))
+          && (k == null || (k is string && k.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
       }
 
       // Members may change only these settings.
@@ -163,7 +165,7 @@ service cloud.firestore {
         && request.auth.uid in resource.data.memberIds
         && resource.data.status == 'active'
         && changedOnly(['widgetTheme', 'questionPack', 'timezone',
-                        'mode', 'anniversary', 'relationLabels', 'nicknames',
+                        'mode', 'anniversary', 'anniversaryKey', 'relationLabels', 'nicknames',
                         'lastMetAt', 'dateGoal', 'chatTtl', 'chatTtlBy'])
         // Disappearing messages: whoever set it last owns it (chatTtlBy);
         // only they (or anyone, before it's ever been set) can change it.
@@ -344,13 +346,24 @@ service cloud.firestore {
       // "My love shrine": each member builds one for the other; only the
       // owner writes their own.
       match /shrines/{ownerUid} {
+        // Only this pair's photos: the memories export reads these paths
+        // with admin rights (functions/src/account.ts).
+        function shrinePhoto(p) {
+          return p is string && p.matches('^pairs/' + pairId + '/media/[^/]+/[A-Za-z0-9_-]+[.]jpg$');
+        }
+        function shrinePhotoAt(l, i) {
+          return l.size() <= i || shrinePhoto(l[i]);
+        }
         function validShrine(d) {
           return d.keys().hasOnly(['title', 'theme', 'coverPath', 'photos', 'favorites',
                                    'messages', 'pinnedItemIds', 'updatedAt'])
             && d.title is string && d.title.size() <= 60
             && d.theme in ['rose', 'lavender', 'sunset', 'midnight', 'mint']
-            && (d.coverPath == null || (d.coverPath is string && d.coverPath.size() <= 200))
+            && (d.coverPath == null || shrinePhoto(d.coverPath))
             && d.photos is list && d.photos.size() <= 9
+            && shrinePhotoAt(d.photos, 0) && shrinePhotoAt(d.photos, 1) && shrinePhotoAt(d.photos, 2)
+            && shrinePhotoAt(d.photos, 3) && shrinePhotoAt(d.photos, 4) && shrinePhotoAt(d.photos, 5)
+            && shrinePhotoAt(d.photos, 6) && shrinePhotoAt(d.photos, 7) && shrinePhotoAt(d.photos, 8)
             && d.favorites is list && d.favorites.size() <= 12
             && d.messages is list && d.messages.size() <= 20
             && d.pinnedItemIds is list && d.pinnedItemIds.size() <= 12

@@ -301,13 +301,26 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       unawaited(_backend.endCall(join.callId, failed: true).catchError((Object _) {}));
       return;
     }
+    // Their call may be ringing here too: stop it (the server ignores the
+    // decline this sends, the call is already picked up).
+    if (join.answered) {
+      await CallRinger.stop(join.callId);
+      if (!mounted || _closing) {
+        unawaited(_backend.endCall(join.callId, failed: true).catchError((Object _) {}));
+        return;
+      }
+    }
     _callId = join.callId;
     CallScreen.current = join.callId;
     CallScreen._hangUps[join.callId] = _externalHangUp;
-    setState(() => _phase = _incoming ? _Phase.connecting : _Phase.ringing);
+    setState(() => _phase = _incoming || join.answered ? _Phase.connecting : _Phase.ringing);
     _syncProximity();
-    if (_incoming) {
+    if (_incoming || join.answered) {
+      CallLog.step('call ${join.callId}: ${_incoming ? 'answered' : 'they were calling too: picked up'}');
       _startConnectTimer();
+      if (join.answered) {
+        await CallRinger.outgoing(join.callId, _name).catchError((Object e) => debugPrint('callkit: $e'));
+      }
       await CallRinger.connected(join.callId);
       // Hung up meanwhile: don't join the audio after all.
       if (_closing || !mounted) return;

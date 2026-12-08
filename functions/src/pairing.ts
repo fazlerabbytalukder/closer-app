@@ -112,10 +112,30 @@ export const createInvite = onCall<{mode?: string}>(CALLABLE_OPTS, async (req) =
   throw userError("failed-precondition", "busy", "Couldn't create a code, please try again.");
 });
 
+/** Codes one person may try per hour, so codes can't be guessed by script. */
+export const INVITE_TRIES_PER_HOUR = 10;
+
+/** Counts a try at a code; throws once the hour's tries are used up. */
+async function countInviteTry(uid: string): Promise<void> {
+  const ref = db.doc(`inviteTries/${uid}`);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const now = Date.now();
+    const since = (snap.get("since") as Timestamp | undefined)?.toMillis() ?? 0;
+    const fresh = now - since >= 3600_000;
+    const count = fresh ? 0 : ((snap.get("count") as number | undefined) ?? 0);
+    if (count >= INVITE_TRIES_PER_HOUR) {
+      throw userError("resource-exhausted", "too-many-tries", "Too many tries. Please wait a bit and check the code with your person.");
+    }
+    tx.set(ref, {since: fresh ? Timestamp.fromMillis(now) : Timestamp.fromMillis(since), count: count + 1});
+  });
+}
+
 export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) => {
   const uid = requireAuth(req);
   const code = normaliseCode(req.data?.code);
   if (code.length !== CODE_LEN) throw userError("invalid-argument", "bad-code", "That code doesn't look right.");
+  await countInviteTry(uid);
   const inviteRef = db.doc(`invites/${code}`);
 
   const result = await db.runTransaction(async (tx) => {

@@ -98,3 +98,15 @@ test("in quiet hours a notification waits for them to end", async () => {
   if (end <= new Date()) end.setUTCDate(end.getUTCDate() + 1);
   assert.equal(sendAt.toISOString(), end.toISOString(), "sent when the quiet hours end");
 });
+
+test("codes can't be guessed: 10 tries an hour", async () => {
+  const guesser = await signUp("gus");
+  await db.doc(`users/${guesser.uid}`).set({displayName: "Gus", timezone: "Europe/London"});
+  for (let i = 0; i < 10; i++) {
+    await assert.rejects(call(guesser, "acceptInvite", {code: "ZZZZZZ"}), (e) => e.status === "NOT_FOUND");
+  }
+  await assert.rejects(call(guesser, "acceptInvite", {code: "ZZZZZZ"}), (e) => e.status === "RESOURCE_EXHAUSTED");
+  // An hour later the tries are back.
+  await db.doc(`inviteTries/${guesser.uid}`).update({since: Timestamp.fromMillis(Date.now() - 3600_000)});
+  await assert.rejects(call(guesser, "acceptInvite", {code: "ZZZZZZ"}), (e) => e.status === "NOT_FOUND");
+});
