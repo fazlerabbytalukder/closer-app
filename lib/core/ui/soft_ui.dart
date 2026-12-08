@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/loader.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Clean, flat page backdrop behind the main tabs (pale primary-50 in light
@@ -842,11 +843,7 @@ class PillButton extends StatelessWidget {
             onTap: enabled ? onPressed : null,
             child: Center(
               child: loading
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                    )
+                  ? AppLoader(size: small ? 24 : 30, color: fg)
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [

@@ -6,6 +6,7 @@ import 'package:closer_app/core/services/note_renderer.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/reactions.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -217,7 +218,7 @@ class _QuickChip extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           child: busy
-              ? SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: tone.icon))
+              ? AppLoader.small(color: tone.icon)
               : Text(
                   label,
                   style: context.tt.labelLarge?.copyWith(

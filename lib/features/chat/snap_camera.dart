@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/loader.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:material_ui/material_ui.dart';
@@ -274,7 +275,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
               else
                 Center(
                   child: _error == null
-                      ? const CircularProgressIndicator(color: Colors.white)
+                      ? const AppLoader(size: 44, color: Colors.white)
                       : Padding(
                           padding: const EdgeInsets.all(32),
                           child: Column(

@@ -7,6 +7,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/services/screen_guard.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -201,7 +202,7 @@ class _VideoSnapSheetState extends State<_VideoSnapSheet> {
             _Preview(
               child: _ready
                   ? AspectRatio(aspectRatio: _video.value.aspectRatio, child: VideoPlayer(_video))
-                  : const SizedBox(height: 220, child: Center(child: CircularProgressIndicator())),
+                  : const SizedBox(height: 220, child: Center(child: AppLoader(size: 44))),
             ),
             const SizedBox(height: 16),
             Row(
@@ -427,7 +428,7 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
             else
               Center(
                 child: _error == null
-                    ? (_slow ? const CircularProgressIndicator(color: Colors.white) : const SizedBox.shrink())
+                    ? (_slow ? const AppLoader(size: 44, color: Colors.white) : const SizedBox.shrink())
                     : Padding(
                         padding: const EdgeInsets.all(Space.l),
                         child: Text(

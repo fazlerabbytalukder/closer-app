@@ -11,6 +11,7 @@ import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/call/call_alerts_help.dart';
@@ -325,7 +326,7 @@ Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
       child: AlertDialog(
         content: Row(
           children: [
-            SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+            AppLoader(),
             SizedBox(width: 16),
             Expanded(child: Text('Deleting your account… This can take a few minutes.')),
           ],

@@ -15,6 +15,7 @@ import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/camera_access.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -1310,11 +1311,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                             tooltip: _text.text.trim().isEmpty ? 'Record a voice message' : 'Send',
                             onTap: _sending ? null : (_text.text.trim().isEmpty ? _startRecording : _sendText),
                             child: _sending && _text.text.trim().isNotEmpty
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                  )
+                                ? const AppLoader.small(color: Colors.white)
                                 : Icon(
                                     _text.text.trim().isEmpty ? Icons.mic_none_rounded : Icons.send_rounded,
                                     color: Colors.white,
@@ -2822,6 +2819,6 @@ class _LoadOlderMessagesState extends ConsumerState<_LoadOlderMessages> {
   @override
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.symmetric(vertical: 16),
-    child: Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2.5))),
+    child: Center(child: AppLoader()),
   );
 }

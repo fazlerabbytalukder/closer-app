@@ -13,7 +13,8 @@ const db = getFirestore();
 const bucket = getStorage().bucket();
 
 /** Polls until [check] returns a truthy value (triggers run asynchronously). */
-async function eventually(check, ms = 15000) {
+// 30s: with every test file running at once, a trigger can take over 15s to fire.
+async function eventually(check, ms = 30000) {
   const end = Date.now() + ms;
   for (;;) {
     const v = await check();

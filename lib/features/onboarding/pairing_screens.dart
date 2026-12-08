@@ -6,6 +6,8 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/loader.dart';
+import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/me/settings_screens.dart' show confirmDeleteAccount, confirmSignOut, exportAndShareMemories;
 import 'package:flutter/services.dart';
@@ -509,7 +511,8 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                 const SizedBox(height: Space.l),
                 CloserButton(label: 'Try again', icon: Icons.refresh_rounded, onPressed: _load),
               ] else if (inv == null)
-                const Center(child: CircularProgressIndicator())
+                // The code card and share button, shimmering, while the code comes.
+                const _InviteSkeleton()
               else ...[
                 CloserCard(
                   color: context.cc.accentTint,
@@ -582,7 +585,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                    const AppLoader.small(),
                     const SizedBox(width: Space.s),
                     Text('Waiting for them to join…', style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
                   ],
@@ -891,4 +894,22 @@ String inviteTimeLeft(Duration left) {
   final hours = (left.inMinutes / 60).ceil();
   if (hours <= 1) return left.inMinutes <= 1 ? 'Expires in a minute' : 'Expires in ${left.inMinutes} minutes';
   return 'Expires in $hours hours';
+}
+
+/// The invite card while its code is made: the same shapes, shimmering.
+class _InviteSkeleton extends StatelessWidget {
+  const _InviteSkeleton();
+
+  @override
+  Widget build(BuildContext context) => const Shimmer(
+    child: Column(
+      children: [
+        SkeletonBox(height: 176, radius: 24),
+        SizedBox(height: Space.l),
+        SkeletonBox(height: 52, radius: 999),
+        SizedBox(height: Space.m),
+        SkeletonBox(width: 180, height: 14),
+      ],
+    ),
+  );
 }

@@ -4,6 +4,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/theme/gloss.dart';
+import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
@@ -33,7 +34,8 @@ class CloserButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final child = loading
-        ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+        // Compact buttons go grey while busy: the brand colours read on it.
+        ? const AppLoader(size: 26)
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [

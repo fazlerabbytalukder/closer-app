@@ -6,6 +6,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/reactions.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -164,7 +165,7 @@ class _LoadOlderState extends ConsumerState<_LoadOlder> {
   @override
   Widget build(BuildContext context) => const Padding(
     padding: EdgeInsets.only(top: 28),
-    child: Center(child: SizedBox.square(dimension: 28, child: CircularProgressIndicator(strokeWidth: 2.5))),
+    child: Center(child: AppLoader(size: 34)),
   );
 }
 
@@ -472,7 +473,7 @@ class ItemViewerScreen extends ConsumerWidget {
       body: item == null
           ? Center(
               child: found.isLoading
-                  ? const CircularProgressIndicator(color: Colors.white)
+                  ? const AppLoader(size: 44, color: Colors.white)
                   : const Text('Not found', style: TextStyle(color: Colors.white)),
             )
           : Column(

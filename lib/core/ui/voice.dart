@@ -6,6 +6,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -385,10 +386,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
                   },
                 )
               : _loading
-              ? Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: CircularProgressIndicator(strokeWidth: 2, color: fg),
-                )
+              ? Center(child: AppLoader.small(color: fg))
               : _playButton(fg),
         ),
         const SizedBox(width: 6),

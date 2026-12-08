@@ -14,6 +14,7 @@ import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/camera_access.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/send/doodle_canvas.dart';
 import 'package:closer_app/features/send/photo_framer.dart';
@@ -1077,10 +1078,7 @@ class _LocationStamp extends StatelessWidget {
             height: 40,
             decoration: const BoxDecoration(color: Color(0xFFFFE3F0), shape: BoxShape.circle),
             child: locating
-                ? const Padding(
-                    padding: EdgeInsets.all(11),
-                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFC2185B)),
-                  )
+                ? const Center(child: AppLoader.small(color: Color(0xFFC2185B)))
                 : const Icon(Icons.location_on_outlined, color: Color(0xFFC2185B), size: 22),
           ),
           const SizedBox(width: 12),
