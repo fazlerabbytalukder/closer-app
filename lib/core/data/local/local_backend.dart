@@ -1331,7 +1331,28 @@ class LocalBackend implements CloserBackend {
 
   // ----------------------------------------------------------------- chat
   @override
-  Stream<List<ChatMessage>> watchMessages(String pairId, {int limit = 300}) => _watch(() {
+  Future<int> countActivity(
+    String pairId,
+    ActivityKind kind, {
+    required String uid,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    bool inRange(DateTime at) => !at.isBefore(from) && at.isBefore(to);
+    if (kind == ActivityKind.items) {
+      return _sub('items', pairId).entries
+          .map((e) => Item.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)))
+          .where((i) => i.senderId == uid && inRange(i.createdAt))
+          .length;
+    }
+    return _sub('messages', pairId).entries
+        .map((e) => ChatMessage.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)))
+        .where((m) => m.senderId == uid && !m.isDeleted && !m.isEvent && inRange(m.createdAt))
+        .length;
+  }
+
+  @override
+  Stream<List<ChatMessage>> watchMessages(String pairId, {int limit = 100}) => _watch(() {
     final list =
         _sub(
             'messages',
@@ -1856,7 +1877,7 @@ class LocalBackend implements CloserBackend {
       ..['plant'] = r.plant.toJson();
   }
 
-  /// Settles finished days for every pair (updateStreaks function): spends
+  /// Settles finished days for every pair (hourlyPairJobs function): spends
   /// freezes on missed days or breaks the streak, refills monthly freezes.
   void _rollDay() {
     final today = _today;

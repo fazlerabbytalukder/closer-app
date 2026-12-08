@@ -113,6 +113,17 @@ abstract class CloserBackend {
   /// One item, live (null once deleted).
   Stream<Item?> watchItem(String pairId, String itemId);
 
+  /// How many chat messages ([ActivityKind.chat]: not events or unsent
+  /// ones) or items [uid] sent in [from, to). A count, not the documents:
+  /// about one Firestore read whatever the number.
+  Future<int> countActivity(
+    String pairId,
+    ActivityKind kind, {
+    required String uid,
+    required DateTime from,
+    required DateTime to,
+  });
+
   /// Today's sends, net of rewarded bonus sends, and when the count resets
   /// (null: no sends yet).
   Stream<SendsToday> watchSendsToday();
@@ -229,7 +240,7 @@ abstract class CloserBackend {
 
   // ----------------------------------------------------------------- chat
   /// Newest last, at most [limit] of the most recent messages.
-  Stream<List<ChatMessage>> watchMessages(String pairId, {int limit = 300});
+  Stream<List<ChatMessage>> watchMessages(String pairId, {int limit = 100});
 
   /// Uploads the photo / voice file (if any) and sends the message.
   /// [control] follows the upload's progress and can cancel it.

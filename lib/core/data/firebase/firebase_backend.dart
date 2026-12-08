@@ -1535,7 +1535,30 @@ class FirebaseBackend implements CloserBackend {
   // ------------------------------------------------------------------ chat
 
   @override
-  Stream<List<ChatMessage>> watchMessages(String pairId, {int limit = 300}) => _db
+  Future<int> countActivity(
+    String pairId,
+    ActivityKind kind, {
+    required String uid,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    var q = _db
+        .collection('pairs/$pairId/${kind == ActivityKind.chat ? 'messages' : 'items'}')
+        .where('senderId', isEqualTo: uid);
+    if (kind == ActivityKind.chat) {
+      // Index: senderId, deletedAt, type, createdAt (firestore.indexes.json).
+      q = q.where('deletedAt', isNull: true).where('type', whereIn: ActivityKind.chatTypes);
+    }
+    final snap = await q
+        .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
+        .where('createdAt', isLessThan: Timestamp.fromDate(to))
+        .count()
+        .get();
+    return snap.count ?? 0;
+  }
+
+  @override
+  Stream<List<ChatMessage>> watchMessages(String pairId, {int limit = 100}) => _db
       .collection('pairs/$pairId/messages')
       .orderBy('createdAt', descending: true)
       .limit(limit)

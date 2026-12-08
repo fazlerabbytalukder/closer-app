@@ -2,11 +2,9 @@
  * Daily question (F4) and "How well do you know me?" games (F10).
  */
 import {onCall} from "firebase-functions/v2/https";
-import {onSchedule} from "firebase-functions/v2/scheduler";
 import {DocumentReference} from "firebase-admin/firestore";
 import {
   db,
-  REGION,
   CALLABLE_OPTS,
   FieldValue,
   Timestamp,
@@ -25,7 +23,6 @@ import {
   getUser,
   notify,
   notifyMany,
-  logger,
 } from "./common";
 import {markActivity} from "./streaks";
 import {QUESTION_PACKS, DEFAULT_PACK} from "./content/questions";
@@ -93,7 +90,11 @@ export async function assignQuestionForPair(
     const today = localDateKey(now, pair.timezone);
     const qCol = pairRef.collection("dailyQuestions");
     const qRef = qCol.doc(today);
-    if ((await tx.get(qRef)).exists) return;
+    if ((await tx.get(qRef)).exists) {
+      // Recorded so the hourly job can skip this pair for the rest of the day.
+      if (pair.lastQuestionDate !== today) tx.update(pairRef, {lastQuestionDate: today});
+      return;
+    }
     const last = (await tx.get(qCol.orderBy("assignedAt", "desc").limit(1))).docs[0];
 
     let packId = pair.questionPack && QUESTION_PACKS[pair.questionPack] ? pair.questionPack : DEFAULT_PACK;
@@ -159,15 +160,13 @@ export async function assignQuestionForPair(
     for (const p of keptAnswers) {
       if (p.exists) tx.set(qRef.collection("private").doc(p.id), p.data() ?? {});
     }
-    if (!carry) {
-      tx.update(
-        pairRef,
-        onPlan ?
-          {[`questionCursor.${packId}`]: cursor + 1} :
-          // Older plan: drop every old cursor and start this pack at day 1.
-          {questionCursor: {[packId]: cursor + 1}, questionPlan: QUESTION_PLAN},
-      );
-    }
+    tx.update(pairRef, {
+      lastQuestionDate: today,
+      ...(carry ? {} : onPlan ?
+        {[`questionCursor.${packId}`]: cursor + 1} :
+        // Older plan: drop every old cursor and start this pack at day 1.
+        {questionCursor: {[packId]: cursor + 1}, questionPlan: QUESTION_PLAN}),
+    });
     assigned = true;
   });
   return assigned;
@@ -186,8 +185,12 @@ export async function notifyQuestionMembers(
   pairRef: DocumentReference,
   pair: PairDoc,
   now = new Date(),
+  tzs?: Record<string, string>,
 ): Promise<number> {
   type Notice = {uid: string; user: UserDoc; kind: "morning" | "reminder"};
+  // Night for both (by the timezones on the pair doc): nothing can go out,
+  // so nothing is read.
+  if (tzs && !pair.memberIds.some((m) => isDaytime(tzs[m] ?? pair.timezone, now))) return 0;
   const qRef = pairRef.collection("dailyQuestions").doc(localDateKey(now, pair.timezone));
   let carried = false;
   let answererName = "";
@@ -206,7 +209,8 @@ export async function notifyQuestionMembers(
     // Only members something could still go out to; most hours there are
     // none, and then no user docs are read.
     const waiting = pair.memberIds.filter(
-      (m) => !answered.includes(m) && (!told.includes(m) || (mayRemind && !reminded.includes(m))),
+      (m) => !answered.includes(m) && (!told.includes(m) || (mayRemind && !reminded.includes(m))) &&
+        (!tzs || isDaytime(tzs[m] ?? pair.timezone, now)),
     );
     if (waiting.length === 0) return [];
     const reads = [...waiting, ...answered.slice(0, 1)];
@@ -261,25 +265,19 @@ export async function notifyQuestionMembers(
  * Hourly: new question at the pair's local morning (catches up if missed),
  * then each member is told in their own daytime.
  */
-export const assignDailyQuestions = onSchedule(
-  {schedule: "every 60 minutes", region: REGION, timeoutSeconds: 540, memory: "512MiB"},
-  async () => {
-    const now = new Date();
-    const pairs = await db.collection("pairs").where("status", "==", "active").get();
-    let assigned = 0;
-    let told = 0;
-    for (const doc of pairs.docs) {
-      try {
-        const tz = (doc.get("timezone") as string | undefined) ?? "UTC";
-        if (localHour(now, tz) >= QUESTION_HOUR && (await assignQuestionForPair(doc.ref))) assigned++;
-        told += await notifyQuestionMembers(doc.ref, doc.data() as PairDoc, now);
-      } catch (e) {
-        logger.error("daily question failed", {pairId: doc.id, e});
-      }
-    }
-    logger.info("assignDailyQuestions", {pairs: pairs.size, assigned, told});
-  },
-);
+export async function questionHour(
+  ref: DocumentReference,
+  pair: PairDoc,
+  now: Date,
+  tzs: Record<string, string>,
+): Promise<void> {
+  const tz = pair.timezone ?? "UTC";
+  // lastQuestionDate: today's is already there, no transaction needed.
+  if (localHour(now, tz) >= QUESTION_HOUR && pair.lastQuestionDate !== localDateKey(now, tz)) {
+    await assignQuestionForPair(ref);
+  }
+  await notifyQuestionMembers(ref, pair, now, tzs);
+}
 
 /**
  * Picks the pair's question pack. If nobody has answered today's question

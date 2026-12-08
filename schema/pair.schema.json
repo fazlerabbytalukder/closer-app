@@ -118,6 +118,7 @@
     },
     "questionPack": {"enum": ["everyday", "deep", "longDistance", "bestFriends", "spicy"]},
     "questionCursor": {"type": "object", "additionalProperties": {"type": "integer"}},
+    "lastQuestionDate": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "The pair's day that has its daily question already, so the hourly job skips it. Functions only."},
     "questionPlan": {"type": "integer", "description": "Daily-question plan the cursors belong to; older or missing resets them (functions only)."},
     "adultAskAt": {"type": "object", "additionalProperties": {"$ref": "common.schema.json#/$defs/timestamp"}, "description": "uid → when they last asked their partner to confirm 18+ (askAdultConfirm; at most every 12 hours). Functions only."},
     "lastTapByUser": {"type": "object", "additionalProperties": {"$ref": "common.schema.json#/$defs/timestamp"}},

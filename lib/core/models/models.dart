@@ -2722,6 +2722,16 @@ enum ChatEvent {
   static ChatEvent? parse(Object? v) => ChatEvent.values.where((e) => e.name == v).firstOrNull;
 }
 
+/// What Insights counts on the server rather than loading (see
+/// CloserBackend.countActivity).
+enum ActivityKind {
+  chat,
+  items;
+
+  /// Message types that are something said (not events like a call line).
+  static const chatTypes = ['text', 'photo', 'voice', 'snap'];
+}
+
 /// What a reply points at, copied into the reply so it still shows if the
 /// original is deleted.
 @immutable

@@ -37,6 +37,7 @@ class InsightData {
     required this.goodnights,
     required this.games,
     required this.timeline,
+    this.counted = const {},
   });
 
   final String me;
@@ -52,29 +53,75 @@ class InsightData {
   final List<Game> games;
   final List<TimelineEntry> timeline;
 
-  /// Activity counts per week for the last [weeks] weeks (oldest first),
-  /// split into (mine, theirs).
-  List<(DateTime, int, int)> weekly(DateTime now, {int weeks = 8}) {
-    // Calendar days, not 24-hour steps: a daylight-saving week is 167 or
-    // 169 hours long.
-    final monday = now.day - (now.weekday - 1);
+  /// Chat messages and items per chart week (oldest first), (mine, theirs),
+  /// counted on the server instead of loaded (empty while counting).
+  final Map<ActivityKind, List<(int, int)>> counted;
+
+  /// Activity counts per week for the last [InsightsScreen.chartWeeks]
+  /// weeks (oldest first), split into (mine, theirs).
+  List<(DateTime, int, int)> weekly(DateTime now) {
+    final weeks = chartWeeks(now);
     return [
-      for (var w = weeks - 1; w >= 0; w--)
+      for (final (w, (start, end)) in weeks.indexed)
         () {
-          final start = DateTime(now.year, now.month, monday - 7 * w);
-          final end = DateTime(now.year, now.month, monday - 7 * w + 7);
           final inWeek = acts.where((a) => !a.at.isBefore(start) && a.at.isBefore(end));
-          return (start, inWeek.where((a) => a.uid == me).length, inWeek.where((a) => a.uid == partner).length);
+          var mine = inWeek.where((a) => a.uid == me).length;
+          var theirs = inWeek.where((a) => a.uid == partner).length;
+          for (final c in counted.values) {
+            if (w < c.length) {
+              mine += c[w].$1;
+              theirs += c[w].$2;
+            }
+          }
+          return (start, mine, theirs);
         }(),
     ];
   }
 
-  /// (mine, theirs) for one kind of activity.
+  /// (mine, theirs) for one kind of activity. Chat and items: over the
+  /// chart's weeks (counted on the server).
   (int, int) split(String kind) {
+    final c = switch (kind) {
+      'chat' => counted[ActivityKind.chat],
+      'items' => counted[ActivityKind.items],
+      _ => null,
+    };
+    if (c != null) return c.fold((0, 0), (t, w) => (t.$1 + w.$1, t.$2 + w.$2));
     final k = acts.where((a) => a.kind == kind);
     return (k.where((a) => a.uid == me).length, k.where((a) => a.uid == partner).length);
   }
 }
+
+/// The chart's weeks, oldest first: [start, end) from Monday to Monday.
+List<(DateTime, DateTime)> chartWeeks(DateTime now, {int weeks = InsightsScreen.chartWeeks}) {
+  // Calendar days, not 24-hour steps: a daylight-saving week is 167 or 169
+  // hours long.
+  final monday = now.day - (now.weekday - 1);
+  return [
+    for (var w = weeks - 1; w >= 0; w--)
+      (DateTime(now.year, now.month, monday - 7 * w), DateTime(now.year, now.month, monday - 7 * w + 7)),
+  ];
+}
+
+/// Chat messages and items per chart week, (mine, theirs): count queries
+/// (about 32 reads) instead of loading weeks of messages.
+final _countedProvider = FutureProvider.autoDispose<Map<ActivityKind, List<(int, int)>>>((ref) async {
+  final me = ref.watch(authUidProvider).value;
+  final pairId = ref.watch(pairIdProvider);
+  final partner = ref.watch(partnerUidProvider);
+  if (me == null || pairId == null || partner == null) return const {};
+  final backend = ref.watch(backendProvider);
+  final weeks = chartWeeks(DateTime.now());
+  Future<List<(int, int)>> perWeek(ActivityKind kind) => Future.wait([
+    for (final (from, to) in weeks)
+      Future.wait([
+        backend.countActivity(pairId, kind, uid: me, from: from, to: to),
+        backend.countActivity(pairId, kind, uid: partner, from: from, to: to),
+      ]).then((c) => (c[0], c[1])),
+  ]);
+  final results = await Future.wait([perWeek(ActivityKind.chat), perWeek(ActivityKind.items)]);
+  return {ActivityKind.chat: results[0], ActivityKind.items: results[1]};
+});
 
 final _insightsProvider = Provider<InsightData?>((ref) {
   final me = ref.watch(authUidProvider).value;
@@ -82,15 +129,12 @@ final _insightsProvider = Provider<InsightData?>((ref) {
   if (me == null || pair == null) return null;
   final partner = pair.partnerOf(me);
   final items = ref.watch(itemsProvider).value ?? const <Item>[];
-  final messages = ref.watch(messagesProvider).value ?? const <ChatMessage>[];
   final capsules = ref.watch(capsulesProvider).value ?? const <Capsule>[];
   final goodnights = ref.watch(goodnightsProvider).value ?? const <Goodnight>[];
   final events = ref.watch(eventsProvider).value ?? const <Countdown>[];
   final todos = ref.watch(todosProvider).value ?? const <Todo>[];
+  // Chat messages and items are counted on the server (_countedProvider).
   final acts = <Act>[
-    for (final i in items) (uid: i.senderId, at: i.createdAt, kind: 'items'),
-    for (final m in messages)
-      if (!m.isDeleted && !m.isEvent) (uid: m.senderId, at: m.createdAt, kind: 'chat'),
     for (final c in capsules) (uid: c.authorId, at: c.createdAt, kind: 'love'),
     for (final g in goodnights)
       for (final e in g.entries.entries)
@@ -111,6 +155,7 @@ final _insightsProvider = Provider<InsightData?>((ref) {
     goodnights: goodnights,
     games: ref.watch(gamesProvider).value ?? const [],
     timeline: ref.watch(timelineProvider).value ?? const [],
+    counted: ref.watch(_countedProvider).value ?? const {},
   );
 });
 
@@ -122,34 +167,6 @@ class InsightsScreen extends ConsumerWidget {
   /// How far back the activity chart goes.
   static const chartWeeks = 8;
 
-  /// Past this many messages or items, the chart makes do with what's there.
-  static const maxWindow = 4800;
-
-  /// Only the newest messages and items are loaded: load more (doubling)
-  /// until the chart's weeks are all there, or there's nothing older.
-  static void _reachBack(BuildContext context, WidgetRef ref, DateTime now) {
-    final from = DateTime(now.year, now.month, now.day - 7 * chartWeeks);
-    bool short(List<DateTime> loaded, int window) =>
-        window < maxWindow &&
-        loaded.length >= window &&
-        loaded.isNotEmpty &&
-        loaded.reduce((a, b) => a.isBefore(b) ? a : b).isAfter(from);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!context.mounted) return;
-      final messages = ref.read(messagesProvider);
-      final items = ref.read(itemsProvider);
-      if (messages.isLoading || items.isLoading) return;
-      final mWindow = ref.read(messagesWindowProvider);
-      if (short([for (final m in messages.value ?? const <ChatMessage>[]) m.createdAt], mWindow)) {
-        ref.read(messagesWindowProvider.notifier).atLeast(mWindow * 2);
-      }
-      final iWindow = ref.read(itemsWindowProvider);
-      if (short([for (final i in items.value ?? const <Item>[]) i.createdAt], iWindow)) {
-        ref.read(itemsWindowProvider.notifier).atLeast(iWindow * 2);
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final d = ref.watch(_insightsProvider);
@@ -158,7 +175,6 @@ class InsightsScreen extends ConsumerWidget {
       return Scaffold(appBar: AppBar(), body: const SkeletonPage());
     }
     final now = DateTime.now();
-    _reachBack(context, ref, now);
     final since = d.pair.anniversary ?? d.pair.pairedAt;
     final days = DateTime(now.year, now.month, now.day).difference(DateTime(since.year, since.month, since.day)).inDays;
     final couple = d.pair.mode == PairMode.couple;

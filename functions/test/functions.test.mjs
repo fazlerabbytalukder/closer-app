@@ -866,3 +866,46 @@ describe("calendar alarms", () => {
     assert.equal(alarmChanged({...e, alarm: false}, {...e, alarm: false, date: 2}), false);
   });
 });
+
+describe("the hourly job reads little", () => {
+  const {questionHour} = require("../lib/questions.js");
+  const {countdownHour} = require("../lib/streaks.js");
+  const {memberTimezonesOf} = require("../lib/common.js");
+  beforeEach(() => freshPair());
+
+  test("a pair without memberTimezones gets them from the profiles, once", async () => {
+    await db.doc(`users/${alice.uid}`).update({timezone: "Asia/Dhaka"});
+    await pairRef.update({memberTimezones: FieldValue.delete()});
+    const tzs = await memberTimezonesOf(pairRef, (await pairRef.get()).data());
+    assert.equal(tzs[alice.uid], "Asia/Dhaka");
+    assert.equal((await pairRef.get()).get(`memberTimezones.${alice.uid}`), "Asia/Dhaka");
+  });
+
+  test("the daily question is assigned once; later hours skip the pair", async () => {
+    const now = new Date();
+    await pairRef.update({timezone: "Etc/GMT-14"}); // past 07:00 there almost always
+    const pair = (await pairRef.get()).data();
+    const hour = Number(new Intl.DateTimeFormat("en-GB", {hour: "numeric", hourCycle: "h23", timeZone: "Etc/GMT-14"}).format(now));
+    if (hour < 7) return; // too early in that zone for a question (rare)
+    await questionHour(pairRef, pair, now, {});
+    const day = (await pairRef.get()).get("lastQuestionDate");
+    assert.ok(day, "recorded");
+    const q = await pairRef.collection("dailyQuestions").doc(day).get();
+    assert.ok(q.exists);
+    // Gone (as if deleted): the next hour trusts lastQuestionDate and reads nothing.
+    await q.ref.delete();
+    await questionHour(pairRef, (await pairRef.get()).data(), now, {});
+    assert.equal((await pairRef.collection("dailyQuestions").doc(day).get()).exists, false);
+  });
+
+  test("countdown reminders use each member's timezone from the pair", async () => {
+    // 08:00 in Dhaka, 03:00 in London.
+    const now = new Date("2026-06-01T02:00:00Z");
+    const c = await pairRef.collection("countdowns").add({title: "Trip", dateKey: "2026-06-01", remindDaysBefore: 1});
+    const pair = (await pairRef.get()).data();
+    await countdownHour(pairRef, pair, now, {[alice.uid]: "Asia/Dhaka", [bob.uid]: "Europe/London"});
+    const sent = (await c.get()).get("remindedFor") ?? {};
+    assert.equal(sent[alice.uid], "2026-06-01:0");
+    assert.equal(sent[bob.uid], undefined);
+  });
+});

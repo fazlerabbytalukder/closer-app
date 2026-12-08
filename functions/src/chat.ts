@@ -424,21 +424,3 @@ export async function remindGoodnight(
   }
   return sent;
 }
-
-/** Hourly: at 21:00 in each person's own time, nudge whoever hasn't said goodnight. */
-export const goodnightReminders = onSchedule(
-  {schedule: "every 60 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
-  async () => {
-    const now = new Date();
-    const pairs = await db.collection("pairs").where("status", "==", "active").get();
-    let sent = 0;
-    for (const doc of pairs.docs) {
-      try {
-        sent += await remindGoodnight(doc.ref, doc.data() as PairDoc, now);
-      } catch (e) {
-        logger.error("goodnight reminder failed", {pairId: doc.id, e});
-      }
-    }
-    logger.info("goodnightReminders", {sent});
-  },
-);

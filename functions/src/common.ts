@@ -81,6 +81,8 @@ export interface PairDoc {
   status: "active" | "unpaired";
   pairedAt: Timestamp;
   timezone?: string;
+  /** The pair's day (yyyy-mm-dd) that has its daily question already. */
+  lastQuestionDate?: string;
   /** Each member's own timezone (null: none on their profile); kept by onUserTimezone. */
   memberTimezones?: Record<string, string | null>;
   premium?: PremiumState;
@@ -177,6 +179,30 @@ export function isPremium(pair: PairDoc | undefined, now = Date.now()): boolean 
 export async function getUser(uid: string): Promise<UserDoc> {
   const snap = await db.doc(`users/${uid}`).get();
   return (snap.data() ?? {}) as UserDoc;
+}
+
+/**
+ * Each member's own timezone, from the pair doc (memberTimezones, kept by
+ * onUserTimezone), so hourly jobs needn't read profiles. A pair from before
+ * memberTimezones reads the missing profiles once and keeps them. Falls
+ * back to the pair's timezone.
+ */
+export async function memberTimezonesOf(
+  pairRef: FirebaseFirestore.DocumentReference,
+  pair: PairDoc,
+): Promise<Record<string, string>> {
+  const known = pair.memberTimezones ?? {};
+  const out: Record<string, string> = {};
+  for (const uid of pair.memberIds) {
+    let own = known[uid];
+    if (own === undefined) {
+      own = (await getUser(uid)).timezone ?? null;
+      await pairRef.update({[`memberTimezones.${uid}`]: own})
+        .catch((e) => logger.warn("memberTimezones backfill failed", {pairId: pairRef.id, e}));
+    }
+    out[uid] = own ?? pair.timezone ?? "UTC";
+  }
+  return out;
 }
 
 export function firstName(user: UserDoc | undefined, fallback = "Your person"): string {

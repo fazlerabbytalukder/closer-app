@@ -34,13 +34,13 @@ void main() {
     expect(c.read(sendsLeftProvider), 1);
   });
 
-  test('the chat loads more messages when asked, never fewer', () {
+  test('the chat loads more messages when asked, and back to the first page when it closes', () {
     final c = ProviderContainer(overrides: [pairIdProvider.overrideWithValue('p')]);
     addTearDown(c.dispose);
     expect(c.read(messagesWindowProvider), MessagesWindow.first);
     c.read(messagesWindowProvider.notifier).grow();
     expect(c.read(messagesWindowProvider), MessagesWindow.first + MessagesWindow.page);
-    c.read(messagesWindowProvider.notifier).atLeast(100);
-    expect(c.read(messagesWindowProvider), MessagesWindow.first + MessagesWindow.page);
+    c.read(messagesWindowProvider.notifier).reset();
+    expect(c.read(messagesWindowProvider), MessagesWindow.first);
   });
 }

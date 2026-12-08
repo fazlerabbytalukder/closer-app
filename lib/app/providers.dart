@@ -117,11 +117,6 @@ class ItemsWindow extends Notifier<int> {
   }
 
   void grow() => state += page;
-
-  /// At least [n] (Insights doubles it to reach back 8 weeks).
-  void atLeast(int n) {
-    if (n > state) state = n;
-  }
 }
 
 final itemsWindowProvider = NotifierProvider<ItemsWindow, int>(ItemsWindow.new);
@@ -223,9 +218,11 @@ final shrinesProvider = StreamProvider<Map<String, Shrine>>((ref) {
 });
 
 /// How many of the newest chat messages [messagesProvider] keeps live. The
-/// chat asks for more when you scroll to the top ([MessagesWindow.grow]).
+/// chat asks for more when you scroll to the top ([MessagesWindow.grow]) and
+/// goes back to [first] when it closes: every message in the window is a
+/// Firestore read each time the app starts listening again.
 class MessagesWindow extends Notifier<int> {
-  static const first = 300;
+  static const first = 100;
   static const page = 200;
 
   @override
@@ -236,9 +233,8 @@ class MessagesWindow extends Notifier<int> {
 
   void grow() => state += page;
 
-  /// At least [n] (Insights doubles it to reach back 8 weeks).
-  void atLeast(int n) {
-    if (n > state) state = n;
+  void reset() {
+    if (state > first) state = first;
   }
 }
 

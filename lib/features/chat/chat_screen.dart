@@ -78,6 +78,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   DateTime _lastTypingSent = DateTime(0);
   Timer? _typingIdle;
   Timer? _readDebounce;
+  late final MessagesWindow _window;
 
   /// Keeps "I'm in the chat" fresh, so "after viewing" messages aren't
   /// deleted while it's on screen.
@@ -99,6 +100,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void initState() {
     super.initState();
     _backend = ref.read(backendProvider);
+    _window = ref.read(messagesWindowProvider.notifier);
     ChatScreen._openCount++;
     WidgetsBinding.instance.addObserver(this);
     _text.addListener(_onTextChanged);
@@ -365,6 +367,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   @override
   void dispose() {
     ChatScreen._openCount--;
+    // Older pages loaded while scrolling up stop being live.
+    if (ChatScreen._openCount == 0) {
+      final window = _window;
+      unawaited(Future.microtask(window.reset));
+    }
     if (_covered) ChatScreen._coveredCount--;
     WidgetsBinding.instance.removeObserver(this);
     if (!_away) {
@@ -390,6 +397,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     super.dispose();
   }
 
+  /// Newest partner message already marked read: a write only when one
+  /// newer comes (not for your own sends, reactions or sync updates).
+  String? _readThrough;
+
   void _markRead() {
     // Messages arriving while the app is in the background aren't seen:
     // marking them read would let "after viewing" ones be deleted unseen.
@@ -397,7 +408,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _readDebounce?.cancel();
     _readDebounce = Timer(const Duration(milliseconds: 400), () {
       if (_away || _covered || !mounted) return;
-      unawaited(_backend.markChatRead().catchError((Object _) {}));
+      final partnerUid = ref.read(partnerUidProvider);
+      final messages = ref.read(messagesProvider).value;
+      if (messages == null) return; // marked once they've loaded
+      final id = messages
+          .lastWhere(
+            (m) => m.senderId == partnerUid,
+            orElse: () => ChatMessage(id: '', senderId: '', createdAt: DateTime(0)),
+          )
+          .id;
+      if (id == _readThrough) return;
+      _readThrough = id;
+      unawaited(
+        _backend.markChatRead().catchError((Object _) {
+          if (_readThrough == id) _readThrough = null;
+        }),
+      );
     });
   }
 
