@@ -38,6 +38,14 @@ class CalendarScreen extends ConsumerStatefulWidget {
   ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
 }
 
+/// Exact alarms allowed on this phone (asked again when the app comes back
+/// from the settings page).
+final _ringsOnTimeProvider = FutureProvider.autoDispose<bool>((ref) {
+  final listener = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(listener.dispose);
+  return EventAlarms.canRingOnTime();
+});
+
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   late DateTime _selected = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
@@ -46,6 +54,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Allowed just now: set this phone's alarms again, on the minute.
+    ref.listen(_ringsOnTimeProvider, (prev, next) {
+      final events = ref.read(eventsProvider).value;
+      if (prev?.value == false && next.value == true && events != null) {
+        unawaited(EventAlarms.sync(events, ref.read(prefsProvider)));
+      }
+    });
     if (!ref.watch(eventsProvider).hasValue || !ref.watch(countdownsProvider).hasValue) {
       return const SkeletonScaffold(title: 'Our calendar');
     }
@@ -82,6 +97,26 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 itemCount: countdowns.length,
                 separatorBuilder: (_, _) => const SizedBox(width: Space.s),
                 itemBuilder: (_, i) => _CountdownCard(c: countdowns[i], now: now, big: i == 0),
+              ),
+            ),
+            const SizedBox(height: Space.m),
+          ],
+          // An event rings as an alarm here too (your partner may have set
+          // it), but this phone hasn't allowed alarms on the minute.
+          if (upcoming.any((e) => e.alarm) && ref.watch(_ringsOnTimeProvider).value == false) ...[
+            CloserCard(
+              onTap: () => unawaited(EventAlarms.requestPermissions()),
+              child: Row(
+                children: [
+                  const Icon(Icons.alarm_rounded),
+                  const SizedBox(width: Space.m),
+                  Expanded(
+                    child: Text(
+                      'Allow alarms so they ring right on time on this phone. Tap to allow.',
+                      style: context.tt.bodyMedium,
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: Space.m),

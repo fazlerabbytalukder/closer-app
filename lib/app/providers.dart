@@ -160,6 +160,25 @@ final firstItemProvider = FutureProvider<Item?>((ref) async {
   return items.reduce((a, b) => a.createdAt.isBefore(b.createdAt) ? a : b);
 });
 
+/// A kept memory from this day in an earlier year (the most recent such
+/// year), read from the server: the live list holds only recent weeks.
+final onThisDayProvider = FutureProvider<Item?>((ref) async {
+  final id = ref.watch(pairIdProvider);
+  final since = ref.watch(pairProvider.select((p) => p.value?.pairedAt));
+  if (id == null || since == null) return null;
+  final now = DateTime.now();
+  final backend = ref.read(backendProvider);
+  for (var y = now.year - 1; y >= since.year; y--) {
+    // 29 February in a year without one: nothing that day.
+    final day = DateTime(y, now.month, now.day);
+    if (day.month != now.month) continue;
+    final found = await backend.itemsBetween(id, day, DateTime(y, now.month, now.day + 1));
+    final kept = found.where((i) => i.saveToMemories).firstOrNull;
+    if (kept != null) return kept;
+  }
+  return null;
+});
+
 final _itemDocProvider = StreamProvider.family<Item?, String>((ref, id) {
   final pairId = ref.watch(pairIdProvider);
   if (pairId == null) return Stream.value(null);

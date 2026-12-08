@@ -678,6 +678,8 @@ class FirebaseBackend implements CloserBackend {
     _ => 'Something went wrong.',
   };
 
+  bool _flushAgain = false;
+
   /// Sends the queued items in order. Stops at the first network failure (and
   /// tries again later); drops items that fail for good (limit, unpaired).
   Future<void> _flushQueue() {
@@ -685,12 +687,21 @@ class FirebaseBackend implements CloserBackend {
     // inside the body: a body that returns before its first await would
     // clear it before it was set, leaving a finished future stuck here).
     final running = _flushing;
-    if (running != null) return running;
+    if (running != null) {
+      // It works from a list read before this call: go round once more
+      // after it (a retry tapped now was still marked failed in that list).
+      _flushAgain = true;
+      return running;
+    }
     final flush = _flushOnce();
     _flushing = flush;
     unawaited(
       flush.whenComplete(() {
         if (identical(_flushing, flush)) _flushing = null;
+        if (_flushAgain) {
+          _flushAgain = false;
+          unawaited(_flushQueue());
+        }
       }),
     );
     return flush;
@@ -737,6 +748,7 @@ class FirebaseBackend implements CloserBackend {
         if (e.kind == QueuedKind.chat) {
           debugPrint('Offline queue: ${e.itemId} failed: $err');
           await _queue.markFailed(e.itemId, _failureReason(err));
+          _takeBackStandIn(e.pairId, e.itemId);
           continue;
         }
         // Limit reached, unpaired, image rejected: it can't ever go out.
@@ -785,6 +797,18 @@ class FirebaseBackend implements CloserBackend {
   Future<Item?> firstItem(String pairId) async {
     final q = await _db.collection('pairs/$pairId/items').orderBy('createdAt').limit(1).get();
     return q.docs.isEmpty ? null : Item.fromJson(q.docs.first.id, q.docs.first.data());
+  }
+
+  @override
+  Future<List<Item>> itemsBetween(String pairId, DateTime from, DateTime to, {int limit = 10}) async {
+    final q = await _db
+        .collection('pairs/$pairId/items')
+        .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
+        .where('createdAt', isLessThan: Timestamp.fromDate(to))
+        .orderBy('createdAt')
+        .limit(limit)
+        .get();
+    return [for (final d in q.docs) Item.fromJson(d.id, d.data())];
   }
 
   @override
@@ -1723,6 +1747,7 @@ class FirebaseBackend implements CloserBackend {
       // chat shows it with "Tap to retry" (even after a restart).
       final reason = e is FirebaseException && e.plugin == 'firebase_storage' ? 'Upload failed' : _failureReason(e);
       await _queue.markFailed(messageId, reason);
+      _takeBackStandIn(pairId, messageId);
       throw SendFailedKeptException(reason);
     } finally {
       _sending.remove(messageId);
@@ -1862,6 +1887,19 @@ class FirebaseBackend implements CloserBackend {
     } on Object catch (e) {
       debugPrint('sweep stranded uploads: $e');
     }
+  }
+
+  /// A send that failed for good but stays on this phone ("Tap to retry"):
+  /// its "Sending…" stand-in leaves the partner's chat meanwhile. A retry
+  /// writes the whole message again (see _deliverChat).
+  void _takeBackStandIn(String pairId, String messageId) {
+    _announced.remove(messageId);
+    unawaited(
+      _db
+          .doc('pairs/$pairId/messages/$messageId')
+          .delete()
+          .catchError((Object e) => debugPrint('take back stand-in: $e')),
+    );
   }
 
   @override

@@ -44,11 +44,26 @@ abstract final class AlwaysWithMe {
   static Item? memoryOfTheDay(List<Item> items, {required String partnerUid, required DateTime now}) {
     bool usable(Item i) =>
         i.saveToMemories && i.thumbPath != null && (i.type == ItemType.photo || i.type == ItemType.location);
-    var pool = items.where((i) => usable(i) && i.senderId == partnerUid).toList();
+    // A memory, not today's photo (it's on the other widget already).
+    final today = DateTime(now.year, now.month, now.day);
+    bool older(Item i) => i.createdAt.isBefore(today);
+    var pool = items.where((i) => usable(i) && older(i) && i.senderId == partnerUid).toList();
+    if (pool.isEmpty) pool = items.where((i) => usable(i) && older(i)).toList();
     if (pool.isEmpty) pool = items.where(usable).toList();
     if (pool.isEmpty) return null;
-    pool.sort((a, b) => a.createdAt.compareTo(b.createdAt));
-    return pool[_dayIndex(now) % pool.length];
+    // By a hash of the day over the ids, not an index into the list: a new
+    // photo or a longer list doesn't move it (LiveSync also keeps the day's
+    // pick, see there).
+    final day = _dayIndex(now);
+    // FNV-1a: the same on every run (Object.hash isn't).
+    int score(Item i) {
+      var h = 0x811c9dc5;
+      for (final c in '${i.id}#$day'.codeUnits) {
+        h = ((h ^ c) * 0x01000193) & 0xffffffff;
+      }
+      return h;
+    }
+    return pool.reduce((a, b) => score(a) <= score(b) ? a : b);
   }
 
   /// "Together right now", "Saw each other 5 h ago", "12 days since we met".

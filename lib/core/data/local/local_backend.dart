@@ -640,6 +640,15 @@ class LocalBackend implements CloserBackend {
   }
 
   @override
+  Future<List<Item>> itemsBetween(String pairId, DateTime from, DateTime to, {int limit = 10}) async {
+    final all = await watchItems(pairId, limit: 100000).first;
+    return (all.where((i) => !i.createdAt.isBefore(from) && i.createdAt.isBefore(to)).toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt)))
+        .take(limit)
+        .toList();
+  }
+
+  @override
   Future<Item?> firstItem(String pairId) async {
     final items = _sub('items', pairId).entries.map((e) => Item.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)));
     return items.isEmpty ? null : items.reduce((a, b) => a.createdAt.isBefore(b.createdAt) ? a : b);

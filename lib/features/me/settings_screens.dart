@@ -267,13 +267,31 @@ Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
 /// Exports the memories (of [pairId], or the current pair) and opens the
 /// download link or the share sheet. Also used after unpairing (pairing_screens).
 Future<void> exportAndShareMemories(BuildContext context, CloserBackend backend, {String? pairId}) async {
+  // It takes minutes on the server: one at a time, and say it's under way.
+  if (_exporting) {
+    showToast(context, 'Your export is still being made. It opens when it’s ready.', icon: Icons.hourglass_top_rounded);
+    return;
+  }
+  _exporting = true;
+  showToast(
+    context,
+    'Making your export… This can take a few minutes. It opens when it’s ready.',
+    icon: Icons.hourglass_top_rounded,
+  );
   String? path;
-  final ok = await runAction(context, () async => path = await backend.exportMemories(pairId: pairId));
-  if (!ok || path == null || !context.mounted) return;
+  bool ok;
+  try {
+    ok = await runAction(context, () async => path = await backend.exportMemories(pairId: pairId));
+  } finally {
+    _exporting = false;
+  }
+  if (!ok || path == null) return;
   if (path!.startsWith('http')) {
+    // Opens even if you've moved to another screen meanwhile.
     await launchUrl(Uri.parse(path!), mode: LaunchMode.externalApplication);
     return;
   }
+  if (!context.mounted) return;
   final dir = Directory(path!);
   final files = dir.existsSync() ? dir.listSync().whereType<File>().map((f) => XFile(f.path)).toList() : <XFile>[];
   if (files.isEmpty) {
@@ -282,6 +300,8 @@ Future<void> exportAndShareMemories(BuildContext context, CloserBackend backend,
   }
   await SharePlus.instance.share(ShareParams(files: files, text: 'Duosy memories export'));
 }
+
+bool _exporting = false;
 
 /// Privacy & data: export, unpair, delete account, sign out (F13, plan 12).
 class PrivacyScreen extends ConsumerWidget {

@@ -71,7 +71,12 @@ abstract final class EventAlarms {
     final at = now ?? DateTime.now();
     final wanted = plan(events, at);
     // Same alarms as last time (another field of an event changed): nothing to do.
-    final sig = [for (final (id, ringAt, e) in wanted) '$id@${ringAt.millisecondsSinceEpoch}:${e.title}${e.emoji}'].join(',');
+    // Exact alarms allowed since: set again, on the minute this time.
+    final onTime = await canRingOnTime();
+    final sig = [
+      'exact:$onTime',
+      for (final (id, ringAt, e) in wanted) '$id@${ringAt.millisecondsSinceEpoch}:${e.title}${e.emoji}',
+    ].join(',');
     if (sig == _lastSig) return;
     _lastSig = sig;
     try {
@@ -148,6 +153,18 @@ abstract final class EventAlarms {
 
   /// Asks for what makes the alarm ring on time and loudly: notifications,
   /// and exact alarms (Android 12+; a settings page on some phones).
+  /// Whether alarms ring on the minute (Android 14+ denies exact alarms
+  /// until the user allows them; without that they may ring late).
+  static Future<bool> canRingOnTime() async {
+    if (!Platform.isAndroid) return true;
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      return await android?.canScheduleExactNotifications() ?? true;
+    } on Object catch (_) {
+      return true;
+    }
+  }
+
   static Future<void> requestPermissions() async {
     if (!Platform.isAndroid) return;
     try {

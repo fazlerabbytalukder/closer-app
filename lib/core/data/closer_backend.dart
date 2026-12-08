@@ -113,6 +113,10 @@ abstract class CloserBackend {
   /// The pair's first item ever (the live list only has the newest ones).
   Future<Item?> firstItem(String pairId);
 
+  /// Items sent between [from] and [to] (any age: the live list holds only
+  /// the newest), oldest first, at most [limit].
+  Future<List<Item>> itemsBetween(String pairId, DateTime from, DateTime to, {int limit = 10});
+
   /// One item, live (null once deleted).
   Stream<Item?> watchItem(String pairId, String itemId);
 

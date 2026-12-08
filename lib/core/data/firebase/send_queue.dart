@@ -152,7 +152,17 @@ class SendQueue {
 
   Future<List<QueuedSend>> _load() async {
     if (_items != null) return _items!;
-    final raw = (await _prefs).getStringList(_key) ?? const [];
+    return _items = await _readDisk();
+  }
+
+  /// The queue as stored, re-read: the chat head runs its own engine (and
+  /// SendQueue) on the same prefs, so a cached copy may be behind.
+  Future<List<QueuedSend>> _readDisk() async {
+    final prefs = await _prefs;
+    try {
+      await prefs.reload();
+    } on Object catch (_) {}
+    final raw = prefs.getStringList(_key) ?? const [];
     final items = <QueuedSend>[];
     for (final s in raw) {
       try {
@@ -161,7 +171,22 @@ class SendQueue {
         debugPrint('SendQueue: dropping unreadable entry: $e');
       }
     }
-    return _items = items;
+    return items;
+  }
+
+  Future<void> _lock = Future.value();
+
+  /// One change at a time, made to the stored list as it is now (another
+  /// engine may have changed it), then saved.
+  Future<T> _mutate<T>(FutureOr<T> Function(List<QueuedSend> items) change) {
+    final run = _lock.then((_) async {
+      final items = _items = await _readDisk();
+      final out = await change(items);
+      await _save();
+      return out;
+    });
+    _lock = run.then((_) {}, onError: (Object _) {});
+    return run;
   }
 
   Future<void> _save() async {
@@ -170,10 +195,7 @@ class SendQueue {
     _changes.add(items.length);
   }
 
-  Future<void> _append(QueuedSend entry) async {
-    (await _load()).add(entry);
-    await _save();
-  }
+  Future<void> _append(QueuedSend entry) => _mutate((items) => items.add(entry));
 
   /// Copies [source] into the queue's folder as `<id><ext>`.
   Future<String> _copy(String source, String id, {String fallbackExt = '.jpg'}) async {
@@ -192,8 +214,7 @@ class SendQueue {
   /// "Tap to retry": back to waiting, so the next flush sends it.
   Future<void> clearFailed(String itemId) => _setFailed(itemId, null);
 
-  Future<void> _setFailed(String itemId, String? reason) async {
-    final items = await _load();
+  Future<void> _setFailed(String itemId, String? reason) => _mutate((items) {
     final i = items.indexWhere((e) => e.itemId == itemId);
     if (i < 0) return;
     final e = items[i];
@@ -209,14 +230,17 @@ class SendQueue {
       request: e.request,
       data: data,
     );
-    await _save();
-  }
+  });
 
   /// [itemId] is still waiting (not sent, failed or thrown away).
   Future<bool> has(String itemId) async => (await _load()).any((e) => e.itemId == itemId);
 
-  /// Waiting sends, oldest first.
-  Future<List<QueuedSend>> items() async => List.unmodifiable(await _load());
+  /// Waiting sends, oldest first (as stored now: the chat head may have
+  /// added some).
+  Future<List<QueuedSend>> items() async {
+    await _lock;
+    return List.unmodifiable(_items = await _readDisk());
+  }
 
   /// Number of waiting sends for [uid]: now, then on every change.
   Stream<int> watchCount(String? uid) {
@@ -341,7 +365,11 @@ class SendQueue {
   // Stored as {uid, failure} so each signed-in user sees only their own.
 
   Future<List<Map<String, dynamic>>> _loadFailed() async {
-    final raw = (await _prefs).getStringList(_failedKey) ?? const [];
+    final prefs = await _prefs;
+    try {
+      await prefs.reload();
+    } on Object catch (_) {}
+    final raw = prefs.getStringList(_failedKey) ?? const [];
     final out = <Map<String, dynamic>>[];
     for (final s in raw) {
       try {
@@ -402,11 +430,11 @@ class SendQueue {
 
   /// Drops [itemId] (sent, or failed for good) and deletes its file copy.
   Future<void> remove(String itemId) async {
-    final items = await _load();
-    final gone = items.where((e) => e.itemId == itemId).toList();
-    if (gone.isEmpty) return;
-    items.removeWhere((e) => e.itemId == itemId);
-    await _save();
+    final gone = await _mutate((items) {
+      final gone = items.where((e) => e.itemId == itemId).toList();
+      items.removeWhere((e) => e.itemId == itemId);
+      return gone;
+    });
     for (final e in gone) {
       final f = e.file;
       if (f == null) continue;

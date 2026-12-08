@@ -216,17 +216,32 @@ export async function markActivity(pairId: string, uid: string): Promise<void> {
   let newYear = false;
   let members: string[] = [];
   let count = 0;
+  /** The pair's streak and plant after [uid]'s activity, and whether that changes them. */
+  const apply = (pair: PairDoc) => {
+    const today = localDateKey(new Date(), pair.timezone);
+    const before = JSON.stringify({streak: readStreak(pair), plant: readPlant(pair)});
+    const s = settle(readStreak(pair), readPlant(pair), today, isPremium(pair));
+    if (!s.streak.activeToday.includes(uid)) s.streak.activeToday.push(uid);
+    const bothActive = pair.memberIds.every((m) => s.streak.activeToday.includes(m));
+    const grows = bothActive && s.streak.lastBothActiveDate !== today;
+    const same = !grows && JSON.stringify({streak: s.streak, plant: s.plant}) === before;
+    return {today, s, same};
+  };
   try {
+    // Most activity (every chat message) is from someone already counted
+    // today: then nothing changes, and the pair doc isn't written (each write
+    // costs a read on both phones and holds up other pair transactions).
+    const first = (await pairRef.get()).data() as PairDoc | undefined;
+    if (!first || first.status === "unpaired" || apply(first).same) return;
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(pairRef);
       const pair = snap.data() as PairDoc | undefined;
       if (!pair || pair.status === "unpaired") return;
       members = pair.memberIds;
-      const today = localDateKey(new Date(), pair.timezone);
-      const s = settle(readStreak(pair), readPlant(pair), today, isPremium(pair));
+      const {today, s, same} = apply(pair);
+      if (same) return;
       const streak = s.streak;
       const plant = s.plant;
-      if (!streak.activeToday.includes(uid)) streak.activeToday.push(uid);
       const bothActive = pair.memberIds.every((m) => streak.activeToday.includes(m));
       if (bothActive && streak.lastBothActiveDate !== today) {
         streak.count = streak.count > 0 ? streak.count + 1 : 1;

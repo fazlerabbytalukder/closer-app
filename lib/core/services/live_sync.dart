@@ -68,6 +68,7 @@ class LiveSync {
 
   static const _kItem = notifiedItemKey;
   static const _kTap = notifiedTapKey;
+  static const _kMemory = 'always_memory_v1';
   static const _kReveal = 'notified_reveal';
   static const _kGames = 'notified_games';
   static const _kMiss = 'notified_miss';
@@ -113,12 +114,29 @@ class LiveSync {
     }
     final now = DateTime.now();
     final partnerName = (pair.nicknames[me]?.isNotEmpty ?? false) ? pair.nicknames[me]! : partner?.displayName ?? '';
-    final memory = AlwaysWithMe.memoryOfTheDay(
-      _ref.read(itemsProvider).value ?? const [],
-      partnerUid: partnerUid,
-      now: now,
-    );
-    final memoryImage = memory == null ? null : await backend.resolveImage(memory.thumbPath);
+    // The day's memory is picked once and kept until tomorrow (the photo
+    // mustn't change during the day as items come and go).
+    final prefs = _ref.read(prefsProvider);
+    final todayKey = dayKey(now);
+    String? memoryId;
+    String? memoryThumb;
+    final kept = prefs.getString(_kMemory)?.split('|');
+    if (kept != null && kept.length == 3 && kept[0] == todayKey) {
+      memoryId = kept[1];
+      memoryThumb = kept[2];
+    } else {
+      final memory = AlwaysWithMe.memoryOfTheDay(
+        _ref.read(itemsProvider).value ?? const [],
+        partnerUid: partnerUid,
+        now: now,
+      );
+      if (memory != null && memory.thumbPath != null) {
+        memoryId = memory.id;
+        memoryThumb = memory.thumbPath;
+        await prefs.setString(_kMemory, '$todayKey|${memory.id}|${memory.thumbPath}');
+      }
+    }
+    final memoryImage = memoryThumb == null ? null : await backend.resolveImage(memoryThumb);
     final heartUntil = partnerTap?.createdAt.add(const Duration(hours: 1));
     await WidgetBridge.sync(
       WidgetSnapshot(
@@ -147,7 +165,7 @@ class LiveSync {
         tapEmoji: partnerTap?.info.emoji ?? '',
         lastMetAt: pair.lastMetAt,
         memoryImage: memoryImage,
-        memoryId: memory?.id,
+        memoryId: memoryId,
         alwaysMessage: AlwaysWithMe.message(
           mode: pair.mode,
           now: now,

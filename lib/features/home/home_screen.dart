@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -1292,19 +1293,19 @@ class _OnThisDay extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final items = ref.watch(itemsProvider).value ?? const <Item>[];
-    final now = DateTime.now();
-    final match = items.where((i) {
-      final d = i.createdAt;
-      return i.saveToMemories && d.month == now.month && d.day == now.day && d.year < now.year;
-    }).firstOrNull;
+    final match = ref.watch(onThisDayProvider).value;
     if (match == null) return const SizedBox.shrink();
+    final now = DateTime.now();
+    // Older than free Memories shows: the same lock as there.
+    final locked =
+        !ref.watch(isPlusProvider) &&
+        match.createdAt.isBefore(now.subtract(const Duration(days: FreeLimits.memoriesDays)));
     final years = now.year - match.createdAt.year;
     final image = ref.watch(imageUrlProvider(match.thumbPath)).value;
     return Padding(
       padding: const EdgeInsets.only(top: Space.m),
       child: CloserCard(
-        onTap: () => context.push('/item/${match.id}'),
+        onTap: () => context.push(locked ? '/paywall?from=memories' : '/item/${match.id}'),
         child: Row(
           children: [
             ClipRRect(

@@ -425,25 +425,37 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
     super.dispose();
   }
 
-  DateTime _at9(DateTime d) => DateTime(d.year, d.month, d.day, 9);
-
   List<_When> _options(Pair? pair, List<Countdown> countdowns) {
     final now = DateTime.now();
+    // 09:00 for the reader: a letter to a partner hours behind mustn't open
+    // in their night. ('UTC' is a profile whose phone hasn't said yet.)
+    final tz = ref.watch(partnerProvider).value?.timezone;
+    final zone = tz == null || tz.isEmpty || tz == 'UTC' ? null : tz;
+    final n = zone == null ? now : wallClockIn(zone, now);
+    DateTime at9(int y, int m, int d) => zone == null ? DateTime(y, m, d, 9) : instantIn(zone, y, m, d, 9, 0);
+    // The same day of a later month or year, or its last day ("in a month"
+    // from 31 January is 28/29 February, not 3 March).
+    DateTime onDay(int y, int m, int d) {
+      final last = DateTime(y, m + 1, 0).day;
+      final when = DateTime(y, m);
+      return at9(when.year, when.month, d > last ? last : d);
+    }
+
     final out = <_When>[
-      (label: 'Tomorrow', at: _at9(now.add(const Duration(days: 1)))),
-      (label: 'In a week', at: _at9(now.add(const Duration(days: 7)))),
-      (label: 'In a month', at: _at9(DateTime(now.year, now.month + 1, now.day))),
-      (label: 'In a year', at: _at9(DateTime(now.year + 1, now.month, now.day))),
+      (label: 'Tomorrow', at: at9(n.year, n.month, n.day + 1)),
+      (label: 'In a week', at: at9(n.year, n.month, n.day + 7)),
+      (label: 'In a month', at: onDay(n.year, n.month + 1, n.day)),
+      (label: 'In a year', at: onDay(n.year + 1, n.month, n.day)),
     ];
     final a = pair?.anniversary;
     if (a != null) {
-      var next = DateTime(now.year, a.month, a.day, 9);
-      if (!next.isAfter(now)) next = DateTime(now.year + 1, a.month, a.day, 9);
+      var next = onDay(n.year, a.month, a.day);
+      if (!next.isAfter(now)) next = onDay(n.year + 1, a.month, a.day);
       out.add((label: 'Our anniversary 💞', at: next));
     }
     for (final c in countdowns.take(3)) {
       final d = c.nextOccurrence(now);
-      if (d.isAfter(now)) out.add((label: '${c.emoji} ${c.title}', at: c.hasTime ? d : _at9(d)));
+      if (d.isAfter(now)) out.add((label: '${c.emoji} ${c.title}', at: c.hasTime ? d : DateTime(d.year, d.month, d.day, 9)));
     }
     return out;
   }
