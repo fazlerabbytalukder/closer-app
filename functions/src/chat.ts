@@ -376,6 +376,11 @@ export const onGoodnightWritten = onDocumentWritten(
   },
 );
 
+/** The goodnight night in [tz] at [now]: today, or yesterday before 05:00 (Goodnight.keyFor). */
+function nightKey(now: Date, tz: string): string {
+  return localDateKey(new Date(now.getTime() - 5 * 3600 * 1000), tz);
+}
+
 /**
  * Nudges each member of [pair] who hasn't said goodnight yet, at 21:00 in
  * their own timezone (partners can live apart). Returns how many were told.
@@ -413,22 +418,19 @@ export async function remindGoodnight(
     const tz = own ?? pair.timezone;
     if (localHour(now, tz) !== GOODNIGHT_HOUR) continue;
     // The app files tonight under the date on the person's own phone, or
-    // joins the partner's doc a day either side (they live in another
-    // timezone) when the partner said goodnight in the last 14 hours.
-    const DAY = 24 * 3600 * 1000;
-    const keys = [localDateKey(now, tz), localDateKey(new Date(now.getTime() - DAY), tz),
-      localDateKey(new Date(now.getTime() + DAY), tz)];
-    const all = await Promise.all(keys.map(entriesOf));
-    const recent = (e: unknown) => {
-      const at = (e as {sentAt?: {toMillis?: () => number}} | undefined)?.sentAt?.toMillis?.() ?? 0;
-      return Math.abs(now.getTime() - at) <= 14 * 3600 * 1000;
-    };
-    const entries: Record<string, unknown> = {...all[0]};
-    for (const other of all.slice(1)) {
-      for (const [who, e] of Object.entries(other)) if (!(who in entries) && recent(e)) entries[who] = e;
+    // under the partner's night when they live in another timezone and
+    // either of them already wrote there (Goodnight.tonight in the app).
+    const partner = pair.memberIds.find((m) => m !== uid);
+    let entries = await entriesOf(localDateKey(now, tz));
+    const theirTz = partner ? known[partner] : undefined;
+    if (!(uid in entries) && !(partner && partner in entries) && theirTz) {
+      const theirKey = nightKey(now, theirTz);
+      if (theirKey !== localDateKey(now, tz)) {
+        const theirs = await entriesOf(theirKey);
+        if (uid in theirs || (partner && partner in theirs)) entries = theirs;
+      }
     }
     if (uid in entries) continue;
-    const partner = pair.memberIds.find((m) => m !== uid);
     const partnerName = partner ? firstName(await userOf(partner), "your person") : "your person";
     await notify(uid, {
       channel: "chat",

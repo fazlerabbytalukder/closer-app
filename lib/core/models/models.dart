@@ -2211,7 +2211,7 @@ class TimelineEntry {
     id: id,
     // The day itself (dateKey), so a partner in another timezone sees the
     // same date; older entries only have the instant.
-    date: parseDayKey(j['dateKey']) ?? _date(j['date']) ?? DateTime.now(),
+    date: _dayOf(j['dateKey'], j['date']) ?? DateTime.now(),
     title: _typed(j['title']),
     emoji: j['emoji'] as String? ?? '💞',
     note: _typed(j['note']),
@@ -2221,6 +2221,15 @@ class TimelineEntry {
 
   static const maxTitle = 60;
   static const maxNote = 500;
+
+  /// [key] unless an older app moved the date without it (the instant is
+  /// then more than a day and a half away from that day).
+  static DateTime? _dayOf(Object? key, Object? at) {
+    final day = parseDayKey(key);
+    final when = _date(at);
+    if (day == null || when == null) return day ?? when;
+    return day.difference(when).inHours.abs() > 36 ? when : day;
+  }
 
   static const presets = [
     ('💬', 'Our first conversation'),
@@ -3231,26 +3240,28 @@ class Goodnight {
     return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   }
 
-  /// How recent the partner's goodnight must be to count as this night when
-  /// it's filed under a neighbouring date (they're in another timezone).
-  static const sameNightWindow = Duration(hours: 14);
-
-  /// Tonight's ritual for whoever is asking: the doc for [now]'s night, or
-  /// one dated a day either side where [partnerUid] said goodnight within
-  /// [sameNightWindow] (and [me] hasn't yet). Partners in different
-  /// timezones file the same night under different dates; without this
-  /// each would wait for the other on their own date.
-  static Goodnight? tonight(List<Goodnight> all, DateTime now, {String? me, String? partnerUid}) {
+  /// Tonight's ritual for whoever is asking: the doc for [now]'s night on
+  /// this phone, or, when the partner lives in another timezone and their
+  /// own night (on their clock) is a different date, theirs. That one
+  /// counts once either of you wrote in it, so a goodnight said in the
+  /// partner's morning answers their night. Same timezone: always this
+  /// phone's night, as before.
+  static Goodnight? tonight(
+    List<Goodnight> all,
+    DateTime now, {
+    String? me,
+    String? partnerUid,
+    String? partnerTimezone,
+  }) {
     final key = keyFor(now);
     final exact = all.where((g) => g.night == key).firstOrNull;
     if (exact != null && (exact.doneBy(partnerUid) || exact.doneBy(me))) return exact;
-    if (partnerUid != null) {
-      for (final g in all) {
-        if (g.night == key || g.doneBy(me)) continue;
-        final at = g.entries[partnerUid]?.sentAt;
-        if (at != null && now.difference(at).abs() <= sameNightWindow) return g;
-      }
-    }
+    final zone = partnerTimezone;
+    if (zone == null || zone.isEmpty || zone == 'UTC') return exact;
+    final theirKey = keyFor(wallClockIn(zone, now));
+    if (theirKey == key) return exact;
+    final theirs = all.where((g) => g.night == theirKey).firstOrNull;
+    if (theirs != null && (theirs.doneBy(partnerUid) || theirs.doneBy(me))) return theirs;
     return exact;
   }
 

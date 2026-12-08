@@ -79,6 +79,28 @@ void main() {
       expect(back.entries['a']!.kiss, isTrue);
     });
 
+    test("tonight: this phone's night, or the partner's when they live elsewhere and one of you wrote there", () {
+      final now = DateTime.now();
+      final mine = Goodnight.keyFor(now);
+      // UTC+14 and UTC-11 are 25 hours apart: at least one has another night.
+      final zone = Goodnight.keyFor(wallClockIn('Pacific/Kiritimati', now)) != mine ? 'Pacific/Kiritimati' : 'Pacific/Pago_Pago';
+      final theirs = Goodnight.keyFor(wallClockIn(zone, now));
+      expect(theirs, isNot(mine));
+      final partnerSaid = Goodnight(night: theirs, entries: {'p': GoodnightEntry(kiss: true, sentAt: now)});
+      final iJoined = Goodnight(
+        night: theirs,
+        entries: {'p': GoodnightEntry(kiss: true, sentAt: now), 'me': GoodnightEntry(kiss: true, sentAt: now)},
+      );
+      expect(Goodnight.tonight([partnerSaid], now, me: 'me', partnerUid: 'p', partnerTimezone: zone)?.night, theirs);
+      // After answering in their night it stays done on this phone too.
+      expect(Goodnight.tonight([iJoined], now, me: 'me', partnerUid: 'p', partnerTimezone: zone)!.doneBy('me'), isTrue);
+      // Same timezone (or not known yet): only this phone's night.
+      expect(Goodnight.tonight([partnerSaid], now, me: 'me', partnerUid: 'p'), isNull);
+      // Something already written in this phone's night wins.
+      final here = Goodnight(night: mine, entries: {'me': GoodnightEntry(kiss: true, sentAt: now)});
+      expect(Goodnight.tonight([partnerSaid, here], now, me: 'me', partnerUid: 'p', partnerTimezone: zone)?.night, mine);
+    });
+
     test('an empty goodnight is rejected', () {
       expect(() => checkGoodnight(const GoodnightEntry()), throwsA(isA<CloserException>()));
       checkGoodnight(const GoodnightEntry(kiss: true));

@@ -108,8 +108,10 @@ final itemsProvider = StreamProvider<List<Item>>((ref) {
 /// How many of the newest items [itemsProvider] keeps live. Memories asks
 /// for more as it scrolls ([ItemsWindow.grow]); all of them stay live, so a
 /// new item or an edit to an old one shows everywhere. Each step re-reads
-/// the whole window, so steps are big, and it goes back to [first] when the
-/// app is put away (instead of every later reconnect re-reading all of it).
+/// the whole window, so steps are big, and it goes back to [first] once the
+/// app has been put away for a while (instead of every later reconnect
+/// re-reading all of it). Not at once: sharing a photo or the picker hides
+/// the app too, and the scroll position mustn't jump back.
 class ItemsWindow extends Notifier<int> {
   static const first = 200;
   static const page = 200;
@@ -117,8 +119,18 @@ class ItemsWindow extends Notifier<int> {
   @override
   int build() {
     ref.watch(pairIdProvider);
-    final away = AppLifecycleListener(onHide: reset);
-    ref.onDispose(away.dispose);
+    Timer? later;
+    final away = AppLifecycleListener(
+      onHide: () {
+        later?.cancel();
+        later = Timer(const Duration(minutes: 5), reset);
+      },
+      onShow: () => later?.cancel(),
+    );
+    ref.onDispose(() {
+      later?.cancel();
+      away.dispose();
+    });
     return first;
   }
 
@@ -294,6 +306,7 @@ final tonightProvider = Provider<Goodnight?>((ref) {
     _now(ref),
     me: ref.watch(authUidProvider).value,
     partnerUid: ref.watch(partnerUidProvider),
+    partnerTimezone: ref.watch(partnerProvider).value?.timezone,
   );
 });
 
