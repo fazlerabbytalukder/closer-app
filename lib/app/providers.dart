@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
@@ -381,18 +382,23 @@ final gamesProvider = StreamProvider<List<Game>>((ref) {
 
 /// Resolves an image reference (local path or storage path) for display.
 /// A lookup that failed (offline) is tried again when the connection comes
-/// back and every minute, instead of leaving the picture blank until the
-/// app restarts.
+/// back, and after a wait that doubles from a minute up to half an hour (a
+/// photo that's gone shouldn't be asked for every minute), instead of
+/// leaving the picture blank until the app restarts.
 final imageUrlProvider = FutureProvider.family<String?, String?>((ref, refPath) async {
   final url = await ref.watch(backendProvider).resolveImage(refPath);
-  if (url == null && refPath != null && refPath.isNotEmpty && !refPath.startsWith('/')) {
+  if (refPath == null) return url;
+  if (url != null) {
+    _imageTries.remove(refPath);
+  } else if (refPath.isNotEmpty && !refPath.startsWith('/')) {
     void back() {
       if (ChatMediaCache.online.value) ref.invalidateSelf();
     }
 
+    final tries = _imageTries[refPath] = (_imageTries[refPath] ?? 0) + 1;
     ChatMediaCache.watchNetwork();
     ChatMediaCache.online.addListener(back);
-    final again = Timer(const Duration(minutes: 1), ref.invalidateSelf);
+    final again = Timer(Duration(minutes: math.min(30, 1 << math.min(tries - 1, 5))), ref.invalidateSelf);
     ref.onDispose(() {
       ChatMediaCache.online.removeListener(back);
       again.cancel();
@@ -400,6 +406,9 @@ final imageUrlProvider = FutureProvider.family<String?, String?>((ref, refPath) 
   }
   return url;
 });
+
+/// Failed lookups in a row, per photo, for [imageUrlProvider]'s wait.
+final _imageTries = <String, int>{};
 
 // ------------------------------------------------------------- settings
 

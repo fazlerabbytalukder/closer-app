@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -100,7 +103,10 @@ class DiscardGuard extends StatelessWidget {
         );
         if (!ok) return;
       }
-      if (nav.mounted) nav.pop();
+      if (!nav.mounted) return;
+      // Opened on its own (a link from a notification): back leaves the
+      // app, as it would without the guard.
+      nav.canPop() ? nav.pop() : unawaited(SystemNavigator.pop());
     },
     child: child,
   );

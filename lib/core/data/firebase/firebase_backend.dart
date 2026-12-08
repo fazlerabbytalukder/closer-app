@@ -782,6 +782,17 @@ class FirebaseBackend implements CloserBackend {
     await _call('grantRewardedSends', {});
   }
 
+  Future<void> _recheckImage(String ref, String saved) async {
+    try {
+      final url = await _storage.ref(ref).getDownloadURL();
+      if (url != saved) await _savedUrls.put(ref, url);
+    } on FirebaseException catch (e) {
+      if (e.code == 'object-not-found') await _savedUrls.forget(ref);
+    } on Object catch (_) {
+      // Offline: the saved address stays.
+    }
+  }
+
   @override
   Future<String?> resolveImage(String? ref) {
     if (ref == null || ref.isEmpty) return Future.syncValue(null);
@@ -792,8 +803,13 @@ class FirebaseBackend implements CloserBackend {
     return _urlCache.putIfAbsent(ref, () async {
       // Looked up before (this or an earlier run): no network needed, and
       // the image cache has the photo under this address if it was shown.
+      // Checked again in the background: an address that changed (or a
+      // file that's gone) is right from the next start.
       final saved = await _savedUrls.get(ref);
-      if (saved != null) return saved;
+      if (saved != null) {
+        unawaited(_recheckImage(ref, saved));
+        return saved;
+      }
       try {
         final url = await _storage.ref(ref).getDownloadURL();
         unawaited(_savedUrls.put(ref, url));
