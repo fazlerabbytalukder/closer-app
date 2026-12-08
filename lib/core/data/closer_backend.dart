@@ -110,6 +110,9 @@ abstract class CloserBackend {
   Future<void> dismissFailedSends();
   Stream<List<Item>> watchItems(String pairId, {int limit = 200});
 
+  /// The pair's first item ever (the live list only has the newest ones).
+  Future<Item?> firstItem(String pairId);
+
   /// One item, live (null once deleted).
   Stream<Item?> watchItem(String pairId, String itemId);
 
@@ -364,6 +367,9 @@ abstract class CloserBackend {
 
   // ---------------------------------------------------------------- games
   Stream<List<Game>> watchGames(String pairId);
+
+  /// One game, however old (watchGames lists only recent ones); null if it's gone.
+  Stream<Game?> watchGame(String pairId, String gameId);
 
   /// Starts a game about you, from [source]'s questions. With [questionIds]
   /// (your own, up to 5) those are used; a game is topped up to 5 with

@@ -352,6 +352,21 @@ export const onGoodnightWritten = onDocumentWritten(
     const pairId = event.params.pairId;
     const pair = (await db.doc(`pairs/${pairId}`).get()).data() as PairDoc | undefined;
     if (!pair || pair.status !== "active") return;
+    // The insights count of nights you both said goodnight: the app only
+    // loads recent nights, so the server keeps the running total. The marker
+    // doc makes a redelivered event count once.
+    if (pair.memberIds.every((m) => m in after) && !pair.memberIds.every((m) => m in before)) {
+      try {
+        await db.runTransaction(async (tx) => {
+          const marker = db.doc(`pairs/${pairId}/goodnightsCounted/${event.params.night}`);
+          if ((await tx.get(marker)).exists) return;
+          tx.create(marker, {at: FieldValue.serverTimestamp()});
+          tx.update(db.doc(`pairs/${pairId}`), {"stats.goodnightsBoth": FieldValue.increment(1)});
+        });
+      } catch (e) {
+        logger.warn("goodnight count failed", {pairId, e});
+      }
+    }
     for (const uid of added) {
       try {
         await markActivity(pairId, uid);

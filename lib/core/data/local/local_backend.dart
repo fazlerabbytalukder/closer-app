@@ -640,6 +640,12 @@ class LocalBackend implements CloserBackend {
   }
 
   @override
+  Future<Item?> firstItem(String pairId) async {
+    final items = _sub('items', pairId).entries.map((e) => Item.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)));
+    return items.isEmpty ? null : items.reduce((a, b) => a.createdAt.isBefore(b.createdAt) ? a : b);
+  }
+
+  @override
   Stream<List<Item>> watchItems(String pairId, {int limit = 200}) => _watch(() {
     final items =
         _sub(
@@ -1204,6 +1210,12 @@ class LocalBackend implements CloserBackend {
           ).entries.map((e) => Capsule.fromJson(e.key, Map<String, dynamic>.from(e.value as Map))).toList()
           ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
+  });
+
+  @override
+  Stream<Game?> watchGame(String pairId, String gameId) => _watch(() {
+    final g = _sub('games', pairId)[gameId];
+    return g == null ? null : Game.fromJson(gameId, Map<String, dynamic>.from(g as Map));
   });
 
   @override

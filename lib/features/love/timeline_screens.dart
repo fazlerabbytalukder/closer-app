@@ -16,7 +16,6 @@ import 'package:material_ui/material_ui.dart';
 final _allMomentsProvider = Provider<List<TimelineEntry>>((ref) {
   final pair = ref.watch(pairProvider).value;
   final stored = ref.watch(timelineProvider).value ?? const <TimelineEntry>[];
-  final items = ref.watch(itemsProvider).value ?? const <Item>[];
   final couple = pair?.mode != PairMode.friends;
   final auto = <TimelineEntry>[
     if (pair?.anniversary case final a?)
@@ -37,9 +36,8 @@ final _allMomentsProvider = Provider<List<TimelineEntry>>((ref) {
         createdBy: '',
         auto: true,
       ),
-    if (items.isNotEmpty)
+    if (ref.watch(firstItemProvider).value case final first?)
       () {
-        final first = items.reduce((a, b) => a.createdAt.isBefore(b.createdAt) ? a : b);
         return TimelineEntry(
           id: 'auto_first_item',
           date: first.createdAt,

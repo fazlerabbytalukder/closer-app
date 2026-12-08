@@ -29,12 +29,10 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final me = ref.watch(authUidProvider).value;
-    final pair = ref.watch(pairProvider).value;
     final plus = ref.watch(isPlusProvider);
     final canPin = ref.watch(_canPinProvider).value ?? false;
     final name = ref.watch(partnerNameProvider);
-    final current = (me == null ? null : pair?.widgetTheme[me]) ?? WidgetThemes.classic;
+    final current = ref.watch(myWidgetThemeProvider);
     final shown = _preview ?? current;
 
     Future<void> pin(String receiver) async {
@@ -188,7 +186,12 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
             kind: CloserButtonKind.secondary,
             onPressed: () async {
               final ok = await Ads.showRewarded(context);
-              if (ok && mounted) await _apply(id);
+              if (!ok || !mounted) return;
+              await ref.read(widgetThemeTrialProvider.notifier).start(id);
+              if (!mounted) return;
+              HapticFeedback.mediumImpact().ignore();
+              setState(() => _preview = null);
+              showToast(context, 'Trying ${paletteFor(id).name} for 24 hours 💞');
             },
           ),
         ],
@@ -203,6 +206,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
 
   Future<void> _apply(String id) async {
     final ok = await runAction(context, () => ref.read(backendProvider).setWidgetTheme(id));
+    if (ok) await ref.read(widgetThemeTrialProvider.notifier).clear();
     if (ok && mounted) {
       HapticFeedback.mediumImpact().ignore();
       setState(() => _preview = null);

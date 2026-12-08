@@ -40,7 +40,6 @@ class AlwaysWithMeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pair = ref.watch(pairProvider).value;
-    final me = ref.watch(authUidProvider).value;
     final name = ref.watch(partnerNameProvider);
     final lastMet = pair?.lastMetAt;
     final now = DateTime.now();
@@ -53,7 +52,7 @@ class AlwaysWithMeScreen extends ConsumerWidget {
           Center(
             child: SizedBox(
               width: 340,
-              child: AlwaysWidgetPreview(themeId: (me == null ? null : pair?.widgetTheme[me]) ?? WidgetThemes.classic),
+              child: AlwaysWidgetPreview(themeId: ref.watch(myWidgetThemeProvider)),
             ),
           ),
           const SizedBox(height: Space.l),

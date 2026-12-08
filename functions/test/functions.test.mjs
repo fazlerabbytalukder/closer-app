@@ -870,6 +870,20 @@ describe("goodnight reminder", () => {
     assert.equal(await remind("2026-06-01T15:00:00Z"), 1);
     assert.deepEqual(await zones(), {[alice.uid]: "Asia/Dhaka", [bob.uid]: "Europe/London"});
   });
+
+  test("a night you both said goodnight is counted once", async () => {
+    await freshPair();
+    const night = pairRef.collection("goodnights").doc("2026-06-02");
+    const counted = async () => (await pairRef.get()).get("stats.goodnightsBoth") ?? 0;
+    const start = await counted();
+    await night.set({entries: {[alice.uid]: {message: "gn"}}});
+    await night.set({entries: {[alice.uid]: {message: "gn"}, [bob.uid]: {message: "gn"}}});
+    assert.equal(await eventually(async () => (await counted()) === start + 1), true);
+    // An edit later doesn't count it again.
+    await night.set({entries: {[alice.uid]: {message: "gn ❤️"}, [bob.uid]: {message: "gn"}}});
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(await counted(), start + 1);
+  });
 });
 
 describe("deleteAccount", () => {

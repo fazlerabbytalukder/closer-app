@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -24,7 +25,8 @@ Future<bool> runAction(BuildContext context, Future<void> Function() action) asy
   } on LimitReachedException catch (e) {
     if (context.mounted) {
       showToast(context, e.message, icon: Icons.workspace_premium_rounded, tone: SoftTone.yellow);
-      await context.push('/paywall?from=${e.limit}');
+      // With monetization off there's nothing to buy.
+      if (AppConfig.monetizationEnabled) await context.push('/paywall?from=${e.limit}');
     }
   } on CloserException catch (e) {
     if (context.mounted) showToast(context, e.message, icon: Icons.info_outline_rounded, tone: SoftTone.blue);

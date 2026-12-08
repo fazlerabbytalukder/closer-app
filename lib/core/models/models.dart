@@ -534,22 +534,27 @@ class Premium {
 
 @immutable
 class PairStats {
-  const PairStats({this.itemsSent = 0, this.questionsAnswered = 0, this.tapsSent = 0});
+  const PairStats({this.itemsSent = 0, this.questionsAnswered = 0, this.tapsSent = 0, this.goodnightsBoth = 0});
 
   factory PairStats.fromJson(Map<String, dynamic> j) => PairStats(
     itemsSent: j['itemsSent'] as int? ?? 0,
     questionsAnswered: j['questionsAnswered'] as int? ?? 0,
     tapsSent: j['tapsSent'] as int? ?? 0,
+    goodnightsBoth: j['goodnightsBoth'] as int? ?? 0,
   );
 
   final int itemsSent;
   final int questionsAnswered;
   final int tapsSent;
 
+  /// Nights both of you said goodnight, counted by the server.
+  final int goodnightsBoth;
+
   Map<String, dynamic> toJson() => {
     'itemsSent': itemsSent,
     'questionsAnswered': questionsAnswered,
     'tapsSent': tapsSent,
+    'goodnightsBoth': goodnightsBoth,
   };
 }
 

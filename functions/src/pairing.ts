@@ -243,7 +243,7 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
       premium,
       ownedPacks,
       widgetTheme: {},
-      stats: {itemsSent: 0, questionsAnswered: 0, tapsSent: 0},
+      stats: {itemsSent: 0, questionsAnswered: 0, tapsSent: 0, goodnightsBoth: 0},
       questionPack: "everyday",
       questionCursor: {},
       questionPlan: QUESTION_PLAN,

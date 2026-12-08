@@ -240,14 +240,29 @@ service cloud.firestore {
             // Written by countdownReminders: which day's reminder each member got.
             && (!('remindedFor' in d) || (d.remindedFor is map && d.remindedFor.size() <= 2));
         }
+        // The reminder job's own fields: an app write may drop them (a
+        // saved edit starts reminders afresh) but never set them.
+        function reminderFieldsKept() {
+          let d = request.resource.data;
+          let old = resource == null ? {} : resource.data;
+          return (!('remindedFor' in d) || d.remindedFor == old.get('remindedFor', null))
+            && (!('lastRemindedFor' in d) || d.lastRemindedFor == old.get('lastRemindedFor', null))
+            && (!('lastRemindedAt' in d) || d.lastRemindedAt == old.get('lastRemindedAt', null))
+            // No reminder for a moment long gone (a day of slack for
+            // phone clocks that run behind).
+            && (!('nextRemindAt' in d) || d.nextRemindAt == old.get('nextRemindAt', null)
+                || d.nextRemindAt > request.time - duration.value(1, 'd'));
+        }
         allow read: if isMember(pairId);
         // The free limit (3) is checked in the app; Plus is unlimited.
         allow create: if isActiveMember(pairId)
           && validCountdown(request.resource.data)
+          && reminderFieldsKept()
           && request.resource.data.createdBy == request.auth.uid;
         // Ratings: each member only sets their own (1..5).
         allow update: if isActiveMember(pairId)
           && validCountdown(request.resource.data)
+          && reminderFieldsKept()
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.get('ratings', {}).diff(resource.data.get('ratings', {}))
                .affectedKeys().hasOnly([request.auth.uid])
@@ -531,7 +546,10 @@ service cloud.firestore {
             && validMedia(d)
             && d.durationMs is int && d.durationMs >= 0 && d.durationMs <= 300000
             && (d.replyTo == null || (d.replyTo is map && d.replyTo.keys().hasOnly(['id', 'senderId', 'preview'])
-                  && d.replyTo.preview is string && d.replyTo.preview.size() <= 200))
+                  && d.replyTo.preview is string && d.replyTo.preview.size() <= 200
+                  && d.replyTo.get('id', '') is string
+                  // The quoted message is someone in this pair's.
+                  && d.replyTo.get('senderId', '') in pairData(pairId).memberIds))
             && d.reactions == {}
             && d.deletedAt == null
             && d.createdAt == request.time;
@@ -615,7 +633,7 @@ service cloud.firestore {
         // "After viewing" messages: either member deletes them on leaving
         // the chat once both have seen them (saved ones have ttl 'never').
         // Timed ones are deleted by the chatCleanup function.
-        allow delete: if (isMember(pairId)
+        allow delete: if (isActiveMember(pairId)
             && resource.data.get('ttl', null) == 'viewed'
             // Never one still uploading (its sender fills it in next).
             && resource.data.get('uploading', false) != true)

@@ -705,6 +705,14 @@ class FirebaseBackend implements CloserBackend {
           case QueuedKind.item:
             await _deliver(e.pairId, e.itemId, e.request!);
           case QueuedKind.chat:
+            // Written in a chat that ended (paired with someone else since):
+            // it can never go out, and that chat isn't shown any more.
+            final current = _pairId;
+            if (current != null && current != e.pairId) {
+              debugPrint('Offline queue: dropping ${e.itemId} from an earlier pair');
+              await _queue.remove(e.itemId);
+              continue;
+            }
             await _deliverChat(e.pairId, e.itemId, e.chatDraft, stillWanted: () => _queue.has(e.itemId));
           case QueuedKind.tap:
             // sendTap goes to the caller's current pair: skip a stale one.
@@ -771,6 +779,12 @@ class FirebaseBackend implements CloserBackend {
       .limit(limit)
       .snapshots()
       .map((q) => q.docs.map((d) => Item.fromJson(d.id, d.data())).toList());
+
+  @override
+  Future<Item?> firstItem(String pairId) async {
+    final q = await _db.collection('pairs/$pairId/items').orderBy('createdAt').limit(1).get();
+    return q.docs.isEmpty ? null : Item.fromJson(q.docs.first.id, q.docs.first.data());
+  }
 
   @override
   Stream<Item?> watchItem(String pairId, String itemId) => _db
@@ -2339,6 +2353,12 @@ class FirebaseBackend implements CloserBackend {
       .limit(50)
       .snapshots()
       .map((q) => q.docs.map((d) => Game.fromJson(d.id, d.data())).toList());
+
+  @override
+  Stream<Game?> watchGame(String pairId, String gameId) => _db
+      .doc('pairs/$pairId/games/$gameId')
+      .snapshots()
+      .map((d) => d.exists ? Game.fromJson(d.id, d.data()!) : null);
 
   @override
   Future<Game> startGame({GameSource source = GameSource.duosy, List<String> questionIds = const []}) async {

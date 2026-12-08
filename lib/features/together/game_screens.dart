@@ -542,12 +542,17 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final games = ref.watch(gamesProvider).value ?? const <Game>[];
-    final g = games.where((x) => x.id == widget.gameId).firstOrNull;
+    final found = ref.watch(gameByIdProvider(widget.gameId));
+    final g = found.value;
     final me = ref.watch(authUidProvider).value;
     final name = ref.watch(partnerNameProvider);
     if (g == null) {
-      return Scaffold(appBar: AppBar(), body: const SkeletonPage());
+      return Scaffold(
+        appBar: AppBar(),
+        body: found.isLoading
+            ? const SkeletonPage()
+            : const EmptyState(emoji: '🎲', title: 'Game not found', body: 'It may have been from an earlier pairing.'),
+      );
     }
     final myTurn = _isMyTurn(g, me);
     final toAsk = _toAsk(g, me);

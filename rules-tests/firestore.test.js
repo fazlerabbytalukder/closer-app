@@ -4,6 +4,8 @@ import {readFileSync} from "node:fs";
 import {after, before, beforeEach, describe, test} from "node:test";
 import {assertFails, assertSucceeds, initializeTestEnvironment} from "@firebase/rules-unit-testing";
 import {
+  addDoc,
+  collection,
   deleteDoc,
   deleteField,
   doc,
@@ -371,6 +373,40 @@ describe("day keys (all-day dates both partners read the same)", () => {
       createdAt: new Date(), updatedAt: new Date(), remindedFor: {alice: "2026-12-25:1"}};
     await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `pairs/${PAIR}/countdowns/c3`), event));
     await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/countdowns/c3`), {title: "Beach trip"}));
+    // The job's marks: kept or dropped by an edit, never written by the app.
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/countdowns/c3`), {remindedFor: {bob: "2026-12-25:1"}}));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/countdowns/c3`), {lastRemindedFor: "x"}));
+    const {remindedFor: _, ...fresh} = event;
+    await assertSucceeds(setDoc(doc(bob(), `pairs/${PAIR}/countdowns/c3`), fresh));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/c6`), event));
+  });
+
+  test("an event's next reminder can't be long past", async () => {
+    const event = {title: "Call", date: new Date(Date.now() + 3_600_000), createdBy: "alice",
+      createdAt: serverTimestamp(), updatedAt: serverTimestamp()};
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/r1`),
+      {...event, nextRemindAt: new Date(Date.now() + 600_000)}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/countdowns/r2`),
+      {...event, nextRemindAt: new Date(Date.now() - 3 * 86_400_000)}));
+  });
+});
+
+describe("chat housekeeping", () => {
+  test("a reply quotes someone in this pair", async () => {
+    await assertSucceeds(addDoc(collection(alice(), `pairs/${PAIR}/messages`),
+      textMessage("alice", {replyTo: {id: "m1", senderId: "alice", preview: "hi"}})));
+    await assertFails(addDoc(collection(alice(), `pairs/${PAIR}/messages`),
+      textMessage("alice", {replyTo: {id: "m1", senderId: "eve", preview: "hi"}})));
+  });
+
+  test("an ended pair can't clear 'after viewing' messages", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `pairs/${PAIR}/messages/v1`), {...textMessage("alice"), ttl: "viewed", createdAt: new Date()});
+      await setDoc(doc(ctx.firestore(), `pairs/${PAIR}/messages/v2`), {...textMessage("alice"), ttl: "viewed", createdAt: new Date()});
+    });
+    await assertSucceeds(deleteDoc(doc(bob(), `pairs/${PAIR}/messages/v1`)));
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), `pairs/${PAIR}`), {status: "ended"}));
+    await assertFails(deleteDoc(doc(bob(), `pairs/${PAIR}/messages/v2`)));
   });
 });
 

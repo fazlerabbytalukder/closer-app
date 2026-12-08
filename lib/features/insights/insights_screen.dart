@@ -38,6 +38,7 @@ class InsightData {
     required this.games,
     required this.timeline,
     this.counted = const {},
+    this.firstItem,
   });
 
   final String me;
@@ -52,6 +53,9 @@ class InsightData {
   final List<Goodnight> goodnights;
   final List<Game> games;
   final List<TimelineEntry> timeline;
+
+  /// The pair's first item ever (the live list has only the newest).
+  final Item? firstItem;
 
   /// Chat messages and items per chart week (oldest first), (mine, theirs),
   /// counted on the server instead of loaded (empty while counting).
@@ -156,6 +160,7 @@ final _insightsProvider = Provider<InsightData?>((ref) {
     games: ref.watch(gamesProvider).value ?? const [],
     timeline: ref.watch(timelineProvider).value ?? const [],
     counted: ref.watch(_countedProvider).value ?? const {},
+    firstItem: ref.watch(firstItemProvider).value,
   );
 });
 
@@ -273,7 +278,9 @@ class _Milestones extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = [...d.items]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    final first = d.firstItem;
+    // Every item ever sent (the live list stops at the newest 200).
+    final shared = math.max(d.pair.stats.itemsSent, d.items.length);
     final best = d.pair.streak.best;
     final datesDone = d.events.where((e) => e.isDate && (e.done || e.date.isBefore(DateTime.now()))).toList()
       ..sort((a, b) => a.date.compareTo(b.date));
@@ -287,14 +294,14 @@ class _Milestones extends StatelessWidget {
       (
         '📸',
         'First photo',
-        items.isNotEmpty,
-        items.isEmpty ? 'Send one!' : DateFormat('d MMM yyyy').format(items.first.createdAt),
+        first != null,
+        first == null ? 'Send one!' : DateFormat('d MMM yyyy').format(first.createdAt),
       ),
       ('🔥', '7-day streak', best >= 7, best >= 7 ? 'Done' : '$best / 7'),
       ('🌿', '30-day streak', best >= 30, best >= 30 ? 'Done' : '$best / 30'),
       ('💯', '100-day streak', best >= 100, best >= 100 ? 'Done' : '$best / 100'),
       ('🌸', 'A whole year', best >= 365, best >= 365 ? 'Full bloom!' : '$best / 365'),
-      ('🗂️', '100 shared memories', items.length >= 100, '${math.min(items.length, 100)} / 100'),
+      ('🗂️', '100 shared memories', shared >= 100, '${math.min(shared, 100)} / 100'),
       (
         '💑',
         'First date planned & done',
@@ -664,7 +671,7 @@ class _Numbers extends StatelessWidget {
 
     final dates = d.events.where((e) => e.isDate && e.isPast(DateTime.now())).toList();
     final ratings = [for (final e in dates) ...e.ratings.values];
-    final bothGoodnight = d.goodnights.where((g) => g.complete(d.pair.memberIds)).length;
+    final bothGoodnight = math.max(s.goodnightsBoth, d.goodnights.where((g) => g.complete(d.pair.memberIds)).length);
     final missMe = avgMiss(d.me);
     final missThem = avgMiss(d.partner);
     final tiles = [

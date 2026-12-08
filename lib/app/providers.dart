@@ -5,6 +5,7 @@ import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
+import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -142,6 +143,19 @@ class ItemsWindow extends Notifier<int> {
 }
 
 final itemsWindowProvider = NotifierProvider<ItemsWindow, int>(ItemsWindow.new);
+
+/// The pair's first item ever ("Our first photo", insights), read once: the
+/// live list holds only the newest [ItemsWindow.first]. While that list
+/// holds everything, it's taken from there (no read).
+final firstItemProvider = FutureProvider<Item?>((ref) async {
+  final id = ref.watch(pairIdProvider);
+  if (id == null) return null;
+  final items = ref.watch(itemsProvider.select((a) => a.value));
+  if (items != null && items.length < ref.read(itemsWindowProvider)) {
+    return items.isEmpty ? null : items.reduce((a, b) => a.createdAt.isBefore(b.createdAt) ? a : b);
+  }
+  return await ref.read(backendProvider).firstItem(id);
+});
 
 final _itemDocProvider = StreamProvider.family<Item?, String>((ref, id) {
   final pairId = ref.watch(pairIdProvider);
@@ -405,6 +419,22 @@ final gamesProvider = StreamProvider<List<Game>>((ref) {
   return ref.watch(backendProvider).watchGames(id);
 });
 
+final _gameDocProvider = StreamProvider.family<Game?, String>((ref, gameId) {
+  final id = ref.watch(pairIdProvider);
+  if (id == null) return Stream.value(null);
+  return ref.watch(backendProvider).watchGame(id, gameId);
+});
+
+/// A game from the recent list, or read on its own when a link or
+/// notification points at an older one.
+final gameByIdProvider = Provider.family<AsyncValue<Game?>, String>((ref, id) {
+  final games = ref.watch(gamesProvider);
+  final known = games.value?.where((g) => g.id == id).firstOrNull;
+  if (known != null) return AsyncData(known);
+  if (!games.hasValue) return const AsyncLoading();
+  return ref.watch(_gameDocProvider(id));
+});
+
 /// Resolves an image reference (local path or storage path) for display.
 /// A lookup that failed (offline) is tried again when the connection comes
 /// back, and after a wait that doubles from a minute up to half an hour (a
@@ -504,6 +534,51 @@ class OnboardingFlags extends Notifier<Set<String>> {
 }
 
 final onboardingFlagsProvider = NotifierProvider<OnboardingFlags, Set<String>>(OnboardingFlags.new);
+
+/// A Plus widget theme tried for a day after watching an ad. Kept on this
+/// phone: the theme only colours this phone's widgets, and the pair doc
+/// takes Plus themes from Plus pairs only.
+class WidgetThemeTrial extends Notifier<({String id, DateTime until})?> {
+  static const _key = 'widget_theme_trial_v1';
+
+  @override
+  ({String id, DateTime until})? build() {
+    final parts = ref.watch(prefsProvider).getString(_key)?.split('|');
+    final until = parts?.length == 2 ? DateTime.tryParse(parts![1]) : null;
+    return until == null ? null : (id: parts![0], until: until);
+  }
+
+  Future<void> start(String id) async {
+    final until = DateTime.now().add(const Duration(hours: 24));
+    state = (id: id, until: until);
+    await ref.read(prefsProvider).setString(_key, '$id|${until.toIso8601String()}');
+  }
+
+  Future<void> clear() async {
+    state = null;
+    await ref.read(prefsProvider).remove(_key);
+  }
+}
+
+final widgetThemeTrialProvider = NotifierProvider<WidgetThemeTrial, ({String id, DateTime until})?>(
+  WidgetThemeTrial.new,
+);
+
+/// The theme this phone's widgets use: a running ad trial, else your saved one.
+String myWidgetTheme(Ref ref) {
+  final trial = ref.read(widgetThemeTrialProvider);
+  if (trial != null && trial.until.isAfter(DateTime.now())) return trial.id;
+  final me = ref.read(authUidProvider).value;
+  return (me == null ? null : ref.read(pairProvider).value?.widgetTheme[me]) ?? WidgetThemes.classic;
+}
+
+final myWidgetThemeProvider = Provider<String>((ref) {
+  ref
+    ..watch(widgetThemeTrialProvider)
+    ..watch(authUidProvider)
+    ..watch(pairProvider.select((p) => p.value?.widgetTheme));
+  return myWidgetTheme(ref);
+});
 
 /// Whether the pre-sign-in intro (onboarding 1-3) has been seen. Kept apart
 /// from [OnboardingFlags] so signing out does not replay it.

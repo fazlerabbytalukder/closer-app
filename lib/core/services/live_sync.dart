@@ -9,7 +9,6 @@ import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
-import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:flutter/widgets.dart';
@@ -37,6 +36,7 @@ final liveSyncProvider = Provider<LiveSync>((ref) {
     // after the widget/notification work, which can wait on the network).
     ..listen(messagesProvider, (_, _) => sync.syncMedia(), fireImmediately: true)
     ..listen(goodnightsProvider, (_, _) => sync.onChange())
+    ..listen(widgetThemeTrialProvider, (_, _) => sync.onChange())
     // Calendar reminders that ring as an alarm, set on this phone. Only
     // once loaded: an empty list while loading would cancel them all.
     ..listen(eventsProvider, (_, next) {
@@ -136,7 +136,7 @@ class LiveSync {
           final m? => '${m.emoji} ${m.label}',
           null => '',
         },
-        themeId: pair.widgetTheme[me] ?? WidgetThemes.classic,
+        themeId: myWidgetTheme(_ref),
         countdown: countdowns.isEmpty ? null : countdowns.first,
         nextCountdown: countdowns.length < 2 ? null : countdowns[1],
         streak: pair.streak.count,

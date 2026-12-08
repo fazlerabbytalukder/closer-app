@@ -146,9 +146,9 @@ class _ShrineView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final (top, bottom, ink) = _themes[shrine.theme] ?? _themes['rose']!;
-    final items = ref.watch(itemsProvider).value ?? const <Item>[];
+    // Each pin from the live list, or on its own when it's older than that.
     final pinned = [
-      for (final id in shrine.pinnedItemIds) ?items.where((i) => i.id == id).firstOrNull,
+      for (final id in shrine.pinnedItemIds) ?ref.watch(itemByIdProvider(id)).value,
     ];
 
     Widget section(String title, {required List<Widget> children, VoidCallback? onAdd}) => Padding(

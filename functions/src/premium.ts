@@ -40,9 +40,13 @@ export function computePairPremium(
   memberIds.forEach((uid, i) => {
     const e = snaps[i]?.data() as Entitlements | undefined;
     (e?.packs ?? []).forEach((p) => packs.add(p));
-    if (!premium.active && activePlus(e, now)) {
-      premium = {active: true, source: "subscription", ownerUid: uid, expiresAt: e?.plus?.expiresAt ?? null};
-    }
+    // Either member's Plus covers the pair: the one that lasts longest
+    // (no end date beats any), so the pair isn't cut off at the earlier one.
+    if (!activePlus(e, now)) return;
+    const exp = e?.plus?.expiresAt ?? null;
+    const better = !premium.active
+      || (premium.expiresAt != null && (exp == null || exp.toMillis() > premium.expiresAt.toMillis()));
+    if (better) premium = {active: true, source: "subscription", ownerUid: uid, expiresAt: exp};
   });
   return {premium, ownedPacks: [...packs].sort()};
 }

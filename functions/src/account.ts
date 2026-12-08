@@ -275,6 +275,12 @@ export const exportMemories = onCall<{pairId?: string}>(
     for (const t of timeline.docs) {
       await addPhoto(t.get("photoPath"), "timeline", `${dayOf(t.get("date"))}_${t.id}`);
     }
+    for (const n of goodnights.docs) {
+      const entries = (n.get("entries") ?? {}) as Record<string, {momentPhotoPath?: unknown}>;
+      for (const [uid, e] of Object.entries(entries)) {
+        await addPhoto(e?.momentPhotoPath, "goodnights", `${n.id}_${uid}`);
+      }
+    }
     for (const w of wishes.docs) await addPhoto(w.get("photoPath"), "wishes", w.id);
     for (const sh of shrines.docs) {
       await addPhoto(sh.get("coverPath"), "shrines", `${sh.id}_cover`);
