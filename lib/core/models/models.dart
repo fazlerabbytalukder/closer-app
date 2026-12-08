@@ -349,6 +349,7 @@ class Streak {
     this.activeDate,
     this.checkedThrough,
     this.lastFrozeDate,
+    this.frozenDates = const [],
     this.lostCount = 0,
     this.brokeDate,
   });
@@ -363,6 +364,7 @@ class Streak {
     activeDate: j['activeDate'] as String?,
     checkedThrough: j['checkedThrough'] as String?,
     lastFrozeDate: j['lastFrozeDate'] as String?,
+    frozenDates: (j['frozenDates'] as List?)?.whereType<String>().toList() ?? const [],
     lostCount: j['lostCount'] as int? ?? 0,
     brokeDate: j['brokeDate'] as String?,
   );
@@ -392,6 +394,9 @@ class Streak {
   /// Most recent missed day a freeze covered.
   final String? lastFrozeDate;
 
+  /// Recent days freezes covered (newest last).
+  final List<String> frozenDates;
+
   /// Length of the streak that last broke, and the day it broke.
   final int lostCount;
   final String? brokeDate;
@@ -406,7 +411,7 @@ class Streak {
     // Calendar days, not 24-hour steps (daylight saving).
     for (var back = 0; days.length < count && back < count + 31; back++) {
       final key = dayKey(DateTime(last.year, last.month, last.day - back));
-      if (key != lastFrozeDate) days.add(key);
+      if (key != lastFrozeDate && !frozenDates.contains(key)) days.add(key);
     }
     return days;
   }
@@ -429,6 +434,7 @@ class Streak {
     String? activeDate,
     String? checkedThrough,
     String? lastFrozeDate,
+    List<String>? frozenDates,
     int? lostCount,
     String? brokeDate,
   }) => Streak(
@@ -441,6 +447,7 @@ class Streak {
     activeDate: activeDate ?? this.activeDate,
     checkedThrough: checkedThrough ?? this.checkedThrough,
     lastFrozeDate: lastFrozeDate ?? this.lastFrozeDate,
+    frozenDates: frozenDates ?? this.frozenDates,
     lostCount: lostCount ?? this.lostCount,
     brokeDate: brokeDate ?? this.brokeDate,
   );
@@ -455,6 +462,7 @@ class Streak {
     'activeDate': activeDate,
     'checkedThrough': checkedThrough,
     'lastFrozeDate': lastFrozeDate,
+    'frozenDates': frozenDates,
     'lostCount': lostCount,
     'brokeDate': brokeDate,
   };
@@ -3126,13 +3134,23 @@ class ChatDraft {
 /// `pairs/{pairId}/chatState/{uid}`.
 @immutable
 class ChatState {
-  const ChatState({this.readAt, this.typingUntil, this.openUntil, this.deliveredAt, this.hidden = const {}});
+  const ChatState({
+    this.readAt,
+    this.typingUntil,
+    this.openUntil,
+    this.typingAt,
+    this.openAt,
+    this.deliveredAt,
+    this.hidden = const {},
+  });
 
   factory ChatState.fromJson(Map<String, dynamic> j) => ChatState(
     readAt: _date(j['readAt']),
     deliveredAt: _date(j['deliveredAt']),
     typingUntil: _date(j['typingUntil']),
     openUntil: _date(j['openUntil']),
+    typingAt: _date(j['typingAt']),
+    openAt: _date(j['openAt']),
     hidden: {...?(j['hidden'] as List?)?.whereType<String>()},
   );
 
@@ -3152,14 +3170,25 @@ class ChatState {
   /// "after viewing" messages aren't deleted under them.
   final DateTime? openUntil;
 
-  bool isTyping(DateTime now) => typingUntil != null && typingUntil!.isAfter(now);
-  bool isInChat(DateTime now) => openUntil != null && openUntil!.isAfter(now);
+  /// When [typingUntil] / [openUntil] were written, by the server's clock:
+  /// the phone's own may run minutes behind, which made it never "in the
+  /// chat" (and "after viewing" messages went while they read them).
+  final DateTime? typingAt;
+  final DateTime? openAt;
+
+  static DateTime? _later(DateTime? a, DateTime? b) => a == null ? b : (b == null || a.isAfter(b) ? a : b);
+
+  bool isTyping(DateTime now) =>
+      _later(typingUntil, typingAt?.add(const Duration(seconds: 6)))?.isAfter(now) ?? false;
+  bool isInChat(DateTime now) => _later(openUntil, openAt?.add(const Duration(seconds: 90)))?.isAfter(now) ?? false;
 
   Map<String, dynamic> toJson() => {
     'readAt': _ms(readAt),
     'deliveredAt': _ms(deliveredAt),
     'typingUntil': _ms(typingUntil),
     'openUntil': _ms(openUntil),
+    'typingAt': _ms(typingAt),
+    'openAt': _ms(openAt),
     if (hidden.isNotEmpty) 'hidden': hidden.toList(),
   };
 }
@@ -3202,7 +3231,8 @@ class GoodnightEntry {
   final bool kiss;
   final DateTime? sentAt;
 
-  bool get isEmpty => message.trim().isEmpty && moment.trim().isEmpty && voicePath == null && !kiss;
+  bool get isEmpty =>
+      message.trim().isEmpty && moment.trim().isEmpty && momentPhotoPath == null && voicePath == null && !kiss;
 
   Map<String, dynamic> toJson() => {
     'message': message,

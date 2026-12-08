@@ -11,6 +11,7 @@ import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
+import 'package:closer_bubbles/closer_bubbles.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -43,6 +44,16 @@ final liveSyncProvider = Provider<LiveSync>((ref) {
       final events = next.value;
       if (next.hasValue && events != null) unawaited(EventAlarms.sync(events, ref.read(prefsProvider)));
     }, fireImmediately: true)
+    // Left this pair (unpaired, paired again, signed out, another account):
+    // the chat head and its conversation shortcut with that person go, and
+    // what was already announced here starts afresh (another partner's
+    // weeks-old photo mustn't pop up as new, nor this one's be skipped).
+    ..listen(pairIdProvider, (prev, next) {
+      if (prev != null && next != prev) {
+        unawaited(ChatBubbles.dismiss().catchError((Object e) => debugPrint('bubbles dismiss: $e')));
+        unawaited(sync.forgetAnnounced());
+      }
+    })
     ..listen(authUidProvider, (prev, next) {
       if (prev?.value != null && next.value == null) {
         unawaited(WidgetBridge.clear());
@@ -76,6 +87,16 @@ class LiveSync {
   static const _kChat = 'notified_chat';
   static const _kChatAt = 'notified_chat_at';
   static const _kGoodnight = 'notified_goodnight';
+
+  /// Forgets what was announced on this phone (see liveSyncProvider): the
+  /// next sync primes it again from what's there, without notifying.
+  Future<void> forgetAnnounced() async {
+    _primed = false;
+    final prefs = _ref.read(prefsProvider);
+    for (final k in [_kItem, _kTap, _kMemory, _kReveal, _kGames, _kMiss, _kCapsules, _kChat, _kChatAt, _kGoodnight]) {
+      await prefs.remove(k);
+    }
+  }
 
   /// Downloads the chat's voice notes, snaps and photos as they arrive, so a
   /// tap plays or opens them at once.
@@ -385,6 +406,7 @@ class LiveSync {
               body: lastFromPartner.noticeText,
               route: '/chat',
               id: 1007,
+              lines: await addPlainChatLine(prefs, lastFromPartner.id, lastFromPartner.noticeText),
             );
           }
         }

@@ -437,6 +437,8 @@ async function deleteEverything(uid: string): Promise<{ok: true}> {
   }
 
   await deleteQuery(db.collection("usage").where("uid", "==", uid));
+  // Notices held for their quiet hours.
+  await deleteQuery(db.collection("deferredNotices").where("uid", "==", uid));
   await deleteQuery(db.collection("invites").where("inviterUid", "==", uid));
   await Promise.all([
     db.doc(`devices/${uid}`).delete(),

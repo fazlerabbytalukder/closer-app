@@ -306,7 +306,10 @@ async function cleanupSeenMessages(): Promise<number> {
         byUid = new Map();
         const snap = await pairRef.collection("chatState").get();
         for (const s of snap.docs) {
-          byUid.set(s.id, {readAt: millis(s.get("readAt")), openUntil: millis(s.get("openUntil"))});
+          // The phone's openUntil, or 90 s after openAt by the server's
+          // clock, whichever is later (a phone's clock may be behind).
+          const openUntil = Math.max(millis(s.get("openUntil")), millis(s.get("openAt")) + (s.get("openAt") ? 90_000 : 0));
+          byUid.set(s.id, {readAt: millis(s.get("readAt")), openUntil});
         }
         states.set(pairRef.id, byUid);
       }

@@ -391,6 +391,31 @@ describe("day keys (all-day dates both partners read the same)", () => {
   });
 });
 
+describe("reasons queue", () => {
+  test("the author moves a sealed reason up, never open and never for someone else", async () => {
+    const soon = (h) => Timestamp.fromMillis(Date.now() + h * 3_600_000);
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `pairs/${PAIR}/capsules/r2`), {authorId: "alice", forUid: "bob", kind: "reason", unlockAt: soon(48), createdAt: new Date()});
+      await setDoc(doc(db, `pairs/${PAIR}/capsules/l1`), {authorId: "alice", forUid: "bob", kind: "letter", unlockAt: soon(48), createdAt: new Date()});
+    });
+    await assertSucceeds(updateDoc(doc(alice(), `pairs/${PAIR}/capsules/r2`), {unlockAt: soon(24)}));
+    await assertFails(updateDoc(doc(alice(), `pairs/${PAIR}/capsules/r2`), {unlockAt: soon(-1)}));
+    await assertFails(updateDoc(doc(alice(), `pairs/${PAIR}/capsules/r2`), {unlockAt: soon(72)}));
+    await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/capsules/r2`), {unlockAt: soon(12)}));
+    await assertFails(updateDoc(doc(alice(), `pairs/${PAIR}/capsules/l1`), {unlockAt: soon(24)}));
+  });
+});
+
+describe("chat state by the server's clock", () => {
+  test("openAt and typingAt are the server's now, or cleared", async () => {
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {openAt: serverTimestamp(), typingAt: serverTimestamp()}, {merge: true}));
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {readAt: serverTimestamp()}, {merge: true}));
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {openAt: null}, {merge: true}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {openAt: new Date(Date.now() + 3_600_000)}, {merge: true}));
+  });
+});
+
 describe("chat housekeeping", () => {
   test("a reply quotes someone in this pair", async () => {
     await assertSucceeds(addDoc(collection(alice(), `pairs/${PAIR}/messages`),

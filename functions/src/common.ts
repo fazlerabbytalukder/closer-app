@@ -428,12 +428,19 @@ export async function notify(
     ignoreQuiet?: boolean;
     /** Only true at the time ("15 minutes to go"): dropped in quiet hours, not sent later. */
     skipInQuiet?: boolean;
+    /**
+     * Not urgent (a game turn, the miss-o-meter): someone who set no quiet
+     * hours isn't woken for it either; it waits for 08:00 their time.
+     */
+    nightQuiet?: boolean;
     user?: UserDoc;
   },
 ): Promise<void> {
   const user = n.user ?? (await getUser(uid));
-  const prefs = user.notificationPrefs;
-  if (n.prefKey && prefs?.[n.prefKey] === false) return;
+  const own = user.notificationPrefs;
+  if (n.prefKey && own?.[n.prefKey] === false) return;
+  const set = typeof own?.quietHours?.start === "number" && own.quietHours.start !== own.quietHours.end;
+  const prefs = n.nightQuiet && !set ? {...own, quietHours: {start: 22, end: 8}} as NotificationPrefs : own;
   if (!n.ignoreQuiet && inQuietHours(prefs, user.timezone)) {
     if (n.skipInQuiet || SKIP_IN_QUIET.has(n.type)) return;
     const sendAt = quietHoursEnd(prefs, user.timezone);

@@ -1486,13 +1486,48 @@ class FirebaseBackend implements CloserBackend {
   // -------------------------------------------------------------- capsules
 
   @override
-  Stream<List<Capsule>> watchCapsules(String pairId) => _db
-      .collection('pairs/$pairId/capsules')
-      .orderBy('createdAt', descending: true)
-      .limit(500)
-      .snapshots()
-      .map((q) => q.docs.map((d) => Capsule.fromJson(d.id, d.data())).toList())
-      .transform(_emptyOnPermissionDenied());
+  Stream<List<Capsule>> watchCapsules(String pairId) {
+    final col = _db.collection('pairs/$pairId/capsules');
+    List<Capsule> read(QuerySnapshot<Map<String, dynamic>> q) =>
+        q.docs.map((d) => Capsule.fromJson(d.id, d.data())).toList();
+    // The newest 500, plus the ones opening latest: a letter sealed long
+    // ago for "in a year" mustn't drop out behind hundreds of newer reasons.
+    final recent = col.orderBy('createdAt', descending: true).limit(500).snapshots().map(read);
+    final later = col.orderBy('unlockAt', descending: true).limit(200).snapshots().map(read);
+    late final StreamController<List<Capsule>> out;
+    List<Capsule>? a;
+    List<Capsule>? b;
+    void emit() {
+      if (a == null || b == null) return;
+      final byId = {for (final c in a!) c.id: c, for (final c in b!) c.id: c};
+      out.add(byId.values.toList()..sort((x, y) => y.createdAt.compareTo(x.createdAt)));
+    }
+
+    final subs = <StreamSubscription<List<Capsule>>>[];
+    out = StreamController<List<Capsule>>(
+      onListen: () {
+        subs
+          ..add(
+            recent.listen((v) {
+              a = v;
+              emit();
+            }, onError: out.addError),
+          )
+          ..add(
+            later.listen((v) {
+              b = v;
+              emit();
+            }, onError: out.addError),
+          );
+      },
+      onCancel: () async {
+        for (final s in subs) {
+          await s.cancel();
+        }
+      },
+    );
+    return out.stream.transform(_emptyOnPermissionDenied());
+  }
 
   /// Envelope and content in one batch; the rules check the content against
   /// the envelope with getAfter().
@@ -1579,10 +1614,29 @@ class FirebaseBackend implements CloserBackend {
   Future<void> deleteCapsule(String capsuleId) async {
     final pairId = await _requirePairId();
     final ref = _db.doc('pairs/$pairId/capsules/$capsuleId');
-    await (_db.batch()
-          ..delete(ref.collection('content').doc('main'))
-          ..delete(ref))
-        .commit();
+    final batch = _db.batch()
+      ..delete(ref.collection('content').doc('main'))
+      ..delete(ref);
+    // A queued reason (one a day): the later ones each move up a day, so
+    // the day it held isn't left without one.
+    final gone = (await ref.get()).data();
+    final at = gone?['unlockAt'];
+    if (gone != null && gone['kind'] == CapsuleKind.reason.name && at is Timestamp && at.toDate().isAfter(DateTime.now())) {
+      final mine = await _db.collection('pairs/$pairId/capsules').where('authorId', isEqualTo: _uid).get();
+      final later =
+          mine.docs.where((d) {
+            final u = d.data()['unlockAt'];
+            return d.id != capsuleId && d.data()['kind'] == CapsuleKind.reason.name && u is Timestamp && u.compareTo(at) > 0;
+          }).toList()
+            ..sort((a, b) => (a.data()['unlockAt'] as Timestamp).compareTo(b.data()['unlockAt'] as Timestamp));
+      var slot = at;
+      for (final d in later) {
+        final own = d.data()['unlockAt'] as Timestamp;
+        batch.update(d.reference, {'unlockAt': slot});
+        slot = own;
+      }
+    }
+    await batch.commit();
     _capsuleCache.remove(capsuleId);
   }
 
@@ -2187,6 +2241,8 @@ class FirebaseBackend implements CloserBackend {
     if (uid == null || pairId == null) return;
     await _db.doc('pairs/$pairId/chatState/$uid').set({
       'openUntil': open ? Timestamp.fromDate(DateTime.now().add(const Duration(seconds: 90))) : null,
+      // The server's clock too: openUntil is only as right as this phone's.
+      'openAt': open ? FieldValue.serverTimestamp() : null,
     }, SetOptions(merge: true));
   }
 
@@ -2280,6 +2336,7 @@ class FirebaseBackend implements CloserBackend {
     final pairId = await _requirePairId();
     await _db.doc('pairs/$pairId/chatState/$_uid').set({
       'typingUntil': typing ? Timestamp.fromDate(DateTime.now().add(const Duration(seconds: 6))) : null,
+      'typingAt': typing ? FieldValue.serverTimestamp() : null,
     }, SetOptions(merge: true));
   }
 
@@ -2369,7 +2426,8 @@ class FirebaseBackend implements CloserBackend {
   Stream<List<Goodnight>> watchGoodnights(String pairId) => _db
       .collection('pairs/$pairId/goodnights')
       .orderBy(FieldPath.documentId, descending: true)
-      .limit(30)
+      // Eight weeks and a bit: the insights chart spans eight.
+      .limit(60)
       .snapshots()
       .map((q) => q.docs.map((d) => Goodnight.fromJson(d.id, d.data())).toList())
       .transform(_emptyOnPermissionDenied());

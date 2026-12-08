@@ -57,3 +57,7 @@ abstract final class PushTypes {
 
 /// The missed call notification's id (apart from the chat's 1007).
 const missedCallNoticeId = 1008;
+
+/// The partner's messages in the plain chat notification (no chat head),
+/// "id\ttext", oldest first: it lists the last few, not only the newest.
+const plainChatLinesKey = 'plain_chat_lines';

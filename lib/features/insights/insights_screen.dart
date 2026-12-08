@@ -730,7 +730,7 @@ class _Moments extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final loved = d.items.where((i) => i.reactions.isNotEmpty && i.thumbPath != null).toList()
+    final loved = d.items.where((i) => i.saveToMemories && i.reactions.isNotEmpty && i.thumbPath != null).toList()
       ..sort((a, b) => b.reactions.length.compareTo(a.reactions.length));
     final latest = [...d.timeline]..sort((a, b) => b.date.compareTo(a.date));
     if (loved.isEmpty && latest.isEmpty) {

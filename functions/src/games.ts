@@ -185,6 +185,7 @@ async function notifyTurn(gameId: string, pairId: string, status: string, subjec
   if (status === "subjectTurn") {
     if (!scheduled) return; // they just started it themselves
     await notify(subjectUid, {
+      nightQuiet: true,
       channel: "game_turns",
       type: "game_turn",
       title: "Game time 🎲",
@@ -194,6 +195,7 @@ async function notifyTurn(gameId: string, pairId: string, status: string, subjec
     });
   } else {
     await notify(guesserUid, {
+      nightQuiet: true,
       channel: "game_turns",
       type: "game_turn",
       title: `How well do you know ${firstName(subject)}? 🎯`,
@@ -287,6 +289,7 @@ export const submitGameAnswers = onCall<{pairId?: string; gameId?: string; answe
     const name = firstName(ctx.user);
     if (notifyUid) {
       await notify(notifyUid, {
+        nightQuiet: true,
         channel: "game_turns",
         type: notifyKind === "done" ? "game_done" : "game_turn",
         title: notifyKind === "done" ? `${name} finished guessing 🎯` : `${name} finished — your turn 🎲`,
@@ -394,6 +397,7 @@ export const setGameSchedule = onCall<{enabled?: boolean; days?: unknown; hour?:
     if (changed && ctx.partnerUid) {
       const name = firstName(ctx.user);
       await notify(ctx.partnerUid, {
+        nightQuiet: true,
         channel: "game_turns",
         type: "game_schedule",
         title: schedule.enabled ? `${name} scheduled your games 🎲` : `${name} turned off scheduled games`,
@@ -498,6 +502,7 @@ export const gameReminders = onSchedule(
         const name = firstName(other);
         await d.ref.update({remindedFor: g.status});
         await notify(waitingOn, {
+          nightQuiet: true,
           channel: "game_turns",
           type: "game_turn",
           title: g.status === "subjectTurn" ? "Your game is waiting 🎲" : `${name} is waiting for your guesses 🎯`,

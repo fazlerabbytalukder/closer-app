@@ -3,7 +3,7 @@
  * once the quiet hours are over.
  */
 import {onSchedule} from "firebase-functions/v2/scheduler";
-import {db, REGION, Timestamp, Channel, notify, notifyChat, logger} from "./common";
+import {db, REGION, Timestamp, Channel, notify, notifyChat, logger, getUser} from "./common";
 
 /** Held longer than this (quiet hours changed, an outage): dropped. */
 const MAX_LATE_MS = 2 * 86_400_000;
@@ -23,6 +23,13 @@ export const sendDeferredNotices = onSchedule(
       }
       const n = d.data();
       if (now - (n.sendAt as Timestamp).toMillis() > MAX_LATE_MS) continue;
+      // Held overnight from a pair that has ended since (unpaired, or the
+      // partner deleted their account): it would point at nothing.
+      const forPair = (n.data as Record<string, unknown> | undefined)?.pairId;
+      if (typeof forPair === "string" && forPair) {
+        const user = await getUser(String(n.uid));
+        if (user.pairId !== forPair) continue;
+      }
       try {
         // Still quiet (the hours changed meanwhile): it's held again.
         if (n.kind === "chat") {

@@ -6,6 +6,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Android notification channels (plan section 13). The server sends to the
 /// same channel ids.
@@ -152,6 +153,7 @@ class NotificationService {
     try {
       await _plugin.cancel(id: 1007);
       await _plugin.cancel(id: missedCallNoticeId);
+      await (await SharedPreferences.getInstance()).remove(plainChatLinesKey);
     } on Object catch (e) {
       debugPrint('cancelChat: $e');
     }
@@ -171,14 +173,18 @@ class NotificationService {
     int? id,
     String? tag,
     List<AndroidNotificationAction>? actions,
+    /// Several messages at once: listed, newest last.
+    List<String>? lines,
   }) async {
     if (!_ready) return;
-    final style = imagePath != null && File(imagePath).existsSync()
+    final StyleInformation? style = imagePath != null && File(imagePath).existsSync()
         ? BigPictureStyleInformation(
             FilePathAndroidBitmap(imagePath),
             largeIcon: FilePathAndroidBitmap(imagePath),
             hideExpandedLargeIcon: true,
           )
+        : lines != null && lines.length > 1
+        ? InboxStyleInformation([for (final l in lines) drawableEmoji(l)], summaryText: '${lines.length} new messages')
         : null;
     try {
       await _plugin.show(

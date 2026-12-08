@@ -110,7 +110,10 @@ class SettingsScreen extends ConsumerWidget {
                   child: OutlinedButton(
                     onPressed: () async {
                       final h = await pickHour(prefs.quietStart!);
-                      if (h != null) update(prefs.copyWith(quietStart: () => h));
+                      if (h == null || !context.mounted) return;
+                      // The same hour both ends would silence nothing.
+                      if (h == prefs.quietEnd) return showToast(context, 'Pick a start different from the end');
+                      update(prefs.copyWith(quietStart: () => h));
                     },
                     child: Text('From ${hour(prefs.quietStart!)}'),
                   ),
@@ -120,7 +123,9 @@ class SettingsScreen extends ConsumerWidget {
                   child: OutlinedButton(
                     onPressed: () async {
                       final h = await pickHour(prefs.quietEnd!);
-                      if (h != null) update(prefs.copyWith(quietEnd: () => h));
+                      if (h == null || !context.mounted) return;
+                      if (h == prefs.quietStart) return showToast(context, 'Pick an end different from the start');
+                      update(prefs.copyWith(quietEnd: () => h));
                     },
                     child: Text('To ${hour(prefs.quietEnd!)}'),
                   ),

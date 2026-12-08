@@ -359,6 +359,9 @@ export const endCall = onCall(CALL_OPTS, async (req) => {
   return {status: null, current: typeof now === "string" ? now : null};
 });
 
+/** An answered call no phone ever marked as live is closed after this. */
+export const NEVER_LIVE_MS = 10 * 60_000;
+
 /** How long an "I'm on the call" from the app lasts (it's sent every minute). */
 export const IN_CALL_MS = 3 * 60_000;
 
@@ -399,9 +402,19 @@ export const callCleanup = onSchedule(
             return at ? at + IN_CALL_MS : 0;
           });
         const quiet = quietSince(since, marks, now);
+        let neverLive = false;
         if (quiet !== null) {
           endedAt = quiet;
+        } else if (!marks.some((t) => t > since) && now - since > NEVER_LIVE_MS) {
+          // Answered, but neither phone ever said it was on the call (they
+          // do from the moment it connects): it died while "Connecting…".
+          // Nobody talked, so it isn't a call with a length.
+          neverLive = true;
         } else if (marks.some((t) => t > since) || now - since <= TOKEN_SECONDS * 1000) {
+          continue;
+        }
+        if (neverLive) {
+          if (await finish(pairRef.id, d.id, () => "missed")) closed++;
           continue;
         }
       }

@@ -46,6 +46,8 @@ export interface StreakState {
   checkedThrough: string | null;
   /** Most recent missed day a freeze covered. */
   lastFrozeDate: string | null;
+  /** Recent days freezes covered (the newest few), so the week dots skip them all. */
+  frozenDates: string[];
   /** Length of the streak that last broke, and the day it broke. */
   lostCount: number;
   brokeDate: string | null;
@@ -85,6 +87,7 @@ export function readStreak(pair: PairDoc): StreakState {
     activeDate: s.activeDate ?? null,
     checkedThrough: s.checkedThrough ?? null,
     lastFrozeDate: s.lastFrozeDate ?? null,
+    frozenDates: Array.isArray(s.frozenDates) ? s.frozenDates.filter((d) => typeof d === "string") : [],
     lostCount: typeof s.lostCount === "number" ? s.lostCount : 0,
     brokeDate: s.brokeDate ?? null,
     notice: s.notice && (s.notice.kind === "broken" || s.notice.kind === "frozen") ?
@@ -117,6 +120,7 @@ export function initialStreak(today: string, premium: boolean): StreakState {
     activeDate: today,
     checkedThrough: addDays(today, -1),
     lastFrozeDate: null,
+    frozenDates: [],
     lostCount: 0,
     brokeDate: null,
     notice: null,
@@ -178,6 +182,7 @@ export function settle(
           streak.freezesLeft -= 1;
           frozeDays += 1;
           streak.lastFrozeDate = addDays(from, i + 1);
+          streak.frozenDates = [...streak.frozenDates, streak.lastFrozeDate].slice(-10);
         } else {
           brokeOn = addDays(from, i + 1);
           break;

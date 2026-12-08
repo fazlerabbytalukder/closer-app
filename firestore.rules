@@ -306,10 +306,19 @@ service cloud.firestore {
         allow create: if isActiveMember(pairId) && validEnvelope(request.resource.data);
         // The receiver marks it opened, once it has unlocked.
         allow update: if isActiveMember(pairId)
-          && resource.data.forUid == request.auth.uid
-          && resource.data.unlockAt <= request.time
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openedAt'])
-          && request.resource.data.openedAt == request.time;
+          && ((resource.data.forUid == request.auth.uid
+            && resource.data.unlockAt <= request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openedAt'])
+            && request.resource.data.openedAt == request.time)
+          // Its author moves a still-sealed reason up a day (one queued
+          // before it was deleted): earlier, but never already open.
+          || (resource.data.authorId == request.auth.uid
+            && resource.data.kind == 'reason'
+            && resource.data.unlockAt > request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['unlockAt'])
+            && request.resource.data.unlockAt is timestamp
+            && request.resource.data.unlockAt < resource.data.unlockAt
+            && request.resource.data.unlockAt > request.time));
         allow delete: if isMember(pairId) && resource.data.authorId == request.auth.uid;
 
         match /content/{docId} {
@@ -654,7 +663,7 @@ service cloud.firestore {
       match /chatState/{uid} {
         allow read: if isMember(pairId);
         allow write: if isSelf(uid) && isActiveMember(pairId)
-          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil', 'deliveredAt', 'inCallAt', 'inCallUntil', 'hidden'])
+          && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil', 'typingAt', 'openAt', 'deliveredAt', 'inCallAt', 'inCallUntil', 'hidden'])
           // Read up to a message that exists: never ahead of the server's clock.
           && (!('readAt' in request.resource.data) || request.resource.data.readAt == null
               || (request.resource.data.readAt is timestamp && request.resource.data.readAt <= request.time))
@@ -676,7 +685,15 @@ service cloud.firestore {
           && (!('openUntil' in request.resource.data) || request.resource.data.openUntil == null
               || request.resource.data.openUntil is timestamp)
           && (!('typingUntil' in request.resource.data) || request.resource.data.typingUntil == null
-              || request.resource.data.typingUntil is timestamp);
+              || request.resource.data.typingUntil is timestamp)
+          // The same by the server's clock (a phone's own may be minutes off):
+          // now, cleared, or left as it was.
+          && (!('openAt' in request.resource.data) || request.resource.data.openAt == null
+              || request.resource.data.openAt == request.time
+              || (resource != null && resource.data.get('openAt', null) == request.resource.data.openAt))
+          && (!('typingAt' in request.resource.data) || request.resource.data.typingAt == null
+              || request.resource.data.typingAt == request.time
+              || (resource != null && resource.data.get('typingAt', null) == request.resource.data.typingAt));
       }
 
       // Goodnight ritual: one doc per night, each member writes only their

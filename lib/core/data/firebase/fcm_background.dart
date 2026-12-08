@@ -197,6 +197,9 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
   }
 }
 
+/// The widget's partner name before a secret admirer's item covered it.
+const _nameBeforeSecretKey = 'widget_name_before_secret';
+
 Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) async {
   final itemId = '${data['itemId'] ?? ''}';
   final thumbUrl = '${data['thumbUrl'] ?? ''}';
@@ -224,8 +227,17 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
     await HomeWidget.saveWidgetData<String>(WidgetKeys.latestType, itemType);
     await HomeWidget.saveWidgetData<String>(WidgetKeys.latestCaption, caption);
     await HomeWidget.saveWidgetData<String>(WidgetKeys.latestSentAt, sentAt);
-    if (senderName.isNotEmpty) {
-      await HomeWidget.saveWidgetData<String>(WidgetKeys.partnerName, senderName);
+    // The name the app wrote is the nickname you gave them: keep it. A
+    // secret item shows the admirer instead, and the next plain one puts
+    // the name back.
+    final shown = await _read(WidgetKeys.partnerName) ?? '';
+    final prefs = await SharedPreferences.getInstance();
+    if (data['secret'] == '1') {
+      if (shown.isNotEmpty && shown != senderName) await prefs.setString(_nameBeforeSecretKey, shown);
+      if (senderName.isNotEmpty) await HomeWidget.saveWidgetData<String>(WidgetKeys.partnerName, senderName);
+    } else if (shown.isEmpty || shown.toLowerCase().contains('secret admirer')) {
+      final name = prefs.getString(_nameBeforeSecretKey) ?? senderName;
+      if (name.isNotEmpty) await HomeWidget.saveWidgetData<String>(WidgetKeys.partnerName, name);
     }
     await HomeWidget.saveWidgetData<bool>(WidgetKeys.paired, true);
     await HomeWidget.updateWidget(qualifiedAndroidName: WidgetReceivers.partnerPhoto);
@@ -369,13 +381,28 @@ Future<bool> claimNotice(String key, String id) async {
   return true;
 }
 
+/// Adds [text] (message [id]) to the plain chat notification's lines and
+/// returns them. Shared by the push handler and the running app.
+Future<List<String>> addPlainChatLine(SharedPreferences prefs, String id, String text) async {
+  await prefs.reload();
+  final lines = [...?prefs.getStringList(plainChatLinesKey), '$id\t$text'];
+  final kept = lines.length > 6 ? lines.sublist(lines.length - 6) : lines;
+  await prefs.setStringList(plainChatLinesKey, kept);
+  return [for (final l in kept) l.substring(l.indexOf('\t') + 1)];
+}
+
+/// The chat was opened (or its notification taken down): start afresh.
+Future<void> clearPlainChatLines(SharedPreferences prefs) => prefs.remove(plainChatLinesKey);
+
 Future<void> _handleUnsend(String messageId) async {
   if (messageId.isEmpty) return;
   if (await ChatBubbles.unsend(messageId)) return;
   final prefs = await SharedPreferences.getInstance();
   await prefs.reload();
-  if (prefs.getString(_plainChatIdKey) != messageId) return;
+  final inLines = (prefs.getStringList(plainChatLinesKey) ?? const []).any((l) => l.startsWith('$messageId\t'));
+  if (prefs.getString(_plainChatIdKey) != messageId && !inLines) return;
   await prefs.remove(_plainChatIdKey);
+  await clearPlainChatLines(prefs);
   try {
     await FlutterLocalNotificationsPlugin().cancel(id: 1007);
   } on Object catch (e) {
@@ -408,10 +435,17 @@ Future<void> _handleChat(Map<String, dynamic> data) async {
     body: body,
     importance: Importance.high,
     payload: '/chat',
+    lines: await addPlainChatLine(prefs, '${data['messageId'] ?? ''}', body),
   );
 }
 
 Future<void> _handleUnpaired() async {
+  // The chat head and its conversation shortcut with them go too.
+  try {
+    await ChatBubbles.dismiss();
+  } on Object catch (e) {
+    debugPrint('Duosy FCM: bubbles dismiss failed: $e');
+  }
   // The pair's alarms would otherwise ring (over silent mode) until the app
   // is next opened.
   try {
@@ -517,6 +551,7 @@ Future<void> _show({
   bool playSound = true,
   String payload = _replyPayload,
   List<AndroidNotificationAction>? actions,
+  List<String>? lines,
 }) async {
   try {
     await _ensurePlugin();
@@ -531,9 +566,14 @@ Future<void> _show({
       playSound: playSound,
       category: AndroidNotificationCategory.social,
       actions: actions,
-      styleInformation: bigPicturePath == null
-          ? null
-          : BigPictureStyleInformation(FilePathAndroidBitmap(bigPicturePath), hideExpandedLargeIcon: true),
+      styleInformation: bigPicturePath != null
+          ? BigPictureStyleInformation(FilePathAndroidBitmap(bigPicturePath), hideExpandedLargeIcon: true)
+          : lines != null && lines.length > 1
+          ? InboxStyleInformation(
+              [for (final l in lines) drawableEmoji(l)],
+              summaryText: '${lines.length} new messages',
+            )
+          : null,
     );
     await _plugin.show(
       id: id,

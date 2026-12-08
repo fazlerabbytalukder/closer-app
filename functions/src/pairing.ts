@@ -204,7 +204,20 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
       const tz = safeTz(old.timezone);
       // The days apart don't count against the streak.
       const streak = {...readStreak(old), checkedThrough: addDays(localDateKey(new Date(), tz), -1)};
+      // Everything comes back, but as they chose this time: the invite's
+      // mode, and each one's new label (old labels only where they fit).
+      const mode: PairMode = (invite.get("mode") as PairMode) === "friends" ? "friends" : "couple";
+      const relationLabels: Record<string, string> = {};
+      for (const [memberUid, label] of Object.entries((previous.get("relationLabels") ?? {}) as Record<string, unknown>)) {
+        if (typeof label === "string" && LABELS[mode].includes(label)) relationLabels[memberUid] = label;
+      }
+      for (const [memberUid, snap] of [[inviterUid, them], [uid, me]] as const) {
+        const label = snap.get("pendingLabel");
+        if (typeof label === "string" && LABELS[mode].includes(label)) relationLabels[memberUid] = label;
+      }
       tx.update(previous.ref, {
+        mode,
+        relationLabels,
         status: "active",
         unpairedAt: FieldValue.delete(),
         unpairedBy: FieldValue.delete(),

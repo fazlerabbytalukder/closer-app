@@ -84,6 +84,7 @@ export const submitMissMeter = onCall<{pairId?: string; value?: unknown; date?: 
       });
     } else if (firstTime && ctx.partnerUid) {
       await notify(ctx.partnerUid, {
+        nightQuiet: true,
         channel: "daily_question",
         type: "miss_meter_answered",
         title: `How much do you miss ${name}?`,
