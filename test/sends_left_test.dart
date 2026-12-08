@@ -16,20 +16,20 @@ void main() {
   );
 
   test('sends used today count against the free ones', () {
-    final c = container((used: 2, resetsAt: DateTime(2026, 12, 8)));
+    final c = container((used: 2, resetsAt: DateTime(2026, 12, 8), bonusUsed: false));
     addTearDown(c.dispose);
     expect(c.read(sendsLeftProvider), FreeLimits.sendsPerDay - 2);
   });
 
   test('past midnight yesterday’s count is gone, with the app still open', () {
-    final c = container((used: FreeLimits.sendsPerDay, resetsAt: DateTime(2026, 12, 7)));
+    final c = container((used: FreeLimits.sendsPerDay, resetsAt: DateTime(2026, 12, 7), bonusUsed: false));
     addTearDown(c.dispose);
     expect(c.read(sendsLeftProvider), FreeLimits.sendsPerDay);
   });
 
   test('bonus sends from an ad are taken off what was used', () {
     // 5 sent, 3 of them bonus: the server reports 2 used.
-    final c = container((used: FreeLimits.sendsPerDay - 1, resetsAt: DateTime(2026, 12, 8)));
+    final c = container((used: FreeLimits.sendsPerDay - 1, resetsAt: DateTime(2026, 12, 8), bonusUsed: false));
     addTearDown(c.dispose);
     expect(c.read(sendsLeftProvider), 1);
   });

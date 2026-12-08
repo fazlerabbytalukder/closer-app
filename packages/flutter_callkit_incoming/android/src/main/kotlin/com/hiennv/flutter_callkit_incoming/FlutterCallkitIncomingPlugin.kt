@@ -85,6 +85,21 @@ class FlutterCallkitIncomingPlugin : FlutterPlugin, MethodCallHandler, ActivityA
             } else if (CallkitBackgroundExecutor.registered) {
                 Log.d(TAG, "Sending background event: $event (no UI handlers)")
                 CallkitBackgroundExecutor.send(event, body)
+            } else {
+                // The app's process was started by a push (main() never ran),
+                // so the handler registered on an earlier run isn't up yet:
+                // start it from the saved handle. Without this a Decline on
+                // the ringing screen of a closed app was lost.
+                val ctx = if (hasInstance()) instance.context else null
+                val handle = getPluginCallbackHandle(ctx) ?: 0L
+                if (ctx != null && handle != 0L) {
+                    try {
+                        CallkitBackgroundExecutor.start(ctx, handle)
+                        CallkitBackgroundExecutor.send(event, body)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Couldn't start the background handler for $event", e)
+                    }
+                }
             }
         }
 

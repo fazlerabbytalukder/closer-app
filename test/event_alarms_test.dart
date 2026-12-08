@@ -40,6 +40,13 @@ void main() {
       expect(e.nextAlarmAt(now), DateTime(2026, 12, 10, Countdown.alarmHourAllDay));
     });
 
+    test('made after its reminder moment: rings when it starts', () {
+      // "8 PM, 1 hour before", added at 7:30 PM.
+      final late = event(date: DateTime(2026, 12, 7, 20), remind: 60);
+      expect(late.nextAlarmAt(DateTime(2026, 12, 7, 19, 30)), DateTime(2026, 12, 7, 20));
+      expect(late.nextAlarmAt(DateTime(2026, 12, 7, 20, 1)), isNull);
+    });
+
     test('not when off, done or passed; a yearly one moves to next year', () {
       expect(event(alarm: false).nextAlarmAt(now), isNull);
       expect(event(done: true).nextAlarmAt(now), isNull);

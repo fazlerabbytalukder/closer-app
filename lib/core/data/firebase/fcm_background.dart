@@ -218,10 +218,16 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
   await dir.create(recursive: true);
   final file = File('${dir.path}/latest_$itemId.jpg');
   if (!file.existsSync()) {
-    await _download(thumbUrl, file);
+    // A weak connection: still say it arrived (without the picture); the
+    // widget catches up when the app next syncs.
+    try {
+      await _download(thumbUrl, file);
+    } on Object catch (e) {
+      debugPrint('Duosy FCM: thumbnail download failed: $e');
+    }
   }
 
-  if (isNewest) {
+  if (isNewest && file.existsSync()) {
     final previousPath = await _read(WidgetKeys.latestPath);
     await HomeWidget.saveWidgetData<String>(WidgetKeys.latestPath, file.path);
     await HomeWidget.saveWidgetData<String>(WidgetKeys.latestType, itemType);
@@ -500,9 +506,13 @@ Future<void> _download(String url, File target) async {
       throw HttpException('HTTP ${response.statusCode}', uri: Uri.parse(url));
     }
     final tmp = File('${target.path}.part');
-    final sink = tmp.openWrite();
-    await response.pipe(sink);
-    await tmp.rename(target.path);
+    try {
+      await response.pipe(tmp.openWrite());
+      await tmp.rename(target.path);
+    } on Object {
+      if (tmp.existsSync()) await tmp.delete();
+      rethrow;
+    }
   } finally {
     client.close();
   }

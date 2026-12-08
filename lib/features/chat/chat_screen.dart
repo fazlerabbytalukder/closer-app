@@ -409,10 +409,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   void _markRead() {
     // Messages arriving while the app is in the background aren't seen:
     // marking them read would let "after viewing" ones be deleted unseen.
-    if (_away || _covered) return;
+    // Nor while a photo is being picked or a snap taken: the chat is hidden.
+    if (_away || _covered || _inPicker) return;
     _readDebounce?.cancel();
     _readDebounce = Timer(const Duration(milliseconds: 400), () {
-      if (_away || _covered || !mounted) return;
+      if (_away || _covered || _inPicker || !mounted) return;
       final partnerUid = ref.read(partnerUidProvider);
       final messages = ref.read(messagesProvider).value;
       if (messages == null) return; // marked once they've loaded
@@ -449,6 +450,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       return await pick();
     } finally {
       _inPicker = false;
+      // Back on the chat: what came in meanwhile is on screen now.
+      if (mounted) _markRead();
     }
   }
 

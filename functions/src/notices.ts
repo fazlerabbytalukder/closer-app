@@ -26,7 +26,8 @@ export const sendDeferredNotices = onSchedule(
       // Held overnight from a pair that has ended since (unpaired, or the
       // partner deleted their account): it would point at nothing.
       const forPair = (n.data as Record<string, unknown> | undefined)?.pairId;
-      if (typeof forPair === "string" && forPair) {
+      // ("X disconnected" is about the ended pair: it still goes.)
+      if (typeof forPair === "string" && forPair && n.type !== "unpaired") {
         const user = await getUser(String(n.uid));
         if (user.pairId !== forPair) continue;
       }

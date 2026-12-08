@@ -710,6 +710,7 @@ class FirebaseBackend implements CloserBackend {
   Future<void> _flushOnce() async {
     final uid = currentUid;
     if (uid == null || !await _online()) return;
+    var retryLater = false;
     for (final e in await _queue.items()) {
       if (e.uid != uid || _sending.contains(e.itemId) || e.failedReason != null) continue;
       try {
@@ -731,8 +732,9 @@ class FirebaseBackend implements CloserBackend {
             if (await _requirePairId() != e.pairId) {
               throw const CloserException('Paired with someone else since.');
             }
-            await _call('sendTap', {'kind': e.tapKind});
+            await _sendQueuedTap(e.tapKind);
         }
+        _hiccups.remove(e.itemId);
         await _queue.remove(e.itemId);
         debugPrint('Offline queue: sent ${e.kind.name} ${e.itemId}');
       } on Object catch (err) {
@@ -744,6 +746,18 @@ class FirebaseBackend implements CloserBackend {
           _scheduleRetry();
           return;
         }
+        // The server or a flaky line stumbled: try again in a while (a few
+        // times) instead of throwing the photo or note away for good.
+        if (_isHiccup(err)) {
+          final tries = (_hiccups[e.itemId] ?? 0) + 1;
+          if (tries < _maxHiccups) {
+            _hiccups[e.itemId] = tries;
+            debugPrint('Offline queue: ${e.itemId} hiccup ($err), try $tries');
+            retryLater = true;
+            continue;
+          }
+        }
+        _hiccups.remove(e.itemId);
         // A chat send stays in the chat, marked failed ("Tap to retry").
         if (e.kind == QueuedKind.chat) {
           debugPrint('Offline queue: ${e.itemId} failed: $err');
@@ -757,8 +771,31 @@ class FirebaseBackend implements CloserBackend {
         await _queue.fail(e, _failureReason(err));
       }
     }
+    if (retryLater) return _scheduleRetry();
     // Online and the queue gone through: clear up uploads left behind.
     await _sweepStrandedUploads(uid);
+  }
+
+  /// Queued sends the server stumbled on, and how many times (this run).
+  final _hiccups = <String, int>{};
+  static const _maxHiccups = 5;
+
+  static bool _isHiccup(Object e) =>
+      e is ServerHiccupException ||
+      (e is FirebaseException && const {'internal', 'unknown', 'aborted', 'deadline-exceeded'}.contains(e.code));
+
+  /// Taps queued offline go out one after another: the server's few-second
+  /// gap between taps would refuse all but the first, so wait it out.
+  Future<void> _sendQueuedTap(String? kind) async {
+    for (var i = 0; ; i++) {
+      try {
+        await _call('sendTap', {'kind': kind});
+        return;
+      } on TapCooldownException catch (c) {
+        if (i >= 2) rethrow;
+        await Future<void>.delayed(c.retryAfter + const Duration(milliseconds: 500));
+      }
+    }
   }
 
   void _scheduleRetry() {
@@ -773,6 +810,26 @@ class FirebaseBackend implements CloserBackend {
       return _isOnline(await Connectivity().checkConnectivity());
     } on Object catch (_) {
       return true; // can't tell: try the network
+    }
+  }
+
+  /// Waits for a Firestore write, but not past a moment: the phone applies
+  /// it at once and sends it when it can, while its future only ends when
+  /// the server confirms. Offline, waiting kept a Save button spinning
+  /// until the user gave up and made it again (twice, once back online).
+  /// A refusal that comes quickly still throws.
+  Future<void> _written(Future<Object?> write) async {
+    var done = false;
+    final w = write.whenComplete(() => done = true);
+    await Future.any([w, Future<void>.delayed(const Duration(seconds: 3))]);
+    if (!done) unawaited(w.then<void>((_) {}, onError: (Object e) => debugPrint('write after leaving: $e')));
+  }
+
+  /// Photos and sealed letters need the server: say so at once offline
+  /// instead of an upload that retries for minutes.
+  Future<void> _needOnline() async {
+    if (!await _online()) {
+      throw const NetworkException('You’re offline. Try again once you’re connected.');
     }
   }
 
@@ -823,7 +880,7 @@ class FirebaseBackend implements CloserBackend {
   @override
   Stream<SendsToday> watchSendsToday() {
     final uid = currentUid;
-    if (uid == null) return Stream.value((used: 0, resetsAt: null));
+    if (uid == null) return Stream.value((used: 0, resetsAt: null, bonusUsed: false));
     return _db
         .collection('usage')
         .where('uid', isEqualTo: uid)
@@ -831,12 +888,19 @@ class FirebaseBackend implements CloserBackend {
         .limit(1)
         .snapshots()
         .map((q) {
-          if (q.docs.isEmpty) return (used: 0, resetsAt: null);
+          if (q.docs.isEmpty) return (used: 0, resetsAt: null, bonusUsed: false);
           final d = q.docs.first.data();
           final expires = d['expiresAt'];
           final sends = (d['sends'] as num?)?.toInt() ?? 0;
           final bonus = (d['bonusSends'] as num?)?.toInt() ?? 0;
-          return (used: sends - bonus, resetsAt: expires is Timestamp ? expires.toDate() : null);
+          final ends = expires is Timestamp ? expires.toDate() : null;
+          // An old day's doc (nothing sent yet today) says nothing about today.
+          final today = ends == null || ends.isAfter(DateTime.now());
+          return (
+            used: sends - bonus,
+            resetsAt: ends,
+            bonusUsed: today && ((d['rewardedGrants'] as num?)?.toInt() ?? 0) >= FreeLimits.rewardedGrantsPerDay,
+          );
         });
   }
 
@@ -1139,7 +1203,7 @@ class FirebaseBackend implements CloserBackend {
     final moment = countdown.hasTime ? DateTime(d.year, d.month, d.day, d.hour, d.minute) : day;
     // Timed events, and all-day ones reminded at a picked time.
     final remindAt = countdown.nextReminderAt(DateTime.now());
-    await ref.set({
+    await _written(ref.set({
       'title': _clip(countdown.title, 60),
       'date': Timestamp.fromDate(moment),
       'dateKey':
@@ -1166,7 +1230,7 @@ class FirebaseBackend implements CloserBackend {
       'done': countdown.done,
       'ratings': countdown.ratings,
       'alarm': countdown.alarm,
-    });
+    }));
   }
 
   @override
@@ -1220,10 +1284,11 @@ class FirebaseBackend implements CloserBackend {
     final col = _db.collection('pairs/$pairId/todoLists');
     final data = {'title': _clip(list.title.trim(), TodoList.maxTitle), 'emoji': list.emoji};
     if (list.id.isEmpty) {
-      final ref = await col.add({...data, 'createdBy': _uid, 'createdAt': FieldValue.serverTimestamp()});
+      final ref = col.doc();
+      await _written(ref.set({...data, 'createdBy': _uid, 'createdAt': FieldValue.serverTimestamp()}));
       return ref.id;
     }
-    await col.doc(list.id).update(data);
+    await _written(col.doc(list.id).update(data));
     return list.id;
   }
 
@@ -1260,15 +1325,17 @@ class FirebaseBackend implements CloserBackend {
       'dueKey': todo.due == null ? null : dayKey(todo.due!),
     };
     if (todo.id.isEmpty) {
-      await col.add({
-        ...data,
-        'doneBy': null,
-        'doneAt': null,
-        'createdBy': _uid,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      await _written(
+        col.add({
+          ...data,
+          'doneBy': null,
+          'doneAt': null,
+          'createdBy': _uid,
+          'createdAt': FieldValue.serverTimestamp(),
+        }),
+      );
     } else {
-      await col.doc(todo.id).update(data);
+      await _written(col.doc(todo.id).update(data));
     }
   }
 
@@ -1307,15 +1374,17 @@ class FirebaseBackend implements CloserBackend {
       'photoPath': wish.photoPath,
     };
     if (wish.id.isEmpty) {
-      await col.add({
-        ...data,
-        'ownerUid': wish.isGift ? _uid : null,
-        'doneAt': null,
-        'createdBy': _uid,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      await _written(
+        col.add({
+          ...data,
+          'ownerUid': wish.isGift ? _uid : null,
+          'doneAt': null,
+          'createdBy': _uid,
+          'createdAt': FieldValue.serverTimestamp(),
+        }),
+      );
     } else {
-      await col.doc(wish.id).update(data);
+      await _written(col.doc(wish.id).update(data));
     }
   }
 
@@ -1377,6 +1446,7 @@ class FirebaseBackend implements CloserBackend {
   /// `pairs/{pairId}/media/{uid}/{id}.jpg` (see storage.rules).
   @override
   Future<String> uploadPhoto(String localPath) async {
+    await _needOnline();
     final pairId = await _requirePairId();
     final id = _db.collection('pairs/$pairId/capsules').doc().id;
     try {
@@ -1533,6 +1603,8 @@ class FirebaseBackend implements CloserBackend {
   /// the envelope with getAfter().
   @override
   Future<void> sendCapsule(Capsule envelope, CapsuleContent content) async {
+    // The checks below ask the server; offline they'd spin, then fail.
+    await _needOnline();
     final pairId = await _requirePairId();
     final uid = _uid;
     final pairSnap = await _db.doc('pairs/$pairId').get();
@@ -1665,9 +1737,9 @@ class FirebaseBackend implements CloserBackend {
       'updatedAt': FieldValue.serverTimestamp(),
     };
     if (entry.id.isEmpty) {
-      await col.add({...data, 'createdBy': _uid, 'createdAt': FieldValue.serverTimestamp()});
+      await _written(col.add({...data, 'createdBy': _uid, 'createdAt': FieldValue.serverTimestamp()}));
     } else {
-      await col.doc(entry.id).update(data);
+      await _written(col.doc(entry.id).update(data));
     }
   }
 
@@ -2636,6 +2708,10 @@ class FirebaseBackend implements CloserBackend {
     final map = details is Map<String, dynamic> ? details : const <String, dynamic>{};
     final message = friendlyServerMessage(e.code, e.message);
     final limit = map['limit'] as String?;
+    if (e.code == 'resource-exhausted' && limit == 'taps') {
+      final wait = (map['retryAfterMs'] as num?)?.toInt() ?? FreeLimits.tapCooldown.inMilliseconds;
+      return TapCooldownException(message, Duration(milliseconds: wait.clamp(0, 60000)));
+    }
     if (e.code == 'resource-exhausted' && limit != null) {
       return _paywallLimits.contains(limit) ? LimitReachedException(limit, message) : CloserException(message);
     }
@@ -2646,7 +2722,9 @@ class FirebaseBackend implements CloserBackend {
       case 'unauthenticated':
         return const CloserException('Please sign in again.');
       case 'internal':
-        return const CloserException('Something went wrong. Please try again.');
+      case 'aborted':
+      case 'unknown':
+        return const ServerHiccupException();
       default:
         return CloserException(message);
     }

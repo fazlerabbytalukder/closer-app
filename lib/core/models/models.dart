@@ -36,7 +36,8 @@ enum PairMode {
 }
 
 /// Today's free sends used (net of bonus sends) and when that resets.
-typedef SendsToday = ({int used, DateTime? resetsAt});
+/// [bonusUsed]: today's "watch an ad for more" was used (one a day).
+typedef SendsToday = ({int used, DateTime? resetsAt, bool bonusUsed});
 
 /// What one person calls the other ("my girlfriend", "my best friend").
 /// Each member picks their own label for the partner.
@@ -1400,6 +1401,12 @@ class Countdown {
           ? _clockBefore(day)
           : DateTime(day.year, day.month, day.day - remindDaysBefore, alarmHourAllDay);
       if (at.isAfter(now)) return at;
+      // Added after its reminder moment ("8 PM dinner, 1 hour before" made at
+      // 7:30): ring when it starts instead of not at all.
+      final starts = hasTime
+          ? DateTime(day.year, day.month, day.day, date.hour, date.minute)
+          : DateTime(day.year, day.month, day.day, alarmHourAllDay);
+      if (starts.isAfter(now)) return starts;
       if (!repeatsYearly) return null;
     }
     return null;
@@ -1903,6 +1910,18 @@ class CloserException implements Exception {
 /// The server couldn't be reached (offline, timeout).
 class NetworkException extends CloserException {
   const NetworkException([super.message = 'No connection. Please try again.']);
+}
+
+/// The server stumbled (internal, aborted, unknown): worth trying again.
+class ServerHiccupException extends CloserException {
+  const ServerHiccupException([super.message = 'Something went wrong. Please try again.']);
+}
+
+/// A tap sent too soon after the last one; [retryAfter] says when it'd go.
+class TapCooldownException extends CloserException {
+  const TapCooldownException(super.message, this.retryAfter);
+
+  final Duration retryAfter;
 }
 
 /// A photo's tiny preview: `WxH;base64-jpeg` (about 24 px wide). The size keeps

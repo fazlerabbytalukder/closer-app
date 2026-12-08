@@ -362,6 +362,9 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   }
 
   Future<void> _limitReached() async {
+    final today = ref.read(sendsTodayProvider).value;
+    final adLeft = !(today?.bonusUsed ?? false);
+    final sent = today == null ? 0 : today.used + (adLeft ? 0 : FreeLimits.rewardedExtraSends);
     final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -372,10 +375,12 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             children: [
               const Text('💌', style: TextStyle(fontSize: 48)),
               const SizedBox(height: Space.s),
-              Text('You’ve sent ${FreeLimits.sendsPerDay} today', style: ctx.tt.titleLarge),
+              Text('You’ve sent ${math.max(sent, FreeLimits.sendsPerDay)} today', style: ctx.tt.titleLarge),
               const SizedBox(height: Space.s),
               Text(
-                'Get unlimited sends with Duosy Plus — for both of you. Or watch a short ad for +${FreeLimits.rewardedExtraSends} more today.',
+                adLeft
+                    ? 'Get unlimited sends with Duosy Plus — for both of you. Or watch a short ad for +${FreeLimits.rewardedExtraSends} more today.'
+                    : 'Get unlimited sends with Duosy Plus — for both of you. Or send more tomorrow.',
                 textAlign: TextAlign.center,
                 style: ctx.tt.bodyMedium?.copyWith(color: ctx.cc.muted),
               ),
@@ -385,12 +390,14 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                 kind: CloserButtonKind.accent,
                 onPressed: () => Navigator.pop(ctx, 'plus'),
               ),
-              const SizedBox(height: Space.s),
-              CloserButton(
-                label: 'Watch an ad for +${FreeLimits.rewardedExtraSends}',
-                kind: CloserButtonKind.secondary,
-                onPressed: () => Navigator.pop(ctx, 'ad'),
-              ),
+              if (adLeft) ...[
+                const SizedBox(height: Space.s),
+                CloserButton(
+                  label: 'Watch an ad for +${FreeLimits.rewardedExtraSends}',
+                  kind: CloserButtonKind.secondary,
+                  onPressed: () => Navigator.pop(ctx, 'ad'),
+                ),
+              ],
             ],
           ),
         ),
@@ -402,8 +409,8 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
     } else if (choice == 'ad') {
       final rewarded = await Ads.showRewarded(context);
       if (rewarded && mounted) {
-        await runAction(context, () => ref.read(backendProvider).grantRewardedSends());
-        if (mounted) showToast(context, '+${FreeLimits.rewardedExtraSends} sends unlocked for today');
+        final granted = await runAction(context, () => ref.read(backendProvider).grantRewardedSends());
+        if (granted && mounted) showToast(context, '+${FreeLimits.rewardedExtraSends} sends unlocked for today');
       }
     }
   }

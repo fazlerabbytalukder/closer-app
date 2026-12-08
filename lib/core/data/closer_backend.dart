@@ -5,6 +5,9 @@ import 'package:closer_app/core/models/models.dart';
 abstract final class FreeLimits {
   static const sendsPerDay = 10;
   static const rewardedExtraSends = 3;
+
+  /// Ads that unlock more sends, per day (functions/src/common.ts).
+  static const rewardedGrantsPerDay = 1;
   static const countdowns = 3;
   static const memoriesDays = 30;
   static const tapCooldown = Duration(seconds: 10);

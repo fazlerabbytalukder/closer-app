@@ -531,12 +531,13 @@ class LocalBackend implements CloserBackend {
   @override
   Stream<SendsToday> watchSendsToday() => _watch(() {
     final uid = currentUid;
-    if (uid == null) return (used: 0, resetsAt: null);
+    if (uid == null) return (used: 0, resetsAt: null, bonusUsed: false);
     final u = _col('usage')[_usageKey(uid)] as Map?;
     final now = DateTime.now();
     return (
       used: (u?['sends'] as int? ?? 0) - (u?['bonus'] as int? ?? 0),
       resetsAt: u == null ? null : DateTime(now.year, now.month, now.day + 1),
+      bonusUsed: (u?['bonus'] as int? ?? 0) > 0,
     );
   });
 

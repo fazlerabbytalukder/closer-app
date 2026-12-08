@@ -263,8 +263,11 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
       lastTapByUser: {},
     };
     tx.create(pairRef, pair);
-    tx.update(meRef, {pairId: pairRef.id, ...clearPending});
-    tx.update(themRef, {pairId: pairRef.id, ...clearPending});
+    // A status or mood left from someone before ("Miss you Sam 💕") isn't
+    // for the new person.
+    const fresh = {...clearPending, status: FieldValue.delete(), mood: FieldValue.delete()};
+    tx.update(meRef, {pairId: pairRef.id, ...fresh});
+    tx.update(themRef, {pairId: pairRef.id, ...fresh});
     retire();
     return {pairId: pairRef.id, created: true, restored: false, inviterUid};
   });

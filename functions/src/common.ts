@@ -411,6 +411,24 @@ export function quietHoursEnd(prefs: NotificationPrefs | undefined, tz: unknown,
  */
 const SKIP_IN_QUIET = new Set(["streak_reminder", "goodnight", "goodnight_reminder", "question", "question_reminder"]);
 
+/** Data keys naming what a notification is about, for its own tag. */
+const ITEM_KEYS = ["countdownId", "todoId", "wishId", "itemId", "capsuleId"];
+
+/** Kinds where several can be up at once (none of them shown by LiveSync). */
+const PER_ITEM_TAG = new Set(["countdown", "todo_due", "todo_assigned", "todo_done", "wish_added", "reaction", "letter_sealed"]);
+
+/**
+ * Android's tag: one notification per tag. Kinds the app also shows itself
+ * (LiveSync) keep the bare type so the two replace each other; the rest are
+ * tagged per thing, so two countdowns the same morning or two to-dos due
+ * today both show instead of the last one only.
+ */
+export function notificationTag(type: string, data?: Record<string, string>): string {
+  if (!PER_ITEM_TAG.has(type)) return type;
+  const id = ITEM_KEYS.map((k) => data?.[k]).find((v) => typeof v === "string" && v.length > 0);
+  return id ? `${type}:${id}` : type;
+}
+
 /**
  * Visible notification on a channel. Not sent when the matching preference
  * is off. In the user's quiet hours it waits for them to end
@@ -461,7 +479,7 @@ export async function notify(
     data: {type: n.type, channel: n.channel, ...(n.data ?? {})},
     android: {
       priority: "normal",
-      notification: {channelId: n.channel, tag: `${n.type}`},
+      notification: {channelId: n.channel, tag: notificationTag(n.type, n.data)},
     },
   });
 }
