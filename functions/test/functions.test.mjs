@@ -991,3 +991,37 @@ describe("the hourly job reads little", () => {
     assert.equal(sent[bob.uid], undefined);
   });
 });
+
+describe("deleteItem (taking a sent item back)", () => {
+  beforeEach(() => freshPair());
+
+  async function sent(by, id, minutesAgo) {
+    const createdAt = Timestamp.fromMillis(Date.now() - minutesAgo * 60_000);
+    await pairRef.collection("items").doc(id).set({
+      type: "note", senderId: by.uid, storagePath: null, thumbPath: null, caption: id, text: "hi",
+      secret: false, revealedAt: null, reactions: {}, createdAt,
+    });
+    await pairRef.update({[`latestItemByUser.${by.uid}`]: {itemId: id, type: "note", thumbPath: null, caption: id, secret: false, sentAt: createdAt}});
+  }
+
+  test("the sender takes the newest back: the one before is the newest again", async () => {
+    await sent(alice, "itemOne1", 10);
+    await sent(alice, "itemTwo2", 1);
+    await call(alice, "deleteItem", {itemId: "itemTwo2"});
+    assert.equal((await pairRef.collection("items").doc("itemTwo2").get()).exists, false);
+    const latest = (await pairRef.get()).get(`latestItemByUser.${alice.uid}`);
+    assert.equal(latest.itemId, "itemOne1");
+  });
+
+  test("the last one taken back: nothing is the newest", async () => {
+    await sent(alice, "itemOnly", 1);
+    await call(alice, "deleteItem", {itemId: "itemOnly"});
+    assert.equal((await pairRef.get()).get(`latestItemByUser.${alice.uid}`), undefined);
+  });
+
+  test("only the sender can take it back", async () => {
+    await sent(alice, "itemMine", 1);
+    await rejects(call(bob, "deleteItem", {itemId: "itemMine"}), "PERMISSION_DENIED");
+    assert.equal((await pairRef.collection("items").doc("itemMine").get()).exists, true);
+  });
+});

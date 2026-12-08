@@ -144,6 +144,8 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
     switch (data['type']) {
       case PushTypes.item:
         await _handleItem(data, notify: notify);
+      case PushTypes.itemRemoved:
+        await _handleItemRemoved('${data['itemId'] ?? ''}');
       case PushTypes.tap:
         await _handleTap(data, notify: notify);
       case PushTypes.chat:
@@ -212,7 +214,13 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
   // Ignore out-of-order deliveries of older items.
   final previousSentAt = int.tryParse(await _read(WidgetKeys.latestSentAt) ?? '');
   final thisSentAt = int.tryParse(sentAt) ?? 0;
-  final isNewest = previousSentAt == null || thisSentAt >= previousSentAt;
+  // Or it takes the place of one the sender took back.
+  final replaces = '${data['replaces'] ?? ''}';
+  final isNewest =
+      previousSentAt == null ||
+      thisSentAt >= previousSentAt ||
+      (replaces.isNotEmpty && (await _read(WidgetKeys.latestPath) ?? '').contains('latest_$replaces.'));
+  if (replaces.isNotEmpty) await _forgetItemNotice(replaces);
 
   final dir = Directory('${(await getApplicationSupportDirectory()).path}/widget');
   await dir.create(recursive: true);
@@ -272,6 +280,35 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
       // Soft: default importance, no vibration.
       vibrate: false,
     );
+  }
+}
+
+/// The sender took back the photo on the widget and sent nothing before it.
+Future<void> _handleItemRemoved(String itemId) async {
+  if (itemId.isEmpty) return;
+  await _forgetItemNotice(itemId);
+  final path = await _read(WidgetKeys.latestPath) ?? '';
+  if (!path.contains('latest_$itemId.')) return;
+  await HomeWidget.saveWidgetData<String>(WidgetKeys.latestPath, '');
+  await HomeWidget.saveWidgetData<String>(WidgetKeys.latestCaption, '');
+  await HomeWidget.saveWidgetData<String>(WidgetKeys.latestSentAt, '');
+  await HomeWidget.updateWidget(qualifiedAndroidName: WidgetReceivers.partnerPhoto);
+  try {
+    final old = File(path);
+    if (old.existsSync()) await old.delete();
+  } on Object catch (_) {}
+}
+
+/// Its "sent you a photo" notification goes too, if it's still up.
+Future<void> _forgetItemNotice(String itemId) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.reload();
+  if (prefs.getString(notifiedItemKey) != itemId) return;
+  try {
+    // As cancelCallNudge: works from either isolate without initialising.
+    await FlutterLocalNotificationsPlugin().cancel(id: 1001);
+  } on Object catch (e) {
+    debugPrint('Duosy FCM: cancel item notice: $e');
   }
 }
 

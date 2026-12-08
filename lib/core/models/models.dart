@@ -1478,8 +1478,11 @@ class Countdown {
     return DateTime(d.year, d.month, d.day, date.hour, date.minute);
   }
 
+  /// Days until it starts; 0 while a trip is under way (not "in -2 days").
   int daysLeft(DateTime now) {
-    return daysBetween(now, nextOccurrence(now));
+    final days = daysBetween(now, nextOccurrence(now));
+    if (days < 0 && endDate != null && !isPast(now)) return 0;
+    return days;
   }
 
   /// When the next notification is due: the reminder before the moment,
@@ -2559,7 +2562,7 @@ class Todo {
   final String createdBy;
   final DateTime? createdAt;
 
-  bool get isDone => doneAt != null;
+  bool get isDone => doneAt != null || doneBy != null;
 
   bool isFor(String? uid) => assignee == null || assignee == uid;
 

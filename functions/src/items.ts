@@ -349,6 +349,80 @@ export const revealAdmirer = onCall<{pairId?: string; itemId?: string}>(CALLABLE
   return {itemId, revealed: true};
 });
 
+/**
+ * Takes back something you sent (the wrong photo): the item and its files
+ * go, and if it was the newest on their widget, the one you sent before
+ * takes its place (or the widget's photo is cleared).
+ */
+export const deleteItem = onCall<{pairId?: string; itemId?: string}>(CALLABLE_OPTS, async (req) => {
+  const uid = requireAuth(req);
+  const ctx = await requirePair(uid, req.data?.pairId);
+  const itemId = str(req.data?.itemId, 40);
+  if (!ID_RE.test(itemId)) throw userError("invalid-argument", "bad-item", "Invalid item id.");
+  const {pairId, pairRef, partnerUid} = ctx;
+  const itemRef = pairRef.collection("items").doc(itemId);
+  // Your one before it, if this was the newest (no index: the newest few).
+  const recent = await pairRef.collection("items").orderBy("createdAt", "desc").limit(50).get();
+  let files: string[] = [];
+  let wasLatest = false;
+  let before: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(itemRef);
+    if (!snap.exists) return;
+    if (snap.get("senderId") !== uid) {
+      throw userError("permission-denied", "not-sender", "Only the sender can take this back.");
+    }
+    const pair = (await tx.get(pairRef)).data() as
+      (PairDoc & {latestItemByUser?: Record<string, {itemId?: string}>}) | undefined;
+    files = [snap.get("storagePath"), snap.get("thumbPath")].filter((p): p is string => typeof p === "string" && !!p);
+    tx.delete(itemRef);
+    if (pair?.latestItemByUser?.[uid]?.itemId !== itemId) return;
+    wasLatest = true;
+    before = recent.docs.find((d) => d.id !== itemId && d.get("senderId") === uid);
+    tx.update(pairRef, {
+      [`latestItemByUser.${uid}`]: before ? {
+        itemId: before.id,
+        type: before.get("type") ?? "photo",
+        thumbPath: before.get("thumbPath") ?? null,
+        caption: before.get("caption") ?? "",
+        secret: before.get("secret") === true && !before.get("revealedAt"),
+        sentAt: before.get("createdAt") ?? Timestamp.now(),
+      } : FieldValue.delete(),
+    });
+  });
+  await Promise.all(files.map((p) => bucket().file(p).delete({ignoreNotFound: true}).catch((e) => {
+    logger.warn("deleteItem: file delete failed", {p, e});
+  })));
+  if (wasLatest && partnerUid) {
+    const partner = await getUser(partnerUid);
+    try {
+      const prev = before;
+      if (prev) {
+        const thumb = await ensureThumbnail(pairId, prev.id);
+        const secret = prev.get("secret") === true && !prev.get("revealedAt");
+        await sendWidgetData(partnerUid, {
+          type: "item",
+          pairId,
+          itemId: prev.id,
+          itemType: String(prev.get("type") ?? "photo"),
+          thumbUrl: thumb.thumbUrl,
+          caption: String(prev.get("caption") ?? ""),
+          senderName: secret ? ADMIRER_NAME : firstName(ctx.user),
+          secret: secret ? "1" : "0",
+          sentAt: String((prev.get("createdAt") as Timestamp | undefined)?.toMillis() ?? Date.now()),
+          // Older than what the widget shows: it replaces it anyway.
+          replaces: itemId,
+        }, {user: partner, silent: true});
+      } else {
+        await sendWidgetData(partnerUid, {type: "item_removed", pairId, itemId}, {user: partner, silent: true});
+      }
+    } catch (e) {
+      logger.warn("deleteItem: widget update failed", {pairId, e});
+    }
+  }
+  return {itemId, deleted: true};
+});
+
 const TAP_KIND_RE = /^[a-z0-9_-]{1,24}$/;
 
 /**

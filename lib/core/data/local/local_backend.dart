@@ -702,6 +702,19 @@ class LocalBackend implements CloserBackend {
   @override
   Future<void> revealSecret(String itemId) async => revealItem(_pairId, itemId, _me);
 
+  @override
+  Future<void> deleteItem(String itemId) async {
+    final pairId = _pairId;
+    final items = _sub('items', pairId);
+    final raw = items[itemId] as Map<String, dynamic>?;
+    if (raw == null) return;
+    if (raw['senderId'] != _me) throw const CloserException('Only the sender can take this back');
+    items.remove(itemId);
+    final latest = pairDoc(pairId)?['latestItemByUser'] as Map?;
+    if ((latest?[_me] as Map?)?['itemId'] == itemId) latest?.remove(_me);
+    _commit();
+  }
+
   /// `revealAdmirer` function: only the sender may reveal.
   void revealItem(String pairId, String itemId, String uid) {
     final raw = _sub('items', pairId)[itemId] as Map<String, dynamic>?;

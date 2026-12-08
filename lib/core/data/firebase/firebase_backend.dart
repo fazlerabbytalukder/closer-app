@@ -710,8 +710,19 @@ class FirebaseBackend implements CloserBackend {
   Future<void> _flushOnce() async {
     final uid = currentUid;
     if (uid == null || !await _online()) return;
+    // The other engine (app or chat head) is sending it: look again later.
+    if (!await _queue.takeLease()) return _scheduleRetry();
+    try {
+      await _flushHeld(uid);
+    } finally {
+      await _queue.releaseLease();
+    }
+  }
+
+  Future<void> _flushHeld(String uid) async {
     var retryLater = false;
     for (final e in await _queue.items()) {
+      if (!await _queue.takeLease()) return _scheduleRetry(); // renewed per send
       if (e.uid != uid || _sending.contains(e.itemId) || e.failedReason != null) continue;
       try {
         switch (e.kind) {
@@ -959,6 +970,11 @@ class FirebaseBackend implements CloserBackend {
   @override
   Future<void> revealSecret(String itemId) async {
     await _call('revealAdmirer', {'itemId': itemId});
+  }
+
+  @override
+  Future<void> deleteItem(String itemId) async {
+    await _call('deleteItem', {'itemId': itemId});
   }
 
   // ------------------------------------------------------------------ taps
@@ -1397,7 +1413,9 @@ class FirebaseBackend implements CloserBackend {
   @override
   Future<void> setWishDone(String id, {required bool done}) async {
     final pairId = await _requirePairId();
-    await _db.doc('pairs/$pairId/wishes/$id').update({'doneAt': done ? FieldValue.serverTimestamp() : null});
+    // The phone's time, not the server's: a server stamp reads as null until
+    // it's confirmed, so a wish ticked off offline didn't look ticked.
+    await _db.doc('pairs/$pairId/wishes/$id').update({'doneAt': done ? Timestamp.now() : null});
   }
 
   /// Claims are readable only by whoever made them, so the person who

@@ -105,7 +105,11 @@ class LettersScreen extends ConsumerWidget {
                                 ? '$name read it ${DateFormat('d MMM').format(c.openedAt!)} 💗'
                                 : c.isUnlocked(now)
                                 ? 'Delivered — waiting for $name to open it'
-                                : opensIn(c.unlockAt, now).replaceFirst('Opens', 'Opens for $name'),
+                                : opensIn(
+                                    c.unlockAt,
+                                    now,
+                                    readerZone: otherZone(ref.watch(partnerProvider).value?.timezone, now),
+                                  ).replaceFirst('Opens', 'Opens for $name'),
                             tone: c.openedAt != null
                                 ? SoftTone.mint
                                 : (c.isUnlocked(now) ? SoftTone.pink : SoftTone.violet),
@@ -455,9 +459,18 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
     }
     for (final c in countdowns.take(3)) {
       final d = c.nextOccurrence(now);
-      if (d.isAfter(now)) out.add((label: '${c.emoji} ${c.title}', at: c.hasTime ? d : DateTime(d.year, d.month, d.day, 9)));
+      // A timed event at its time; an all-day one at 09:00 for the reader.
+      final at = c.hasTime ? c.nextMoment(now) : at9(d.year, d.month, d.day);
+      if (at.isAfter(now)) out.add((label: '${c.emoji} ${c.title}', at: at));
     }
     return out;
+  }
+
+  /// "Opens Friday 12 December 2026, 9:00 AM" on the reader's clock.
+  String _opensStrip(DateTime at) {
+    final zone = otherZone(ref.watch(partnerProvider).value?.timezone);
+    if (zone == null) return 'Opens ${dateAndTime('EEEE d MMMM yyyy', at)}';
+    return 'Opens ${dateAndTime('EEEE d MMMM yyyy', wallClockIn(zone, at))} their time';
   }
 
   Future<void> _pickCustom() async {
@@ -472,7 +485,12 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
     if (day == null || !mounted) return;
     final time = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 9, minute: 0));
     if (!mounted) return;
-    final at = DateTime(day.year, day.month, day.day, time?.hour ?? 9, time?.minute ?? 0);
+    // The day and time picked are the reader's (said on the strip below).
+    final zone = otherZone(ref.read(partnerProvider).value?.timezone, now);
+    final (h, m) = (time?.hour ?? 9, time?.minute ?? 0);
+    final at = zone == null
+        ? DateTime(day.year, day.month, day.day, h, m)
+        : instantIn(zone, day.year, day.month, day.day, h, m);
     if (!at.isAfter(now)) {
       showToast(context, 'Pick a moment in the future');
       return;
@@ -511,7 +529,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
     if (ok) {
       hapticMedium();
       // "Opens tomorrow at 8:00 AM" → "opens tomorrow at 8:00 AM".
-      final opens = opensIn(at, DateTime.now());
+      final opens = opensIn(at, DateTime.now(), readerZone: otherZone(ref.read(partnerProvider).value?.timezone));
       showToast(context, 'Sealed 💌 ${opens[0].toLowerCase()}${opens.substring(1)}');
       context.pop();
     }
@@ -689,7 +707,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Opens ${dateAndTime('EEEE d MMMM yyyy', _unlockAt!)}',
+                              _opensStrip(_unlockAt!),
                               style: context.tt.labelLarge?.copyWith(
                                 color: dark ? Colors.white : SoftTone.violet.icon,
                                 fontWeight: FontWeight.w800,

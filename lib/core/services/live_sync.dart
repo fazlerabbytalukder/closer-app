@@ -371,7 +371,8 @@ class LiveSync {
           !lastFromPartner.isDeleted &&
           !lastFromPartner.isQuietCall &&
           !ChatScreen.isOpen &&
-          prefsN.chat &&
+          // A missed call is told even with chat notifications off.
+          (prefsN.chat || lastFromPartner.isMissedCall) &&
           !quiet) {
         if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
           // App in front: a banner in the app, not a notification or chat

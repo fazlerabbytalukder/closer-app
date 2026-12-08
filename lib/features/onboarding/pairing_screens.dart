@@ -637,7 +637,13 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
     // and ref can't be used after that.
     final pending = ref.read(pendingInviteProvider.notifier);
     final ok = await runAction(context, () => ref.read(backendProvider).acceptInvite(_ctrl.text));
-    if (ok) pending.set(null);
+    if (ok) {
+      pending.set(null);
+    } else {
+      // An expired or used link: keep the code in the box, but don't try it
+      // again by itself every time this screen opens (each try counts).
+      pending.markNeedsConfirm();
+    }
     if (mounted) setState(() => _busy = false);
   }
 

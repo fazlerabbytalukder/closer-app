@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Whose connection is struggling during a call.
 enum WeakLink { you, partner }
@@ -483,8 +484,37 @@ abstract final class CallRinger {
   }
 }
 
+/// The call this phone is on, saved where the background handler can read
+/// it: "Hang up" on the call's notification after the app was swiped away
+/// ends it then, and a call answered on another device is never ended from
+/// here.
+abstract final class CallOnThisPhone {
+  static const _key = 'call_on_this_phone_v1';
+
+  static Future<void> set(String? callId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      callId == null ? await prefs.remove(_key) : await prefs.setString(_key, callId);
+    } on Object catch (e) {
+      debugPrint('call on this phone: $e');
+    }
+  }
+
+  static Future<bool> isOn(String callId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      return prefs.getString(_key) == callId;
+    } on Object catch (_) {
+      return false;
+    }
+  }
+}
+
 /// Declines or times out an incoming call while the app is closed (the
-/// ringing screen runs without it). Registered from main().
+/// ringing screen runs without it), and hangs up a call whose app was swiped
+/// away mid-call. Registered from main() (and started by the plugin itself
+/// when a push started the app).
 @pragma('vm:entry-point')
 Future<void> callkitBackgroundHandler(CallEvent event) async {
   if (event case CallEventActionCallAccept(:final callKitParams)) {
@@ -492,12 +522,24 @@ Future<void> callkitBackgroundHandler(CallEvent event) async {
     await CallRinger.pickingUp(callKitParams.id);
     return;
   }
+  // "Hang up" on the call's notification with no app to hear it.
+  final hangUp = switch (event) {
+    CallEventActionCallEnded(:final callKitParams) => callKitParams.id,
+    CallEventActionCallCallback(:final id) => id,
+    _ => '',
+  };
+  if (hangUp.isNotEmpty && !await CallOnThisPhone.isOn(hangUp)) return;
   final (String id, String? reason) = switch (event) {
     CallEventActionCallDecline(:final callKitParams) => (callKitParams.id, 'decline'),
     CallEventActionCallTimeout(:final id) => (id, 'timeout'),
+    _ when hangUp.isNotEmpty => (hangUp, null),
     _ => ('', null),
   };
   if (id.isEmpty) return;
+  if (hangUp.isNotEmpty) {
+    await CallOnThisPhone.set(null);
+    await FlutterCallkitIncoming.endCall(hangUp).catchError((Object _) {});
+  }
   try {
     await initCloserFirebase();
     // Sign-in is restored a moment after start: without it the server

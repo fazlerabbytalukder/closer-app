@@ -10,6 +10,7 @@ import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/features/me/settings_screens.dart' show confirmDeleteAccount, confirmSignOut;
 import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter/services.dart';
@@ -476,6 +477,33 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       if (ok && widget.editing && context.mounted) context.pop();
                                     },
                             ),
+                            // Signed in with the wrong account, or not 18:
+                            // a way out instead of being stuck here.
+                            if (!widget.editing) ...[
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextButton(
+                                      onPressed: () => confirmSignOut(context, ref),
+                                      style: TextButton.styleFrom(foregroundColor: context.cc.muted),
+                                      child: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w700)),
+                                    ),
+                                  ),
+                                  Container(width: 1, height: 16, color: context.cs.outlineVariant),
+                                  Expanded(
+                                    child: TextButton(
+                                      onPressed: () => confirmDeleteAccount(context, ref),
+                                      style: TextButton.styleFrom(foregroundColor: SoftTone.red.icon),
+                                      child: const Text(
+                                        'Delete account',
+                                        style: TextStyle(fontWeight: FontWeight.w700),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
                           ],
                         ),
                       ),

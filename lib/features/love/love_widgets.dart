@@ -15,17 +15,32 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "Opens in 3 days", "Opens tomorrow at 8:00 AM", "Opens in 25 min".
-String opensIn(DateTime at, DateTime now) {
+/// With [readerZone] (the partner lives elsewhere: see [otherZone]) the day
+/// and time are theirs, marked "their time".
+String opensIn(DateTime at, DateTime now, {String? readerZone}) {
   final d = at.difference(now);
   if (d.isNegative || d.inSeconds <= 0) return 'Ready to open';
   if (d.inMinutes < 60) return 'Opens in ${d.inMinutes + 1} min';
-  final days = daysBetween(now, at);
-  final time = clockTime(at);
+  final zone = readerZone;
+  final there = zone == null ? at : wallClockIn(zone, at);
+  final nowThere = zone == null ? now : wallClockIn(zone, now);
+  final days = daysBetween(nowThere, there);
+  final time = '${clockTime(there)}${zone == null ? '' : ' their time'}';
   if (days == 0) return 'Opens today at $time';
   if (days == 1) return 'Opens tomorrow at $time';
-  if (days < 7) return 'Opens ${DateFormat('EEEE').format(at)} at $time';
+  if (days < 7) return 'Opens ${DateFormat('EEEE').format(there)} at $time';
   if (days < 60) return 'Opens in $days days';
   return 'Opens ${DateFormat('d MMM yyyy').format(at)}';
+}
+
+/// [zone] when its clock differs from this phone's right now; null when
+/// it's the same (or unknown: 'UTC' is a profile whose phone hasn't said).
+String? otherZone(String? zone, [DateTime? at]) {
+  if (zone == null || zone.isEmpty || zone == 'UTC') return null;
+  final now = at ?? DateTime.now();
+  final there = wallClockIn(zone, now);
+  final here = DateTime(now.year, now.month, now.day, now.hour, now.minute, now.second);
+  return there.difference(here).abs() < const Duration(minutes: 1) ? null : zone;
 }
 
 /// A wobbling gift box that invites a tap.

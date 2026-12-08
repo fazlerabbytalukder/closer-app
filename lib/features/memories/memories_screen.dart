@@ -286,6 +286,27 @@ class ItemViewerScreen extends ConsumerWidget {
                 await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
               }),
             ),
+          // Sent the wrong one: take it back.
+          if (item != null && item.senderId == me)
+            IconButton(
+              tooltip: 'Take back',
+              icon: const Icon(Icons.delete_outline_rounded),
+              onPressed: () async {
+                final yes = await confirm(
+                  context,
+                  title: 'Take this back?',
+                  body: 'It disappears for both of you, and from $name’s widget.',
+                  ok: 'Take back',
+                  destructive: true,
+                );
+                if (!yes || !context.mounted) return;
+                final ok = await runAction(context, () => ref.read(backendProvider).deleteItem(item.id));
+                if (ok && context.mounted) {
+                  showToast(context, 'Taken back');
+                  if (context.canPop()) context.pop();
+                }
+              },
+            ),
         ],
       ),
       body: item == null

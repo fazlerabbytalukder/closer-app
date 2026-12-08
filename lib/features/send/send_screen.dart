@@ -85,6 +85,10 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
 
   String? _photo;
 
+  /// The doodle's own background photo: picking or removing it leaves the
+  /// Photo tab's draft (and its framing and stickers) alone.
+  String? _doodlePhoto;
+
   /// The photo's framer; a new photo gets a new one.
   var _framer = GlobalKey<PhotoFramerState>();
   String _noteBg = noteBackgrounds.first.id;
@@ -136,7 +140,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
     ItemType.location => _locPhoto != null && _geo != null && !_locating,
   };
 
-  Future<void> _pick(ImageSource source) async {
+  Future<void> _pick(ImageSource source, {bool forDoodle = false}) async {
     final XFile? x;
     try {
       x = await ImagePicker().pickImage(source: source, maxWidth: 2000, maxHeight: 2000, imageQuality: 92);
@@ -145,12 +149,12 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
       return;
     }
     final path = x?.path;
-    if (path != null) {
-      setState(() {
-        _photo = path;
-        _framer = GlobalKey<PhotoFramerState>();
-      });
-    }
+    if (path == null || !mounted) return;
+    if (forDoodle) return setState(() => _doodlePhoto = path);
+    setState(() {
+      _photo = path;
+      _framer = GlobalKey<PhotoFramerState>();
+    });
   }
 
   /// Another photo: a new one from the camera, or one from the gallery.
@@ -419,6 +423,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   bool get _hasDraft =>
       !_sending &&
       (_photo != null ||
+          _doodlePhoto != null ||
           _locPhoto != null ||
           _caption.text.trim().isNotEmpty ||
           _note.text.trim().isNotEmpty ||
@@ -775,7 +780,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
       Color(0xFF1C2433),
       Colors.white,
     ];
-    final photo = _photo;
+    final photo = _doodlePhoto;
     final dark = Theme.of(context).brightness == Brightness.dark;
     // No scrolling here: drags on the canvas must draw. The colours and
     // tools keep their natural height and the square canvas takes whatever
@@ -880,7 +885,9 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                         _ToolButton(
                           tooltip: photo == null ? 'Draw over a photo' : 'Remove photo',
                           icon: photo == null ? Icons.image_outlined : Icons.hide_image_outlined,
-                          onTap: () => photo == null ? _pick(ImageSource.gallery) : setState(() => _photo = null),
+                          onTap: () => photo == null
+                              ? _pick(ImageSource.gallery, forDoodle: true)
+                              : setState(() => _doodlePhoto = null),
                         ),
                       ],
                     ),

@@ -313,6 +313,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       }
     }
     _callId = join.callId;
+    unawaited(CallOnThisPhone.set(join.callId));
     CallScreen.current = join.callId;
     CallScreen._hangUps[join.callId] = _externalHangUp;
     setState(() => _phase = _incoming || join.answered ? _Phase.connecting : _Phase.ringing);
@@ -540,6 +541,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     unawaited(CallProximity.set(on: false));
     final id = _callId ?? widget.callId;
     if (id != null) unawaited(CallRinger.stop(id));
+    unawaited(CallOnThisPhone.set(null));
     if (mounted) {
       setState(() {
         _phase = _Phase.over;

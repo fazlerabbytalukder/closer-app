@@ -129,7 +129,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   /// Chat on screen: mark it open, then clear what you'd both already seen
   /// (a leave that never ran, e.g. the app was killed) before reading.
+  /// Counts each time the chat is entered: a leave whose writes are still
+  /// going (offline, they wait for the server) stops if you came back.
+  int _visit = 0;
+
   void _enter() {
+    _visit++;
     _setOpen(ChatScreen._shown);
     unawaited(NotificationService.instance.cancelChat());
     _openBeat?.cancel();
@@ -197,12 +202,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _openBeat = null;
     _readDebounce?.cancel();
     final covered = _covered;
+    final visit = _visit;
+    // Back in the chat (or it's gone and another copy is open) since.
+    bool back() => mounted && (_visit != visit || !_away) && ChatScreen._shown;
     unawaited(() async {
       try {
         // Everything on screen up to now counts as seen (not under a call).
         final upTo = _seenUpTo;
         if (!covered && upTo != null) await _backend.markChatRead(upTo: upTo);
+        if (back()) return;
         await _backend.setChatOpen(open: false);
+        if (back()) return;
         await _backend.clearViewedMessages();
       } on Object catch (e) {
         debugPrint('leave chat: $e');
@@ -214,6 +224,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A voice note isn't recorded in the background (Android mutes the mic
+    // there): it'd go out as minutes of silence once it hit the limit.
+    if (state == AppLifecycleState.paused && _recording) unawaited(_cancelRecording());
     if (_inPicker) return;
     if (state == AppLifecycleState.paused && !_away) {
       _away = true;
@@ -725,7 +738,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   Future<void> _cancelRecording() async {
-    setState(() => _recording = false);
+    if (mounted) setState(() => _recording = false);
     await _recorder.cancel();
   }
 

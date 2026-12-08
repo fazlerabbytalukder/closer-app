@@ -151,6 +151,10 @@ abstract class CloserBackend {
   /// Reveals the sender of the caller's own secret-admirer item.
   Future<void> revealSecret(String itemId);
 
+  /// Takes back one of the caller's own items (the wrong photo): it's gone
+  /// for both, files too, and their widget goes back to the one before.
+  Future<void> deleteItem(String itemId);
+
   // ---------------------------------------------------------------- taps
   /// Rate limited to one per [FreeLimits.tapCooldown]. [kind] is a
   /// [TapKind] id.

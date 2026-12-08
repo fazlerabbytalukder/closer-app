@@ -6,7 +6,7 @@
 // Global options (region, maxInstances) are set in ./common, which every
 // module imports first.
 export {createInvite, acceptInvite, unpair} from "./pairing";
-export {sendItem, sendTap, grantRewardedSends, reactItem, revealAdmirer} from "./items";
+export {sendItem, sendTap, grantRewardedSends, reactItem, revealAdmirer, deleteItem} from "./items";
 export {submitMissMeter} from "./missMeter";
 export {onCapsuleCreated, capsuleUnlocks} from "./capsules";
 export {onEventCreated, onEventAlarmWritten, onTodoCreated, onTodoUpdated, onWishCreated, onWishWritten} from "./shared";

@@ -19,6 +19,9 @@ abstract final class PushTypes {
 
   // Data pushes the app handles itself (fcm_background.dart).
   static const item = 'item';
+
+  /// The sender took an item back and nothing of theirs replaces it.
+  static const itemRemoved = 'item_removed';
   static const tap = 'tap';
   static const chat = 'chat';
   static const chatUnsend = 'chat_unsend';
@@ -43,6 +46,7 @@ abstract final class PushTypes {
     gameDone,
     for (final k in CapsuleKind.values) unlocked(k),
     item,
+    itemRemoved,
     tap,
     chat,
     chatUnsend,

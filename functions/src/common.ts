@@ -381,12 +381,12 @@ export async function sendMulticast(uid: string, message: Omit<MulticastMessage,
 export async function sendWidgetData(
   uid: string,
   data: Record<string, string>,
-  opts: {prefKey?: PrefKey; user?: UserDoc; ttlMs?: number} = {},
+  opts: {prefKey?: PrefKey; user?: UserDoc; ttlMs?: number; silent?: boolean} = {},
 ): Promise<void> {
   const user = opts.user ?? (await getUser(uid));
   const prefs = user.notificationPrefs;
   const prefOff = opts.prefKey ? prefs?.[opts.prefKey] === false : false;
-  const silent = prefOff || inQuietHours(prefs, user.timezone);
+  const silent = opts.silent === true || prefOff || inQuietHours(prefs, user.timezone);
   await sendMulticast(uid, {
     data: {...data, silent: silent ? "1" : "0"},
     android: {priority: "high", ttl: opts.ttlMs ?? 24 * 3600 * 1000},
@@ -497,7 +497,9 @@ export async function notifyChat(
 ): Promise<void> {
   const user = await getUser(uid);
   const prefs = user.notificationPrefs;
-  if (prefs?.chat === false) return;
+  // A missed call still comes with chat notifications off: nothing else
+  // tells them (the ringing screen's own missed-call notice is off).
+  if (prefs?.chat === false && n.data.callBack !== "1") return;
   if (inQuietHours(prefs, user.timezone)) {
     if (opts.deferInQuiet) {
       // Sent by sendDeferredNotices through notifyChat again (kind "chat").

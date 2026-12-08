@@ -145,6 +145,35 @@ class SendQueue {
   final _failedChanges = StreamController<void>.broadcast();
   List<QueuedSend>? _items;
 
+  static const _leaseKey = 'send_queue_lease_v1';
+
+  /// How long a flush may hold the queue without renewing it (a crashed
+  /// engine's lease runs out by itself).
+  static const leaseFor = Duration(minutes: 2);
+
+  /// This engine (the app, or the chat head's own) among those sharing the
+  /// queue.
+  final String _owner = '${DateTime.now().microsecondsSinceEpoch}-${identityHashCode(Object())}';
+
+  /// Only one engine sends the queue at a time: the chat head and the app
+  /// both woke up when the connection came back and uploaded the same
+  /// photo twice. True when this engine may go ahead (taken or renewed).
+  Future<bool> takeLease({DateTime? now}) async {
+    final p = await _prefs;
+    await p.reload();
+    final at = (now ?? DateTime.now()).millisecondsSinceEpoch;
+    final held = p.getString(_leaseKey)?.split('|');
+    if (held != null && held.length == 2 && held[0] != _owner && (int.tryParse(held[1]) ?? 0) > at) return false;
+    await p.setString(_leaseKey, '$_owner|${at + leaseFor.inMilliseconds}');
+    return true;
+  }
+
+  Future<void> releaseLease() async {
+    final p = await _prefs;
+    await p.reload();
+    if (p.getString(_leaseKey)?.split('|').first == _owner) await p.remove(_leaseKey);
+  }
+
   Future<SharedPreferences> get _prefs {
     final p = _prefsOverride;
     return p != null ? Future.syncValue(p) : SharedPreferences.getInstance();
