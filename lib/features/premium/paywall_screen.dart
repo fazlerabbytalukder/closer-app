@@ -319,16 +319,16 @@ class _Plan extends StatelessWidget {
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                width: 26,
-                height: 26,
+                width: 20,
+                height: 20,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: selected ? Brand.royal : Colors.transparent,
                   border: selected
                       ? null
-                      : Border.all(color: dark ? Colors.white38 : const Color(0xFFC6B6FF), width: 2),
+                      : Border.all(color: dark ? Colors.white38 : const Color(0xFFC6B6FF), width: 1.6),
                 ),
-                child: selected ? const AppIcon(AppIcons.check, size: 16, color: Colors.white) : null,
+                child: selected ? const AppIcon(AppIcons.check, size: 13, color: Colors.white) : null,
               ),
               const SizedBox(width: 13),
               Expanded(

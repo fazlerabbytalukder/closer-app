@@ -218,6 +218,7 @@ class _ProgressHeader extends StatelessWidget {
                         '$revealed',
                         style: const TextStyle(
                           fontFamily: AppTheme.displayFamily,
+                          fontVariations: AppTheme.displayVariations,
                           fontWeight: FontWeight.w600,
                           fontSize: 22,
                           color: Brand.ink,
@@ -235,6 +236,7 @@ class _ProgressHeader extends StatelessWidget {
                         '$revealed of ${Capsule.maxReasons} reasons',
                         style: const TextStyle(
                           fontFamily: AppTheme.displayFamily,
+                          fontVariations: AppTheme.displayVariations,
                           fontWeight: FontWeight.w600,
                           fontSize: 19,
                           height: 1.2,
@@ -572,6 +574,7 @@ class _PinkEmptyCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontFamily: AppTheme.displayFamily,
+              fontVariations: AppTheme.displayVariations,
               fontWeight: FontWeight.w600,
               fontSize: 23,
               height: 1.2,
@@ -1008,6 +1011,7 @@ class _AddReasonSheet extends StatelessWidget {
                       'Reason #$number',
                       style: const TextStyle(
                         fontFamily: AppTheme.displayFamily,
+                        fontVariations: AppTheme.displayVariations,
                         fontWeight: FontWeight.w600,
                         fontSize: 24,
                         color: Brand.ink,

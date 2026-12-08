@@ -704,16 +704,16 @@ class _OptionField extends StatelessWidget {
                 alignment: Alignment.center,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 200),
-                  width: 26,
-                  height: 26,
+                  width: 20,
+                  height: 20,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: chosen ? SoftTone.mint.icon : Colors.transparent,
                     border: chosen
                         ? null
-                        : Border.all(color: dark ? Colors.white38 : const Color(0xFFC6B6FF), width: 2),
+                        : Border.all(color: dark ? Colors.white38 : const Color(0xFFC6B6FF), width: 1.6),
                   ),
-                  child: chosen ? const AppIcon(AppIcons.check, size: 16, color: Colors.white) : null,
+                  child: chosen ? const AppIcon(AppIcons.check, size: 13, color: Colors.white) : null,
                 ),
               ),
             ),

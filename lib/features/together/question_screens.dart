@@ -802,10 +802,10 @@ class _PackRow extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 12),
                 child: selected
                     ? Container(
-                        width: 26,
-                        height: 26,
+                        width: 20,
+                        height: 20,
                         decoration: const BoxDecoration(color: Brand.royal, shape: BoxShape.circle),
-                        child: const AppIcon(AppIcons.check, size: 17, color: Colors.white),
+                        child: const AppIcon(AppIcons.check, size: 13, color: Colors.white),
                       )
                     : locked
                     ? Transform.rotate(
@@ -813,11 +813,11 @@ class _PackRow extends StatelessWidget {
                         child: const AppIcon(AppIcons.workspacePremiumFilled, color: Brand.amber),
                       )
                     : Container(
-                        width: 26,
-                        height: 26,
+                        width: 20,
+                        height: 20,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFC9BDF5), width: 2),
+                          border: Border.all(color: const Color(0xFFC9BDF5), width: 1.6),
                         ),
                       ),
               ),

@@ -68,6 +68,7 @@ class DuosyPattern extends StatelessWidget {
       ..color = color;
     final style = TextStyle(
       fontFamily: AppTheme.displayFamily,
+      fontVariations: AppTheme.displayVariations,
       fontWeight: FontWeight.w600,
       fontSize: fontSize,
       height: 1.7,
@@ -207,7 +208,7 @@ class SegmentedProgress extends StatelessWidget {
 
 /// Round check used in ritual lists.
 class CheckDot extends StatelessWidget {
-  const CheckDot({required this.done, super.key, this.size = 26});
+  const CheckDot({required this.done, super.key, this.size = 20});
 
   final bool done;
   final double size;
@@ -221,7 +222,7 @@ class CheckDot extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: done ? Brand.purple : Colors.transparent,
-        border: done ? null : Border.all(color: Brand.blue100, width: 2),
+        border: done ? null : Border.all(color: Brand.blue100, width: 1.6),
       ),
       child: done ? AppIcon(AppIcons.check, color: Colors.white, size: size * 0.66) : null,
     );
@@ -1002,10 +1003,10 @@ class SoftOptionTile extends StatelessWidget {
                   if (selected) ...[
                     const SizedBox(width: 8),
                     Container(
-                      width: 24,
-                      height: 24,
+                      width: 20,
+                      height: 20,
                       decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                      child: const AppIcon(AppIcons.check, size: 16, color: Colors.white),
+                      child: const AppIcon(AppIcons.check, size: 13, color: Colors.white),
                     ),
                   ],
                 ],

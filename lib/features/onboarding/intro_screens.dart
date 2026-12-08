@@ -94,6 +94,7 @@ class SplashScreen extends StatelessWidget {
                                 'Duosy',
                                 style: TextStyle(
                                   fontFamily: _fredoka,
+                                  fontVariations: AppTheme.displayVariations,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 88 * s,
                                   height: 1,
@@ -290,6 +291,7 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
                                     page.title,
                                     style: const TextStyle(
                                       fontFamily: _fredoka,
+                                      fontVariations: AppTheme.displayVariations,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 30,
                                       height: 1.2,
@@ -510,6 +512,7 @@ class _HomeScreenArt extends StatelessWidget {
                         'Thinking\nof you',
                         style: TextStyle(
                           fontFamily: _fredoka,
+                          fontVariations: AppTheme.displayVariations,
                           fontWeight: FontWeight.w600,
                           fontSize: 25,
                           height: 1.08,
@@ -576,7 +579,7 @@ class _TilesArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const label = TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 10, letterSpacing: 1);
-    const big = TextStyle(fontFamily: _fredoka, fontWeight: FontWeight.w600, fontSize: 46, height: 1);
+    const big = TextStyle(fontFamily: _fredoka, fontVariations: AppTheme.displayVariations, fontWeight: FontWeight.w600, fontSize: 46, height: 1);
     const caption = TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 12, height: 1.3);
     return Stack(
       clipBehavior: Clip.none,
@@ -667,6 +670,7 @@ class _TilesArt extends StatelessWidget {
                 'What made you smile today?',
                 style: TextStyle(
                   fontFamily: _fredoka,
+                  fontVariations: AppTheme.displayVariations,
                   fontWeight: FontWeight.w600,
                   fontSize: 19,
                   height: 1.2,

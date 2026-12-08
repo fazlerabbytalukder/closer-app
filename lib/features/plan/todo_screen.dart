@@ -795,16 +795,16 @@ class _CheckCircle extends StatelessWidget {
             child: AnimatedContainer(
               duration: 200.ms,
               curve: Curves.easeOut,
-              width: 26,
-              height: 26,
+              width: 20,
+              height: 20,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: done ? Brand.royal : Colors.transparent,
                 border: done
                     ? null
-                    : Border.all(color: _dark(context) ? Colors.white38 : const Color(0xFFC9BCFA), width: 2.2),
+                    : Border.all(color: _dark(context) ? Colors.white38 : const Color(0xFFC9BCFA), width: 1.6),
               ),
-              child: done ? const AppIcon(AppIcons.check, size: 17, color: Colors.white) : null,
+              child: done ? const AppIcon(AppIcons.check, size: 13, color: Colors.white) : null,
             ),
           ),
         ),

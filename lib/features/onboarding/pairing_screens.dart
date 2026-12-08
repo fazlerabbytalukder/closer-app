@@ -92,6 +92,7 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                               'Who are you connecting with?',
                               style: TextStyle(
                                 fontFamily: AppTheme.displayFamily,
+                                fontVariations: AppTheme.displayVariations,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 26,
                                 height: 1.25,
@@ -427,14 +428,14 @@ class _ModeTile extends StatelessWidget {
                   const SizedBox(width: 10),
                   AnimatedContainer(
                     duration: 200.ms,
-                    width: 26,
-                    height: 26,
+                    width: 20,
+                    height: 20,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: selected ? tone.icon : Colors.transparent,
-                      border: selected ? null : Border.all(color: context.cs.outlineVariant, width: 2),
+                      border: selected ? null : Border.all(color: context.cs.outlineVariant, width: 1.6),
                     ),
-                    child: selected ? const AppIcon(AppIcons.check, size: 17, color: Colors.white) : null,
+                    child: selected ? const AppIcon(AppIcons.check, size: 13, color: Colors.white) : null,
                   ),
                 ],
               ),
@@ -698,6 +699,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                               'Enter their code',
                               style: TextStyle(
                                 fontFamily: AppTheme.displayFamily,
+                                fontVariations: AppTheme.displayVariations,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 26,
                                 height: 1.25,
@@ -879,6 +881,7 @@ class _CodeBox extends StatelessWidget {
         char ?? '',
         style: TextStyle(
           fontFamily: AppTheme.displayFamily,
+          fontVariations: AppTheme.displayVariations,
           fontWeight: FontWeight.w600,
           fontSize: 24,
           color: context.cs.onSurface,

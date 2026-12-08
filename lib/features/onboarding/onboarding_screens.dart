@@ -97,6 +97,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                               'Your favourite person,\nright on your home\nscreen',
                               style: TextStyle(
                                 fontFamily: AppTheme.displayFamily,
+                                fontVariations: AppTheme.displayVariations,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 26,
                                 height: 1.27,
@@ -496,6 +497,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               widget.editing ? 'Edit profile' : 'What should your person call you?',
                               style: const TextStyle(
                                 fontFamily: AppTheme.displayFamily,
+                                fontVariations: AppTheme.displayVariations,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 26,
                                 height: 1.25,
@@ -887,6 +889,7 @@ class _PairedScreenState extends ConsumerState<PairedScreen> {
                                   'You and $name are connected!',
                                   style: const TextStyle(
                                     fontFamily: AppTheme.displayFamily,
+                                    fontVariations: AppTheme.displayVariations,
                                     fontWeight: FontWeight.w600,
                                     fontSize: 26,
                                     height: 1.25,
@@ -1178,6 +1181,7 @@ class _TutorialHeroCard extends StatelessWidget {
                   title,
                   style: const TextStyle(
                     fontFamily: AppTheme.displayFamily,
+                    fontVariations: AppTheme.displayVariations,
                     fontWeight: FontWeight.w600,
                     fontSize: 23,
                     height: 1.2,
@@ -1228,6 +1232,7 @@ class _Step extends StatelessWidget {
               '$n',
               style: TextStyle(
                 fontFamily: AppTheme.displayFamily,
+                fontVariations: AppTheme.displayVariations,
                 fontWeight: FontWeight.w600,
                 fontSize: 17,
                 color: tone.icon,
@@ -1302,6 +1307,7 @@ class NotificationsPermissionScreen extends ConsumerWidget {
                               'Know when $name is thinking of you',
                               style: TextStyle(
                                 fontFamily: AppTheme.displayFamily,
+                                fontVariations: AppTheme.displayVariations,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 26,
                                 height: 1.27,

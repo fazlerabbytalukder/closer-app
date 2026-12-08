@@ -170,8 +170,12 @@ abstract final class AppTheme {
   /// Body font: Nunito, regular for body text, bold for titles and buttons, semibold for small labels.
   static const fontFamily = 'Nunito';
 
-  /// Heading font (Figma: Fredoka SemiBold) for titles and big numbers.
+  /// Heading font (Fredoka, variable) for titles and big numbers, drawn at
+  /// medium weight ([displayVariations]) so headings stay soft.
   static const displayFamily = 'Fredoka';
+
+  /// Fredoka's weight axis for every heading style.
+  static const displayVariations = [FontVariation('wght', 500)];
 
   /// Date/time picker buttons: a matching pair of 44px pills (lavender
   /// Cancel, violet OK), at least 96 wide so a short "OK" never squeezes
@@ -263,14 +267,14 @@ abstract final class AppTheme {
     const display = AppTheme.displayFamily;
     const body = AppTheme.fontFamily;
     const base = TextTheme(
-      displayLarge: TextStyle(fontFamily: display, fontSize: 56, fontWeight: FontWeight.w600, height: 1.05),
-      displayMedium: TextStyle(fontFamily: display, fontSize: 44, fontWeight: FontWeight.w600, height: 1.1),
-      displaySmall: TextStyle(fontFamily: display, fontSize: 32, fontWeight: FontWeight.w600, height: 1.15),
-      headlineLarge: TextStyle(fontFamily: display, fontSize: 30, fontWeight: FontWeight.w600, height: 1.15),
-      headlineMedium: TextStyle(fontFamily: display, fontSize: 28, fontWeight: FontWeight.w600, height: 1.15),
-      headlineSmall: TextStyle(fontFamily: display, fontSize: 24, fontWeight: FontWeight.w600, height: 1.2),
-      titleLarge: TextStyle(fontFamily: display, fontSize: 20, fontWeight: FontWeight.w600, height: 1.25),
-      titleMedium: TextStyle(fontFamily: display, fontSize: 17, fontWeight: FontWeight.w600, height: 1.3),
+      displayLarge: TextStyle(fontFamily: display, fontVariations: AppTheme.displayVariations, fontSize: 56, fontWeight: FontWeight.w600, height: 1.05),
+      displayMedium: TextStyle(fontFamily: display, fontVariations: AppTheme.displayVariations, fontSize: 44, fontWeight: FontWeight.w600, height: 1.1),
+      displaySmall: TextStyle(fontFamily: display, fontVariations: AppTheme.displayVariations, fontSize: 32, fontWeight: FontWeight.w600, height: 1.15),
+      headlineLarge: TextStyle(fontFamily: display, fontVariations: AppTheme.displayVariations, fontSize: 30, fontWeight: FontWeight.w600, height: 1.15),
+      headlineMedium: TextStyle(fontFamily: display, fontVariations: AppTheme.displayVariations, fontSize: 28, fontWeight: FontWeight.w600, height: 1.15),
+      headlineSmall: TextStyle(fontFamily: display, fontVariations: AppTheme.displayVariations, fontSize: 24, fontWeight: FontWeight.w600, height: 1.2),
+      titleLarge: TextStyle(fontFamily: display, fontVariations: AppTheme.displayVariations, fontSize: 20, fontWeight: FontWeight.w600, height: 1.25),
+      titleMedium: TextStyle(fontFamily: display, fontVariations: AppTheme.displayVariations, fontSize: 17, fontWeight: FontWeight.w600, height: 1.3),
       titleSmall: TextStyle(fontFamily: body, fontSize: 15, fontWeight: FontWeight.w700, height: 1.3),
       bodyLarge: TextStyle(fontFamily: body, fontSize: 16, fontWeight: FontWeight.w400, height: 1.45),
       bodyMedium: TextStyle(fontFamily: body, fontSize: 14, fontWeight: FontWeight.w400, height: 1.45),

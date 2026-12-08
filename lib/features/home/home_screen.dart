@@ -1130,7 +1130,7 @@ class _QuestionCard extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              Text(q.text, style: context.tt.headlineSmall?.copyWith(fontSize: 26, height: 1.15)),
+              Text(q.text, style: context.tt.titleLarge?.copyWith(fontSize: 22)),
               const SizedBox(height: 8),
               Text(status, style: context.tt.bodyLarge?.copyWith(color: context.cc.muted)),
             ],

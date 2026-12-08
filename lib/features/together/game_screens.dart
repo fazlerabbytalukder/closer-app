@@ -651,11 +651,11 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                       child: Text(q.options[o], style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                     ),
                     Container(
-                      width: 22,
-                      height: 22,
+                      width: 20,
+                      height: 20,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFC9BDF5), width: 2),
+                        border: Border.all(color: const Color(0xFFC9BDF5), width: 1.6),
                       ),
                     ),
                   ],

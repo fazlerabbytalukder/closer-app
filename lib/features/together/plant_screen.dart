@@ -709,14 +709,14 @@ class _Check extends StatelessWidget {
         children: [
           AnimatedContainer(
             duration: const Duration(milliseconds: 200),
-            width: 26,
-            height: 26,
+            width: 20,
+            height: 20,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: done ? Brand.green : null,
-              border: done ? null : Border.all(color: const Color(0xFFC9BDF5), width: 2),
+              border: done ? null : Border.all(color: const Color(0xFFC9BDF5), width: 1.6),
             ),
-            child: done ? const AppIcon(AppIcons.check, size: 17, color: Colors.white) : null,
+            child: done ? const AppIcon(AppIcons.check, size: 13, color: Colors.white) : null,
           ),
           const SizedBox(width: 14),
           Expanded(

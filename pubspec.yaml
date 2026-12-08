@@ -115,10 +115,11 @@ flutter:
     - assets/sounds/ringback.wav
 
   fonts:
-    # Figma: Fredoka SemiBold for headings, Nunito 600/700 for everything else.
+    # Fredoka (variable, drawn at wght 500: AppTheme.displayVariations) for
+    # headings; Nunito 400/600/700 for everything else.
     - family: Fredoka
       fonts:
-        - asset: assets/fonts/Fredoka/Fredoka-SemiBold.ttf
+        - asset: assets/fonts/Fredoka/Fredoka-Variable.ttf
           weight: 600
     - family: Nunito
       fonts:
