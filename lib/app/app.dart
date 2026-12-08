@@ -38,10 +38,14 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   String? _deviceRegisteredFor;
 
+  /// Whether notifications were allowed when last looked (null: not yet).
+  bool? _notificationsOn;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_registerIfJustAllowed());
     unawaited(_wireLinks());
     // Re-register the push token on every launch and sign-in, so a new phone,
     // a reinstall or a rotated token keeps receiving notifications. Waits for
@@ -259,6 +263,28 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     // Plan 5.4: on app open / resume, refresh all widgets.
     if (state == AppLifecycleState.resumed) {
       ref.read(liveSyncProvider).onChange();
+      unawaited(_registerIfJustAllowed());
+    }
+  }
+
+  /// Notifications turned on in Android's settings (after "Not now"): send
+  /// the push token on coming back, not only at the next start. Looks on
+  /// the phone each time; only a change from off to on calls the server.
+  Future<void> _registerIfJustAllowed() async {
+    final was = _notificationsOn;
+    bool on;
+    try {
+      on = await NotificationService.instance.areEnabled();
+    } on Object catch (e) {
+      debugPrint('areEnabled: $e');
+      return;
+    }
+    _notificationsOn = on;
+    if (!mounted || was != false || !on || _deviceRegisteredFor == null) return;
+    try {
+      await ref.read(backendProvider).registerDevice(askPermission: false);
+    } on Object catch (e) {
+      debugPrint('registerDevice on resume failed: $e');
     }
   }
 

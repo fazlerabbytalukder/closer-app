@@ -133,7 +133,14 @@ class NotificationService {
   /// Android 13+ POST_NOTIFICATIONS runtime permission.
   Future<bool> requestPermission() async {
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    return await android?.requestNotificationsPermission() ?? false;
+    try {
+      return await android?.requestNotificationsPermission() ?? false;
+    } on Object catch (e) {
+      // A second tap while the system dialog is still opening: that one
+      // answers; this one just moves on.
+      debugPrint('requestPermission: $e');
+      return false;
+    }
   }
 
   /// Removes the partner's chat notification (it shows the message text).

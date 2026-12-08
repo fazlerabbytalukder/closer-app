@@ -196,6 +196,13 @@ class SettingsScreen extends ConsumerWidget {
                         final granted = await NotificationService.instance.requestPermission();
                         if (!context.mounted) return;
                         if (granted) {
+                          // Turned on here after "Not now": send the push token now,
+                          // not only at the next start.
+                          unawaited(
+                            ref.read(backendProvider).registerDevice(askPermission: false).catchError((Object e) {
+                              debugPrint('registerDevice: $e');
+                            }),
+                          );
                           showToast(context, 'Notifications are on');
                           return;
                         }
