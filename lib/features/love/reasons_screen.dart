@@ -623,26 +623,31 @@ class _ByMe extends ConsumerWidget {
   /// even after the app was closed. It keeps the id the reason is sent
   /// under, so one that went out just as the app was closed (Firestore keeps
   /// the write and sends it later) is recognised and not offered again.
+  /// `tried` is the text last sent under that id: a draft changed after it
+  /// goes out under a new id, so the change isn't lost if the first one did
+  /// arrive.
   static String _draftKey(String? uid) => 'reason_draft_v2_${uid ?? ''}';
 
-  static Future<({String id, String text})?> _loadDraft(String? uid) async {
+  static Future<({String id, String text, String? tried})?> _loadDraft(String? uid) async {
     try {
       final raw = (await SharedPreferences.getInstance()).getString(_draftKey(uid));
       if (raw == null) return null;
       final m = jsonDecode(raw);
-      if (m is Map && m['id'] is String && m['text'] is String) return (id: m['id'] as String, text: m['text'] as String);
+      if (m is Map && m['id'] is String && m['text'] is String) {
+        return (id: m['id'] as String, text: m['text'] as String, tried: m['tried'] is String ? m['tried'] as String : null);
+      }
     } on Object catch (e) {
       debugPrint('reason draft: $e');
     }
     return null;
   }
 
-  static Future<void> _saveDraft(String? uid, String id, String text) async {
+  static Future<void> _saveDraft(String? uid, String id, String text, {String? tried}) async {
     try {
       final prefs = await SharedPreferences.getInstance();
       text.trim().isEmpty
           ? await prefs.remove(_draftKey(uid))
-          : await prefs.setString(_draftKey(uid), jsonEncode({'id': id, 'text': text}));
+          : await prefs.setString(_draftKey(uid), jsonEncode({'id': id, 'text': text, 'tried': ?tried}));
     } on Object catch (e) {
       debugPrint('reason draft: $e');
     }
@@ -664,7 +669,7 @@ class _ByMe extends ConsumerWidget {
       draft = null;
     }
     if (!context.mounted) return;
-    final id = draft?.id ?? _newId();
+    var id = draft?.id ?? _newId();
     final ctrl = TextEditingController(text: draft?.text ?? '');
     final text = await showModalBottomSheet<String>(
       context: context,
@@ -676,9 +681,15 @@ class _ByMe extends ConsumerWidget {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       builder: (ctx) => _AddReasonSheet(number: mine.length + 1, controller: ctrl, ideas: _ideas),
     );
-    await _saveDraft(uid, id, text ?? ctrl.text);
     disposeAfterRoute(ctrl);
-    if (text == null || text.isEmpty || !context.mounted) return;
+    final tried = draft?.tried;
+    if (text == null || text.isEmpty) {
+      await _saveDraft(uid, id, ctrl.text, tried: tried);
+      return;
+    }
+    if (tried != null && tried != text) id = _newId();
+    await _saveDraft(uid, id, text, tried: text);
+    if (!context.mounted) return;
     final now = DateTime.now();
     final unlockAt = Capsule.nextReasonUnlock(mine, now);
     final ok = await runAction(

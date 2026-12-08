@@ -1435,12 +1435,14 @@ class FirebaseBackend implements CloserBackend {
     final pairSnap = await _db.doc('pairs/$pairId').get();
     final pair = Pair.fromJson(pairSnap.id, pairSnap.data() ?? {});
     final col = _db.collection('pairs/$pairId/capsules');
-    if (envelope.id.isNotEmpty) {
-      // Sent under this id before (the write went through but the answer
-      // was lost): it's there already, and writing again would be refused.
+    // Sent under this id before (the write went through but the answer was
+    // lost): it's there already, and writing again would be refused.
+    Future<bool> alreadySent() async {
       final there = await col.doc(envelope.id).get(const GetOptions(source: Source.server));
-      if (there.exists && there.data()?['authorId'] == uid) return;
+      return there.exists && there.data()?['authorId'] == uid;
     }
+
+    if (envelope.id.isNotEmpty && await alreadySent()) return;
     var written = 0;
     if (envelope.kind == CapsuleKind.reason) {
       written =
@@ -1467,7 +1469,14 @@ class FirebaseBackend implements CloserBackend {
         'photoPath': content.photoPath,
         'giftId': content.giftId,
       });
-    await batch.commit();
+    try {
+      await batch.commit();
+    } on FirebaseException catch (e) {
+      // An earlier try of the same one, still queued on this phone, got
+      // there first.
+      if (e.code == 'permission-denied' && envelope.id.isNotEmpty && await alreadySent()) return;
+      rethrow;
+    }
   }
 
   @override
