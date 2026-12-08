@@ -339,72 +339,257 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final me = ref.watch(meProvider).value;
     final valid = _name.text.trim().isNotEmpty && (_age || widget.editing);
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.editing ? 'Edit profile' : '')),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(Space.l),
-          children: [
-            if (!widget.editing) ...[
-              Text('What should your person call you?', style: context.tt.headlineSmall),
-              const SizedBox(height: Space.s),
-              Text('This shows on their widget.', style: context.tt.bodyLarge?.copyWith(color: context.cc.muted)),
-              const SizedBox(height: Space.xl),
-            ],
-            Center(
-              child: GestureDetector(
-                onTap: _pick,
-                child: Stack(
-                  children: [
-                    Avatar(name: _name.text, photo: _photo ?? me?.photoUrl, size: 112),
-                    Positioned(
-                      right: 0,
-                      bottom: 0,
-                      child: CircleAvatar(
-                        radius: 18,
-                        backgroundColor: context.cs.primary,
-                        child: const Icon(Icons.camera_alt_rounded, size: 18, color: Colors.white),
+    final top = MediaQuery.paddingOf(context).top;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final canBack = Navigator.of(context).canPop();
+    // Same layout as the Figma "your-name" / "connect" screens: violet header
+    // with a white title and the photo, a white card over its rounded edge
+    // holding the form, and the mascots peeking up from the bottom.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: CustomScrollView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Stack(
+                    children: [
+                      const Positioned.fill(child: HeroBackdrop(radius: 32)),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(24, top + (canBack ? 12 : 28), 24, 92),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (canBack) ...[
+                              Transform.translate(
+                                offset: const Offset(-8, 0),
+                                child: HeaderIconButton(
+                                  icon: Icons.arrow_back_rounded,
+                                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                                  onTap: () => Navigator.of(context).maybePop(),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                            Text(
+                              widget.editing ? 'Edit profile' : 'What should your person call you?',
+                              style: const TextStyle(
+                                fontFamily: AppTheme.displayFamily,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 26,
+                                height: 1.25,
+                                color: Colors.white,
+                              ),
+                            ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.15, end: 0),
+                            const SizedBox(height: 8),
+                            Text(
+                              'This shows on their widget.',
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                                height: 1.45,
+                                color: Colors.white.withValues(alpha: 0.82),
+                              ),
+                            ).animate().fadeIn(delay: 100.ms, duration: 450.ms),
+                            const SizedBox(height: 26),
+                            Center(
+                              child: _PhotoPicker(
+                                name: _name.text,
+                                photo: _photo ?? me?.photoUrl,
+                                onTap: _pick,
+                              ).animate().scale(delay: 150.ms, duration: 600.ms, curve: Curves.easeOutBack),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                  // White card over the header's rounded edge.
+                  Transform.translate(
+                    offset: const Offset(0, -62),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                        decoration: BoxDecoration(
+                          color: context.cc.card,
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: dark ? null : softCardShadow,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4, bottom: 8),
+                              child: Text(
+                                'Your name',
+                                style: TextStyle(
+                                  fontFamily: AppTheme.fontFamily,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 14,
+                                  color: context.cs.onSurface,
+                                ),
+                              ),
+                            ),
+                            TextField(
+                              controller: _name,
+                              textCapitalization: TextCapitalization.words,
+                              maxLength: 24,
+                              decoration: softFieldDecoration(
+                                context,
+                                hint: 'e.g. Jamie',
+                                max: 24,
+                                length: _name.text.length,
+                              ),
+                              onChanged: (_) => setState(() {}),
+                            ),
+                            if (!widget.editing) ...[
+                              const SizedBox(height: 12),
+                              _AgeConfirmRow(
+                                value: _age,
+                                onChanged: (v) => setState(() => _age = v),
+                              ),
+                            ],
+                            const SizedBox(height: 18),
+                            PillButton(
+                              label: widget.editing ? 'Save' : 'Continue',
+                              loading: _busy,
+                              onPressed: !valid
+                                  ? null
+                                  : () async {
+                                      setState(() => _busy = true);
+                                      final backend = ref.read(backendProvider);
+                                      final ok = await runAction(context, () async {
+                                        await backend.updateProfile(
+                                          displayName: _name.text.trim(),
+                                          photoFilePath: _photo,
+                                        );
+                                        if (!widget.editing) await backend.setAgeConfirmed(confirmed: _age);
+                                      });
+                                      if (!mounted) return;
+                                      setState(() => _busy = false);
+                                      if (ok && widget.editing && context.mounted) context.pop();
+                                    },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ).animate().fadeIn(delay: 250.ms, duration: 450.ms).slideY(begin: 0.1, end: 0),
+                  ),
+                  const Spacer(),
+                  const PeekingMascots(),
+                ],
               ),
-            ),
-            const SizedBox(height: Space.xl),
-            TextField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              maxLength: 24,
-              decoration: const InputDecoration(labelText: 'Your name', hintText: 'e.g. Jamie'),
-              onChanged: (_) => setState(() {}),
-            ),
-            if (!widget.editing)
-              CheckboxListTile(
-                value: _age,
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: const Text('I confirm I am 18 or older'),
-                onChanged: (v) => setState(() => _age = v ?? false),
-              ),
-            const SizedBox(height: Space.l),
-            CloserButton(
-              label: widget.editing ? 'Save' : 'Continue',
-              loading: _busy,
-              onPressed: !valid
-                  ? null
-                  : () async {
-                      setState(() => _busy = true);
-                      final backend = ref.read(backendProvider);
-                      final ok = await runAction(context, () async {
-                        await backend.updateProfile(displayName: _name.text.trim(), photoFilePath: _photo);
-                        if (!widget.editing) await backend.setAgeConfirmed(confirmed: _age);
-                      });
-                      if (!mounted) return;
-                      setState(() => _busy = false);
-                      if (ok && widget.editing && context.mounted) context.pop();
-                    },
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Your photo on the violet header: thick white ring, soft shadow and a pink
+/// camera badge. Tap to choose a new photo.
+class _PhotoPicker extends StatelessWidget {
+  const _PhotoPicker({required this.name, required this.photo, required this.onTap});
+
+  final String name;
+  final String? photo;
+  final VoidCallback onTap;
+
+  static const _size = 124.0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Change photo',
+      child: GestureDetector(
+        onTap: onTap,
+        child: SizedBox(
+          width: _size,
+          height: _size,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: _size,
+                height: _size,
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  boxShadow: [BoxShadow(color: Color(0x40311A8C), blurRadius: 22, offset: Offset(0, 10))],
+                ),
+                child: Avatar(name: name, photo: photo, size: _size - 8),
+              ),
+              Positioned(
+                right: -2,
+                bottom: 2,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Brand.pink,
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: const [BoxShadow(color: Color(0x40C2185B), blurRadius: 12, offset: Offset(0, 4))],
+                  ),
+                  child: const Icon(Icons.camera_alt_rounded, size: 18, color: Colors.white),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tinted, fully tappable "I confirm I am 18 or older" row with a round check.
+class _AgeConfirmRow extends StatelessWidget {
+  const _AgeConfirmRow({required this.value, required this.onChanged});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return MergeSemantics(
+      child: Semantics(
+        checked: value,
+        child: Material(
+          color: SoftTone.violet.fill(context),
+          borderRadius: BorderRadius.circular(16),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onChanged(!value),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              child: Row(
+                children: [
+                  CheckDot(done: value),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'I confirm I am 18 or older',
+                      style: TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                        color: context.cs.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

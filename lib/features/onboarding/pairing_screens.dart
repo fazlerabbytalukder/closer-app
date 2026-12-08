@@ -6,6 +6,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/me/settings_screens.dart' show confirmDeleteAccount, confirmSignOut, exportAndShareMemories;
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -56,112 +57,220 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: CustomScrollView(
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final past = ref.watch(_recentPairProvider).value;
+    // Figma style: violet header with a white title, the two mode cards over
+    // its rounded edge, tinted label pills and violet pill actions.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: CustomScrollView(
           slivers: [
             SliverFillRemaining(
               hasScrollBody: false,
-              child: Padding(
-          padding: const EdgeInsets.all(Space.l),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: Space.l),
-              Text('Who are you connecting with?', style: context.tt.headlineSmall),
-              const SizedBox(height: Space.s),
-              Text(
-                'Duosy is just for two. You can change this later.',
-                style: context.tt.bodyLarge?.copyWith(color: context.cc.muted),
-              ),
-              // Just unpaired: the shared memories stay 7 more days, then go.
-              if (ref.watch(_recentPairProvider).value case final past?) ...[
-                const SizedBox(height: Space.l),
-                CloserCard(
-                  color: context.cc.secondaryTint,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Stack(
                     children: [
-                      Text('Save your memories with ${past.partnerName}', style: context.tt.titleMedium),
-                      const SizedBox(height: 4),
-                      Text(
-                        past.partnerDeleted
-                            ? 'They’re deleted after ${DateFormat('d MMM').format(past.until)}. '
-                                  'Export your photos and answers before then.'
-                            : 'They’re deleted after ${DateFormat('d MMM').format(past.until)}. '
-                                  'Export your photos and answers before then, or pair with ${past.partnerName} again '
-                                  'to get everything back.',
-                        style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
-                      ),
-                      const SizedBox(height: Space.s),
-                      CloserButton(
-                        label: 'Export memories',
-                        icon: Icons.download_rounded,
-                        kind: CloserButtonKind.secondary,
-                        onPressed: () =>
-                            exportAndShareMemories(context, ref.read(backendProvider), pairId: past.pairId),
+                      const Positioned.fill(child: HeroBackdrop(radius: 32)),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(24, top + 28, 24, 68),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Who are you connecting with?',
+                              style: TextStyle(
+                                fontFamily: AppTheme.displayFamily,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 26,
+                                height: 1.25,
+                                color: Colors.white,
+                              ),
+                            ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.15, end: 0),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Duosy is just for two. You can change this later.',
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                                height: 1.45,
+                                color: Colors.white.withValues(alpha: 0.82),
+                              ),
+                            ).animate().fadeIn(delay: 100.ms, duration: 450.ms),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                ),
-              ],
-              const SizedBox(height: Space.xl),
-              _ModeTile(
-                emoji: '💑',
-                title: 'My partner',
-                subtitle: 'Couple mode — love notes, spicy questions, anniversaries',
-                selected: _mode == PairMode.couple,
-                color: Brand.pink,
-                onTap: () => _setMode(PairMode.couple),
-              ),
-              const SizedBox(height: Space.m),
-              _ModeTile(
-                emoji: '👯',
-                title: 'My best friend',
-                subtitle: 'Best-friend mode — inside jokes, BFF questions, trips',
-                selected: _mode == PairMode.friends,
-                color: Brand.purple,
-                onTap: () => _setMode(PairMode.friends),
-              ),
-              const SizedBox(height: Space.l),
-              Text('They are my… (optional)', style: context.tt.titleSmall),
-              const SizedBox(height: Space.s),
-              RelationLabelChips(
-                mode: _mode,
-                selected: _label,
-                onSelected: (id) => setState(() => _label = id == _label ? null : id),
-              ),
-              const Spacer(),
-              Text(
-                'One of you sends an invite code, the other enters it. That’s it, you’re connected.',
-                textAlign: TextAlign.center,
-                style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
-              ),
-              const SizedBox(height: Space.m),
-              CloserButton(label: 'Invite your person', icon: Icons.send_rounded, onPressed: () => _next('/invite')),
-              const SizedBox(height: Space.s),
-              CloserButton(label: 'I have a code', kind: CloserButtonKind.secondary, onPressed: () => _next('/code')),
-              const SizedBox(height: Space.s),
-              Row(
-                children: [
-                  Expanded(
-                    child: CloserButton(
-                      label: 'Sign out',
-                      kind: CloserButtonKind.ghost,
-                      onPressed: () => confirmSignOut(context, ref),
-                    ),
+                  // Mode cards over the header's rounded edge; the negative
+                  // offset's gap is taken back by the padding below.
+                  Transform.translate(
+                    offset: const Offset(0, -44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _ModeTile(
+                            emoji: '💑',
+                            title: 'My partner',
+                            subtitle: 'Couple mode — love notes, spicy questions, anniversaries',
+                            selected: _mode == PairMode.couple,
+                            tone: SoftTone.pink,
+                            onTap: () => _setMode(PairMode.couple),
+                          ),
+                          const SizedBox(height: 12),
+                          _ModeTile(
+                            emoji: '👯',
+                            title: 'My best friend',
+                            subtitle: 'Best-friend mode — inside jokes, BFF questions, trips',
+                            selected: _mode == PairMode.friends,
+                            tone: SoftTone.violet,
+                            onTap: () => _setMode(PairMode.friends),
+                          ),
+                        ],
+                      ),
+                    ).animate().fadeIn(delay: 200.ms, duration: 450.ms).slideY(begin: 0.08, end: 0),
                   ),
                   Expanded(
-                    child: CloserButton(
-                      label: 'Delete account',
-                      kind: CloserButtonKind.ghost,
-                      onPressed: () => confirmDeleteAccount(context, ref),
+                    child: Padding(
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, bottom + 12),
+                    child: Transform.translate(
+                      offset: const Offset(0, -44),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // Just unpaired: the shared memories stay 7 more days, then go.
+                          if (past != null) ...[
+                            const SizedBox(height: 16),
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: SoftTone.yellow.fill(context),
+                                borderRadius: BorderRadius.circular(Radii.card),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const IconTile(icon: Icons.photo_library_outlined, tone: SoftTone.yellow),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              'Save your memories with ${past.partnerName}',
+                                              style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              past.partnerDeleted
+                                                  ? 'They’re deleted after ${DateFormat('d MMM').format(past.until)}. '
+                                                        'Export your photos and answers before then.'
+                                                  : 'They’re deleted after ${DateFormat('d MMM').format(past.until)}. '
+                                                        'Export your photos and answers before then, or pair with '
+                                                        '${past.partnerName} again to get everything back.',
+                                              style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  PillButton(
+                                    label: 'Export memories',
+                                    icon: Icons.download_rounded,
+                                    height: 44,
+                                    glow: false,
+                                    onPressed: () => exportAndShareMemories(
+                                      context,
+                                      ref.read(backendProvider),
+                                      pairId: past.pairId,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                          const PageSectionTitle('They are my… (optional)'),
+                          RelationLabelChips(
+                            mode: _mode,
+                            selected: _label,
+                            onSelected: (id) => setState(() => _label = id == _label ? null : id),
+                          ),
+                          const SizedBox(height: 24),
+                          const Spacer(),
+                          // How pairing works.
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: context.cc.card,
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: dark ? null : softCardShadow,
+                            ),
+                            child: Row(
+                              children: [
+                                const IconTile(icon: Icons.key_rounded, tone: SoftTone.blue, filled: true, size: 36),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    'One of you sends an invite code, the other enters it. That’s it, you’re connected.',
+                                    style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          PillButton(
+                            label: 'Invite your person',
+                            icon: Icons.send_rounded,
+                            onPressed: () => _next('/invite'),
+                          ),
+                          const SizedBox(height: 10),
+                          PillButton(
+                            label: 'I have a code',
+                            icon: Icons.keyboard_rounded,
+                            glow: false,
+                            color: SoftTone.violet.fill(context),
+                            foreground: context.cs.primary,
+                            onPressed: () => _next('/code'),
+                          ),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextButton(
+                                  onPressed: () => confirmSignOut(context, ref),
+                                  style: TextButton.styleFrom(foregroundColor: context.cc.muted),
+                                  child: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w700)),
+                                ),
+                              ),
+                              Container(width: 1, height: 16, color: context.cs.outlineVariant),
+                              Expanded(
+                                child: TextButton(
+                                  onPressed: () => confirmDeleteAccount(context, ref),
+                                  style: TextButton.styleFrom(foregroundColor: SoftTone.red.icon),
+                                  child: const Text('Delete account', style: TextStyle(fontWeight: FontWeight.w700)),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                     ),
                   ),
                 ],
-              ),
-            ],
-          ),
               ),
             ),
           ],
@@ -185,19 +294,58 @@ class RelationLabelChips extends StatelessWidget {
   final String? selected;
   final ValueChanged<String> onSelected;
 
+  static const _tones = [SoftTone.pink, SoftTone.blue, SoftTone.pink, SoftTone.yellow, SoftTone.mint, SoftTone.violet];
+
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: Space.s,
-      runSpacing: Space.s,
+      spacing: 8,
+      runSpacing: 8,
       children: [
-        for (final l in RelationLabel.forMode(mode))
-          ChoiceChip(
-            label: Text('${l.emoji} ${l.title}'),
+        for (final (i, l) in RelationLabel.forMode(mode).indexed)
+          _LabelPill(
+            label: '${l.emoji} ${l.title}',
+            tone: _tones[i % _tones.length],
             selected: selected == l.id,
-            onSelected: (_) => onSelected(l.id),
+            onTap: () => onSelected(l.id),
           ),
       ],
+    );
+  }
+}
+
+/// Tinted label pill; the chosen one gets an outline and a check.
+class _LabelPill extends StatelessWidget {
+  const _LabelPill({required this.label, required this.tone, required this.selected, required this.onTap});
+
+  final String label;
+  final SoftTone tone;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: tone.fill(context),
+        shape: StadiumBorder(side: BorderSide(color: selected ? tone.icon : Colors.transparent, width: 1.6)),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (selected) ...[Icon(Icons.check_rounded, size: 16, color: tone.icon), const SizedBox(width: 4)],
+                Text(label, style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -208,7 +356,7 @@ class _ModeTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.selected,
-    required this.color,
+    required this.tone,
     required this.onTap,
   });
 
@@ -216,45 +364,73 @@ class _ModeTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool selected;
-  final Color color;
+  final SoftTone tone;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // White card with a soft shadow; the chosen one turns tinted with an
+    // outline and a filled check.
     return Semantics(
       selected: selected,
       button: true,
       child: AnimatedContainer(
         duration: 200.ms,
         decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.1) : context.cc.card,
+          color: selected ? tone.fill(context) : context.cc.card,
           borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: selected ? color : context.cs.outlineVariant, width: 2),
+          border: Border.all(color: selected ? tone.icon : Colors.transparent, width: 2),
+          boxShadow: dark ? null : softCardShadow,
         ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.card),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(Space.m),
-            child: Row(
-              children: [
-                Text(emoji, style: const TextStyle(fontSize: 40)),
-                const SizedBox(width: Space.m),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(title, style: context.tt.titleMedium),
-                      const SizedBox(height: 2),
-                      Text(subtitle, style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
-                    ],
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radii.card),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  AnimatedContainer(
+                    duration: 200.ms,
+                    width: 56,
+                    height: 56,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: selected ? context.cc.card : tone.fill(context),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Text(emoji, style: const TextStyle(fontSize: 30)),
                   ),
-                ),
-                Icon(
-                  selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  color: selected ? color : context.cs.outlineVariant,
-                ),
-              ],
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  AnimatedContainer(
+                    duration: 200.ms,
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selected ? tone.icon : Colors.transparent,
+                      border: selected ? null : Border.all(color: context.cs.outlineVariant, width: 2),
+                    ),
+                    child: selected ? const Icon(Icons.check_rounded, size: 17, color: Colors.white) : null,
+                  ),
+                ],
+              ),
             ),
           ),
         ),
