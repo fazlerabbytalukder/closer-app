@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
@@ -619,29 +620,52 @@ class _ByMe extends ConsumerWidget {
 
   /// A reason that was written but not sent (sheet swiped away, or sending
   /// failed) is kept on the phone, per account: the next sheet opens with it,
-  /// even after the app was closed.
-  static String _draftKey(String? uid) => 'reason_draft_${uid ?? ''}';
+  /// even after the app was closed. It keeps the id the reason is sent
+  /// under, so one that went out just as the app was closed (Firestore keeps
+  /// the write and sends it later) is recognised and not offered again.
+  static String _draftKey(String? uid) => 'reason_draft_v2_${uid ?? ''}';
 
-  static Future<void> _saveDraft(String? uid, String text) async {
+  static Future<({String id, String text})?> _loadDraft(String? uid) async {
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_draftKey(uid));
+      if (raw == null) return null;
+      final m = jsonDecode(raw);
+      if (m is Map && m['id'] is String && m['text'] is String) return (id: m['id'] as String, text: m['text'] as String);
+    } on Object catch (e) {
+      debugPrint('reason draft: $e');
+    }
+    return null;
+  }
+
+  static Future<void> _saveDraft(String? uid, String id, String text) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final t = text.trim();
-      t.isEmpty ? await prefs.remove(_draftKey(uid)) : await prefs.setString(_draftKey(uid), text);
+      text.trim().isEmpty
+          ? await prefs.remove(_draftKey(uid))
+          : await prefs.setString(_draftKey(uid), jsonEncode({'id': id, 'text': text}));
     } on Object catch (e) {
       debugPrint('reason draft: $e');
     }
   }
 
+  static String _newId() {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    final r = math.Random.secure();
+    return String.fromCharCodes(List.generate(20, (_) => chars.codeUnitAt(r.nextInt(chars.length))));
+  }
+
   Future<void> _add(BuildContext context, WidgetRef ref, List<Capsule> mine) async {
     final uid = ref.read(authUidProvider).value;
-    var draft = '';
-    try {
-      draft = (await SharedPreferences.getInstance()).getString(_draftKey(uid)) ?? '';
-    } on Object catch (e) {
-      debugPrint('reason draft: $e');
+    var draft = await _loadDraft(uid);
+    final sent = ref.read(capsulesProvider).value ?? const <Capsule>[];
+    if (draft != null && sent.any((c) => c.id == draft!.id)) {
+      // It went out after all.
+      await _saveDraft(uid, draft.id, '');
+      draft = null;
     }
     if (!context.mounted) return;
-    final ctrl = TextEditingController(text: draft);
+    final id = draft?.id ?? _newId();
+    final ctrl = TextEditingController(text: draft?.text ?? '');
     final text = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -652,7 +676,7 @@ class _ByMe extends ConsumerWidget {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       builder: (ctx) => _AddReasonSheet(number: mine.length + 1, controller: ctrl, ideas: _ideas),
     );
-    unawaited(_saveDraft(uid, text ?? ctrl.text));
+    await _saveDraft(uid, id, text ?? ctrl.text);
     disposeAfterRoute(ctrl);
     if (text == null || text.isEmpty || !context.mounted) return;
     final now = DateTime.now();
@@ -662,11 +686,11 @@ class _ByMe extends ConsumerWidget {
       () => ref
           .read(backendProvider)
           .sendCapsule(
-            Capsule(id: '', kind: CapsuleKind.reason, authorId: '', forUid: '', createdAt: now, unlockAt: unlockAt),
+            Capsule(id: id, kind: CapsuleKind.reason, authorId: '', forUid: '', createdAt: now, unlockAt: unlockAt),
             CapsuleContent(text: text),
           ),
     );
-    if (ok) unawaited(_saveDraft(uid, ''));
+    if (ok) unawaited(_saveDraft(uid, id, ''));
     if (ok && context.mounted) {
       hapticMedium();
       showToast(context, '${opensIn(unlockAt, now)} for ${ref.read(partnerNameProvider)} 💗');
