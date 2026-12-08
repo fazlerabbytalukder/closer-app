@@ -23,6 +23,8 @@ class WidgetSnapshot {
     this.heartUntil,
     this.partnerMood = '',
     this.themeId = WidgetThemes.classic,
+    this.trialThemeId = '',
+    this.trialUntil,
     this.countdown,
     this.nextCountdown,
     this.streak = 0,
@@ -52,6 +54,12 @@ class WidgetSnapshot {
   final DateTime? heartUntil;
   final String partnerMood;
   final String themeId;
+
+  /// A Plus theme tried after an ad, shown instead of [themeId] until
+  /// [trialUntil]; the widget checks the time itself, so it goes back
+  /// even if the app isn't opened.
+  final String trialThemeId;
+  final DateTime? trialUntil;
   final Countdown? countdown;
 
   /// The countdown after [countdown].
@@ -123,6 +131,8 @@ abstract final class WidgetBridge {
       s.heartUntil?.millisecondsSinceEpoch,
       s.partnerMood,
       s.themeId,
+      s.trialThemeId,
+      s.trialUntil?.millisecondsSinceEpoch,
       s.countdown?.id,
       s.countdown?.title,
       s.countdown?.nextOccurrence(DateTime.now()),
@@ -176,6 +186,8 @@ abstract final class WidgetBridge {
         WidgetKeys.heartUntil: s.heartUntil?.millisecondsSinceEpoch.toString() ?? '',
         WidgetKeys.partnerMood: s.partnerMood,
         WidgetKeys.themeId: s.themeId,
+        WidgetKeys.trialThemeId: s.trialThemeId,
+        WidgetKeys.trialThemeUntil: s.trialUntil?.millisecondsSinceEpoch.toString() ?? '',
         WidgetKeys.countdownTitle: cd?.title ?? '',
         WidgetKeys.countdownEmoji: cd?.emoji ?? '',
         WidgetKeys.countdownDate: cd == null ? '' : dayKey(cd.nextOccurrence(DateTime.now())),

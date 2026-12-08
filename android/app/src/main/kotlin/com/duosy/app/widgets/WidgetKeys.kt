@@ -23,6 +23,8 @@ object WidgetKeys {
     const val PARTNER_MOOD = "partner_mood"
 
     const val THEME_ID = "theme_id"
+    const val TRIAL_THEME_ID = "trial_theme_id"
+    const val TRIAL_THEME_UNTIL = "trial_theme_until"
 
     const val COUNTDOWN_TITLE = "countdown_title"
     const val COUNTDOWN_EMOJI = "countdown_emoji"
@@ -52,6 +54,13 @@ object WidgetLinks {
  * Defensive readers: the contract says Strings, but never crash the widget if a
  * value arrives with another type (e.g. an Int/Long/Boolean from an older build).
  */
+/** The theme to draw: one tried after an ad until it runs out, else the saved one. */
+internal fun SharedPreferences.themeId(): String {
+    val trial = str(WidgetKeys.TRIAL_THEME_ID)
+    val until = long(WidgetKeys.TRIAL_THEME_UNTIL) ?: 0L
+    return if (trial.isNotEmpty() && until > System.currentTimeMillis()) trial else str(WidgetKeys.THEME_ID)
+}
+
 internal fun SharedPreferences.str(key: String): String {
     val v = all[key] ?: return ""
     return v.toString().trim()

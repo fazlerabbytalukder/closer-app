@@ -86,7 +86,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
         val context = LocalContext.current
         val prefs = state.preferences
         val size = LocalSize.current
-        val palette = WidgetTheme.palette(prefs.str(WidgetKeys.THEME_ID))
+        val palette = WidgetTheme.palette(prefs.themeId())
         val onClick = actionStartActivity<MainActivity>(context, Uri.parse(WidgetLinks.ALWAYS))
 
         if (!prefs.bool(WidgetKeys.PAIRED)) {

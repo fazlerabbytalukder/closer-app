@@ -64,7 +64,7 @@ class CountdownWidget : GlanceAppWidget() {
     private fun Content(state: HomeWidgetGlanceState) {
         val context = LocalContext.current
         val prefs = state.preferences
-        val palette = WidgetTheme.palette(prefs.str(WidgetKeys.THEME_ID))
+        val palette = WidgetTheme.palette(prefs.themeId())
         val onClick = actionStartActivity<MainActivity>(context, Uri.parse(WidgetLinks.COUNTDOWNS))
 
         if (!prefs.bool(WidgetKeys.PAIRED)) {

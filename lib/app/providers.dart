@@ -150,11 +150,14 @@ final itemsWindowProvider = NotifierProvider<ItemsWindow, int>(ItemsWindow.new);
 final firstItemProvider = FutureProvider<Item?>((ref) async {
   final id = ref.watch(pairIdProvider);
   if (id == null) return null;
+  final window = ref.watch(itemsWindowProvider);
+  // Read from the server only when the live list is full, and only once
+  // then (not again on every new item or reaction).
+  final full = ref.watch(itemsProvider.select((a) => (a.value?.length ?? 0) >= window));
+  if (full) return await ref.read(backendProvider).firstItem(id);
   final items = ref.watch(itemsProvider.select((a) => a.value));
-  if (items != null && items.length < ref.read(itemsWindowProvider)) {
-    return items.isEmpty ? null : items.reduce((a, b) => a.createdAt.isBefore(b.createdAt) ? a : b);
-  }
-  return await ref.read(backendProvider).firstItem(id);
+  if (items == null || items.isEmpty) return null;
+  return items.reduce((a, b) => a.createdAt.isBefore(b.createdAt) ? a : b);
 });
 
 final _itemDocProvider = StreamProvider.family<Item?, String>((ref, id) {
@@ -431,7 +434,7 @@ final gameByIdProvider = Provider.family<AsyncValue<Game?>, String>((ref, id) {
   final games = ref.watch(gamesProvider);
   final known = games.value?.where((g) => g.id == id).firstOrNull;
   if (known != null) return AsyncData(known);
-  if (!games.hasValue) return const AsyncLoading();
+  if (games.isLoading && !games.hasValue) return const AsyncLoading();
   return ref.watch(_gameDocProvider(id));
 });
 
@@ -564,12 +567,17 @@ final widgetThemeTrialProvider = NotifierProvider<WidgetThemeTrial, ({String id,
   WidgetThemeTrial.new,
 );
 
+/// Your saved widget theme (on the pair doc).
+String savedWidgetTheme(Ref ref) {
+  final me = ref.read(authUidProvider).value;
+  return (me == null ? null : ref.read(pairProvider).value?.widgetTheme[me]) ?? WidgetThemes.classic;
+}
+
 /// The theme this phone's widgets use: a running ad trial, else your saved one.
 String myWidgetTheme(Ref ref) {
   final trial = ref.read(widgetThemeTrialProvider);
   if (trial != null && trial.until.isAfter(DateTime.now())) return trial.id;
-  final me = ref.read(authUidProvider).value;
-  return (me == null ? null : ref.read(pairProvider).value?.widgetTheme[me]) ?? WidgetThemes.classic;
+  return savedWidgetTheme(ref);
 }
 
 final myWidgetThemeProvider = Provider<String>((ref) {

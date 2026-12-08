@@ -36,6 +36,11 @@ abstract final class WidgetKeys {
   /// Widget theme id, see [WidgetThemes].
   static const themeId = 'theme_id';
 
+  /// A theme tried after an ad, used instead of [themeId] until
+  /// [trialThemeUntil] (millis). Both empty when there's no trial.
+  static const trialThemeId = 'trial_theme_id';
+  static const trialThemeUntil = 'trial_theme_until';
+
   /// Next countdown. All empty when there is none. Date is yyyy-MM-dd; the
   /// widget computes "days left" itself so it stays right after midnight.
   static const countdownTitle = 'countdown_title';
