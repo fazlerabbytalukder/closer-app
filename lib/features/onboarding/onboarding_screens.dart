@@ -13,6 +13,7 @@ import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/me/settings_screens.dart' show confirmDeleteAccount, confirmSignOut;
 import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:confetti/confetti.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -1332,9 +1333,22 @@ class NotificationsPermissionScreen extends ConsumerWidget {
                                 label: 'Turn on notifications',
                                 icon: Icons.notifications_active_outlined,
                                 onPressed: () async {
-                                  await NotificationService.instance.requestPermission();
+                                  final allowed = await NotificationService.instance.requestPermission();
                                   if (!context.mounted) return;
-                                  await runAction(context, () => ref.read(backendProvider).registerDevice());
+                                  // Home opens now; the push token is fetched and sent to
+                                  // the server meanwhile (a network round trip and a server
+                                  // call: seconds, more on a cold start). The app sends it
+                                  // again on every start if this one fails.
+                                  // Elsewhere than Android (iPhone) the local plugin can't
+                                  // ask, so Firebase asks there.
+                                  final android = defaultTargetPlatform == TargetPlatform.android;
+                                  if (allowed || !android) {
+                                    unawaited(
+                                      ref.read(backendProvider).registerDevice(askPermission: !android).catchError((Object e) {
+                                        debugPrint('registerDevice: $e');
+                                      }),
+                                    );
+                                  }
                                   await done();
                                 },
                               ),
