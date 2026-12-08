@@ -11,6 +11,7 @@ import {
   increment,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
 } from "firebase/firestore";
 
@@ -213,6 +214,9 @@ describe("chat state", () => {
   test("you write only your own", async () => {
     await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {readAt: serverTimestamp()}));
     await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/bob`), {readAt: serverTimestamp()}));
+    // Read up to a message's time, never ahead of the clock.
+    await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {readAt: Timestamp.fromMillis(Date.now() - 60000)}));
+    await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {readAt: Timestamp.fromMillis(Date.now() + 3600000)}));
     await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {other: 1}));
     // Seen "after viewing" messages hidden for her alone (left while he stayed).
     await assertSucceeds(setDoc(doc(alice(), `pairs/${PAIR}/chatState/alice`), {hidden: ['m1', 'm2']}, {merge: true}));

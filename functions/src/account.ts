@@ -333,10 +333,11 @@ export const deleteAccount = onCall(
     const pairs = await db.collection("pairs").where("memberIds", "array-contains", uid).get();
     for (const pair of pairs.docs) {
       const items = await pair.ref.collection("items").where("senderId", "==", uid).get();
-      for (const item of items.docs) {
-        for (const p of [item.get("storagePath"), item.get("thumbPath")]) {
-          if (typeof p === "string") await b.file(p).delete({ignoreNotFound: true});
-        }
+      // Twenty at a time: one by one, a long history ran past the time limit.
+      const files = items.docs.flatMap((item) => [item.get("storagePath"), item.get("thumbPath")])
+        .filter((p): p is string => typeof p === "string");
+      for (let i = 0; i < files.length; i += 20) {
+        await Promise.all(files.slice(i, i + 20).map((p) => b.file(p).delete({ignoreNotFound: true})));
       }
       const writer = db.bulkWriter();
       items.docs.forEach((d) => quiet(writer.delete(d.ref)));

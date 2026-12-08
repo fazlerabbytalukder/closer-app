@@ -13,6 +13,7 @@ import 'dart:ui' as ui;
 
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/data/firebase/fcm_background.dart';
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:closer_app/core/data/firebase/saved_image_urls.dart';
 import 'package:closer_app/core/data/firebase/send_queue.dart';
@@ -20,6 +21,7 @@ import 'package:closer_app/core/data/firebase/server_errors.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/device_timezone.dart';
 import 'package:closer_app/core/services/emoji_support.dart';
+import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -123,6 +125,7 @@ class FirebaseBackend implements CloserBackend {
     _pairId = null;
     final check = _sessionOk(user);
     if (user == null || _deletingAccount) return;
+    unawaited(setSignedOutOnThisPhone(signedOut: false));
     // Don't read (or recreate) the profile of an account that may be gone.
     unawaited(
       check.then((ok) {
@@ -310,11 +313,32 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
-  Future<void> signOut() async {
-    final token = _fcmToken;
-    if (token != null) {
+  Future<void> signOut() => _signOut(unregister: true);
+
+  Future<void> _signOut({required bool unregister}) async {
+    // Pushes that still reach this phone are dropped from here on (the
+    // token may stay registered: offline, or notifications were off so
+    // this run never read it).
+    await setSignedOutOnThisPhone(signedOut: true);
+    // This account's calendar alarms are no one's now.
+    try {
+      await EventAlarms.sync(const <Countdown>[], await SharedPreferences.getInstance());
+    } on Object catch (e) {
+      debugPrint('sign-out alarms: $e');
+    }
+    if (!useFirebaseEmulator) {
+      var token = _fcmToken;
       try {
-        await _call('registerFcmToken', {'token': token, 'remove': true});
+        // Classic registration tokens, as in registerDevice.
+        // ignore: deprecated_member_use
+        if (unregister) token ??= await FirebaseMessaging.instance.getToken();
+        if (unregister && token != null) await _call('registerFcmToken', {'token': token, 'remove': true});
+      } on Object catch (_) {}
+      try {
+        // A new token is made at the next sign-in; this one stops working.
+        // The classic-token counterpart of getToken above.
+        // ignore: deprecated_member_use
+        await FirebaseMessaging.instance.deleteToken();
       } on Object catch (_) {}
     }
     await _tokenSub?.cancel();
@@ -423,7 +447,7 @@ class FirebaseBackend implements CloserBackend {
     await _userSub?.cancel();
     _userSub = null;
     try {
-      await _call('deleteAccount', {});
+      await _call('deleteAccount', {}, timeout: _longCall);
     } on Object {
       _deletingAccount = false;
       _onAuthChanged(_auth.currentUser);
@@ -435,7 +459,7 @@ class FirebaseBackend implements CloserBackend {
     _fcmToken = null;
     try {
       // The Auth user is deleted server-side; clear local session state.
-      await signOut();
+      await _signOut(unregister: false);
     } finally {
       _deletingAccount = false;
     }
@@ -443,7 +467,7 @@ class FirebaseBackend implements CloserBackend {
 
   @override
   Future<String> exportMemories({String? pairId}) async {
-    final data = await _call('exportMemories', {'pairId': ?pairId});
+    final data = await _call('exportMemories', {'pairId': ?pairId}, timeout: _longCall);
     return data['url'] as String;
   }
 
@@ -1010,8 +1034,13 @@ class FirebaseBackend implements CloserBackend {
       .map((q) => q.docs.map((d) => DailyQuestion.fromJson(d.id, d.data())).toList());
 
   @override
-  Future<void> submitAnswer(String text) async {
-    await _call('submitAnswer', {'answer': text, if (_latestQuestionDate != null) 'date': _latestQuestionDate});
+  Future<void> submitAnswer(String text, {DailyQuestion? question}) async {
+    final date = question?.date ?? _latestQuestionDate;
+    await _call('submitAnswer', {
+      'answer': text,
+      'date': ?date,
+      if (question != null && question.questionId.isNotEmpty) 'questionId': question.questionId,
+    });
   }
 
   @override
@@ -1568,10 +1597,16 @@ class FirebaseBackend implements CloserBackend {
       );
 
   @override
-  Future<void> saveShrine(Shrine shrine) async {
+  Future<void> updateShrine(Shrine Function(Shrine current) change) async {
     final pairId = await _requirePairId();
-    final clean = clampShrine(shrine);
-    await _db.doc('pairs/$pairId/shrines/$_uid').set({...clean.toJson(), 'updatedAt': FieldValue.serverTimestamp()});
+    final uid = _uid;
+    final ref = _db.doc('pairs/$pairId/shrines/$uid');
+    await _db.runTransaction((tx) async {
+      final snap = await tx.get(ref);
+      final current = snap.exists ? Shrine.fromJson(uid, snap.data() ?? {}) : Shrine(ownerUid: uid);
+      final clean = clampShrine(change(current));
+      tx.set(ref, {...clean.toJson(), 'updatedAt': FieldValue.serverTimestamp()});
+    });
   }
 
   // ------------------------------------------------------------------ chat
@@ -1742,10 +1777,8 @@ class FirebaseBackend implements CloserBackend {
       batch.set(col.doc(ids[i]), _messageData(drafts[i], null, thumb: thumbs[i], uploading: true));
     }
     _announced.addAll(ids);
-    batch.set(_db.doc('pairs/$pairId/chatState/$_uid'), {
-      'readAt': FieldValue.serverTimestamp(),
-      'typingUntil': null,
-    }, SetOptions(merge: true));
+    // Not "read" here: the chat marks what was on screen itself.
+    batch.set(_db.doc('pairs/$pairId/chatState/$_uid'), {'typingUntil': null}, SetOptions(merge: true));
     unawaited(batch.commit().catchError((Object e) => debugPrint('announceMessages: $e')));
     return ids;
   }
@@ -1847,10 +1880,7 @@ class FirebaseBackend implements CloserBackend {
     final ref = _db.doc('pairs/$pairId/messages/$messageId');
     final batch = _db.batch()
       ..set(ref, _messageData(draft, media, thumb: thumb))
-      ..set(_db.doc('pairs/$pairId/chatState/$_uid'), {
-        'readAt': FieldValue.serverTimestamp(),
-        'typingUntil': null,
-      }, SetOptions(merge: true));
+      ..set(_db.doc('pairs/$pairId/chatState/$_uid'), {'typingUntil': null}, SetOptions(merge: true));
     // Don't wait for the server: the local write shows the message now.
     unawaited(batch.commit().catchError((Object e) => debugPrint('sendMessage: $e')));
   }
@@ -2110,12 +2140,12 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
-  Future<void> markChatRead() async {
+  Future<void> markChatRead({required DateTime upTo}) async {
     final uid = currentUid;
     final pairId = _pairId;
     if (uid == null || pairId == null) return;
     await _db.doc('pairs/$pairId/chatState/$uid').set({
-      'readAt': FieldValue.serverTimestamp(),
+      'readAt': Timestamp.fromDate(upTo),
     }, SetOptions(merge: true));
   }
 
@@ -2430,9 +2460,16 @@ class FirebaseBackend implements CloserBackend {
     return _pairId = pairId;
   }
 
-  Future<Map<String, dynamic>> _call(String name, Map<String, Object?> data) async {
+  /// Export and account deletion run up to 9 minutes on the server; the
+  /// default 60 s would report a failure while the work goes on.
+  static const _longCall = Duration(minutes: 9, seconds: 30);
+
+  Future<Map<String, dynamic>> _call(String name, Map<String, Object?> data, {Duration? timeout}) async {
     try {
-      final result = await _functions.httpsCallable(name).call<Object?>(data);
+      final callable = timeout == null
+          ? _functions.httpsCallable(name)
+          : _functions.httpsCallable(name, options: HttpsCallableOptions(timeout: timeout));
+      final result = await callable.call<Object?>(data);
       final value = _deep(result.data);
       return value is Map<String, dynamic> ? value : <String, dynamic>{};
     } on FirebaseFunctionsException catch (e) {

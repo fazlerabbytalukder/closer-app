@@ -516,6 +516,16 @@ describe("unanswered questions and per-timezone notices", () => {
     assert.deepEqual(shown, {[alice.uid]: "Alice's answer", [bob.uid]: "Bob's answer"});
   });
 
+  test("an answer written for a question that has since changed is refused", async () => {
+    await freshPair();
+    await pairRef.update({questionPlan: QUESTION_PLAN});
+    await assign();
+    const q = await only();
+    await rejects(call(alice, "submitAnswer", {date: q.id, questionId: "not_this_one", answer: "A"}), "FAILED_PRECONDITION");
+    await call(alice, "submitAnswer", {date: q.id, questionId: q.get("questionId"), answer: "A"});
+    assert.deepEqual((await q.ref.get()).get("answeredBy"), [alice.uid]);
+  });
+
   test("a half-answered question stays open 2 extra days, then the pair moves on", async () => {
     await freshPair();
     await pairRef.update({questionPlan: QUESTION_PLAN});

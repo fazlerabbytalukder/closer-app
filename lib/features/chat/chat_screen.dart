@@ -188,6 +188,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// Leaving the chat (closed or app sent to the background): "after
   /// viewing" messages you've both seen disappear. Nothing is deleted
   /// while the chat is on screen.
+  /// The newest of the partner's messages that was on screen: what "read"
+  /// reaches (kept here, as dispose can't use `ref`).
+  DateTime? _seenUpTo;
+
   void _leave() {
     _openBeat?.cancel();
     _openBeat = null;
@@ -196,7 +200,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     unawaited(() async {
       try {
         // Everything on screen up to now counts as seen (not under a call).
-        if (!covered) await _backend.markChatRead();
+        final upTo = _seenUpTo;
+        if (!covered && upTo != null) await _backend.markChatRead(upTo: upTo);
         await _backend.setChatOpen(open: false);
         await _backend.clearViewedMessages();
       } on Object catch (e) {
@@ -411,16 +416,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       final partnerUid = ref.read(partnerUidProvider);
       final messages = ref.read(messagesProvider).value;
       if (messages == null) return; // marked once they've loaded
-      final id = messages
-          .lastWhere(
-            (m) => m.senderId == partnerUid,
-            orElse: () => ChatMessage(id: '', senderId: '', createdAt: DateTime(0)),
-          )
-          .id;
+      final newest = messages.lastWhere(
+        (m) => m.senderId == partnerUid,
+        orElse: () => ChatMessage(id: '', senderId: '', createdAt: DateTime(0)),
+      );
+      final id = newest.id;
+      if (id.isEmpty) return;
+      _seenUpTo = newest.createdAt;
       if (id == _readThrough) return;
       _readThrough = id;
       unawaited(
-        _backend.markChatRead().catchError((Object _) {
+        _backend.markChatRead(upTo: newest.createdAt).catchError((Object _) {
           if (_readThrough == id) _readThrough = null;
         }),
       );

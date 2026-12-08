@@ -250,8 +250,8 @@ void main() {
 
     await go('/shrine');
     await shot('shrine_from_partner');
-    await backend.saveShrine(
-      const Shrine(
+    await backend.updateShrine(
+      (_) => const Shrine(
         ownerUid: '',
         title: 'For Sam, with love',
         theme: 'sunset',

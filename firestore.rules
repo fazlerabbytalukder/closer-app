@@ -636,6 +636,9 @@ service cloud.firestore {
         allow read: if isMember(pairId);
         allow write: if isSelf(uid) && isActiveMember(pairId)
           && request.resource.data.keys().hasOnly(['readAt', 'typingUntil', 'openUntil', 'deliveredAt', 'inCallAt', 'inCallUntil', 'hidden'])
+          // Read up to a message that exists: never ahead of the server's clock.
+          && (!('readAt' in request.resource.data) || request.resource.data.readAt == null
+              || (request.resource.data.readAt is timestamp && request.resource.data.readAt <= request.time))
           // "After viewing" messages seen, then left while the partner stayed
           // in the chat: hidden for this member only.
           && (!('hidden' in request.resource.data)

@@ -37,3 +37,12 @@ test("nobody can list a folder (it would show sealed photos early)", async () =>
 test("someone outside the pair can't open it", async () => {
   await assertFails(getBytes(ref(env.authenticatedContext("eve").storage(), `pairs/${PAIR}/media/alice/letter12345.jpg`)));
 });
+
+test("only a profile photo goes in a user's folder", async () => {
+  const img = {contentType: "image/jpeg"};
+  const bytes = new Uint8Array([1, 2, 3]);
+  await assertSucceeds(uploadBytes(ref(env.authenticatedContext("eve").storage(), "users/eve/avatar.jpg"), bytes, img));
+  await assertFails(uploadBytes(ref(env.authenticatedContext("eve").storage(), "users/eve/free-hosting.jpg"), bytes, img));
+  await assertFails(uploadBytes(ref(env.authenticatedContext("eve").storage(), "users/alice/avatar.jpg"), bytes, img));
+  await assertSucceeds(getBytes(ref(env.authenticatedContext("bob").storage(), "users/eve/avatar.jpg")));
+});

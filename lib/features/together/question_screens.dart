@@ -58,7 +58,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     final current = ref.read(todayQuestionProvider).value;
     final wasAnswered = current != null && current.myAnswer != null && !current.revealed;
     setState(() => _busy = true);
-    final ok = await runAction(context, () => ref.read(backendProvider).submitAnswer(_ctrl.text));
+    final ok = await runAction(context, () => ref.read(backendProvider).submitAnswer(_ctrl.text, question: current));
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {

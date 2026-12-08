@@ -856,7 +856,7 @@ class LocalBackend implements CloserBackend {
   });
 
   @override
-  Future<void> submitAnswer(String text) async {
+  Future<void> submitAnswer(String text, {DailyQuestion? question}) async {
     answerQuestion(_pairId, _me, text.trim());
     _sim.onMyAnswer(_pairId);
   }
@@ -1321,7 +1321,11 @@ class LocalBackend implements CloserBackend {
   );
 
   @override
-  Future<void> saveShrine(Shrine shrine) async => putShrine(_pairId, _me, shrine);
+  Future<void> updateShrine(Shrine Function(Shrine current) change) async {
+    final raw = _sub('shrines', _pairId)[_me];
+    final current = raw == null ? Shrine(ownerUid: _me) : Shrine.fromJson(_me, Map<String, dynamic>.from(raw as Map));
+    putShrine(_pairId, _me, change(current));
+  }
 
   void putShrine(String pairId, String ownerUid, Shrine shrine) {
     final clean = clampShrine(shrine);
@@ -1635,12 +1639,12 @@ class LocalBackend implements CloserBackend {
   Future<void> markChatDelivered() async {}
 
   @override
-  Future<void> markChatRead() async {
+  Future<void> markChatRead({required DateTime upTo}) async {
     final pairId = myPairId;
     final uid = currentUid;
     if (pairId == null || uid == null) return;
     final state = (_sub('chatState', pairId)[uid] ??= <String, dynamic>{}) as Map<String, dynamic>;
-    state['readAt'] = _now;
+    state['readAt'] = upTo.millisecondsSinceEpoch;
     _commit();
   }
 

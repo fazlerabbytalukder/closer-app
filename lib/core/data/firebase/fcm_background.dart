@@ -120,8 +120,25 @@ Future<void> closerFirebaseBackgroundHandler(RemoteMessage message) async {
 }
 
 /// Handles one Duosy message. Never throws.
+/// Set while nobody is signed in on this phone: pushes still addressed to
+/// the last account (its token outlived the sign-out) are dropped instead of
+/// filling the widget, posting chat text or ringing.
+const _signedOutKey = 'signed_out_v1';
+
+Future<void> setSignedOutOnThisPhone({required bool signedOut}) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    signedOut ? await prefs.setBool(_signedOutKey, true) : await prefs.remove(_signedOutKey);
+  } on Object catch (e) {
+    debugPrint('signed-out flag: $e');
+  }
+}
+
 Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false}) async {
   try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    if (prefs.getBool(_signedOutKey) ?? false) return;
     final data = message.data;
     final notify = !foreground && data['silent'] != '1';
     switch (data['type']) {
@@ -378,6 +395,14 @@ Future<void> _handleChat(Map<String, dynamic> data) async {
 }
 
 Future<void> _handleUnpaired() async {
+  // The pair's alarms would otherwise ring (over silent mode) until the app
+  // is next opened.
+  try {
+    await _ensurePlugin();
+    await EventAlarms.sync(const <Countdown>[], await SharedPreferences.getInstance());
+  } on Object catch (e) {
+    debugPrint('Duosy FCM: clearing alarms failed: $e');
+  }
   final previousPath = await _read(WidgetKeys.latestPath);
   await HomeWidget.saveWidgetData<bool>(WidgetKeys.paired, false);
   for (final key in [

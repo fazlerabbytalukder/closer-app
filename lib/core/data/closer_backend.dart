@@ -157,7 +157,10 @@ abstract class CloserBackend {
   // ----------------------------------------------------- daily question
   Stream<DailyQuestion?> watchTodayQuestion(String pairId);
   Stream<List<DailyQuestion>> watchPastQuestions(String pairId, {int limit = 120});
-  Future<void> submitAnswer(String text);
+  /// Answers [question] (the one on screen). If today's question changed
+  /// meanwhile (a pack switch, the morning's new one), it's refused rather
+  /// than filed under a question that wasn't the one answered.
+  Future<void> submitAnswer(String text, {DailyQuestion? question});
   Future<void> setQuestionPack(String packId);
 
   /// Asks the partner (by push) to confirm they're 18+ for the Spicy pack.
@@ -235,8 +238,10 @@ abstract class CloserBackend {
   /// ownerUid → shrine (at most one per member).
   Stream<Map<String, Shrine>> watchShrines(String pairId);
 
-  /// Saves the caller's own shrine.
-  Future<void> saveShrine(Shrine shrine);
+  /// Changes the caller's own shrine: [change] gets the shrine as it is
+  /// now on the server, so an edit never overwrites one it didn't see (a
+  /// photo still uploading, the partner's view not loaded yet).
+  Future<void> updateShrine(Shrine Function(Shrine current) change);
 
   // ----------------------------------------------------------------- chat
   /// Newest last, at most [limit] of the most recent messages.
@@ -305,7 +310,10 @@ abstract class CloserBackend {
 
   /// uid → read / typing state.
   Stream<Map<String, ChatState>> watchChatState(String pairId);
-  Future<void> markChatRead();
+  /// Read up to [upTo]: the newest of the partner's messages that was on
+  /// screen (its own time, not now: a write that waits offline mustn't
+  /// count messages that came in meanwhile as seen).
+  Future<void> markChatRead({required DateTime upTo});
 
   /// This phone has the partner's latest messages ("Delivered" for them).
   Future<void> markChatDelivered();

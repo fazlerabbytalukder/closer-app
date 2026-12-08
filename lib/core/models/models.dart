@@ -2243,6 +2243,12 @@ class ShrineFavorite {
   final String value;
 
   Map<String, dynamic> toJson() => {'label': label, 'value': value};
+
+  @override
+  bool operator ==(Object other) => other is ShrineFavorite && other.label == label && other.value == value;
+
+  @override
+  int get hashCode => Object.hash(label, value);
 }
 
 /// "My love shrine": a space each member builds for the other one.

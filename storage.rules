@@ -77,9 +77,11 @@ service firebase.storage {
       allow write: if false;
     }
 
+    // Profile photo only: any other name would let anyone signed in host
+    // files here for the whole world of signed-in users to read.
     match /users/{uid}/{fileName} {
-      allow read: if signedIn();
-      allow write: if signedIn() && request.auth.uid == uid
+      allow read: if signedIn() && fileName == 'avatar.jpg';
+      allow write: if signedIn() && request.auth.uid == uid && fileName == 'avatar.jpg'
         && (request.resource == null || isImageUnder10MB());
     }
 

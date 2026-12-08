@@ -382,7 +382,7 @@ export const askAdultConfirm = onCall<{pairId?: string}>(CALLABLE_OPTS, async (r
  * Saves the caller's private answer; when both have answered, copies both
  * answers onto the question doc and reveals it.
  */
-export const submitAnswer = onCall<{pairId?: string; date?: string; answer?: string}>(
+export const submitAnswer = onCall<{pairId?: string; date?: string; answer?: string; questionId?: string}>(
   CALLABLE_OPTS,
   async (req) => {
     const uid = requireAuth(req);
@@ -405,7 +405,16 @@ export const submitAnswer = onCall<{pairId?: string; date?: string; answer?: str
     let firstTime = false as boolean;
     await db.runTransaction(async (tx) => {
       const qSnap = await tx.get(qRef);
-      if (!qSnap.exists) throw userError("not-found", "no-question", "That question doesn't exist.");
+      if (!qSnap.exists) {
+        throw userError("not-found", "no-question", "Today's question is changing. Try again in a moment.");
+      }
+      // Swapped while it was being answered (a pack switch, the morning's new
+      // one): the answer was written for the other question.
+      const asked = str(req.data?.questionId, 100);
+      if (asked && qSnap.get("questionId") !== asked) {
+        throw userError("failed-precondition", "question-changed",
+          "Today's question just changed. Your answer is still here: read the new one first.");
+      }
       const pairSnap = await tx.get(ctx.pairRef);
       const pair = pairSnap.data() as PairDoc;
       const answeredBy: string[] = qSnap.get("answeredBy") ?? [];

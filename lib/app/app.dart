@@ -92,7 +92,11 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
   /// go_router (plan 5.3 step 7, section 13).
   Future<void> _wireLinks() async {
     final router = ref.read(routerProvider);
-    void open(String route) {
+    void open(String link) {
+      // Notifications made on the phone carry closer:// links (as the
+      // widget does), not routes: pushing one as it is opened an error page.
+      final route = link.startsWith('closer:') ? routeForLink(Uri.parse(link)) : link;
+      if (!route.startsWith('/')) return;
       // "Call back" from a missed call notification: like an accepted call,
       // wait for the app to leave the splash, and never start a second one.
       if (route == '/call') {

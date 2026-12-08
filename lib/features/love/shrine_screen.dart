@@ -28,7 +28,11 @@ class ShrineScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(itemsProvider).hasValue) return const SkeletonScaffold(title: 'Love shrine');
+    // Both loaded first: an edit made before the shrine shows would start
+    // from an empty one.
+    if (!ref.watch(itemsProvider).hasValue || !ref.watch(shrinesProvider).hasValue) {
+      return const SkeletonScaffold(title: 'Love shrine');
+    }
     final name = ref.watch(partnerNameProvider);
     return DefaultTabController(
       length: 2,
@@ -82,8 +86,8 @@ class _ShrineView extends ConsumerWidget {
   final String heading;
   final bool editable;
 
-  Future<void> _save(BuildContext context, WidgetRef ref, Shrine next) async {
-    await runAction(context, () => ref.read(backendProvider).saveShrine(next));
+  Future<void> _save(BuildContext context, WidgetRef ref, Shrine Function(Shrine s) change) async {
+    await runAction(context, () => ref.read(backendProvider).updateShrine(change));
   }
 
   Future<String?> _pickAndUpload(BuildContext context, WidgetRef ref) async {
@@ -136,7 +140,7 @@ class _ShrineView extends ConsumerWidget {
     if (label == null || !context.mounted) return;
     final value = await _askText(context, title: 'Their favourite ${label.toLowerCase()}', hint: 'Write it here');
     if (value == null || value.isEmpty || !context.mounted) return;
-    await _save(context, ref, shrine.copyWith(favorites: [...shrine.favorites, ShrineFavorite(label, value)]));
+    await _save(context, ref, (s) => s.copyWith(favorites: [...s.favorites, ShrineFavorite(label, value)]));
   }
 
   @override
@@ -188,7 +192,7 @@ class _ShrineView extends ConsumerWidget {
                   onTap: editable
                       ? () async {
                           final p = await _pickAndUpload(context, ref);
-                          if (p != null && context.mounted) await _save(context, ref, shrine.copyWith(coverPath: () => p));
+                          if (p != null && context.mounted) await _save(context, ref, (s) => s.copyWith(coverPath: () => p));
                         }
                       : null,
                   child: Container(
@@ -221,7 +225,7 @@ class _ShrineView extends ConsumerWidget {
             onTap: editable
                 ? () async {
                     final t = await _askText(context, title: 'Name your shrine', initial: shrine.title, hint: heading, max: Shrine.maxTitle);
-                    if (t != null && context.mounted) await _save(context, ref, shrine.copyWith(title: t));
+                    if (t != null && context.mounted) await _save(context, ref, (s) => s.copyWith(title: t));
                   }
                 : null,
             child: Text(
@@ -237,7 +241,7 @@ class _ShrineView extends ConsumerWidget {
               children: [
                 for (final t in Shrine.themes)
                   GestureDetector(
-                    onTap: () => _save(context, ref, shrine.copyWith(theme: t)),
+                    onTap: () => _save(context, ref, (s) => s.copyWith(theme: t)),
                     child: Container(
                       width: 28,
                       height: 28,
@@ -258,7 +262,7 @@ class _ShrineView extends ConsumerWidget {
                 ? null
                 : () async {
                     final p = await _pickAndUpload(context, ref);
-                    if (p != null && context.mounted) await _save(context, ref, shrine.copyWith(photos: [...shrine.photos, p]));
+                    if (p != null && context.mounted) await _save(context, ref, (s) => s.copyWith(photos: [...s.photos, p]));
                   },
             children: [
               if (shrine.photos.isEmpty)
@@ -277,7 +281,7 @@ class _ShrineView extends ConsumerWidget {
                             ? () async {
                                 final ok = await confirm(context, title: 'Remove this photo?', body: 'It leaves the shrine.', ok: 'Remove');
                                 if (ok && context.mounted) {
-                                  await _save(context, ref, shrine.copyWith(photos: [...shrine.photos]..remove(p)));
+                                  await _save(context, ref, (s) => s.copyWith(photos: [...s.photos]..remove(p)));
                                 }
                               }
                             : null,
@@ -295,7 +299,7 @@ class _ShrineView extends ConsumerWidget {
               for (final f in shrine.favorites)
                 _GlassCard(
                   onLongPress: editable
-                      ? () => _save(context, ref, shrine.copyWith(favorites: [...shrine.favorites]..remove(f)))
+                      ? () => _save(context, ref, (s) => s.copyWith(favorites: [...s.favorites]..remove(f)))
                       : null,
                   child: Row(
                     children: [
@@ -313,14 +317,14 @@ class _ShrineView extends ConsumerWidget {
                 : () async {
                     final m = await _askText(context, title: 'A message for them', hint: 'Something from the heart');
                     if (m != null && m.isNotEmpty && context.mounted) {
-                      await _save(context, ref, shrine.copyWith(messages: [...shrine.messages, m]));
+                      await _save(context, ref, (s) => s.copyWith(messages: [...s.messages, m]));
                     }
                   },
             children: [
               if (shrine.messages.isEmpty) _Hint(editable ? 'Leave little messages to read anytime' : 'No messages yet', ink),
               for (final m in shrine.messages)
                 _GlassCard(
-                  onLongPress: editable ? () => _save(context, ref, shrine.copyWith(messages: [...shrine.messages]..remove(m))) : null,
+                  onLongPress: editable ? () => _save(context, ref, (s) => s.copyWith(messages: [...s.messages]..remove(m))) : null,
                   child: Text('“$m”', style: TextStyle(fontFamily: 'Nunito', fontSize: 17, fontStyle: FontStyle.italic, color: ink, height: 1.4)),
                 ),
             ],
@@ -336,7 +340,7 @@ class _ShrineView extends ConsumerWidget {
                       builder: (ctx) => _MemoryPicker(exclude: shrine.pinnedItemIds),
                     );
                     if (picked != null && context.mounted) {
-                      await _save(context, ref, shrine.copyWith(pinnedItemIds: [...shrine.pinnedItemIds, picked]));
+                      await _save(context, ref, (s) => s.copyWith(pinnedItemIds: [...s.pinnedItemIds, picked]));
                     }
                   },
             children: [
@@ -353,7 +357,7 @@ class _ShrineView extends ConsumerWidget {
                           child: GestureDetector(
                             onTap: () => context.push('/item/${i.id}'),
                             onLongPress: editable
-                                ? () => _save(context, ref, shrine.copyWith(pinnedItemIds: [...shrine.pinnedItemIds]..remove(i.id)))
+                                ? () => _save(context, ref, (s) => s.copyWith(pinnedItemIds: [...s.pinnedItemIds]..remove(i.id)))
                                 : null,
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(Radii.small),
