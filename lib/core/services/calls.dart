@@ -330,6 +330,9 @@ abstract final class CallRinger {
   static Future<void> ring(Map<String, dynamic> data) async {
     final callId = '${data['callId'] ?? ''}';
     if (callId.isEmpty) return;
+    // Already on it (a late push, or the "is calling you" notice tapped mid-
+    // call): no ringing screen over the live call.
+    if (onScreen == callId || await CallOnThisPhone.isOn(callId)) return;
     final name = '${data['callerName'] ?? ''}';
     final photo = '${data['callerPhoto'] ?? ''}';
     await FlutterCallkitIncoming.showCallkitIncoming(

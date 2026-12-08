@@ -534,6 +534,29 @@ class OnboardingFlags extends Notifier<Set<String>> {
     state = {...state, flag};
     final prefs = ref.read(prefsProvider);
     await prefs.setStringList(_accountKey ?? _key, state.toList());
+    // The welcome steps belong to this pair: someone new gets them again.
+    final pairId = ref.read(pairIdProvider);
+    if (flag == widgetTutorial && _accountKey != null && pairId != null) {
+      await prefs.setString('${_accountKey}_pair', pairId);
+    }
+  }
+
+  /// Now in [pairId]: if the welcome steps were done with someone else,
+  /// they show again ("You and C are connected!", the widget, alerts).
+  /// The same pair back (restored within 7 days) doesn't replay them.
+  Future<void> pairIs(String pairId) async {
+    final key = _accountKey;
+    if (key == null) return;
+    final prefs = ref.read(prefsProvider);
+    final done = prefs.getString('${key}_pair');
+    if (done == null) {
+      // Done before this was kept: it was for this pair.
+      if (state.contains(widgetTutorial)) await prefs.setString('${key}_pair', pairId);
+      return;
+    }
+    if (done == pairId || !state.contains(widgetTutorial)) return;
+    state = {...state}..remove(widgetTutorial);
+    await prefs.setStringList(key, state.toList());
   }
 
   /// Forgets this account's steps (its deletion), and the shared list.

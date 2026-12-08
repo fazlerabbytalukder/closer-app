@@ -49,6 +49,9 @@ final liveSyncProvider = Provider<LiveSync>((ref) {
     // what was already announced here starts afresh (another partner's
     // weeks-old photo mustn't pop up as new, nor this one's be skipped).
     ..listen(pairIdProvider, (prev, next) {
+      // For the push handler: a late push from an earlier pair is dropped.
+      unawaited(rememberCurrentPair(ref.read(prefsProvider), next));
+      if (next != null) unawaited(ref.read(onboardingFlagsProvider.notifier).pairIs(next));
       if (prev != null && next != prev) {
         unawaited(ChatBubbles.dismiss().catchError((Object e) => debugPrint('bubbles dismiss: $e')));
         unawaited(sync.forgetAnnounced());
@@ -193,6 +196,8 @@ class LiveSync {
           partnerName: partnerName,
           partnerTap: partnerTap,
         ),
+        alwaysMessageUntil: partnerTap?.createdAt.add(AlwaysWithMe.tapShownFor),
+        alwaysDailyLine: AlwaysWithMe.message(mode: pair.mode, now: now),
       ),
     );
 

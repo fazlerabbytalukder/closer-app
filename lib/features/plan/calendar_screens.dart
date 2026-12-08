@@ -653,6 +653,9 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   Future<void> _save() async {
     setState(() => _busy = true);
     final e = _existing;
+    // A rated date moved to a day still to come is being planned again: it
+    // isn't done (that kept its alarm off). Hearts stay: each person's own.
+    final again = e != null && e.done && _moment.isAfter(DateTime.now());
     final ok = await runAction(
       context,
       () => ref
@@ -673,7 +676,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
               place: _place.text.trim(),
               isVirtual: _category == EventCategory.date && _virtual,
               showAsCountdown: _countdown,
-              done: e?.done ?? false,
+              done: !again && (e?.done ?? false),
               ratings: e?.ratings ?? const {},
               alarm: _alarm,
             ),

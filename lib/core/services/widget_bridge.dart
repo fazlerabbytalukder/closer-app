@@ -35,6 +35,8 @@ class WidgetSnapshot {
     this.memoryImage,
     this.memoryId,
     this.alwaysMessage = '',
+    this.alwaysMessageUntil,
+    this.alwaysDailyLine = '',
   });
 
   final bool paired;
@@ -76,6 +78,10 @@ class WidgetSnapshot {
   final String? memoryImage;
   final String? memoryId;
   final String alwaysMessage;
+
+  /// A tap's message: when it gives way to [alwaysDailyLine].
+  final DateTime? alwaysMessageUntil;
+  final String alwaysDailyLine;
 }
 
 /// Writes widget state for the native Kotlin Glance widgets through
@@ -148,6 +154,8 @@ abstract final class WidgetBridge {
       s.lastMetAt?.millisecondsSinceEpoch,
       s.memoryId,
       s.alwaysMessage,
+      s.alwaysMessageUntil?.millisecondsSinceEpoch,
+      s.alwaysDailyLine,
     ].join('|');
     if (fingerprint == _lastFingerprint) return;
     _lastFingerprint = fingerprint;
@@ -201,6 +209,8 @@ abstract final class WidgetBridge {
         WidgetKeys.lastMetAt: s.lastMetAt?.millisecondsSinceEpoch.toString() ?? '',
         WidgetKeys.alwaysPhotoPath: memoryPath,
         WidgetKeys.alwaysMessage: s.alwaysMessage,
+        WidgetKeys.alwaysMessageUntil: s.alwaysMessageUntil?.millisecondsSinceEpoch.toString() ?? '',
+        WidgetKeys.alwaysDailyLine: s.alwaysDailyLine,
       };
       await HomeWidget.saveWidgetData<bool>(WidgetKeys.paired, s.paired);
       for (final e in data.entries) {

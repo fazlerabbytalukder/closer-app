@@ -23,6 +23,7 @@ import 'dart:io';
 
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/emoji_support.dart';
 import 'package:closer_app/core/services/event_alarms.dart';
@@ -140,6 +141,7 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
     await prefs.reload();
     if (prefs.getBool(_signedOutKey) ?? false) return;
     final data = message.data;
+    if (_fromAnotherPair(prefs, data)) return;
     final notify = !foreground && data['silent'] != '1';
     switch (data['type']) {
       case PushTypes.item:
@@ -197,6 +199,31 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
   } on Object catch (e, st) {
     debugPrint('Duosy FCM: failed to handle message: $e\n$st');
   }
+}
+
+/// The pair this phone is in, as the app last saw it (null: none known).
+const _currentPairKey = 'current_pair_v1';
+
+Future<void> rememberCurrentPair(SharedPreferences prefs, String? pairId) async {
+  try {
+    if (pairId == null) {
+      await prefs.remove(_currentPairKey);
+    } else {
+      await prefs.setString(_currentPairKey, pairId);
+    }
+  } on Object catch (e) {
+    debugPrint('current pair: $e');
+  }
+}
+
+/// A widget push (item, tap, unpaired) that arrived late from a pair this
+/// phone has left since: it mustn't fill the widget or clear the new pair's.
+bool _fromAnotherPair(SharedPreferences prefs, Map<String, dynamic> data) {
+  const widgetPushes = {PushTypes.item, PushTypes.itemRemoved, PushTypes.tap, PushTypes.unpaired};
+  if (!widgetPushes.contains(data['type'])) return false;
+  final forPair = '${data['pairId'] ?? ''}';
+  final mine = prefs.getString(_currentPairKey);
+  return forPair.isNotEmpty && mine != null && mine != forPair;
 }
 
 /// The widget's partner name before a secret admirer's item covered it.
@@ -324,6 +351,19 @@ Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async
     await HomeWidget.saveWidgetData<String>(WidgetKeys.partnerName, senderName);
   }
   await HomeWidget.updateWidget(qualifiedAndroidName: WidgetReceivers.partnerPhoto);
+  // "Always with me" says it too, for a day, with the app closed (its own
+  // line comes back by itself after that).
+  final shown = await _read(WidgetKeys.partnerName) ?? '';
+  final who = shown.isNotEmpty && !shown.toLowerCase().contains('secret admirer')
+      ? shown
+      : (senderName.isEmpty ? 'Your person' : senderName);
+  final sentAt = int.tryParse('${data['sentAt'] ?? ''}') ?? DateTime.now().millisecondsSinceEpoch;
+  await HomeWidget.saveWidgetData<String>(WidgetKeys.alwaysMessage, '$who ${kind.message} ${kind.emoji}');
+  await HomeWidget.saveWidgetData<String>(
+    WidgetKeys.alwaysMessageUntil,
+    '${sentAt + AlwaysWithMe.tapShownFor.inMilliseconds}',
+  );
+  await HomeWidget.updateWidget(qualifiedAndroidName: WidgetReceivers.alwaysWithMe);
   if (notify && await claimNotice(notifiedTapKey, '${data['tapId'] ?? ''}')) {
     final name = senderName.isEmpty ? 'Your person' : senderName;
     await _show(

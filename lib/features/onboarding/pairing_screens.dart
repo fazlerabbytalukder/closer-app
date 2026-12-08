@@ -51,7 +51,11 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
       });
 
   Future<void> _next(String route) async {
-    await ref.read(backendProvider).setPendingMode(_mode, label: _label);
+    try {
+      await ref.read(backendProvider).setPendingMode(_mode, label: _label);
+    } on Object catch (e) {
+      debugPrint('pending mode: $e'); // the next screen still works
+    }
     if (mounted) unawaited(context.push(route));
   }
 

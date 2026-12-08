@@ -71,6 +71,12 @@ abstract final class WidgetKeys {
 
   /// The romantic line of the day (or the partner's latest tap message).
   static const alwaysMessage = 'always_message';
+
+  /// When a tap's message stops (millis; empty = it's the day's line), and
+  /// the day's line shown after it: the widget swaps them itself, with the
+  /// app closed.
+  static const alwaysMessageUntil = 'always_message_until';
+  static const alwaysDailyLine = 'always_daily_line';
 }
 
 /// Fully-qualified receiver class names of the Glance widgets.

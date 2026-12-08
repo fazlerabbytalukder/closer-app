@@ -200,7 +200,9 @@ abstract final class ChatMediaCache {
           if (res.statusCode != 200) return null;
           final total = res.contentLength ?? 0;
           // Written aside first, so a half download is never played.
-          final part = File('${file.path}.part');
+          // Its own name per engine: the chat head and the app can fetch the
+          // same file at once, and one mustn't cut the other's short.
+          final part = File('${file.path}.$_engineTag.part');
           final sink = part.openWrite();
           var got = 0;
           var shown = 0;
@@ -378,6 +380,9 @@ abstract final class ChatMediaCache {
     }
   }
 
+  /// This engine among those sharing the folder (the app, the chat head).
+  static final _engineTag = DateTime.now().microsecondsSinceEpoch.toRadixString(36);
+
   /// Deletes copies of media no longer in the chat.
   static Future<void> _prune(Set<String> keep) async {
     try {
@@ -388,8 +393,12 @@ abstract final class ChatMediaCache {
       await for (final e in dir.list()) {
         if (e is! File) continue;
         final name = e.uri.pathSegments.last;
-        if (keepNames.contains(name) || _inFlight.keys.map(_fileName).contains(name.replaceAll('.part', ''))) {
-          continue;
+        if (keepNames.contains(name)) continue;
+        // A download going on (maybe the other engine's): left alone unless
+        // it's been sitting there long enough to be a leftover.
+        if (name.endsWith('.part')) {
+          final fresh = DateTime.now().difference(e.lastModifiedSync()) < const Duration(minutes: 10);
+          if (fresh) continue;
         }
         _files.removeWhere((_, f) => f.path == e.path);
         await e.delete();

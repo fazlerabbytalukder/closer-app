@@ -156,156 +156,192 @@ export const exportMemories = onCall<{pairId?: string}>(
     if (!pair.exists || !((pair.get("memberIds") as string[] | undefined) ?? []).includes(uid)) {
       throw userError("permission-denied", "wrong-pair", "You can't export these memories.");
     }
-
-    const [items, questions, countdowns, missMeters, timeline, shrines, todoLists, todos, wishes, messages, goodnights,
-      capsuleDocs] =
-      await Promise.all([
-      pairRef.collection("items").orderBy("createdAt", "asc").get(),
-      pairRef.collection("dailyQuestions").where("revealed", "==", true).get(),
-      pairRef.collection("countdowns").get(),
-      pairRef.collection("missMeters").where("revealed", "==", true).get(),
-      pairRef.collection("timeline").orderBy("date", "asc").get(),
-      pairRef.collection("shrines").get(),
-      pairRef.collection("todoLists").get(),
-      pairRef.collection("todos").get(),
-      pairRef.collection("wishes").get(),
-      pairRef.collection("messages").orderBy("createdAt", "asc").get(),
-      pairRef.collection("goodnights").get(),
-      pairRef.collection("capsules").orderBy("createdAt", "asc").get(),
-    ]);
-
-    // Reasons, letters and surprises: yours, and those to you that have
-    // unlocked. A sealed one to you stays sealed.
-    const nowMs = Date.now();
-    const capsules = await Promise.all(
-      capsuleDocs.docs
-        .filter((c) => c.get("authorId") === uid ||
-          ((c.get("unlockAt") as Timestamp | undefined)?.toMillis() ?? Infinity) <= nowMs)
-        .map(async (c) => {
-          const content = await c.ref.collection("content").doc("main").get();
-          return {...plain(c), content: content.exists ? tsToIso(content.data()) : null} as
-            Record<string, unknown> & {id: string; content: {photoPath?: unknown} | null};
-        }),
-    );
-
-    const b = bucket();
-    const date = new Date().toISOString().slice(0, 10);
-    const path = `exports/${uid}/duosy-memories-${date}-${Date.now()}.zip`;
-    const out = b.file(path);
-    const token = randomUUID();
-    const writeStream = out.createWriteStream({
-      resumable: false,
-      contentType: "application/zip",
-      metadata: {
-        // The name the download is saved under (not the storage path).
-        contentDisposition: `attachment; filename="Duosy memories ${date}.zip"`,
-        metadata: {firebaseStorageDownloadTokens: token},
-      },
-    });
-    const archive = new ZipArchive({zlib: {level: 1}}); // photos are already compressed
-    const done = new Promise<void>((resolve, reject) => {
-      writeStream.on("finish", () => resolve());
-      writeStream.on("error", reject);
-      archive.on("error", reject);
-    });
-    archive.pipe(writeStream);
-
-    const json = {
-      exportedAt: new Date().toISOString(),
-      pair: {id: pairId, mode: pair.get("mode"), pairedAt: tsToIso(pair.get("pairedAt"))},
-      items: items.docs.map(plain),
-      dailyQuestions: questions.docs.map(plain),
-      countdowns: countdowns.docs.map(plain),
-      missMeters: missMeters.docs.map(plain),
-      timeline: timeline.docs.map(plain),
-      shrines: shrines.docs.map(plain),
-      todoLists: todoLists.docs.map(plain),
-      todos: todos.docs.map(plain),
-      wishes: wishes.docs.map(plain),
-      chat: messages.docs.map(plain),
-      goodnights: goodnights.docs.map(plain),
-      capsules,
-    };
-    // One entry at a time: queued all at once, a big chat would open
-    // thousands of photo downloads together.
-    // The upload failing is seen here, not only at the end.
-    done.catch(() => undefined);
-    const put = (source: string | Readable, name: string) => Promise.race([done, new Promise<void>((resolve, reject) => {
-      const ok = () => {
-        archive.off("error", fail);
-        if (typeof source !== "string") source.off("error", fail);
-        resolve();
-      };
-      const fail = (e: unknown) => {
-        archive.off("entry", ok);
-        archive.abort();
-        reject(e);
-      };
-      archive.once("entry", ok);
-      archive.once("error", fail);
-      // A photo that can't be read (deleted meanwhile): archiver never hears.
-      if (typeof source !== "string") source.once("error", fail);
-      archive.append(source, {name});
-    })]);
-    await put(JSON.stringify(json, null, 2), "memories.json");
-
-    // Every photo, once each: memories, chat photos, letters, the timeline,
-    // wishes and the shrines.
-    const added = new Set<string>();
-    const dayOf = (v: unknown) => v instanceof Timestamp ? v.toDate().toISOString().slice(0, 10) : "undated";
-    const addPhoto = async (path: unknown, folder: string, name: string) => {
-      if (typeof path !== "string" || !path || added.has(path)) return;
-      // Paths come from pair docs members wrote: never read outside this pair.
-      if (!path.startsWith(`pairs/${pairId}/`) || path.includes("..")) return;
-      const f = b.file(path);
-      const [exists] = await f.exists();
-      if (!exists) return;
-      added.add(path);
-      const ext = path.match(/[.](jpe?g|png|webp|heic)$/i)?.[0] ?? ".jpg";
-      await put(f.createReadStream(), `${folder}/${name}${ext}`);
-    };
-    for (const item of items.docs) {
-      await addPhoto(item.get("storagePath"), "photos", `${dayOf(item.get("createdAt"))}_${item.id}`);
-    }
-    for (const m of messages.docs) {
-      // Photos only: never a view-once snap, and no voice notes.
-      if (m.get("type") !== "photo" || m.get("deletedAt")) continue;
-      await addPhoto(m.get("mediaPath"), "chat", `${dayOf(m.get("createdAt"))}_${m.id}`);
-    }
-    for (const c of capsules) {
-      await addPhoto(c.content?.photoPath, "letters", `${dayOf(capsuleDocs.docs.find((d) => d.id === c.id)?.get("createdAt"))}_${c.id}`);
-    }
-    for (const t of timeline.docs) {
-      await addPhoto(t.get("photoPath"), "timeline", `${dayOf(t.get("date"))}_${t.id}`);
-    }
-    for (const n of goodnights.docs) {
-      const entries = (n.get("entries") ?? {}) as Record<string, {momentPhotoPath?: unknown}>;
-      for (const [uid, e] of Object.entries(entries)) {
-        await addPhoto(e?.momentPhotoPath, "goodnights", `${n.id}_${uid}`);
-      }
-    }
-    for (const w of wishes.docs) await addPhoto(w.get("photoPath"), "wishes", w.id);
-    for (const sh of shrines.docs) {
-      await addPhoto(sh.get("coverPath"), "shrines", `${sh.id}_cover`);
-      const photos = sh.get("photos");
-      if (Array.isArray(photos)) {
-        for (let i = 0; i < photos.length; i++) await addPhoto(photos[i], "shrines", `${sh.id}_${i + 1}`);
-      }
-    }
-    await archive.finalize();
-    await done;
-
-    let url: string;
+    await startExport(uid);
     try {
-      // Needs the "Service Account Token Creator" role for signBlob.
-      [url] = await out.getSignedUrl({action: "read", expires: Date.now() + EXPORT_TTL_MS});
-    } catch (e) {
-      logger.warn("getSignedUrl failed, using token URL (deleted after 7 days by dailyCleanup)", {e});
-      url = downloadUrl(b.name, path, token);
+      return await buildExport(uid, pairId, pairRef, pair);
+    } finally {
+      await db.doc(`exportTries/${uid}`).set({runningUntil: 0}, {merge: true}).catch(() => undefined);
     }
-    return {url, expiresAt: Date.now() + EXPORT_TTL_MS, items: items.size};
   },
 );
+
+/** Exports one person may make a day: each builds a whole zip. */
+export const EXPORTS_PER_DAY = 5;
+
+/** One export at a time per person, and a few a day. */
+async function startExport(uid: string): Promise<void> {
+  const ref = db.doc(`exportTries/${uid}`);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const now = Date.now();
+    const day = new Date(now).toISOString().slice(0, 10);
+    if (Number(snap.get("runningUntil") ?? 0) > now) {
+      throw userError("resource-exhausted", "export-running", "Your export is still being made. It'll be ready soon.");
+    }
+    const count = snap.get("day") === day ? Number(snap.get("count") ?? 0) : 0;
+    if (count >= EXPORTS_PER_DAY) {
+      throw userError("resource-exhausted", "too-many-exports", "That's enough exports for today. Try again tomorrow.");
+    }
+    // Ends with the call (or by itself after the function's longest run).
+    tx.set(ref, {day, count: count + 1, runningUntil: now + 600_000});
+  });
+}
+
+async function buildExport(
+  uid: string,
+  pairId: string,
+  pairRef: FirebaseFirestore.DocumentReference,
+  pair: FirebaseFirestore.DocumentSnapshot,
+) {
+
+  const [items, questions, countdowns, missMeters, timeline, shrines, todoLists, todos, wishes, messages, goodnights,
+    capsuleDocs] =
+    await Promise.all([
+    pairRef.collection("items").orderBy("createdAt", "asc").get(),
+    pairRef.collection("dailyQuestions").where("revealed", "==", true).get(),
+    pairRef.collection("countdowns").get(),
+    pairRef.collection("missMeters").where("revealed", "==", true).get(),
+    pairRef.collection("timeline").orderBy("date", "asc").get(),
+    pairRef.collection("shrines").get(),
+    pairRef.collection("todoLists").get(),
+    pairRef.collection("todos").get(),
+    pairRef.collection("wishes").get(),
+    pairRef.collection("messages").orderBy("createdAt", "asc").get(),
+    pairRef.collection("goodnights").get(),
+    pairRef.collection("capsules").orderBy("createdAt", "asc").get(),
+  ]);
+
+  // Reasons, letters and surprises: yours, and those to you that have
+  // unlocked. A sealed one to you stays sealed.
+  const nowMs = Date.now();
+  const capsules = await Promise.all(
+    capsuleDocs.docs
+      .filter((c) => c.get("authorId") === uid ||
+        ((c.get("unlockAt") as Timestamp | undefined)?.toMillis() ?? Infinity) <= nowMs)
+      .map(async (c) => {
+        const content = await c.ref.collection("content").doc("main").get();
+        return {...plain(c), content: content.exists ? tsToIso(content.data()) : null} as
+          Record<string, unknown> & {id: string; content: {photoPath?: unknown} | null};
+      }),
+  );
+
+  const b = bucket();
+  const date = new Date().toISOString().slice(0, 10);
+  const path = `exports/${uid}/duosy-memories-${date}-${Date.now()}.zip`;
+  const out = b.file(path);
+  const token = randomUUID();
+  const writeStream = out.createWriteStream({
+    resumable: false,
+    contentType: "application/zip",
+    metadata: {
+      // The name the download is saved under (not the storage path).
+      contentDisposition: `attachment; filename="Duosy memories ${date}.zip"`,
+      metadata: {firebaseStorageDownloadTokens: token},
+    },
+  });
+  const archive = new ZipArchive({zlib: {level: 1}}); // photos are already compressed
+  const done = new Promise<void>((resolve, reject) => {
+    writeStream.on("finish", () => resolve());
+    writeStream.on("error", reject);
+    archive.on("error", reject);
+  });
+  archive.pipe(writeStream);
+
+  const json = {
+    exportedAt: new Date().toISOString(),
+    pair: {id: pairId, mode: pair.get("mode"), pairedAt: tsToIso(pair.get("pairedAt"))},
+    items: items.docs.map(plain),
+    dailyQuestions: questions.docs.map(plain),
+    countdowns: countdowns.docs.map(plain),
+    missMeters: missMeters.docs.map(plain),
+    timeline: timeline.docs.map(plain),
+    shrines: shrines.docs.map(plain),
+    todoLists: todoLists.docs.map(plain),
+    todos: todos.docs.map(plain),
+    wishes: wishes.docs.map(plain),
+    chat: messages.docs.map(plain),
+    goodnights: goodnights.docs.map(plain),
+    capsules,
+  };
+  // One entry at a time: queued all at once, a big chat would open
+  // thousands of photo downloads together.
+  // The upload failing is seen here, not only at the end.
+  done.catch(() => undefined);
+  const put = (source: string | Readable, name: string) => Promise.race([done, new Promise<void>((resolve, reject) => {
+    const ok = () => {
+      archive.off("error", fail);
+      if (typeof source !== "string") source.off("error", fail);
+      resolve();
+    };
+    const fail = (e: unknown) => {
+      archive.off("entry", ok);
+      archive.abort();
+      reject(e);
+    };
+    archive.once("entry", ok);
+    archive.once("error", fail);
+    // A photo that can't be read (deleted meanwhile): archiver never hears.
+    if (typeof source !== "string") source.once("error", fail);
+    archive.append(source, {name});
+  })]);
+  await put(JSON.stringify(json, null, 2), "memories.json");
+
+  // Every photo, once each: memories, chat photos, letters, the timeline,
+  // wishes and the shrines.
+  const added = new Set<string>();
+  const dayOf = (v: unknown) => v instanceof Timestamp ? v.toDate().toISOString().slice(0, 10) : "undated";
+  const addPhoto = async (path: unknown, folder: string, name: string) => {
+    if (typeof path !== "string" || !path || added.has(path)) return;
+    // Paths come from pair docs members wrote: never read outside this pair.
+    if (!path.startsWith(`pairs/${pairId}/`) || path.includes("..")) return;
+    const f = b.file(path);
+    const [exists] = await f.exists();
+    if (!exists) return;
+    added.add(path);
+    const ext = path.match(/[.](jpe?g|png|webp|heic)$/i)?.[0] ?? ".jpg";
+    await put(f.createReadStream(), `${folder}/${name}${ext}`);
+  };
+  for (const item of items.docs) {
+    await addPhoto(item.get("storagePath"), "photos", `${dayOf(item.get("createdAt"))}_${item.id}`);
+  }
+  for (const m of messages.docs) {
+    // Photos only: never a view-once snap, and no voice notes.
+    if (m.get("type") !== "photo" || m.get("deletedAt")) continue;
+    await addPhoto(m.get("mediaPath"), "chat", `${dayOf(m.get("createdAt"))}_${m.id}`);
+  }
+  for (const c of capsules) {
+    await addPhoto(c.content?.photoPath, "letters", `${dayOf(capsuleDocs.docs.find((d) => d.id === c.id)?.get("createdAt"))}_${c.id}`);
+  }
+  for (const t of timeline.docs) {
+    await addPhoto(t.get("photoPath"), "timeline", `${dayOf(t.get("date"))}_${t.id}`);
+  }
+  for (const n of goodnights.docs) {
+    const entries = (n.get("entries") ?? {}) as Record<string, {momentPhotoPath?: unknown}>;
+    for (const [uid, e] of Object.entries(entries)) {
+      await addPhoto(e?.momentPhotoPath, "goodnights", `${n.id}_${uid}`);
+    }
+  }
+  for (const w of wishes.docs) await addPhoto(w.get("photoPath"), "wishes", w.id);
+  for (const sh of shrines.docs) {
+    await addPhoto(sh.get("coverPath"), "shrines", `${sh.id}_cover`);
+    const photos = sh.get("photos");
+    if (Array.isArray(photos)) {
+      for (let i = 0; i < photos.length; i++) await addPhoto(photos[i], "shrines", `${sh.id}_${i + 1}`);
+    }
+  }
+  await archive.finalize();
+  await done;
+
+  let url: string;
+  try {
+    // Needs the "Service Account Token Creator" role for signBlob.
+    [url] = await out.getSignedUrl({action: "read", expires: Date.now() + EXPORT_TTL_MS});
+  } catch (e) {
+    logger.warn("getSignedUrl failed, using token URL (deleted after 7 days by dailyCleanup)", {e});
+    url = downloadUrl(b.name, path, token);
+  }
+  return {url, expiresAt: Date.now() + EXPORT_TTL_MS, items: items.size};
+}
 
 /** BulkWriter ops return promises; log failures instead of leaving them unhandled. */
 function quiet(p: Promise<unknown>): void {
@@ -444,6 +480,7 @@ async function deleteEverything(uid: string): Promise<{ok: true}> {
     db.doc(`devices/${uid}`).delete(),
     db.doc(`entitlements/${uid}`).delete(),
     db.doc(`inviteTries/${uid}`).delete(),
+    db.doc(`exportTries/${uid}`).delete(),
     db.recursiveDelete(db.doc(`users/${uid}`)),
     b.deleteFiles({prefix: `users/${uid}/`}),
     b.deleteFiles({prefix: `exports/${uid}/`}),

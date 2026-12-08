@@ -485,11 +485,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     });
   }
 
-  Future<void> _send(ChatDraft draft) async {
-    if (draft.localPath != null) return _sendMedia(draft);
+  Future<bool> _send(ChatDraft draft) async {
+    if (draft.localPath != null) {
+      _sendMedia(draft);
+      return true;
+    }
     setState(() => _sending = true);
     final ok = await runAction(context, () => ref.read(backendProvider).sendMessage(draft.withTtl(_ttl)));
-    if (!mounted) return;
+    if (!mounted) return ok;
     setState(() {
       _sending = false;
       if (ok) _replyTo = null;
@@ -499,6 +502,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       _typingIdle?.cancel();
       _lastTypingSent = DateTime(0);
     }
+    return ok;
   }
 
   /// Photos, snaps and voice: the chat shows it at once with its upload
@@ -515,7 +519,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final t = _text.text.trim();
     if (t.isEmpty) return;
     _text.clear();
-    await _send(ChatDraft(text: t, replyTo: _replyTo));
+    final sent = await _send(ChatDraft(text: t, replyTo: _replyTo));
+    // Refused (not connected, too long…): the words come back to the box
+    // instead of being lost, unless something new was typed meanwhile.
+    if (!sent && mounted && _text.text.isEmpty) {
+      _text
+        ..text = t
+        ..selection = TextSelection.collapsed(offset: t.length);
+    }
   }
 
   Future<void> _pickPhoto() async {

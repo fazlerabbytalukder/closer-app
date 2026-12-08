@@ -81,6 +81,14 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
         val since: String,
     )
 
+    /** A tap's line for its 24 h, then the day's line (with the app closed too). */
+    private fun currentMessage(prefs: android.content.SharedPreferences): String {
+        val until = prefs.long(WidgetKeys.ALWAYS_MESSAGE_UNTIL) ?: 0L
+        val daily = prefs.str(WidgetKeys.ALWAYS_DAILY_LINE)
+        return if (until in 1 until System.currentTimeMillis() && daily.isNotEmpty()) daily
+        else prefs.str(WidgetKeys.ALWAYS_MESSAGE)
+    }
+
     @Composable
     private fun Content(state: HomeWidgetGlanceState) {
         val context = LocalContext.current
@@ -105,7 +113,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
         val s = State(
             image = bitmap?.let { ImageProvider(it) },
             partner = prefs.str(WidgetKeys.PARTNER_NAME).ifEmpty { context.getString(R.string.widget_partner_fallback) },
-            message = prefs.str(WidgetKeys.ALWAYS_MESSAGE),
+            message = currentMessage(prefs),
             since = sinceLabel(context, prefs.long(WidgetKeys.LAST_MET_AT)),
         )
 

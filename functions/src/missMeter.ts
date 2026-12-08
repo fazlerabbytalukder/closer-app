@@ -75,6 +75,8 @@ export const submitMissMeter = onCall<{pairId?: string; value?: unknown; date?: 
     const name = firstName(ctx.user);
     if (revealed) {
       await notifyMany(ctx.pair.memberIds, {
+        // Answered at 1 AM (or across timezones): it waits for the morning.
+        nightQuiet: true,
         channel: "daily_question",
         type: "miss_meter_revealed",
         title: "Miss-o-meter revealed 🥺",

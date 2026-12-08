@@ -12,7 +12,8 @@
  * notify: right away when a capsule is created already unlocked, and from
  * a 15-minute job when a sealed one opens.
  */
-import {onDocumentCreated} from "firebase-functions/v2/firestore";
+import {onDocumentCreated, onDocumentDeleted, onDocumentWritten} from "firebase-functions/v2/firestore";
+import {getStorage} from "firebase-admin/storage";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {DocumentData, DocumentReference} from "firebase-admin/firestore";
 import {db, REGION, Timestamp, PairDoc, getUser, firstName, notify, safeTz, logger} from "./common";
@@ -140,5 +141,31 @@ export const capsuleUnlocks = onSchedule(
       }
     }
     logger.info("capsuleUnlocks", {due: due.size, sent});
+  },
+);
+
+/** A photo of this pair's that nothing points at any more: deleted. */
+async function dropPhoto(pairId: string, path: unknown): Promise<void> {
+  if (typeof path !== "string" || !path.startsWith(`pairs/${pairId}/media/`)) return;
+  try {
+    await getStorage().bucket().file(path).delete({ignoreNotFound: true});
+  } catch (e) {
+    logger.warn("photo delete failed", {path, e});
+  }
+}
+
+/** A letter, surprise or reason deleted: its photo goes too. */
+export const onCapsuleContentDeleted = onDocumentDeleted(
+  {document: "pairs/{pairId}/capsules/{capsuleId}/content/{doc}", region: REGION},
+  async (event) => dropPhoto(event.params.pairId, event.data?.data()?.photoPath),
+);
+
+/** A timeline moment deleted, or its photo swapped: the old photo goes. */
+export const onTimelineWritten = onDocumentWritten(
+  {document: "pairs/{pairId}/timeline/{entryId}", region: REGION},
+  async (event) => {
+    const before = event.data?.before.data()?.photoPath;
+    const after = event.data?.after.data()?.photoPath;
+    if (before && before !== after) await dropPhoto(event.params.pairId, before);
   },
 );

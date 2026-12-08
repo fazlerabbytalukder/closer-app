@@ -1422,9 +1422,15 @@ class Countdown {
     final end = endDate == null ? start : DateTime(endDate!.year, endDate!.month, endDate!.day);
     if (repeatsYearly) {
       if (d.isBefore(start)) return false;
-      final s = _onYear(d.year);
-      final e = s.add(end.difference(start));
-      return !d.isBefore(s) && !d.isAfter(e);
+      final span = daysBetween(start, end);
+      // This year's, or last year's still going (30 Dec – 2 Jan on 1 Jan).
+      for (final year in [d.year, d.year - 1]) {
+        final s = _onYear(year);
+        if (s.isBefore(start)) continue;
+        final e = DateTime(s.year, s.month, s.day + span);
+        if (!d.isBefore(s) && !d.isAfter(e)) return true;
+      }
+      return false;
     }
     return !d.isBefore(start) && !d.isAfter(end);
   }

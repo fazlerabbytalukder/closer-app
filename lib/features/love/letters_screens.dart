@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/data/closer_backend.dart' show checkCapsule;
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -510,19 +511,20 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
     setState(() => _busy = true);
     final backend = ref.read(backendProvider);
     final ok = await runAction(context, () async {
-      final photo = _photo == null ? null : await backend.uploadPhoto(_photo!);
-      await backend.sendCapsule(
-        Capsule(
-          id: '',
-          kind: CapsuleKind.letter,
-          authorId: '',
-          forUid: '',
-          title: _title.text.trim(),
-          createdAt: DateTime.now(),
-          unlockAt: at,
-        ),
-        CapsuleContent(text: _text.text.trim(), photoPath: photo),
+      final envelope = Capsule(
+        id: '',
+        kind: CapsuleKind.letter,
+        authorId: '',
+        forUid: '',
+        title: _title.text.trim(),
+        createdAt: DateTime.now(),
+        unlockAt: at,
       );
+      // Checked before the photo goes up: a letter with no words used to
+      // upload it first, then fail (a stray file on every try).
+      checkCapsule(envelope, CapsuleContent(text: _text.text.trim(), photoPath: _photo), reasonsWritten: 0);
+      final photo = _photo == null ? null : await backend.uploadPhoto(_photo!);
+      await backend.sendCapsule(envelope, CapsuleContent(text: _text.text.trim(), photoPath: photo));
     });
     if (!mounted) return;
     setState(() => _busy = false);

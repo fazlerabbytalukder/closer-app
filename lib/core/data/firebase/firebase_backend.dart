@@ -378,8 +378,10 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
+  /// Not waited on past a moment (offline it'd hold the button for good);
+  /// the invite made next reads it once the write is through.
   Future<void> setPendingMode(PairMode mode, {String? label}) =>
-      _updateMe({'pendingMode': mode.name, 'pendingLabel': RelationLabel.validFor(label, mode)});
+      _written(_updateMe({'pendingMode': mode.name, 'pendingLabel': RelationLabel.validFor(label, mode)}));
 
   @override
   Future<void> updateMood(Mood mood) async {

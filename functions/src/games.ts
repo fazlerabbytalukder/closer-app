@@ -441,10 +441,9 @@ export const scheduledGames = onSchedule(
         // A game left unplayed for 2 days doesn't hold the schedule up.
         await expireStaleGames(doc.ref, now.getTime());
         const open = await doc.ref.collection("games").where("status", "in", OPEN).limit(1).get();
-        if (!open.empty) {
-          await doc.ref.update({"gameSchedule.lastRunKey": today});
-          continue;
-        }
+        // A game still going: try again on the next run today (once it's
+        // finished), instead of skipping today without a word.
+        if (!open.empty) continue;
         const subject = s.nextSubjectUid && pair.memberIds.includes(s.nextSubjectUid) ? s.nextSubjectUid : pair.memberIds[0];
         const guesser = pair.memberIds.find((m) => m !== subject)!;
         const game = await createGame(doc.ref, subject, guesser, s.source, true);

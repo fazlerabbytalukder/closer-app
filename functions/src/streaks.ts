@@ -269,6 +269,7 @@ export async function markActivity(pairId: string, uid: string): Promise<void> {
   if (grewTo !== null) {
     const bloom = grewTo >= 8;
     await notifyMany(members, {
+      nightQuiet: true,
       channel: "streak",
       type: "plant_grew",
       title: bloom ? "Full bloom! 🌸 One whole year" : "Your plant grew 🌱",

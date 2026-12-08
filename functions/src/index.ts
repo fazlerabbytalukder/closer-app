@@ -8,7 +8,7 @@
 export {createInvite, acceptInvite, unpair} from "./pairing";
 export {sendItem, sendTap, grantRewardedSends, reactItem, revealAdmirer, deleteItem} from "./items";
 export {submitMissMeter} from "./missMeter";
-export {onCapsuleCreated, capsuleUnlocks} from "./capsules";
+export {onCapsuleCreated, capsuleUnlocks, onCapsuleContentDeleted, onTimelineWritten} from "./capsules";
 export {onEventCreated, onEventAlarmWritten, onTodoCreated, onTodoUpdated, onWishCreated, onWishWritten} from "./shared";
 export {onMessageCreated, onMessageUnsent, chatCleanup, onMessageDeleted, onGoodnightWritten} from "./chat";
 export {makeThumbnail} from "./thumbnails";

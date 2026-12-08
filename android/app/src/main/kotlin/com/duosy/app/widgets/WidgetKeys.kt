@@ -40,6 +40,8 @@ object WidgetKeys {
     const val LAST_MET_AT = "last_met_at"
     const val ALWAYS_PHOTO_PATH = "always_photo_path"
     const val ALWAYS_MESSAGE = "always_message"
+    const val ALWAYS_MESSAGE_UNTIL = "always_message_until"
+    const val ALWAYS_DAILY_LINE = "always_daily_line"
 }
 
 /** Mirror of WidgetLinks in widget_contract.dart. */

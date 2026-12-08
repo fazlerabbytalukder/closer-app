@@ -119,7 +119,10 @@ service cloud.firestore {
         return !(request.auth.uid in t)
           || t[request.auth.uid] in ['classic', 'blush', 'dynamic']
           || (t[request.auth.uid] in ['midnight', 'mint', 'sunset']
-              && (!monetizationEnabled() || resource.data.premium.active == true));
+              && (!monetizationEnabled() || (resource.data.premium.active == true
+                  // Plus that has run out (and nothing has refreshed it yet).
+                  && (resource.data.premium.get('expiresAt', null) == null
+                      || resource.data.premium.expiresAt > request.time))));
       }
 
       // relationLabels: you may set your own label; when the mode changes,

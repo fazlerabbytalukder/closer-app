@@ -45,4 +45,19 @@ void main() {
     // One that crashed holding it: it runs out.
     expect(await app.takeLease(now: now.add(SendQueue.leaseFor + const Duration(seconds: 1))), isTrue);
   });
+
+  test('a yearly trip over New Year shows on 1 January too', () {
+    final trip = Countdown(
+      id: 'ny',
+      title: 'New Year trip',
+      date: DateTime(2024, 12, 30),
+      endDate: DateTime(2025, 1, 2),
+      createdBy: 'a',
+      repeatsYearly: true,
+    );
+    expect(trip.occursOn(DateTime(2027)), isTrue);
+    expect(trip.occursOn(DateTime(2026, 12, 31)), isTrue);
+    expect(trip.occursOn(DateTime(2027, 1, 3)), isFalse);
+    expect(trip.occursOn(DateTime(2024, 12, 29)), isFalse);
+  });
 }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/data/closer_backend.dart' show checkCapsule;
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -84,7 +85,6 @@ class SurprisesScreen extends ConsumerWidget {
         .toList();
     final forMe = all.where((c) => c.forUid == me).toList();
     final toUnwrap = forMe.where((c) => c.isUnlocked(now) && c.openedAt == null).toList();
-    final coming = forMe.where((c) => !c.isUnlocked(now)).length;
     final opened = forMe.where((c) => c.openedAt != null).toList();
     final sent = all.where((c) => c.authorId == me).toList();
 
@@ -114,21 +114,12 @@ class SurprisesScreen extends ConsumerWidget {
                     onTap: () => context.push('/surprises/new?type=${_types[i].type.name}'),
                   ),
                 ),
-                if (toUnwrap.isNotEmpty || coming > 0) const PageSectionTitle('For you', top: 22),
+                // Ones still on their way aren't shown: it's a surprise.
+                if (toUnwrap.isNotEmpty) const PageSectionTitle('For you', top: 22),
                 for (final c in toUnwrap)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _SurpriseForYouCard(name: name, onTap: () => unwrapSurprise(context, ref, c)),
-                  ),
-                if (coming > 0)
-                  _SoftRow(
-                    icon: Icons.hourglass_top_rounded,
-                    tone: SoftTone.violet,
-                    tinted: true,
-                    child: Text(
-                      coming == 1 ? 'Something is on its way to you…' : '$coming surprises are on their way…',
-                      style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
-                    ),
                   ),
                 if (opened.isNotEmpty) const PageSectionTitle('Unwrapped', top: 22),
                 for (final c in opened) _OpenedTile(capsule: c, label: 'From $name'),
@@ -141,6 +132,7 @@ class SurprisesScreen extends ConsumerWidget {
                         : c.isUnlocked(now)
                         ? 'Delivered ${dateAndTime('d MMM', c.unlockAt)}'
                         : 'Arrives as a surprise ${opensIn(c.unlockAt, now).replaceFirst('Opens ', '')}',
+                    onCancel: c.isUnlocked(now) ? null : () => _callOff(context, ref, c),
                   ),
               ],
             ),
@@ -149,6 +141,20 @@ class SurprisesScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// A scheduled surprise that hasn't arrived: take it back.
+Future<void> _callOff(BuildContext context, WidgetRef ref, Capsule c) async {
+  final yes = await confirm(
+    context,
+    title: 'Call off this surprise?',
+    body: 'It won’t arrive. ${ref.read(partnerNameProvider)} never knew it was coming.',
+    ok: 'Call it off',
+    destructive: true,
+  );
+  if (!yes || !context.mounted) return;
+  final ok = await runAction(context, () => ref.read(backendProvider).deleteCapsule(c.id));
+  if (ok && context.mounted) showToast(context, 'Called off');
 }
 
 /// Pastel tile for one kind of surprise (Figma "surprise-1-color-tiles"):
@@ -284,14 +290,14 @@ class _SurpriseForYouCard extends StatelessWidget {
   }
 }
 
-/// White (or tinted) rounded row with an icon square in front.
+/// White rounded row with an icon square in front.
 class _SoftRow extends StatelessWidget {
-  const _SoftRow({required this.icon, required this.tone, required this.child, this.tinted = false});
+  const _SoftRow({required this.icon, required this.tone, required this.child, this.trailing});
 
   final IconData icon;
   final SoftTone tone;
   final Widget child;
-  final bool tinted;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -300,18 +306,19 @@ class _SoftRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
       decoration: BoxDecoration(
-        color: tinted ? tone.fill(context) : context.cc.card,
+        color: context.cc.card,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: dark || tinted ? null : softCardShadow,
+        boxShadow: dark ? null : softCardShadow,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconTile(icon: icon, tone: tone, size: 42, filled: !tinted),
+          IconTile(icon: icon, tone: tone, size: 42, filled: true),
           const SizedBox(width: 14),
           Expanded(
             child: Padding(padding: const EdgeInsets.only(top: 2), child: child),
           ),
+          ?trailing,
         ],
       ),
     );
@@ -319,10 +326,13 @@ class _SoftRow extends StatelessWidget {
 }
 
 class _OpenedTile extends StatelessWidget {
-  const _OpenedTile({required this.capsule, required this.label});
+  const _OpenedTile({required this.capsule, required this.label, this.onCancel});
 
   final Capsule capsule;
   final String label;
+
+  /// Yours and still on its way: call it off.
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -330,6 +340,9 @@ class _OpenedTile extends StatelessWidget {
     return _SoftRow(
       icon: t.icon,
       tone: t.tone,
+      trailing: onCancel == null
+          ? null
+          : IconButton(tooltip: 'Call it off', icon: const Icon(Icons.close_rounded), onPressed: onCancel),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -512,22 +525,26 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
         }
       }
       if (at == now) at = now.add(const Duration(hours: 3));
+    } else {
+      // "Now" a little in the past: a phone clock running fast would
+      // otherwise seal it for minutes, with no push until it opened.
+      at = now.subtract(const Duration(minutes: 5));
     }
     final backend = ref.read(backendProvider);
     final ok = await runAction(context, () async {
-      final photo = _photo == null ? null : await backend.uploadPhoto(_photo!);
-      await backend.sendCapsule(
-        Capsule(
-          id: '',
-          kind: CapsuleKind.surprise,
-          authorId: '',
-          forUid: '',
-          surpriseType: widget.type,
-          createdAt: now,
-          unlockAt: at,
-        ),
-        CapsuleContent(text: _text.text.trim(), photoPath: photo, giftId: _gift),
+      final envelope = Capsule(
+        id: '',
+        kind: CapsuleKind.surprise,
+        authorId: '',
+        forUid: '',
+        surpriseType: widget.type,
+        createdAt: now,
+        unlockAt: at,
       );
+      // Before the upload: nothing is put in storage for one that's refused.
+      checkCapsule(envelope, CapsuleContent(text: _text.text.trim(), photoPath: _photo, giftId: _gift), reasonsWritten: 0);
+      final photo = _photo == null ? null : await backend.uploadPhoto(_photo!);
+      await backend.sendCapsule(envelope, CapsuleContent(text: _text.text.trim(), photoPath: photo, giftId: _gift));
     });
     if (!mounted) return;
     setState(() => _busy = false);
