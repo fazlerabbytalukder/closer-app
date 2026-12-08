@@ -16,14 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-typedef _TypeInfo = ({
-  SurpriseType type,
-  String emoji,
-  IconData icon,
-  SoftTone tone,
-  String title,
-  String subtitle,
-});
+typedef _TypeInfo = ({SurpriseType type, String emoji, IconData icon, SoftTone tone, String title, String subtitle});
 
 const _types = <_TypeInfo>[
   (
@@ -86,7 +79,9 @@ class SurprisesScreen extends ConsumerWidget {
     final me = ref.watch(authUidProvider).value;
     final name = ref.watch(partnerNameProvider);
     final now = ref.watch(clockProvider).value ?? DateTime.now();
-    final all = (ref.watch(capsulesProvider).value ?? const <Capsule>[]).where((c) => c.kind == CapsuleKind.surprise).toList();
+    final all = (ref.watch(capsulesProvider).value ?? const <Capsule>[])
+        .where((c) => c.kind == CapsuleKind.surprise)
+        .toList();
     final forMe = all.where((c) => c.forUid == me).toList();
     final toUnwrap = forMe.where((c) => c.isUnlocked(now) && c.openedAt == null).toList();
     final coming = forMe.where((c) => !c.isUnlocked(now)).length;
@@ -144,8 +139,8 @@ class SurprisesScreen extends ConsumerWidget {
                     label: c.openedAt != null
                         ? '$name unwrapped it 💗'
                         : c.isUnlocked(now)
-                            ? 'Delivered ${dateAndTime('d MMM', c.unlockAt)}'
-                            : 'Arrives as a surprise ${opensIn(c.unlockAt, now).replaceFirst('Opens ', '')}',
+                        ? 'Delivered ${dateAndTime('d MMM', c.unlockAt)}'
+                        : 'Arrives as a surprise ${opensIn(c.unlockAt, now).replaceFirst('Opens ', '')}',
                   ),
               ],
             ),
@@ -338,9 +333,15 @@ class _OpenedTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700)),
+          Text(
+            label,
+            style: context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 4),
-          CapsuleBody(capsule: capsule, textStyle: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600)),
+          CapsuleBody(
+            capsule: capsule,
+            textStyle: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -401,25 +402,38 @@ class _UnwrapViewState extends ConsumerState<_UnwrapView> {
               padding: const EdgeInsets.all(Space.l),
               child: AnimatedSwitcher(
                 duration: 450.ms,
-                transitionBuilder: (child, a) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack), child: child),
+                transitionBuilder: (child, a) => ScaleTransition(
+                  scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+                  child: child,
+                ),
                 child: _open
                     ? Container(
                         key: const ValueKey('open'),
                         padding: const EdgeInsets.all(Space.l),
-                        decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(Radii.card)),
+                        decoration: BoxDecoration(
+                          color: context.cc.card,
+                          borderRadius: BorderRadius.circular(Radii.card),
+                        ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text('From $name 💗', style: context.tt.titleMedium?.copyWith(color: context.cc.muted)),
                             const SizedBox(height: Space.m),
-                            CapsuleBody(capsule: widget.capsule, center: true, textStyle: context.tt.titleLarge?.copyWith(height: 1.35)),
+                            CapsuleBody(
+                              capsule: widget.capsule,
+                              center: true,
+                              textStyle: context.tt.titleLarge?.copyWith(height: 1.35),
+                            ),
                             const SizedBox(height: Space.l),
                             CloserButton(
                               label: 'Send a heart back',
                               icon: Icons.favorite_rounded,
                               kind: CloserButtonKind.accent,
                               onPressed: () async {
-                                final ok = await runAction(context, () => ref.read(backendProvider).sendTap(kind: 'love'));
+                                final ok = await runAction(
+                                  context,
+                                  () => ref.read(backendProvider).sendTap(kind: 'love'),
+                                );
                                 if (ok && context.mounted) Navigator.pop(context);
                               },
                             ),
@@ -471,6 +485,7 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
   String? _gift;
   bool _later = false;
   bool _busy = false;
+  bool get _dirty => !_busy && (_text.text.trim().isNotEmpty || _photo != null || _gift != null);
 
   @override
   void dispose() {
@@ -525,163 +540,169 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
     final name = ref.watch(partnerNameProvider);
     final t = _info(widget.type);
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    return Scaffold(
-      body: Stack(
-        children: [
-          // Figma: the mascot sits in the bottom-right corner of the page.
-          if (!keyboardOpen)
-            Positioned(
-              right: 22,
-              bottom: 0,
-              child: IgnorePointer(
-                child: Image.asset('assets/together/streak_mascot.png', width: 96, height: 106)
-                    .animate(onPlay: loopUnlessStill(context, reverse: true))
-                    .moveY(begin: 0, end: -5, duration: 1800.ms, curve: Curves.easeInOut),
+    return DiscardGuard(
+      isDirty: () => _dirty,
+      what: 'this surprise',
+      child: Scaffold(
+        body: Stack(
+          children: [
+            // Figma: the mascot sits in the bottom-right corner of the page.
+            if (!keyboardOpen)
+              Positioned(
+                right: 22,
+                bottom: 0,
+                child: IgnorePointer(
+                  child: Image.asset('assets/together/streak_mascot.png', width: 96, height: 106)
+                      .animate(onPlay: loopUnlessStill(context, reverse: true))
+                      .moveY(begin: 0, end: -5, duration: 1800.ms, curve: Curves.easeInOut),
+                ),
               ),
+            Column(
+              children: [
+                PlainPageHeader(
+                  title: t.title,
+                  titleSize: 24,
+                  titleIcon: IconTile(icon: t.icon, tone: t.tone, size: 36, filled: true),
+                ),
+                Expanded(child: _form(context, name)),
+              ],
             ),
-          Column(
-            children: [
-              PlainPageHeader(
-                title: t.title,
-                titleSize: 24,
-                titleIcon: IconTile(icon: t.icon, tone: t.tone, size: 36, filled: true),
-              ),
-              Expanded(child: _form(context, name)),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _form(BuildContext context, String name) {
     return ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
-        children: [
-          ...switch (widget.type) {
-            SurpriseType.note => [_NoteCard(controller: _text, hint: 'A secret note for $name…')],
-            SurpriseType.photo => [
-                PhotoField(path: _photo, onChanged: (p) => setState(() => _photo = p), label: 'Pick a photo'),
-                const SizedBox(height: Space.s),
-                TextField(
-                  controller: _text,
-                  maxLength: 200,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(hintText: 'Add a message (optional)'),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
+      children: [
+        ...switch (widget.type) {
+          SurpriseType.note => [_NoteCard(controller: _text, hint: 'A secret note for $name…')],
+          SurpriseType.photo => [
+            PhotoField(path: _photo, onChanged: (p) => setState(() => _photo = p), label: 'Pick a photo'),
+            const SizedBox(height: Space.s),
+            TextField(
+              controller: _text,
+              maxLength: 200,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(hintText: 'Add a message (optional)'),
+            ),
+          ],
+          SurpriseType.compliment => [
+            Text('Pick one, or write your own', style: context.tt.titleSmall),
+            const SizedBox(height: Space.s),
+            for (final c in compliments)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: ChoiceChip(
+                  label: Text(c, softWrap: true),
+                  selected: _text.text == c,
+                  onSelected: (_) => setState(() => _text.text = c),
                 ),
-              ],
-            SurpriseType.compliment => [
-                Text('Pick one, or write your own', style: context.tt.titleSmall),
-                const SizedBox(height: Space.s),
-                for (final c in compliments)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 6),
-                    child: ChoiceChip(
-                      label: Text(c, softWrap: true),
-                      selected: _text.text == c,
-                      onSelected: (_) => setState(() => _text.text = c),
-                    ),
-                  ),
-                const SizedBox(height: Space.s),
-                TextField(
-                  controller: _text,
-                  maxLength: 300,
-                  maxLines: 3,
-                  minLines: 1,
-                  onChanged: (_) => setState(() {}),
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(hintText: 'Your own compliment'),
-                ),
-              ],
-            SurpriseType.gift => [
-                GridView.count(
-                  crossAxisCount: 4,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
-                  children: [
-                    for (final g in VirtualGift.all)
-                      Semantics(
-                        button: true,
-                        selected: _gift == g.id,
-                        label: g.name,
-                        child: InkWell(
+              ),
+            const SizedBox(height: Space.s),
+            TextField(
+              controller: _text,
+              maxLength: 300,
+              maxLines: 3,
+              minLines: 1,
+              onChanged: (_) => setState(() {}),
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(hintText: 'Your own compliment'),
+            ),
+          ],
+          SurpriseType.gift => [
+            GridView.count(
+              crossAxisCount: 4,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              children: [
+                for (final g in VirtualGift.all)
+                  Semantics(
+                    button: true,
+                    selected: _gift == g.id,
+                    label: g.name,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(Radii.small + 4),
+                      onTap: () => setState(() => _gift = g.id),
+                      child: AnimatedContainer(
+                        duration: 200.ms,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: _gift == g.id ? context.cc.accentTint : context.cc.card,
                           borderRadius: BorderRadius.circular(Radii.small + 4),
-                          onTap: () => setState(() => _gift = g.id),
-                          child: AnimatedContainer(
-                            duration: 200.ms,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: _gift == g.id ? context.cc.accentTint : context.cc.card,
-                              borderRadius: BorderRadius.circular(Radii.small + 4),
-                              border: Border.all(color: _gift == g.id ? context.cc.accent : Colors.transparent, width: 2),
-                            ),
-                            child: AnimatedScale(
-                              scale: _gift == g.id ? 1.2 : 1,
-                              duration: 200.ms,
-                              child: Text(g.emoji, style: const TextStyle(fontSize: 34)),
-                            ),
-                          ),
+                          border: Border.all(color: _gift == g.id ? context.cc.accent : Colors.transparent, width: 2),
+                        ),
+                        child: AnimatedScale(
+                          scale: _gift == g.id ? 1.2 : 1,
+                          duration: 200.ms,
+                          child: Text(g.emoji, style: const TextStyle(fontSize: 34)),
                         ),
                       ),
-                  ],
-                ),
-                if (VirtualGift.byId(_gift) case final g?) ...[
-                  const SizedBox(height: Space.s),
-                  Text(g.name, textAlign: TextAlign.center, style: context.tt.titleMedium),
-                ],
-                const SizedBox(height: Space.s),
-                TextField(
-                  controller: _text,
-                  maxLength: 200,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(hintText: 'Add a message (optional)'),
-                ),
+                    ),
+                  ),
               ],
-          },
-          const PageSectionTitle('When?', top: 22),
-          Row(
-            children: [
-              Expanded(
-                child: _WhenOption(
-                  icon: Icons.bolt_rounded,
-                  tone: SoftTone.violet,
-                  label: 'Right now',
-                  selected: !_later,
-                  onTap: () => setState(() => _later = false),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _WhenOption(
-                  icon: Icons.casino_outlined,
-                  tone: SoftTone.yellow,
-                  label: 'Surprise them',
-                  selected: _later,
-                  onTap: () => setState(() => _later = true),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              _later ? 'It arrives at a random moment in the next 24 hours. $name won’t know when.' : '$name gets it straight away.',
-              style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontSize: 12.5),
             ),
+            if (VirtualGift.byId(_gift) case final g?) ...[
+              const SizedBox(height: Space.s),
+              Text(g.name, textAlign: TextAlign.center, style: context.tt.titleMedium),
+            ],
+            const SizedBox(height: Space.s),
+            TextField(
+              controller: _text,
+              maxLength: 200,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(hintText: 'Add a message (optional)'),
+            ),
+          ],
+        },
+        const PageSectionTitle('When?', top: 22),
+        Row(
+          children: [
+            Expanded(
+              child: _WhenOption(
+                icon: Icons.bolt_rounded,
+                tone: SoftTone.violet,
+                label: 'Right now',
+                selected: !_later,
+                onTap: () => setState(() => _later = false),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _WhenOption(
+                icon: Icons.casino_outlined,
+                tone: SoftTone.yellow,
+                label: 'Surprise them',
+                selected: _later,
+                onTap: () => setState(() => _later = true),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            _later
+                ? 'It arrives at a random moment in the next 24 hours. $name won’t know when.'
+                : '$name gets it straight away.',
+            style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontSize: 12.5),
           ),
-          const SizedBox(height: 22),
-          PillButton(
-            label: _later ? 'Schedule the surprise' : 'Send the surprise',
-            icon: Icons.card_giftcard_rounded,
-            color: _giftPink,
-            height: 54,
-            loading: _busy,
-            onPressed: _send,
-          ),
-        ],
+        ),
+        const SizedBox(height: 22),
+        PillButton(
+          label: _later ? 'Schedule the surprise' : 'Send the surprise',
+          icon: Icons.card_giftcard_rounded,
+          color: _giftPink,
+          height: 54,
+          loading: _busy,
+          onPressed: _send,
+        ),
+      ],
     );
   }
 }

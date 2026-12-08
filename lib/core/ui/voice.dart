@@ -309,6 +309,16 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
       await player.play();
     } on Object catch (e) {
       debugPrint('Voice playback failed: $e');
+      // Start again on the next tap (with the file or address it can get
+      // then), not with a player that has nothing loaded.
+      final broken = _player;
+      _player = null;
+      unawaited(_posSub?.cancel());
+      unawaited(_stateSub?.cancel());
+      _posSub = null;
+      _stateSub = null;
+      unawaited(broken?.dispose());
+      if (_current == this) _current = null;
       if (mounted) {
         setState(() {
           _loading = false;

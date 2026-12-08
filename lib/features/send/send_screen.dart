@@ -408,10 +408,24 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
     }
   }
 
+  /// Something here that Back would throw away.
+  bool get _hasDraft =>
+      !_sending &&
+      (_photo != null ||
+          _locPhoto != null ||
+          _caption.text.trim().isNotEmpty ||
+          _note.text.trim().isNotEmpty ||
+          !_doodle.isEmpty ||
+          _stickers.isNotEmpty);
+
   @override
   Widget build(BuildContext context) {
     final name = ref.watch(partnerNameProvider);
     final left = ref.watch(sendsLeftProvider);
+    return DiscardGuard(isDirty: () => _hasDraft, child: _page(context, name, left));
+  }
+
+  Widget _page(BuildContext context, String name, int? left) {
     return Scaffold(
       body: Column(
         children: [
@@ -676,11 +690,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                 const SizedBox(width: 10),
                 CircleIconButton(icon: Icons.emoji_emotions_outlined, tooltip: 'Add sticker', onTap: _pickStickers),
                 const SizedBox(width: 10),
-                CircleIconButton(
-                  icon: Icons.refresh_rounded,
-                  tooltip: 'Choose another photo',
-                  onTap: _changePhoto,
-                ),
+                CircleIconButton(icon: Icons.refresh_rounded, tooltip: 'Choose another photo', onTap: _changePhoto),
               ],
             ),
           ),

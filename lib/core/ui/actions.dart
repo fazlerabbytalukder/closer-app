@@ -70,3 +70,38 @@ Future<bool> confirm(
   );
   return res ?? false;
 }
+
+/// Asks before Back (or a close button using `maybePop`) throws away what
+/// was typed or drawn. [isDirty] is asked at that moment, so text typed
+/// since the last build counts too. Popping in code (after saving) isn't
+/// stopped.
+class DiscardGuard extends StatelessWidget {
+  const DiscardGuard({required this.isDirty, required this.child, this.what = 'this', super.key});
+
+  final bool Function() isDirty;
+  final Widget child;
+
+  /// What would be lost, as in "Discard this letter?".
+  final String what;
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (didPop, _) async {
+      if (didPop) return;
+      final nav = Navigator.of(context);
+      if (isDirty()) {
+        final ok = await confirm(
+          context,
+          title: 'Discard $what?',
+          body: 'What you’ve written here will be lost.',
+          ok: 'Discard',
+          destructive: true,
+        );
+        if (!ok) return;
+      }
+      if (nav.mounted) nav.pop();
+    },
+    child: child,
+  );
+}

@@ -615,8 +615,12 @@ class _ByMe extends ConsumerWidget {
     ('Nobody else can…', SoftTone.blue),
   ];
 
+  /// A reason that was written but not sent (sheet swiped away, or sending
+  /// failed): the next sheet opens with it.
+  static String _draft = '';
+
   Future<void> _add(BuildContext context, WidgetRef ref, List<Capsule> mine) async {
-    final ctrl = TextEditingController();
+    final ctrl = TextEditingController(text: _draft);
     final text = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -627,6 +631,7 @@ class _ByMe extends ConsumerWidget {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       builder: (ctx) => _AddReasonSheet(number: mine.length + 1, controller: ctrl, ideas: _ideas),
     );
+    _draft = text ?? ctrl.text;
     disposeAfterRoute(ctrl);
     if (text == null || text.isEmpty || !context.mounted) return;
     final now = DateTime.now();
@@ -640,6 +645,7 @@ class _ByMe extends ConsumerWidget {
             CapsuleContent(text: text),
           ),
     );
+    if (ok) _draft = '';
     if (ok && context.mounted) {
       hapticMedium();
       showToast(context, '${opensIn(unlockAt, now)} for ${ref.read(partnerNameProvider)} 💗');

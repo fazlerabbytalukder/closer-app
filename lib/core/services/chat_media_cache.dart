@@ -82,6 +82,9 @@ abstract final class ChatMediaCache {
 
   static bool _isOnline(List<ConnectivityResult> r) => r.any((c) => c != ConnectivityResult.none);
 
+  /// Starts following the network ([online]); once is enough.
+  static void watchNetwork() => _watchNetwork();
+
   static void _watchNetwork() {
     if (_net != null) return;
     try {
@@ -133,6 +136,9 @@ abstract final class ChatMediaCache {
       if (backend != null && photo != null && online.value) ensure(backend, ref, photo: photo, force: true);
     });
   }
+
+  /// No answer, or no data for this long: the download has stalled.
+  static const _stall = Duration(seconds: 20);
 
   /// Downloads [ref] now if it isn't here or on its way. Photos go to the
   /// image cache. With no connection it doesn't try (it's remembered and
@@ -187,7 +193,9 @@ abstract final class ChatMediaCache {
         _changed();
         final client = http.Client();
         try {
-          final res = await client.send(http.Request('GET', Uri.parse(src)));
+          // A stalled download (Wi-Fi to mobile, a dead connection) fails
+          // instead of spinning forever: then it's retried like any failure.
+          final res = await client.send(http.Request('GET', Uri.parse(src))).timeout(_stall);
           if (res.statusCode != 200) return null;
           final total = res.contentLength ?? 0;
           // Written aside first, so a half download is never played.
@@ -196,7 +204,7 @@ abstract final class ChatMediaCache {
           var got = 0;
           var shown = 0;
           try {
-            await for (final chunk in res.stream) {
+            await for (final chunk in res.stream.timeout(_stall)) {
               sink.add(chunk);
               got += chunk.length;
               final pct = total > 0 ? (got * 100 ~/ total) : 0;

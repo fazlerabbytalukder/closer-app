@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -379,9 +380,26 @@ final gamesProvider = StreamProvider<List<Game>>((ref) {
 });
 
 /// Resolves an image reference (local path or storage path) for display.
-final imageUrlProvider = FutureProvider.family<String?, String?>(
-  (ref, refPath) => ref.watch(backendProvider).resolveImage(refPath),
-);
+/// A lookup that failed (offline) is tried again when the connection comes
+/// back and every minute, instead of leaving the picture blank until the
+/// app restarts.
+final imageUrlProvider = FutureProvider.family<String?, String?>((ref, refPath) async {
+  final url = await ref.watch(backendProvider).resolveImage(refPath);
+  if (url == null && refPath != null && refPath.isNotEmpty && !refPath.startsWith('/')) {
+    void back() {
+      if (ChatMediaCache.online.value) ref.invalidateSelf();
+    }
+
+    ChatMediaCache.watchNetwork();
+    ChatMediaCache.online.addListener(back);
+    final again = Timer(const Duration(minutes: 1), ref.invalidateSelf);
+    ref.onDispose(() {
+      ChatMediaCache.online.removeListener(back);
+      again.cancel();
+    });
+  }
+  return url;
+});
 
 // ------------------------------------------------------------- settings
 

@@ -23,7 +23,12 @@ class WishlistScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Wishlist'),
-          bottom: const TabBar(tabs: [Tab(text: 'Together'), Tab(text: 'Gifts')]),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Together'),
+              Tab(text: 'Gifts'),
+            ],
+          ),
         ),
         floatingActionButton: Builder(
           builder: (ctx) => FloatingActionButton.extended(
@@ -69,7 +74,11 @@ class _TogetherState extends ConsumerState<_Together> {
             children: [
               Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(label: const Text('All'), selected: _filter == null, onSelected: (_) => setState(() => _filter = null)),
+                child: ChoiceChip(
+                  label: const Text('All'),
+                  selected: _filter == null,
+                  onSelected: (_) => setState(() => _filter = null),
+                ),
               ),
               for (final c in categories)
                 Padding(
@@ -89,15 +98,13 @@ class _TogetherState extends ConsumerState<_Together> {
           EmptyState(
             emoji: '🌠',
             title: 'Dream up things to do',
-            body: 'Restaurants to try, places to go, date ideas, experiences. Add them here and tick them off together.',
+            body:
+                'Restaurants to try, places to go, date ideas, experiences. Add them here and tick them off together.',
             action: 'Add a wish',
             onAction: () => context.push('/wishlist/edit'),
           ),
         for (final w in open) _WishCard(wish: w),
-        if (done.isNotEmpty) ...[
-          const SectionHeader('Done together ✓'),
-          for (final w in done) _WishCard(wish: w),
-        ],
+        if (done.isNotEmpty) ...[const SectionHeader('Done together ✓'), for (final w in done) _WishCard(wish: w)],
       ],
     );
   }
@@ -118,7 +125,10 @@ class _Gifts extends ConsumerWidget {
       children: [
         SectionHeader('$name wishes for'),
         if (theirs.isEmpty)
-          Text('Nothing yet. Drop a hint that this list exists 😉', style: context.tt.bodyMedium?.copyWith(color: context.cc.muted))
+          Text(
+            'Nothing yet. Drop a hint that this list exists 😉',
+            style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+          )
         else
           for (final w in theirs) _WishCard(wish: w, claimable: true),
         const SectionHeader('You wish for'),
@@ -221,7 +231,9 @@ class _WishCard extends ConsumerWidget {
                       else
                         FilterChip(
                           visualDensity: VisualDensity.compact,
-                          label: Text(done ? (w.isGift ? 'Got it 🎉' : 'Done ✓') : (w.isGift ? 'I got it' : 'We did it!')),
+                          label: Text(
+                            done ? (w.isGift ? 'Got it 🎉' : 'Done ✓') : (w.isGift ? 'I got it' : 'We did it!'),
+                          ),
                           selected: done,
                           onSelected: (v) async {
                             hapticSoft();
@@ -278,7 +290,21 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
     } else {
       _category = widget.category ?? WishCategory.date;
     }
+    _initial = _snapshot;
   }
+
+  /// What's on the form, to tell whether anything changed since it opened.
+  String get _snapshot => [
+    _title.text.trim(),
+    _note.text.trim(),
+    _url.text.trim(),
+    _price.text.trim(),
+    _category,
+    _newPhoto,
+    _removePhoto,
+  ].join('|');
+  late final String _initial;
+  bool get _dirty => !_busy && _snapshot != _initial;
 
   @override
   void dispose() {
@@ -322,128 +348,140 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
     // A gift wish belongs to whoever wants it; only they edit it.
     final readOnly = e != null && e.isGift && e.ownerUid != me;
     // Switching a saved wish between gift and shared would change its owner.
-    final categories = e == null ? WishCategory.values : WishCategory.values.where((c) => (c == WishCategory.gift) == e.isGift);
+    final categories = e == null
+        ? WishCategory.values
+        : WishCategory.values.where((c) => (c == WishCategory.gift) == e.isGift);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(e == null ? 'New wish' : (readOnly ? e.title : 'Edit wish')),
-        actions: [
-          if (e != null && !readOnly)
-            IconButton(
-              tooltip: 'Delete',
-              icon: const Icon(Icons.delete_outline_rounded),
-              onPressed: () async {
-                final yes = await confirm(context, title: 'Delete this wish?', body: 'It’s removed for both of you.', ok: 'Delete', destructive: true);
-                if (!yes || !context.mounted) return;
-                final ok = await runAction(context, () => ref.read(backendProvider).deleteWish(e.id));
-                if (ok && context.mounted) context.pop();
-              },
-            ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(Space.m),
-        children: [
-          if (readOnly) ...[
-            if (e.photoPath != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(Radii.small + 4),
-                child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(e.photoPath)),
-              ),
-            const SizedBox(height: Space.m),
-            Text(e.title, style: context.tt.headlineSmall),
-            if (e.price.isNotEmpty) Text(e.price, style: context.tt.titleMedium?.copyWith(color: context.cc.accent)),
-            if (e.note.isNotEmpty) ...[const SizedBox(height: Space.s), Text(e.note, style: context.tt.bodyLarge)],
-            const SizedBox(height: Space.m),
-            if (e.url.isNotEmpty)
-              CloserButton(
-                label: 'Open link',
-                icon: Icons.open_in_new_rounded,
-                kind: CloserButtonKind.secondary,
-                onPressed: () {
-                  final uri = Uri.tryParse(e.url.startsWith('http') ? e.url : 'https://${e.url}');
-                  if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication).ignore();
+    return DiscardGuard(
+      isDirty: () => _dirty,
+      what: 'your changes',
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(e == null ? 'New wish' : (readOnly ? e.title : 'Edit wish')),
+          actions: [
+            if (e != null && !readOnly)
+              IconButton(
+                tooltip: 'Delete',
+                icon: const Icon(Icons.delete_outline_rounded),
+                onPressed: () async {
+                  final yes = await confirm(
+                    context,
+                    title: 'Delete this wish?',
+                    body: 'It’s removed for both of you.',
+                    ok: 'Delete',
+                    destructive: true,
+                  );
+                  if (!yes || !context.mounted) return;
+                  final ok = await runAction(context, () => ref.read(backendProvider).deleteWish(e.id));
+                  if (ok && context.mounted) context.pop();
                 },
               ),
-          ] else ...[
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final c in categories)
-                  ChoiceChip(
-                    avatar: Text(c.emoji),
-                    label: Text(c == WishCategory.gift ? 'Gift for me' : c.label),
-                    selected: _category == c,
-                    onSelected: (_) => setState(() => _category = c),
-                  ),
-              ],
-            ),
-            const SizedBox(height: Space.m),
-            TextField(
-              controller: _title,
-              maxLength: Wish.maxTitle,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: switch (_category) {
-                  WishCategory.gift => 'What would you love to get?',
-                  WishCategory.restaurant => 'Which restaurant?',
-                  WishCategory.travel => 'Where to?',
-                  WishCategory.date => 'Date idea',
-                  _ => 'What is it?',
-                },
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            TextField(
-              controller: _note,
-              maxLength: Wish.maxNote,
-              minLines: 1,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Notes (size, colour, why…)'),
-            ),
-            TextField(
-              controller: _url,
-              maxLength: Wish.maxUrl,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(labelText: 'Link (optional)', prefixIcon: Icon(Icons.link_rounded)),
-            ),
-            TextField(
-              controller: _price,
-              maxLength: Wish.maxPrice,
-              decoration: const InputDecoration(labelText: 'Price (optional)', prefixIcon: Icon(Icons.sell_rounded)),
-            ),
-            const SizedBox(height: Space.s),
-            if (_newPhoto != null || _storedPhoto == null || _removePhoto)
-              PhotoField(path: _newPhoto, onChanged: (p) => setState(() => _newPhoto = p))
-            else
-              Stack(
+          ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(Space.m),
+          children: [
+            if (readOnly) ...[
+              if (e.photoPath != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(Radii.small + 4),
+                  child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(e.photoPath)),
+                ),
+              const SizedBox(height: Space.m),
+              Text(e.title, style: context.tt.headlineSmall),
+              if (e.price.isNotEmpty) Text(e.price, style: context.tt.titleMedium?.copyWith(color: context.cc.accent)),
+              if (e.note.isNotEmpty) ...[const SizedBox(height: Space.s), Text(e.note, style: context.tt.bodyLarge)],
+              const SizedBox(height: Space.m),
+              if (e.url.isNotEmpty)
+                CloserButton(
+                  label: 'Open link',
+                  icon: Icons.open_in_new_rounded,
+                  kind: CloserButtonKind.secondary,
+                  onPressed: () {
+                    final uri = Uri.tryParse(e.url.startsWith('http') ? e.url : 'https://${e.url}');
+                    if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication).ignore();
+                  },
+                ),
+            ] else ...[
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(Radii.small + 4),
-                    child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(_storedPhoto)),
-                  ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: IconButton.filledTonal(
-                      tooltip: 'Remove photo',
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => setState(() => _removePhoto = true),
+                  for (final c in categories)
+                    ChoiceChip(
+                      avatar: Text(c.emoji),
+                      label: Text(c == WishCategory.gift ? 'Gift for me' : c.label),
+                      selected: _category == c,
+                      onSelected: (_) => setState(() => _category = c),
                     ),
-                  ),
                 ],
               ),
-            const SizedBox(height: Space.l),
-            CloserButton(
-              label: e == null ? 'Add to wishlist' : 'Save',
-              kind: CloserButtonKind.accent,
-              loading: _busy,
-              onPressed: _title.text.trim().isEmpty ? null : _save,
-            ),
+              const SizedBox(height: Space.m),
+              TextField(
+                controller: _title,
+                maxLength: Wish.maxTitle,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  labelText: switch (_category) {
+                    WishCategory.gift => 'What would you love to get?',
+                    WishCategory.restaurant => 'Which restaurant?',
+                    WishCategory.travel => 'Where to?',
+                    WishCategory.date => 'Date idea',
+                    _ => 'What is it?',
+                  },
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              TextField(
+                controller: _note,
+                maxLength: Wish.maxNote,
+                minLines: 1,
+                maxLines: 4,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(labelText: 'Notes (size, colour, why…)'),
+              ),
+              TextField(
+                controller: _url,
+                maxLength: Wish.maxUrl,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(labelText: 'Link (optional)', prefixIcon: Icon(Icons.link_rounded)),
+              ),
+              TextField(
+                controller: _price,
+                maxLength: Wish.maxPrice,
+                decoration: const InputDecoration(labelText: 'Price (optional)', prefixIcon: Icon(Icons.sell_rounded)),
+              ),
+              const SizedBox(height: Space.s),
+              if (_newPhoto != null || _storedPhoto == null || _removePhoto)
+                PhotoField(path: _newPhoto, onChanged: (p) => setState(() => _newPhoto = p))
+              else
+                Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(Radii.small + 4),
+                      child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(_storedPhoto)),
+                    ),
+                    Positioned(
+                      top: 6,
+                      right: 6,
+                      child: IconButton.filledTonal(
+                        tooltip: 'Remove photo',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () => setState(() => _removePhoto = true),
+                      ),
+                    ),
+                  ],
+                ),
+              const SizedBox(height: Space.l),
+              CloserButton(
+                label: e == null ? 'Add to wishlist' : 'Save',
+                kind: CloserButtonKind.accent,
+                loading: _busy,
+                onPressed: _title.text.trim().isEmpty ? null : _save,
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

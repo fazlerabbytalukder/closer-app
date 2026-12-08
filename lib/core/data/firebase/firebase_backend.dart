@@ -14,6 +14,7 @@ import 'dart:ui' as ui;
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
+import 'package:closer_app/core/data/firebase/saved_image_urls.dart';
 import 'package:closer_app/core/data/firebase/send_queue.dart';
 import 'package:closer_app/core/data/firebase/server_errors.dart';
 import 'package:closer_app/core/models/models.dart';
@@ -81,6 +82,7 @@ class FirebaseBackend implements CloserBackend {
   String? _latestQuestionDate;
   String? _fcmToken;
   final Map<String, Future<String?>> _urlCache = {};
+  final SavedImageUrls _savedUrls = SavedImageUrls();
 
   /// Capsule content never changes once written.
   final Map<String, CapsuleContent> _capsuleCache = {};
@@ -319,6 +321,7 @@ class FirebaseBackend implements CloserBackend {
     _tokenSub = null;
     _fcmToken = null;
     _urlCache.clear();
+    await _savedUrls.clear();
     if (!useFirebaseEmulator) {
       try {
         await _ensureGoogle();
@@ -787,10 +790,18 @@ class FirebaseBackend implements CloserBackend {
     }
     if (File(ref).isAbsolute && File(ref).existsSync()) return Future.syncValue(ref);
     return _urlCache.putIfAbsent(ref, () async {
+      // Looked up before (this or an earlier run): no network needed, and
+      // the image cache has the photo under this address if it was shown.
+      final saved = await _savedUrls.get(ref);
+      if (saved != null) return saved;
       try {
-        return await _storage.ref(ref).getDownloadURL();
+        final url = await _storage.ref(ref).getDownloadURL();
+        unawaited(_savedUrls.put(ref, url));
+        return url;
       } on Object catch (e) {
         debugPrint('resolveImage($ref) failed: $e');
+        // Gone for good: don't keep an address that leads nowhere.
+        if (e is FirebaseException && e.code == 'object-not-found') unawaited(_savedUrls.forget(ref));
         unawaited(Future<void>(() => _urlCache.remove(ref)));
         return null;
       }

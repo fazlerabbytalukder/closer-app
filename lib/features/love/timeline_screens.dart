@@ -20,16 +20,35 @@ final _allMomentsProvider = Provider<List<TimelineEntry>>((ref) {
   final couple = pair?.mode != PairMode.friends;
   final auto = <TimelineEntry>[
     if (pair?.anniversary case final a?)
-      TimelineEntry(id: 'auto_anniversary', date: a, title: couple ? 'Together since this day' : 'Friends since this day', emoji: couple ? '💞' : '🤝', createdBy: '', auto: true),
+      TimelineEntry(
+        id: 'auto_anniversary',
+        date: a,
+        title: couple ? 'Together since this day' : 'Friends since this day',
+        emoji: couple ? '💞' : '🤝',
+        createdBy: '',
+        auto: true,
+      ),
     if (pair != null)
-      TimelineEntry(id: 'auto_paired', date: pair.pairedAt, title: 'We connected on Duosy', emoji: '📲', createdBy: '', auto: true),
+      TimelineEntry(
+        id: 'auto_paired',
+        date: pair.pairedAt,
+        title: 'We connected on Duosy',
+        emoji: '📲',
+        createdBy: '',
+        auto: true,
+      ),
     if (items.isNotEmpty)
       () {
         final first = items.reduce((a, b) => a.createdAt.isBefore(b.createdAt) ? a : b);
         return TimelineEntry(
           id: 'auto_first_item',
           date: first.createdAt,
-          title: 'Our first ${first.type == ItemType.note ? 'note' : first.type == ItemType.doodle ? 'doodle' : 'photo'} on Duosy',
+          title:
+              'Our first ${first.type == ItemType.note
+                  ? 'note'
+                  : first.type == ItemType.doodle
+                  ? 'doodle'
+                  : 'photo'} on Duosy',
           emoji: '📸',
           photoPath: first.type == ItemType.photo || first.type == ItemType.location ? first.thumbPath : null,
           createdBy: first.senderId,
@@ -137,7 +156,11 @@ class _MomentRow extends StatelessWidget {
                 ),
                 if (!last)
                   Expanded(
-                    child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 2), color: context.cc.accent.withValues(alpha: 0.3)),
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 2),
+                      color: context.cc.accent.withValues(alpha: 0.3),
+                    ),
                   ),
               ],
             ),
@@ -152,7 +175,10 @@ class _MomentRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(DateFormat('d MMMM yyyy').format(m.date), style: context.tt.labelMedium?.copyWith(color: context.cc.accent)),
+                    Text(
+                      DateFormat('d MMMM yyyy').format(m.date),
+                      style: context.tt.labelMedium?.copyWith(color: context.cc.accent),
+                    ),
                     const SizedBox(height: 2),
                     Text(m.title, style: context.tt.titleMedium),
                     if (m.note.isNotEmpty) ...[
@@ -216,13 +242,20 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
     final e = _existing;
     if (widget.entryId != null && e == null) return; // wait for data
     _loaded = true;
-    if (e == null) return;
-    _title.text = e.title;
-    _note.text = e.note;
-    _date = e.date;
-    _emoji = e.emoji;
-    _storedPhoto = e.photoPath;
+    if (e != null) {
+      _title.text = e.title;
+      _note.text = e.note;
+      _date = e.date;
+      _emoji = e.emoji;
+      _storedPhoto = e.photoPath;
+    }
+    _initial = _snapshot;
   }
+
+  /// What's on the form, to tell whether anything changed since it opened.
+  String get _snapshot => [_title.text.trim(), _note.text.trim(), _date, _emoji, _newPhoto, _removePhoto].join('|');
+  String? _initial;
+  bool get _dirty => !_busy && _initial != null && _snapshot != _initial;
 
   Future<void> _save() async {
     setState(() => _busy = true);
@@ -255,116 +288,139 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
     ref.watch(timelineProvider);
     _load();
     final editing = widget.entryId != null;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(editing ? 'Edit moment' : 'New moment'),
-        actions: [
-          if (editing)
-            IconButton(
-              tooltip: 'Delete',
-              icon: const Icon(Icons.delete_outline_rounded),
-              onPressed: () async {
-                final ok = await confirm(context, title: 'Delete this moment?', body: 'It disappears for both of you.', ok: 'Delete', destructive: true);
-                if (!ok || !context.mounted) return;
-                final done = await runAction(context, () => ref.read(backendProvider).deleteTimelineEntry(widget.entryId!));
-                if (done && context.mounted) context.pop();
+    return DiscardGuard(
+      isDirty: () => _dirty,
+      what: 'your changes',
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(editing ? 'Edit moment' : 'New moment'),
+          actions: [
+            if (editing)
+              IconButton(
+                tooltip: 'Delete',
+                icon: const Icon(Icons.delete_outline_rounded),
+                onPressed: () async {
+                  final ok = await confirm(
+                    context,
+                    title: 'Delete this moment?',
+                    body: 'It disappears for both of you.',
+                    ok: 'Delete',
+                    destructive: true,
+                  );
+                  if (!ok || !context.mounted) return;
+                  final done = await runAction(
+                    context,
+                    () => ref.read(backendProvider).deleteTimelineEntry(widget.entryId!),
+                  );
+                  if (done && context.mounted) context.pop();
+                },
+              ),
+          ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(Space.m),
+          children: [
+            if (!editing) ...[
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final (e, t) in TimelineEntry.presets)
+                    ActionChip(
+                      label: Text('$e $t'),
+                      onPressed: () => setState(() {
+                        _emoji = e;
+                        _title.text = t;
+                      }),
+                    ),
+                ],
+              ),
+              const SizedBox(height: Space.m),
+            ],
+            TextField(
+              controller: _title,
+              maxLength: TimelineEntry.maxTitle,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'What happened?'),
+            ),
+            SizedBox(
+              height: 48,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final e in _emojis)
+                    GestureDetector(
+                      onTap: () => setState(() => _emoji = e),
+                      child: AnimatedContainer(
+                        duration: 150.ms,
+                        width: 44,
+                        margin: const EdgeInsets.only(right: 4),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: _emoji == e ? context.cc.accentTint : Colors.transparent,
+                          border: Border.all(color: _emoji == e ? context.cc.accent : Colors.transparent, width: 2),
+                        ),
+                        child: Text(e, style: const TextStyle(fontSize: 22)),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: Space.s),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.event_rounded),
+              title: Text(DateFormat('EEEE d MMMM yyyy').format(_date)),
+              subtitle: const Text('Tap to change the date'),
+              onTap: () async {
+                final d = await showDatePicker(
+                  context: context,
+                  initialDate: _date,
+                  firstDate: DateTime(1950),
+                  lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
+                );
+                if (d != null) setState(() => _date = d);
               },
             ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(Space.m),
-        children: [
-          if (!editing) ...[
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final (e, t) in TimelineEntry.presets)
-                  ActionChip(
-                    label: Text('$e $t'),
-                    onPressed: () => setState(() {
-                      _emoji = e;
-                      _title.text = t;
-                    }),
-                  ),
-              ],
+            TextField(
+              controller: _note,
+              maxLength: TimelineEntry.maxNote,
+              minLines: 2,
+              maxLines: 6,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'The story (optional)'),
             ),
-            const SizedBox(height: Space.m),
-          ],
-          TextField(
-            controller: _title,
-            maxLength: TimelineEntry.maxTitle,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'What happened?'),
-          ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (final e in _emojis)
-                  GestureDetector(
-                    onTap: () => setState(() => _emoji = e),
-                    child: AnimatedContainer(
-                      duration: 150.ms,
-                      width: 44,
-                      margin: const EdgeInsets.only(right: 4),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: _emoji == e ? context.cc.accentTint : Colors.transparent,
-                        border: Border.all(color: _emoji == e ? context.cc.accent : Colors.transparent, width: 2),
-                      ),
-                      child: Text(e, style: const TextStyle(fontSize: 22)),
+            const SizedBox(height: Space.s),
+            if (_newPhoto != null || (_storedPhoto == null || _removePhoto))
+              PhotoField(path: _newPhoto, onChanged: (p) => setState(() => _newPhoto = p))
+            else
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(Radii.small + 4),
+                    child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(_storedPhoto)),
+                  ),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: IconButton.filledTonal(
+                      tooltip: 'Remove photo',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => setState(() => _removePhoto = true),
                     ),
                   ),
-              ],
+                ],
+              ),
+            const SizedBox(height: Space.l),
+            CloserButton(
+              label: editing ? 'Save' : 'Add to our timeline',
+              kind: CloserButtonKind.accent,
+              loading: _busy,
+              onPressed: _save,
             ),
-          ),
-          const SizedBox(height: Space.s),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event_rounded),
-            title: Text(DateFormat('EEEE d MMMM yyyy').format(_date)),
-            subtitle: const Text('Tap to change the date'),
-            onTap: () async {
-              final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(1950), lastDate: DateTime.now().add(const Duration(days: 365 * 5)));
-              if (d != null) setState(() => _date = d);
-            },
-          ),
-          TextField(
-            controller: _note,
-            maxLength: TimelineEntry.maxNote,
-            minLines: 2,
-            maxLines: 6,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(labelText: 'The story (optional)'),
-          ),
-          const SizedBox(height: Space.s),
-          if (_newPhoto != null || (_storedPhoto == null || _removePhoto))
-            PhotoField(path: _newPhoto, onChanged: (p) => setState(() => _newPhoto = p))
-          else
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(Radii.small + 4),
-                  child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(_storedPhoto)),
-                ),
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: IconButton.filledTonal(
-                    tooltip: 'Remove photo',
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => setState(() => _removePhoto = true),
-                  ),
-                ),
-              ],
-            ),
-          const SizedBox(height: Space.l),
-          CloserButton(label: editing ? 'Save' : 'Add to our timeline', kind: CloserButtonKind.accent, loading: _busy, onPressed: _save),
-        ],
+          ],
+        ),
       ),
     );
   }

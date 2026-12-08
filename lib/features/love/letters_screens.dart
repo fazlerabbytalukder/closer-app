@@ -24,7 +24,12 @@ class LettersScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(capsulesProvider).hasValue) {
       return const Scaffold(
-        body: Column(children: [PlainPageHeader(title: 'Letters from the future', boxed: true), Expanded(child: SkeletonList())]),
+        body: Column(
+          children: [
+            PlainPageHeader(title: 'Letters from the future', boxed: true),
+            Expanded(child: SkeletonList()),
+          ],
+        ),
       );
     }
     final me = ref.watch(authUidProvider).value;
@@ -402,6 +407,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
   DateTime? _unlockAt;
   String? _whenLabel;
   bool _busy = false;
+  bool get _dirty => !_busy && (_title.text.trim().isNotEmpty || _text.text.trim().isNotEmpty || _photo != null);
 
   static const _titles = [
     'Open when you miss me',
@@ -514,189 +520,193 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
       child: Text(text, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
     );
 
-    return Scaffold(
-      body: Column(
-        children: [
-          PlainPageHeader(title: 'A letter for $name'),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
-              children: [
-                // Envelope title: white field with a live counter, then
-                // pastel suggestion pills.
-                section('On the envelope'),
-                ListenableBuilder(
-                  listenable: _title,
-                  builder: (context, _) => DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: dark ? null : softCardShadow,
-                    ),
-                    child: TextField(
-                      controller: _title,
-                      maxLength: Capsule.maxTitle,
-                      textCapitalization: TextCapitalization.sentences,
-                      style: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                      decoration: softFieldDecoration(
-                        context,
-                        hint: 'Open when you miss me',
-                        max: Capsule.maxTitle,
-                        length: _title.text.length,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ListenableBuilder(
-                  listenable: _title,
-                  builder: (context, _) => Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final (i, t) in _titles.indexed)
-                        _SoftChip(
-                          label: t,
-                          fill: tones[i % tones.length].fill(context),
-                          selected: _title.text == t,
-                          onTap: () => setState(() => _title.text = t),
-                        ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 22),
-                // The letter: pink sheet inside a white card, heart badge on
-                // the corner (same look as the opened letter).
-                section('Your letter'),
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
+    return DiscardGuard(
+      isDirty: () => _dirty,
+      what: 'this letter',
+      child: Scaffold(
+        body: Column(
+          children: [
+            PlainPageHeader(title: 'A letter for $name'),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+                children: [
+                  // Envelope title: white field with a live counter, then
+                  // pastel suggestion pills.
+                  section('On the envelope'),
+                  ListenableBuilder(
+                    listenable: _title,
+                    builder: (context, _) => DecoratedBox(
                       decoration: BoxDecoration(
-                        color: context.cc.card,
-                        borderRadius: BorderRadius.circular(28),
+                        borderRadius: BorderRadius.circular(16),
                         boxShadow: dark ? null : softCardShadow,
                       ),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
-                        decoration: BoxDecoration(
-                          color: dark ? SoftTone.pink.fill(context) : const Color(0xFFFFF0F4),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: TextField(
-                          controller: _text,
-                          minLines: 8,
-                          maxLines: 20,
-                          maxLength: CapsuleContent.maxText,
-                          textCapitalization: TextCapitalization.sentences,
-                          style: TextStyle(
-                            fontFamily: 'Nunito',
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            height: 1.55,
-                            color: dark ? Colors.white : Brand.ink,
-                          ),
-                          decoration: InputDecoration(
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            filled: false,
-                            hintText: 'Dear $name,\n\n',
-                            hintStyle: TextStyle(color: context.cc.muted, fontWeight: FontWeight.w600),
-                            counterStyle: context.tt.labelSmall?.copyWith(color: context.cc.muted),
-                          ),
+                      child: TextField(
+                        controller: _title,
+                        maxLength: Capsule.maxTitle,
+                        textCapitalization: TextCapitalization.sentences,
+                        style: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+                        decoration: softFieldDecoration(
+                          context,
+                          hint: 'Open when you miss me',
+                          max: Capsule.maxTitle,
+                          length: _title.text.length,
                         ),
                       ),
                     ),
-                    Positioned(
-                      right: -6,
-                      top: -14,
-                      child: Container(
-                        width: 42,
-                        height: 42,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFFF5C9E),
-                          shape: BoxShape.circle,
-                          boxShadow: [BoxShadow(color: Color(0x55FF5C9E), blurRadius: 14, offset: Offset(0, 6))],
-                        ),
-                        child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 22),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                PhotoField(path: _photo, onChanged: (p) => setState(() => _photo = p), label: 'Tuck a photo inside'),
-                const SizedBox(height: 24),
-                section('When does it open?'),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final o in options)
-                      _SoftChip(
-                        label: o.label,
-                        fill: context.cc.card,
-                        outlined: true,
-                        selected: _whenLabel == o.label,
-                        onTap: () => setState(() {
-                          _unlockAt = o.at;
-                          _whenLabel = o.label;
-                        }),
-                      ),
-                    _SoftChip(
-                      label: 'Pick a date',
-                      icon: Icons.calendar_today_outlined,
-                      fill: context.cc.card,
-                      outlined: true,
-                      selected: _whenLabel == 'custom',
-                      onTap: _pickCustom,
-                    ),
-                  ],
-                ),
-                if (_unlockAt != null) ...[
+                  ),
                   const SizedBox(height: 12),
-                  // Chosen moment in a lavender strip.
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: SoftTone.violet.fill(context),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Row(
+                  ListenableBuilder(
+                    listenable: _title,
+                    builder: (context, _) => Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
-                        Icon(Icons.lock_clock_outlined, size: 20, color: SoftTone.violet.icon),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Opens ${dateAndTime('EEEE d MMMM yyyy', _unlockAt!)}',
-                            style: context.tt.labelLarge?.copyWith(
-                              color: dark ? Colors.white : SoftTone.violet.icon,
-                              fontWeight: FontWeight.w800,
-                            ),
+                        for (final (i, t) in _titles.indexed)
+                          _SoftChip(
+                            label: t,
+                            fill: tones[i % tones.length].fill(context),
+                            selected: _title.text == t,
+                            onTap: () => setState(() => _title.text = t),
                           ),
-                        ),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 22),
+                  // The letter: pink sheet inside a white card, heart badge on
+                  // the corner (same look as the opened letter).
+                  section('Your letter'),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: context.cc.card,
+                          borderRadius: BorderRadius.circular(28),
+                          boxShadow: dark ? null : softCardShadow,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+                          decoration: BoxDecoration(
+                            color: dark ? SoftTone.pink.fill(context) : const Color(0xFFFFF0F4),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: TextField(
+                            controller: _text,
+                            minLines: 8,
+                            maxLines: 20,
+                            maxLength: CapsuleContent.maxText,
+                            textCapitalization: TextCapitalization.sentences,
+                            style: TextStyle(
+                              fontFamily: 'Nunito',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              height: 1.55,
+                              color: dark ? Colors.white : Brand.ink,
+                            ),
+                            decoration: InputDecoration(
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              filled: false,
+                              hintText: 'Dear $name,\n\n',
+                              hintStyle: TextStyle(color: context.cc.muted, fontWeight: FontWeight.w600),
+                              counterStyle: context.tt.labelSmall?.copyWith(color: context.cc.muted),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        right: -6,
+                        top: -14,
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFF5C9E),
+                            shape: BoxShape.circle,
+                            boxShadow: [BoxShadow(color: Color(0x55FF5C9E), blurRadius: 14, offset: Offset(0, 6))],
+                          ),
+                          child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 22),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  PhotoField(path: _photo, onChanged: (p) => setState(() => _photo = p), label: 'Tuck a photo inside'),
+                  const SizedBox(height: 24),
+                  section('When does it open?'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final o in options)
+                        _SoftChip(
+                          label: o.label,
+                          fill: context.cc.card,
+                          outlined: true,
+                          selected: _whenLabel == o.label,
+                          onTap: () => setState(() {
+                            _unlockAt = o.at;
+                            _whenLabel = o.label;
+                          }),
+                        ),
+                      _SoftChip(
+                        label: 'Pick a date',
+                        icon: Icons.calendar_today_outlined,
+                        fill: context.cc.card,
+                        outlined: true,
+                        selected: _whenLabel == 'custom',
+                        onTap: _pickCustom,
+                      ),
+                    ],
+                  ),
+                  if (_unlockAt != null) ...[
+                    const SizedBox(height: 12),
+                    // Chosen moment in a lavender strip.
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: SoftTone.violet.fill(context),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.lock_clock_outlined, size: 20, color: SoftTone.violet.icon),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Opens ${dateAndTime('EEEE d MMMM yyyy', _unlockAt!)}',
+                              style: context.tt.labelLarge?.copyWith(
+                                color: dark ? Colors.white : SoftTone.violet.icon,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 26),
+                  PillButton(
+                    label: 'Seal the letter',
+                    icon: Icons.lock_outline_rounded,
+                    color: _letterPink,
+                    loading: _busy,
+                    onPressed: _seal,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    '$name will see the envelope, but not what’s inside, until it opens.',
+                    textAlign: TextAlign.center,
+                    style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
+                  ),
                 ],
-                const SizedBox(height: 26),
-                PillButton(
-                  label: 'Seal the letter',
-                  icon: Icons.lock_outline_rounded,
-                  color: _letterPink,
-                  loading: _busy,
-                  onPressed: _seal,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  '$name will see the envelope, but not what’s inside, until it opens.',
-                  textAlign: TextAlign.center,
-                  style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -726,7 +736,12 @@ class _LetterScreenState extends ConsumerState<LetterScreen> {
   Widget build(BuildContext context) {
     if (!ref.watch(capsulesProvider).hasValue) {
       return const Scaffold(
-        body: Column(children: [PlainPageHeader(title: 'Letter', boxed: true), Expanded(child: SkeletonList(cards: 2))]),
+        body: Column(
+          children: [
+            PlainPageHeader(title: 'Letter', boxed: true),
+            Expanded(child: SkeletonList(cards: 2)),
+          ],
+        ),
       );
     }
     final me = ref.watch(authUidProvider).value;
