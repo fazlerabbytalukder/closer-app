@@ -462,16 +462,34 @@ export async function notify(
 /**
  * Chat message push. Android gets a data-only, high-priority message so the
  * app can show it as a chat head (bubble); iOS gets a normal alert.
- * Suppressed in quiet hours or when chat notifications are off.
+ * Suppressed in quiet hours (or, with [opts.deferInQuiet], sent when they
+ * end) or when chat notifications are off.
  */
 export async function notifyChat(
   uid: string,
   n: {title: string; body: string; data: Record<string, string>},
+  opts: {deferInQuiet?: boolean} = {},
 ): Promise<void> {
   const user = await getUser(uid);
   const prefs = user.notificationPrefs;
   if (prefs?.chat === false) return;
-  if (inQuietHours(prefs, user.timezone)) return;
+  if (inQuietHours(prefs, user.timezone)) {
+    if (opts.deferInQuiet) {
+      // Sent by sendDeferredNotices through notifyChat again (kind "chat").
+      await db.collection("deferredNotices").add({
+        uid,
+        kind: "chat",
+        channel: "chat",
+        type: "chat",
+        title: n.title,
+        body: n.body,
+        data: n.data,
+        prefKey: null,
+        sendAt: Timestamp.fromDate(quietHoursEnd(prefs, user.timezone)),
+      });
+    }
+    return;
+  }
   await sendMulticast(uid, {
     data: {...n.data, type: "chat", channel: "chat", title: n.title, body: n.body, silent: "0"},
     android: {priority: "high", ttl: 24 * 3600 * 1000},

@@ -5,7 +5,7 @@ _চেক করা হয়েছে: ৬ ডিসেম্বর ২০২�
 ## সংক্ষেপে
 
 অ্যাপ এখন **আসল Firebase backend-এ চলে** (প্রজেক্ট `duosy-f5bc2`, Blaze প্ল্যান)।
-৫০টা Cloud Function, Firestore আর Storage rules, indexes আর Hosting সব deploy করা।
+৫১টা Cloud Function, Firestore আর Storage rules, indexes আর Hosting সব deploy করা।
 দুইটা emulator-এ দুই ইউজার দিয়ে chat, audio call (Agora), game, capsule আর
 notification পরীক্ষা করা হয়েছে।
 
@@ -21,7 +21,7 @@ monetization বা অনুবাদের মতো পরের ফিচা
 | ১ | Firebase প্রজেক্ট | ✅ `duosy-f5bc2`, Blaze প্ল্যান |
 | ২–৫ | `firebase_options.dart`, `google-services.json`, Gradle plugin, `initializeApp` | ✅ |
 | ৬ | ডিফল্ট backend | ✅ এখন `firebase` (`lib/core/data/backend_factory.dart`)। ডেমো চালাতে `--dart-define=CLOSER_BACKEND=local` |
-| ৭ | Cloud Functions | ✅ ৫০টা function deploy করা (চারটা hourly job এখন একটা: `hourlyPairJobs`), `firebase-functions` 7.4। লাইভ লিস্ট আর `functions/src/index.ts` মেলে। Deploy-এর আগে `npm --prefix functions ci` চালান: লোকাল `node_modules` পুরনো থাকলে (যেমন archiver 7) build ফেল করে |
+| ৭ | Cloud Functions | ✅ ৫১টা function deploy করা (চারটা hourly job এখন একটা: `hourlyPairJobs`), `firebase-functions` 7.4। লাইভ লিস্ট আর `functions/src/index.ts` মেলে। Deploy-এর আগে `npm --prefix functions ci` চালান: লোকাল `node_modules` পুরনো থাকলে (যেমন archiver 7) build ফেল করে |
 | ৮ | Functions-এ lint script নেই | ঐচ্ছিক: eslint যোগ করা |
 | ৯ | Rules, indexes, Hosting | ✅ সব deploy করা। লাইভ rules repo-র সাথে মেলে |
 | ১০ | SHA key | Debug আর team keystore-এর SHA যোগ করা ✅। **Play App Signing-এর SHA-1/SHA-256 এখনো বাকি** (Play Console-এ অ্যাপ বানানোর পরে পাওয়া যায়) |

@@ -233,6 +233,8 @@ describe("calls", () => {
   beforeEach(() => freshPair());
 
   const callDoc = async (id) => (await pairRef.collection("calls").doc(id).get()).data();
+  /** As if the few seconds between one person's calls had gone by. */
+  const later = () => db.doc(`callLocks/${pairId}`).delete();
   const callLines = async () =>
     (await pairRef.collection("messages").where("event", "==", "call").get()).docs.map((d) => d.data());
 
@@ -296,6 +298,7 @@ describe("calls", () => {
 
   test("a new call ends the one left open", async () => {
     const first = await call(alice, "startCall");
+    await later();
     const second = await call(alice, "startCall");
     assert.equal((await callDoc(first.callId)).status, "missed");
     assert.equal((await callDoc(second.callId)).status, "ringing");
@@ -327,6 +330,50 @@ describe("calls", () => {
     assert.equal((await callDoc(old.callId)).status, "missed");
   });
 
+  test("calling again within a few seconds is refused", async () => {
+    await call(alice, "startCall");
+    await rejects(call(alice, "startCall"), "RESOURCE_EXHAUSTED");
+    await later();
+    await call(alice, "startCall");
+  });
+
+  test("the callee couldn't pick up (microphone blocked): didn't connect, not missed", async () => {
+    const {callId} = await call(alice, "startCall");
+    await call(bob, "endCall", {callId, reason: "failed"});
+    const c = await callDoc(callId);
+    assert.equal(c.status, "missed");
+    assert.ok(c.answeredAt);
+    assert.equal((await callLines())[0].answered, true);
+  });
+
+  test("a fresh token only for a call that's on, only for its two people", async () => {
+    const {callId} = await call(alice, "startCall");
+    await rejects(call(alice, "renewCallToken", {callId}), "FAILED_PRECONDITION");
+    await call(bob, "answerCall", {callId});
+    assert.ok((await call(alice, "renewCallToken", {callId})).token);
+    assert.ok((await call(bob, "renewCallToken", {callId})).token);
+    await call(alice, "endCall", {callId});
+    await rejects(call(bob, "renewCallToken", {callId}), "FAILED_PRECONDITION");
+  });
+
+  test("a call missed in quiet hours is told when they end", async () => {
+    const h = new Date().getUTCHours();
+    await db.doc(`users/${bob.uid}`).update({
+      timezone: "UTC", notificationPrefs: {quietHours: {start: h, end: (h + 2) % 24}},
+    });
+    const {callId} = await call(alice, "startCall");
+    await call(alice, "endCall", {callId, reason: "timeout"});
+    let held = [];
+    for (let i = 0; i < 50 && held.length === 0; i++) {
+      await new Promise((r) => setTimeout(r, 300));
+      held = (await db.collection("deferredNotices").where("uid", "==", bob.uid).where("kind", "==", "chat").get()).docs;
+    }
+    assert.equal(held.length, 1);
+    assert.equal(held[0].get("data.callBack"), "1");
+    for (const d of held) await d.ref.delete();
+    await db.doc(`users/${bob.uid}`).update({notificationPrefs: FieldValue.delete()});
+  });
+
   test("the 'is calling you' nudge: caller only, once, only while unconfirmed", async () => {
     const {callId} = await call(alice, "startCall");
     assert.equal((await call(bob, "nudgeCall", {callId})).sent, false);
@@ -335,6 +382,7 @@ describe("calls", () => {
     assert.ok((await callDoc(callId)).nudgedAt);
     assert.equal((await call(alice, "nudgeCall", {callId})).sent, false);
 
+    await later();
     const other = await call(alice, "startCall");
     await call(bob, "callRinging", {callId: other.callId});
     assert.equal((await call(alice, "nudgeCall", {callId: other.callId})).sent, false);

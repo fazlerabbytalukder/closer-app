@@ -9,6 +9,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/live_sync.dart';
 import 'package:closer_app/core/services/notifications.dart';
+import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/components.dart';
@@ -125,7 +126,14 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     // Taps on notifications the server sent (their `route` data field).
     if (!ref.read(backendProvider).isSimulated) {
       void openMessage(RemoteMessage? m) {
-        final route = m?.data['route'];
+        final data = m?.data ?? const <String, dynamic>{};
+        // "is calling you" (the ringing push was held back): ring it here
+        // so it can be answered. Over already: the server says so and the
+        // ringing stops at once; the chat opens underneath either way.
+        if (data['type'] == PushTypes.callNudge && '${data['callId'] ?? ''}'.isNotEmpty) {
+          unawaited(CallRinger.ring(data).catchError((Object e) => debugPrint('nudge ring: $e')));
+        }
+        final route = data['route'];
         if (route is String && route.startsWith('/')) open(route);
       }
 

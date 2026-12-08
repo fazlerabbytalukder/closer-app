@@ -3,7 +3,7 @@
  * once the quiet hours are over.
  */
 import {onSchedule} from "firebase-functions/v2/scheduler";
-import {db, REGION, Timestamp, Channel, notify, logger} from "./common";
+import {db, REGION, Timestamp, Channel, notify, notifyChat, logger} from "./common";
 
 /** Held longer than this (quiet hours changed, an outage): dropped. */
 const MAX_LATE_MS = 2 * 86_400_000;
@@ -25,6 +25,15 @@ export const sendDeferredNotices = onSchedule(
       if (now - (n.sendAt as Timestamp).toMillis() > MAX_LATE_MS) continue;
       try {
         // Still quiet (the hours changed meanwhile): it's held again.
+        if (n.kind === "chat") {
+          await notifyChat(String(n.uid), {
+            title: String(n.title ?? ""),
+            body: String(n.body ?? ""),
+            data: (n.data ?? {}) as Record<string, string>,
+          }, {deferInQuiet: true});
+          sent++;
+          continue;
+        }
         await notify(String(n.uid), {
           channel: n.channel as Channel,
           title: String(n.title ?? ""),

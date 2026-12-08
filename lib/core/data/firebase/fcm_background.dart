@@ -146,6 +146,9 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
         await cancelCallNudge();
         final callId = '${data['callId'] ?? ''}';
         if (callId.isNotEmpty) await CallRinger.stop(callId);
+      case PushTypes.callAnswered:
+        final callId = '${data['callId'] ?? ''}';
+        if (callId.isNotEmpty) await CallRinger.stopUnlessTaken(callId);
       case PushTypes.chatUnsend:
         // Their message is gone: take its text out of the notification.
         await _handleUnsend('${data['messageId'] ?? ''}');

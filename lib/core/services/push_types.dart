@@ -24,6 +24,9 @@ abstract final class PushTypes {
   static const chatUnsend = 'chat_unsend';
   static const call = 'call';
   static const callEnd = 'call_end';
+
+  /// You answered on one phone: the others stop ringing.
+  static const callAnswered = 'call_answered';
   static const callNudge = 'call_nudge';
   static const unpaired = 'unpaired';
 
@@ -45,6 +48,7 @@ abstract final class PushTypes {
     chatUnsend,
     call,
     callEnd,
+    callAnswered,
     callNudge,
     unpaired,
     eventAlarm,

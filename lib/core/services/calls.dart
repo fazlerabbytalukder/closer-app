@@ -170,6 +170,9 @@ class CallAudio {
             online.value = false;
           }
         },
+        // The token lasts 4 hours: get a fresh one just before it runs out,
+        // or Agora drops a long call.
+        onTokenPrivilegeWillExpire: (_, _) => unawaited(_renewToken(j.callId, engine)),
         onError: (err, msg) {
           // Agora can repeat an error every few seconds: one report each.
           if (_reportedErrors.add(err)) CallLog.problem('agora', CallProblem('${err.name} $msg'));
@@ -280,6 +283,21 @@ class CallAudio {
     }
   }
 
+  Future<void> _renewToken(String callId, RtcEngine engine) async {
+    try {
+      final res = await FirebaseFunctions.instanceFor(
+        region: 'europe-west1',
+      ).httpsCallable('renewCallToken').call<Object?>({'callId': callId});
+      final data = res.data;
+      final token = data is Map ? data['token'] : null;
+      if (token is! String || token.isEmpty || _engine != engine) return;
+      await engine.renewToken(token);
+      CallLog.step('call $callId: token renewed');
+    } on Object catch (e) {
+      CallLog.problem('renew token', e);
+    }
+  }
+
   Future<void> leave() async {
     _left = true;
     final engine = _engine;
@@ -375,6 +393,26 @@ abstract final class CallRinger {
     }
   }
 
+  /// Stops ringing for a call answered on another of your phones. The
+  /// phone that took it (its call is accepted, or on screen) keeps it.
+  static Future<void> stopUnlessTaken(String callId) async {
+    if (onScreen == callId) return;
+    try {
+      final calls = await FlutterCallkitIncoming.activeCalls();
+      final here = calls.where((c) => c.id == callId).firstOrNull;
+      if (here == null || here.isAccepted) return;
+    } on Object catch (e) {
+      debugPrint('callkit activeCalls: $e');
+      return;
+    }
+    // Not taken here: a Decline, which the server ignores for a call
+    // that's already answered.
+    await stop(callId);
+  }
+
+  /// The call whose screen is open on this phone (set by the call screen).
+  static String? onScreen;
+
   /// The ongoing-call notification for a call you started (it keeps the
   /// microphone working while the app is in the background).
   static Future<void> outgoing(String callId, String name) => FlutterCallkitIncoming.startCall(
@@ -439,6 +477,14 @@ Future<void> callkitBackgroundHandler(CallEvent event) async {
   if (id.isEmpty) return;
   try {
     await initCloserFirebase();
+    // Sign-in is restored a moment after start: without it the server
+    // refuses, and the caller would ring on until the timeout.
+    if (FirebaseAuth.instance.currentUser == null) {
+      await FirebaseAuth.instance
+          .authStateChanges()
+          .firstWhere((u) => u != null)
+          .timeout(const Duration(seconds: 10));
+    }
     await FirebaseFunctions.instanceFor(
       region: 'europe-west1',
     ).httpsCallable('endCall').call<Object?>({'callId': id, 'reason': ?reason});

@@ -20,7 +20,6 @@ import {onCall} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {defineSecret} from "firebase-functions/params";
 import {RtcRole, RtcTokenBuilder} from "agora-token";
-import {getMessaging} from "firebase-admin/messaging";
 import {
   CALLABLE_OPTS,
   REGION,
@@ -29,10 +28,10 @@ import {
   db,
   firstName,
   getDevice,
-  forPhone,
   logger,
   requireAuth,
   requirePair,
+  sendMulticast,
   str,
   userError,
 } from "./common";
@@ -46,7 +45,10 @@ const CALL_OPTS = {...CALLABLE_OPTS, secrets: [AGORA_APP_ID, AGORA_APP_CERTIFICA
 /** How long the partner's phone rings (the app uses the same). */
 export const RING_MS = 45_000;
 
-/** An Agora token is good for this long: no call lasts longer. */
+/** Shortest gap between two calls one person starts. */
+export const START_GAP_MS = 3_000;
+
+/** An Agora token is good for this long; the app renews it (renewCallToken). */
 const TOKEN_SECONDS = 4 * 3600;
 
 type CallStatus = "ringing" | "accepted" | "declined" | "missed" | "ended";
@@ -79,25 +81,16 @@ function joinInfo(callId: string, uid: number) {
   return {callId, appId, token, uid, ringMs: RING_MS};
 }
 
-/** High-priority data push, so the app can ring even when it's closed. */
+/**
+ * High-priority data push, so the app can ring even when it's closed.
+ * Phones that are gone (app removed) are dropped from the person's list.
+ */
 async function pushCall(uid: string, data: Record<string, string>, ttlMs: number): Promise<void> {
-  const {tokens, missingEmoji} = await getDevice(uid);
-  if (tokens.length === 0) return;
-  try {
-    const res = await getMessaging().sendEachForMulticast({
-      tokens,
-      ...forPhone({
-        data,
-        android: {priority: "high", ttl: ttlMs},
-        apns: {headers: {"apns-priority": "10"}, payload: {aps: {"content-available": 1}}},
-      }, missingEmoji),
-    });
-    res.responses.forEach((r) => {
-      if (r.error) logger.warn("call push failed", {uid, code: r.error.code});
-    });
-  } catch (e) {
-    logger.error("call push error", {uid, e});
-  }
+  await sendMulticast(uid, {
+    data,
+    android: {priority: "high", ttl: ttlMs},
+    apns: {headers: {"apns-priority": "10"}, payload: {aps: {"content-available": 1}}},
+  });
 }
 
 /**
@@ -109,6 +102,7 @@ async function finish(
   callId: string,
   decide: (c: CallDoc) => CallStatus | null,
   endedAtMs?: number,
+  pickedUp?: (c: CallDoc) => boolean,
 ): Promise<CallStatus | null> {
   const pairRef = db.doc(`pairs/${pairId}`);
   const callRef = pairRef.collection("calls").doc(callId);
@@ -120,7 +114,15 @@ async function finish(
     if (!status) return null;
     const now = endedAtMs ?? Date.now();
     const durationMs = status === "ended" && call.answeredAt ? Math.max(0, now - call.answeredAt.toMillis()) : 0;
-    tx.update(callRef, {status, endedAt: FieldValue.serverTimestamp(), durationMs});
+    // The callee tried to pick up but couldn't (microphone blocked): it
+    // didn't connect, it wasn't missed.
+    const tried = !call.answeredAt && (pickedUp?.(call) ?? false);
+    tx.update(callRef, {
+      status,
+      endedAt: FieldValue.serverTimestamp(),
+      durationMs,
+      ...(tried ? {answeredAt: FieldValue.serverTimestamp()} : {}),
+    });
     const ttl = String(pairSnap.data()?.chatTtl ?? "day");
     tx.create(pairRef.collection("messages").doc(), {
       senderId: call.callerId,
@@ -131,7 +133,7 @@ async function finish(
       durationMs,
       // Picked up, even if it never connected: not "missed" for the callee
       // (no "Missed call" notification, the line says it didn't connect).
-      ...(call.answeredAt ? {answered: true} : {}),
+      ...(call.answeredAt || tried ? {answered: true} : {}),
       replyTo: null,
       reactions: {},
       deletedAt: null,
@@ -162,9 +164,15 @@ export const startCall = onCall(CALL_OPTS, async (req) => {
   // calling each other at once can't both create a call.
   const lockRef = db.doc(`callLocks/${ctx.pairId}`);
   const started = await db.runTransaction(async (tx) => {
-    await tx.get(lockRef);
+    const lock = await tx.get(lockRef);
+    // A few seconds between your own calls, so a script or a burst of taps
+    // can't keep your partner's phone ringing.
+    const mine = (lock.get(`startedBy.${uid}`) as Timestamp | undefined)?.toMillis() ?? 0;
+    if (Date.now() - mine < START_GAP_MS) {
+      throw userError("resource-exhausted", "too-soon", "Wait a moment before calling again.");
+    }
     const open = await tx.get(calls.where("status", "in", ["ringing", "accepted"]));
-    tx.set(lockRef, {at: FieldValue.serverTimestamp()});
+    tx.set(lockRef, {at: FieldValue.serverTimestamp(), startedBy: {[uid]: Timestamp.now()}}, {merge: true});
     // They're calling me right now: pick that call up instead.
     const theirs = open.docs.find((d) => {
       const c = d.data() as CallDoc;
@@ -249,26 +257,29 @@ export const nudgeCall = onCall(CALLABLE_OPTS, async (req) => {
     return call.calleeId;
   });
   if (!send) return {sent: false};
-  const {tokens, missingEmoji} = await getDevice(send);
+  const {tokens} = await getDevice(send);
   if (tokens.length === 0) return {sent: false};
   const name = firstName(ctx.user);
-  try {
-    await getMessaging().sendEachForMulticast({
-      tokens,
-      ...forPhone({
-        notification: {title: `${name} is calling you`, body: "Open Duosy to answer"},
-        data: {type: NUDGE_TAG, callId, pairId: ctx.pairId, route: "/chat"},
-        android: {
-          priority: "high",
-          // Stale after the ring time: then the "Missed call" one says it.
-          ttl: RING_MS,
-          notification: {channelId: "chat", tag: NUDGE_TAG},
-        },
-      }, missingEmoji),
-    });
-  } catch (e) {
-    logger.error("call nudge error", {uid, e});
-  }
+  await sendMulticast(send, {
+    notification: {title: `${name} is calling you`, body: "Tap to answer"},
+    // A tap rings the call on that phone if it's still ringing (the app
+    // reads callId and the caller's details); else it opens the chat.
+    data: {
+      type: NUDGE_TAG,
+      callId,
+      pairId: ctx.pairId,
+      route: "/chat",
+      callerName: name,
+      callerPhoto: ctx.user.photoUrl ?? "",
+      ringMs: String(RING_MS),
+    },
+    android: {
+      priority: "high",
+      // Stale after the ring time: then the "Missed call" one says it.
+      ttl: RING_MS,
+      notification: {channelId: "chat", tag: NUDGE_TAG},
+    },
+  });
   return {sent: true};
 });
 
@@ -285,7 +296,25 @@ export const answerCall = onCall(CALL_OPTS, async (req) => {
     return true;
   });
   if (!ok) throw userError("failed-precondition", "call-over", "This call has already ended.");
+  // Your other phones stop ringing (the one that answered ignores it).
+  await pushCall(uid, {type: "call_answered", callId, pairId: ctx.pairId}, RING_MS);
   return joinInfo(callId, agoraUid(ctx.pair.memberIds, uid));
+});
+
+/**
+ * A fresh Agora token for a call that is still on: the first one lasts
+ * [TOKEN_SECONDS], and the app asks again just before it runs out.
+ */
+export const renewCallToken = onCall(CALL_OPTS, async (req) => {
+  const uid = requireAuth(req);
+  const ctx = await requirePair(uid);
+  const callId = str(req.data?.callId, 64);
+  if (!callId) throw userError("invalid-argument", "bad-call", "That call doesn't exist.");
+  const call = (await ctx.pairRef.collection("calls").doc(callId).get()).data() as CallDoc | undefined;
+  if (!call || call.status !== "accepted" || (call.callerId !== uid && call.calleeId !== uid)) {
+    throw userError("failed-precondition", "call-over", "This call has already ended.");
+  }
+  return {token: joinInfo(callId, agoraUid(ctx.pair.memberIds, uid)).token};
 });
 
 export const endCall = onCall(CALL_OPTS, async (req) => {
@@ -306,7 +335,7 @@ export const endCall = onCall(CALL_OPTS, async (req) => {
     // Still ringing: the callee said no, or the caller gave up / timed out.
     // "failed": the callee couldn't take it (microphone blocked): not a no.
     return c.calleeId === uid && reason !== "timeout" && reason !== "failed" ? "declined" : "missed";
-  });
+  }, undefined, (c) => c.status === "ringing" && c.calleeId === uid && req.data?.reason === "failed");
   return {status};
 });
 
@@ -329,7 +358,7 @@ export function quietSince(answeredAtMs: number, inCallUntil: number[], now: num
 
 /** Calls left open by phones that died mid-call. */
 export const callCleanup = onSchedule(
-  {schedule: "every 15 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
+  {schedule: "every 5 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
   async () => {
     const now = Date.now();
     const open = await db.collectionGroup("calls").where("status", "in", ["ringing", "accepted"]).get();

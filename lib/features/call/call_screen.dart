@@ -21,8 +21,10 @@ class CallScreen extends ConsumerStatefulWidget {
   final String? callId;
 
   /// The call on screen right now, if any (so a second accept or a "call"
-  /// tap doesn't open another one).
-  static String? current;
+  /// tap doesn't open another one). Kept on [CallRinger] too, so an
+  /// "answered elsewhere" push doesn't stop the call this phone took.
+  static String? get current => CallRinger.onScreen;
+  static set current(String? id) => CallRinger.onScreen = id;
   static bool get isOpen => _open > 0;
   static int _open = 0;
 

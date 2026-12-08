@@ -18,5 +18,5 @@ export {countdownTimedReminders} from "./streaks";
 export {hourlyPairJobs} from "./hourly";
 export {revenuecatWebhook} from "./premium";
 export {registerFcmToken, exportMemories, recentPair, deleteAccount, dailyCleanup, onUserTimezone} from "./account";
-export {startCall, callRinging, nudgeCall, answerCall, endCall, callCleanup} from "./calls";
+export {startCall, callRinging, nudgeCall, answerCall, endCall, renewCallToken, callCleanup} from "./calls";
 export {sendDeferredNotices} from "./notices";

@@ -89,6 +89,10 @@ async function announceMessage(pairId: string, messageId: string, d: FirebaseFir
       // A missed call: the app shows it with a "Call back" button.
       callBack: d.type === "event" && d.event === "call" ? "1" : "",
     },
+  }, {
+    // The call rang through quiet hours; the missed call is told when
+    // they end instead of never.
+    deferInQuiet: d.type === "event" && d.event === "call",
   });
 }
 
