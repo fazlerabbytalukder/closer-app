@@ -1435,6 +1435,12 @@ class FirebaseBackend implements CloserBackend {
     final pairSnap = await _db.doc('pairs/$pairId').get();
     final pair = Pair.fromJson(pairSnap.id, pairSnap.data() ?? {});
     final col = _db.collection('pairs/$pairId/capsules');
+    if (envelope.id.isNotEmpty) {
+      // Sent under this id before (the write went through but the answer
+      // was lost): it's there already, and writing again would be refused.
+      final there = await col.doc(envelope.id).get(const GetOptions(source: Source.server));
+      if (there.exists && there.data()?['authorId'] == uid) return;
+    }
     var written = 0;
     if (envelope.kind == CapsuleKind.reason) {
       written =
