@@ -85,9 +85,12 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                       Text('Save your memories with ${past.partnerName}', style: context.tt.titleMedium),
                       const SizedBox(height: 4),
                       Text(
-                        'They’re deleted after ${DateFormat('d MMM').format(past.until)}. '
-                        'Export your photos and answers before then, or pair with ${past.partnerName} again '
-                        'to get everything back.',
+                        past.partnerDeleted
+                            ? 'They’re deleted after ${DateFormat('d MMM').format(past.until)}. '
+                                  'Export your photos and answers before then.'
+                            : 'They’re deleted after ${DateFormat('d MMM').format(past.until)}. '
+                                  'Export your photos and answers before then, or pair with ${past.partnerName} again '
+                                  'to get everything back.',
                         style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
                       ),
                       const SizedBox(height: Space.s),
@@ -454,8 +457,11 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
   Future<void> _submit() async {
     if (_ctrl.text.trim().length != 6 || _busy) return;
     setState(() => _busy = true);
-    await runAction(context, () => ref.read(backendProvider).acceptInvite(_ctrl.text));
-    ref.read(pendingInviteProvider.notifier).set(null);
+    // Read before the await: once connected the router leaves this screen,
+    // and ref can't be used after that.
+    final pending = ref.read(pendingInviteProvider.notifier);
+    final ok = await runAction(context, () => ref.read(backendProvider).acceptInvite(_ctrl.text));
+    if (ok) pending.set(null);
     if (mounted) setState(() => _busy = false);
   }
 

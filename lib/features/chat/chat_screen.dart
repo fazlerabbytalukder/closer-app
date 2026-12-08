@@ -416,12 +416,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       final partnerUid = ref.read(partnerUidProvider);
       final messages = ref.read(messagesProvider).value;
       if (messages == null) return; // marked once they've loaded
-      final newest = messages.lastWhere(
-        (m) => m.senderId == partnerUid,
-        orElse: () => ChatMessage(id: '', senderId: '', createdAt: DateTime(0)),
-      );
+      // Read up to the newest partner message, but never past one still
+      // uploading: it isn't seen yet, and "after viewing" would delete it
+      // once its upload ends. (One stuck for half an hour has failed; it
+      // doesn't hold the rest back.)
+      final stuck = DateTime.now().subtract(const Duration(minutes: 30));
+      ChatMessage? newest;
+      for (final m in messages) {
+        if (m.senderId != partnerUid) continue;
+        if (m.uploading && m.createdAt.isAfter(stuck)) break;
+        if (m.uploading) continue;
+        newest = m;
+      }
+      if (newest == null) return;
       final id = newest.id;
-      if (id.isEmpty) return;
       _seenUpTo = newest.createdAt;
       if (id == _readThrough) return;
       _readThrough = id;

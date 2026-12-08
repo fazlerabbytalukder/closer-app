@@ -472,12 +472,13 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
-  Future<({String pairId, String partnerName, DateTime until})?> recentPair() async {
+  Future<({String pairId, String partnerName, bool partnerDeleted, DateTime until})?> recentPair() async {
     final p = (await _call('recentPair', {}))['pair'];
     if (p is! Map) return null;
     return (
       pairId: p['pairId'] as String,
       partnerName: p['partnerName'] as String? ?? 'Your person',
+      partnerDeleted: p['partnerDeleted'] == true,
       until: DateTime.fromMillisecondsSinceEpoch((p['until'] as num).toInt()),
     );
   }
@@ -1681,12 +1682,20 @@ class FirebaseBackend implements CloserBackend {
     // Photos, snaps and voice need an upload first. They go in the queue
     // (a copy on the phone) before anything else, so a send survives the app
     // being closed or killed mid-upload: the next flush finishes it.
-    if (control?.cancelled ?? false) throw const SendCancelledException();
+    if (control?.cancelled ?? false) {
+      // Saved on the phone when it was put in the chat: drop that too.
+      _sending.remove(messageId);
+      await _queue.remove(messageId);
+      throw const SendCancelledException();
+    }
     // Marked before it's queued, so a flush running meanwhile never picks it
     // up too (no double upload).
     _sending.add(messageId);
     try {
-      await _queue.addChat(messageId: messageId, pairId: pairId, uid: _uid, draft: draft);
+      // Photos picked together were queued when put in the chat.
+      if (!await _queue.has(messageId)) {
+        await _queue.addChat(messageId: messageId, pairId: pairId, uid: _uid, draft: draft);
+      }
       // ✕ tapped while the file was being copied into the queue.
       if (control?.cancelled ?? false) throw const SendCancelledException();
       if (!await _online()) {
@@ -1795,6 +1804,20 @@ class FirebaseBackend implements CloserBackend {
     // Not "read" here: the chat marks what was on screen itself.
     batch.set(_db.doc('pairs/$pairId/chatState/$_uid'), {'typingUntil': null}, SetOptions(merge: true));
     unawaited(batch.commit().catchError((Object e) => debugPrint('announceMessages: $e')));
+    // All of them saved on the phone now, not each one only when its turn
+    // to upload comes: if the app is killed during the second of ten, the
+    // other eight still go out on the next flush. Held from a flush while
+    // this run sends them one by one.
+    final uid = _uid;
+    for (var i = 0; i < drafts.length; i++) {
+      _sending.add(ids[i]);
+      try {
+        await _queue.addChat(messageId: ids[i], pairId: pairId, uid: uid, draft: drafts[i]);
+      } on Object catch (e) {
+        _sending.remove(ids[i]);
+        debugPrint('announceMessages queue: $e');
+      }
+    }
     return ids;
   }
 
@@ -1844,6 +1867,8 @@ class FirebaseBackend implements CloserBackend {
   @override
   Future<void> discardAnnounced(String messageId) async {
     _announced.remove(messageId);
+    _sending.remove(messageId);
+    await _queue.remove(messageId);
     final pairId = _pairId;
     if (pairId == null) return;
     // Only an "uploading" one of yours can go (the rules check it).

@@ -66,8 +66,8 @@ class LiveSync {
   Timer? _debounce;
   bool _primed = false;
 
-  static const _kItem = 'notified_item';
-  static const _kTap = 'notified_tap';
+  static const _kItem = notifiedItemKey;
+  static const _kTap = notifiedTapKey;
   static const _kReveal = 'notified_reveal';
   static const _kGames = 'notified_games';
   static const _kMiss = 'notified_miss';
@@ -169,6 +169,8 @@ class LiveSync {
     String? image,
   ) async {
     final prefs = _ref.read(prefsProvider);
+    // The push handler (another isolate) may have announced it already.
+    await prefs.reload();
     final nick = pair.nicknames[me];
     final name = (nick?.isNotEmpty ?? false)
         ? nick!

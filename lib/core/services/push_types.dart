@@ -54,3 +54,6 @@ abstract final class PushTypes {
     eventAlarm,
   ];
 }
+
+/// The missed call notification's id (apart from the chat's 1007).
+const missedCallNoticeId = 1008;

@@ -19,9 +19,7 @@ String opensIn(DateTime at, DateTime now) {
   final d = at.difference(now);
   if (d.isNegative || d.inSeconds <= 0) return 'Ready to open';
   if (d.inMinutes < 60) return 'Opens in ${d.inMinutes + 1} min';
-  final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(at.year, at.month, at.day);
-  final days = day.difference(today).inDays;
+  final days = daysBetween(now, at);
   final time = clockTime(at);
   if (days == 0) return 'Opens today at $time';
   if (days == 1) return 'Opens tomorrow at $time';

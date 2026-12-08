@@ -427,9 +427,9 @@ class _TodoSheetState extends ConsumerState<_TodoSheet> {
   /// 0 = today, 1 = tomorrow, -1 = the coming Saturday.
   static DateTime _dueFor(int days) {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    if (days >= 0) return today.add(Duration(days: days));
+    // Calendar days (a fixed 24 h lands on the wrong day across a clock change).
+    if (days >= 0) return DateTime(now.year, now.month, now.day + days);
     final toSat = (DateTime.saturday - now.weekday) % 7;
-    return today.add(Duration(days: toSat));
+    return DateTime(now.year, now.month, now.day + toSat);
   }
 }

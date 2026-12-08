@@ -25,6 +25,7 @@ import {
   logger,
   getUser,
   firstName,
+  notify,
 } from "./common";
 import {downloadUrl} from "./thumbnails";
 import {unpairInternal} from "./pairing";
@@ -131,6 +132,8 @@ export const recentPair = onCall(CALLABLE_OPTS, async (req) => {
     pair: {
       pairId: last.id,
       partnerName: firstName(partner),
+      // Gone for good: pairing again can't bring anything back.
+      partnerDeleted: !partner || Object.keys(partner).length === 0,
       until: (last.get("deleteAfter") as Timestamp).toMillis(),
     },
   };
@@ -325,104 +328,132 @@ export const deleteAccount = onCall(
   {...CALLABLE_OPTS, timeoutSeconds: 540, memory: "512MiB"},
   async (req) => {
     const uid = requireAuth(req);
-    const user = (await db.doc(`users/${uid}`).get()).data() as UserDoc | undefined;
-    if (user?.pairId) {
-      try {
-        await unpairInternal(user.pairId, uid);
-      } catch (e) {
-        logger.error("unpair during delete failed", {uid, e});
-      }
-    }
-    const b = bucket();
-
-    // Everything this user contributed to any pair they were part of.
-    const pairs = await db.collection("pairs").where("memberIds", "array-contains", uid).get();
-    for (const pair of pairs.docs) {
-      const items = await pair.ref.collection("items").where("senderId", "==", uid).get();
-      // Twenty at a time: one by one, a long history ran past the time limit.
-      const files = items.docs.flatMap((item) => [item.get("storagePath"), item.get("thumbPath")])
-        .filter((p): p is string => typeof p === "string");
-      for (let i = 0; i < files.length; i += 20) {
-        await Promise.all(files.slice(i, i + 20).map((p) => b.file(p).delete({ignoreNotFound: true})));
-      }
-      const writer = db.bulkWriter();
-      items.docs.forEach((d) => quiet(writer.delete(d.ref)));
-      const taps = await pair.ref.collection("taps").where("senderId", "==", uid).get();
-      taps.docs.forEach((d) => quiet(writer.delete(d.ref)));
-      const qs = await pair.ref.collection("dailyQuestions").get();
-      qs.docs.forEach((q) => {
-        quiet(writer.delete(q.ref.collection("private").doc(uid)));
-        quiet(writer.update(q.ref, {[`answers.${uid}`]: FieldValue.delete()}));
-      });
-      const meters = await pair.ref.collection("missMeters").get();
-      meters.docs.forEach((m) => {
-        quiet(writer.delete(m.ref.collection("private").doc(uid)));
-        quiet(writer.update(m.ref, {[`values.${uid}`]: FieldValue.delete()}));
-      });
-      // Capsules this user wrote (with their locked content), their shrine
-      // and timeline moments, and the photos they uploaded for them.
-      const capsules = await pair.ref.collection("capsules").where("authorId", "==", uid).get();
-      capsules.docs.forEach((c) => {
-        quiet(writer.delete(c.ref.collection("content").doc("main")));
-        quiet(writer.delete(c.ref));
-      });
-      quiet(writer.delete(pair.ref.collection("shrines").doc(uid)));
-      const moments = await pair.ref.collection("timeline").where("createdBy", "==", uid).get();
-      moments.docs.forEach((m) => quiet(writer.delete(m.ref)));
-      await b.deleteFiles({prefix: `pairs/${pair.id}/media/${uid}/`});
-      // Gift wishes they made (and the photos above), and their secret claims.
-      const gifts = await pair.ref.collection("wishes").where("ownerUid", "==", uid).get();
-      gifts.docs.forEach((g) => quiet(writer.delete(g.ref)));
-      const claims = await pair.ref.collection("wishClaims").where("claimedBy", "==", uid).get();
-      claims.docs.forEach((c) => quiet(writer.delete(c.ref)));
-      // Chat: their messages, chat state, goodnight entries and voice files.
-      const messages = await pair.ref.collection("messages").where("senderId", "==", uid).get();
-      messages.docs.forEach((m) => quiet(writer.delete(m.ref)));
-      // The partner's replies keep a short copy of the message they answer:
-      // their words mustn't outlive the account (as when unsending one).
-      // Events only use it to tell a snap from a photo, so they keep theirs.
-      const replies = await pair.ref.collection("messages").where("replyTo.senderId", "==", uid).get();
-      replies.docs
-        .filter((r) => r.get("senderId") !== uid && r.get("type") !== "event")
-        .forEach((r) => quiet(writer.update(r.ref, {"replyTo.preview": UNSENT_PREVIEW})));
-      // Reactions they left on the partner's messages.
-      const reactedMessages = await pair.ref.collection("messages").where(`reactions.${uid}`, "!=", null).get();
-      reactedMessages.docs
-        .filter((m) => m.get("senderId") !== uid)
-        .forEach((m) => quiet(writer.update(m.ref, {[`reactions.${uid}`]: FieldValue.delete()})));
-      quiet(writer.delete(pair.ref.collection("chatState").doc(uid)));
-      const nights = await pair.ref.collection("goodnights").get();
-      nights.docs.forEach((n) => quiet(writer.update(n.ref, {[`entries.${uid}`]: FieldValue.delete()})));
-      await b.deleteFiles({prefix: `pairs/${pair.id}/audio/${uid}/`});
-      // Their mood history.
-      const moods = await pair.ref.collection("moods").where("uid", "==", uid).get();
-      moods.docs.forEach((m) => quiet(writer.delete(m.ref)));
-      // Reactions this user left on the partner's items.
-      const reacted = await pair.ref.collection("items").where(`reactions.${uid}`, "!=", null).get();
-      reacted.docs.forEach((d) => quiet(writer.update(d.ref, {[`reactions.${uid}`]: FieldValue.delete()})));
-      quiet(writer.update(pair.ref, {[`latestItemByUser.${uid}`]: FieldValue.delete()}));
-      await writer.close();
-    }
-
-    await deleteQuery(db.collection("usage").where("uid", "==", uid));
-    await deleteQuery(db.collection("invites").where("inviterUid", "==", uid));
-    await Promise.all([
-      db.doc(`devices/${uid}`).delete(),
-      db.doc(`entitlements/${uid}`).delete(),
-      db.doc(`inviteTries/${uid}`).delete(),
-      db.recursiveDelete(db.doc(`users/${uid}`)),
-      b.deleteFiles({prefix: `users/${uid}/`}),
-      b.deleteFiles({prefix: `exports/${uid}/`}),
-    ]);
+    // Other phones signed in to this account are shut out first: they'd
+    // otherwise write the profile and device token back while it's deleted.
+    // (Undone below if the delete fails, so the account still works.)
     try {
-      await getAuth().deleteUser(uid);
+      await getAuth().updateUser(uid, {disabled: true});
+      await getAuth().revokeRefreshTokens(uid);
     } catch (e) {
-      logger.error("Auth deleteUser failed", {uid, e});
+      logger.warn("couldn't disable the account before deleting", {uid, e});
     }
-    logger.info("Account deleted", {uid});
-    return {ok: true};
+    try {
+      return await deleteEverything(uid);
+    } catch (e) {
+      await getAuth().updateUser(uid, {disabled: false}).catch(() => undefined);
+      throw e;
+    }
   },
 );
+
+async function deleteEverything(uid: string): Promise<{ok: true}> {
+  const user = (await db.doc(`users/${uid}`).get()).data() as UserDoc | undefined;
+  if (user?.pairId) {
+    try {
+      const members = await unpairInternal(user.pairId, uid);
+      const partner = members.find((m) => m !== uid);
+      if (partner) {
+        await notify(partner, {
+          channel: "account",
+          type: "unpaired",
+          title: "Duosy",
+          body: `${firstName(user)} deleted their account. Your memories are kept for 7 days: export them from Duosy.`,
+          data: {route: "/home", pairId: user.pairId},
+        }).catch((e) => logger.warn("partner notice on delete", {uid, e}));
+      }
+    } catch (e) {
+      logger.error("unpair during delete failed", {uid, e});
+    }
+  }
+  const b = bucket();
+
+  // Everything this user contributed to any pair they were part of.
+  const pairs = await db.collection("pairs").where("memberIds", "array-contains", uid).get();
+  for (const pair of pairs.docs) {
+    const items = await pair.ref.collection("items").where("senderId", "==", uid).get();
+    // Twenty at a time: one by one, a long history ran past the time limit.
+    const files = items.docs.flatMap((item) => [item.get("storagePath"), item.get("thumbPath")])
+      .filter((p): p is string => typeof p === "string");
+    for (let i = 0; i < files.length; i += 20) {
+      await Promise.all(files.slice(i, i + 20).map((p) => b.file(p).delete({ignoreNotFound: true})));
+    }
+    const writer = db.bulkWriter();
+    items.docs.forEach((d) => quiet(writer.delete(d.ref)));
+    const taps = await pair.ref.collection("taps").where("senderId", "==", uid).get();
+    taps.docs.forEach((d) => quiet(writer.delete(d.ref)));
+    const qs = await pair.ref.collection("dailyQuestions").get();
+    qs.docs.forEach((q) => {
+      quiet(writer.delete(q.ref.collection("private").doc(uid)));
+      quiet(writer.update(q.ref, {[`answers.${uid}`]: FieldValue.delete()}));
+    });
+    const meters = await pair.ref.collection("missMeters").get();
+    meters.docs.forEach((m) => {
+      quiet(writer.delete(m.ref.collection("private").doc(uid)));
+      quiet(writer.update(m.ref, {[`values.${uid}`]: FieldValue.delete()}));
+    });
+    // Capsules this user wrote (with their locked content), their shrine
+    // and timeline moments, and the photos they uploaded for them.
+    const capsules = await pair.ref.collection("capsules").where("authorId", "==", uid).get();
+    capsules.docs.forEach((c) => {
+      quiet(writer.delete(c.ref.collection("content").doc("main")));
+      quiet(writer.delete(c.ref));
+    });
+    quiet(writer.delete(pair.ref.collection("shrines").doc(uid)));
+    const moments = await pair.ref.collection("timeline").where("createdBy", "==", uid).get();
+    moments.docs.forEach((m) => quiet(writer.delete(m.ref)));
+    await b.deleteFiles({prefix: `pairs/${pair.id}/media/${uid}/`});
+    // Gift wishes they made (and the photos above), and their secret claims.
+    const gifts = await pair.ref.collection("wishes").where("ownerUid", "==", uid).get();
+    gifts.docs.forEach((g) => quiet(writer.delete(g.ref)));
+    const claims = await pair.ref.collection("wishClaims").where("claimedBy", "==", uid).get();
+    claims.docs.forEach((c) => quiet(writer.delete(c.ref)));
+    // Chat: their messages, chat state, goodnight entries and voice files.
+    const messages = await pair.ref.collection("messages").where("senderId", "==", uid).get();
+    messages.docs.forEach((m) => quiet(writer.delete(m.ref)));
+    // The partner's replies keep a short copy of the message they answer:
+    // their words mustn't outlive the account (as when unsending one).
+    // Events only use it to tell a snap from a photo, so they keep theirs.
+    const replies = await pair.ref.collection("messages").where("replyTo.senderId", "==", uid).get();
+    replies.docs
+      .filter((r) => r.get("senderId") !== uid && r.get("type") !== "event")
+      .forEach((r) => quiet(writer.update(r.ref, {"replyTo.preview": UNSENT_PREVIEW})));
+    // Reactions they left on the partner's messages.
+    const reactedMessages = await pair.ref.collection("messages").where(`reactions.${uid}`, "!=", null).get();
+    reactedMessages.docs
+      .filter((m) => m.get("senderId") !== uid)
+      .forEach((m) => quiet(writer.update(m.ref, {[`reactions.${uid}`]: FieldValue.delete()})));
+    quiet(writer.delete(pair.ref.collection("chatState").doc(uid)));
+    const nights = await pair.ref.collection("goodnights").get();
+    nights.docs.forEach((n) => quiet(writer.update(n.ref, {[`entries.${uid}`]: FieldValue.delete()})));
+    await b.deleteFiles({prefix: `pairs/${pair.id}/audio/${uid}/`});
+    // Their mood history.
+    const moods = await pair.ref.collection("moods").where("uid", "==", uid).get();
+    moods.docs.forEach((m) => quiet(writer.delete(m.ref)));
+    // Reactions this user left on the partner's items.
+    const reacted = await pair.ref.collection("items").where(`reactions.${uid}`, "!=", null).get();
+    reacted.docs.forEach((d) => quiet(writer.update(d.ref, {[`reactions.${uid}`]: FieldValue.delete()})));
+    quiet(writer.update(pair.ref, {[`latestItemByUser.${uid}`]: FieldValue.delete()}));
+    await writer.close();
+  }
+
+  await deleteQuery(db.collection("usage").where("uid", "==", uid));
+  await deleteQuery(db.collection("invites").where("inviterUid", "==", uid));
+  await Promise.all([
+    db.doc(`devices/${uid}`).delete(),
+    db.doc(`entitlements/${uid}`).delete(),
+    db.doc(`inviteTries/${uid}`).delete(),
+    db.recursiveDelete(db.doc(`users/${uid}`)),
+    b.deleteFiles({prefix: `users/${uid}/`}),
+    b.deleteFiles({prefix: `exports/${uid}/`}),
+  ]);
+  try {
+    await getAuth().deleteUser(uid);
+  } catch (e) {
+    logger.error("Auth deleteUser failed", {uid, e});
+  }
+  logger.info("Account deleted", {uid});
+  return {ok: true};
+}
 
 /**
  * Daily: delete pairs whose post-unpair export window has passed, old

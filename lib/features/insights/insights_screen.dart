@@ -181,7 +181,7 @@ class InsightsScreen extends ConsumerWidget {
     }
     final now = DateTime.now();
     final since = d.pair.anniversary ?? d.pair.pairedAt;
-    final days = DateTime(now.year, now.month, now.day).difference(DateTime(since.year, since.month, since.day)).inDays;
+    final days = daysBetween(since, now);
     final couple = d.pair.mode == PairMode.couple;
 
     return Scaffold(

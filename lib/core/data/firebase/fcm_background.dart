@@ -237,7 +237,7 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
     }
   }
 
-  if (notify) {
+  if (notify && await claimNotice(notifiedItemKey, itemId)) {
     final what = switch (itemType) {
       'note' => 'a note',
       'doodle' => 'a doodle',
@@ -246,7 +246,7 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
     };
     final name = senderName.isEmpty ? 'Your person' : senderName;
     await _show(
-      id: itemId.hashCode,
+      id: 1001, // the running app's slot for this notification too
       channelId: CloserChannels.partnerItems,
       title: '$name sent you $what',
       body: caption.isNotEmpty ? caption : "It's on your home screen 💞",
@@ -269,10 +269,10 @@ Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async
     await HomeWidget.saveWidgetData<String>(WidgetKeys.partnerName, senderName);
   }
   await HomeWidget.updateWidget(qualifiedAndroidName: WidgetReceivers.partnerPhoto);
-  if (notify) {
+  if (notify && await claimNotice(notifiedTapKey, '${data['tapId'] ?? ''}')) {
     final name = senderName.isEmpty ? 'Your person' : senderName;
     await _show(
-      id: 'tap'.hashCode, // one tap notification at a time
+      id: 1002, // one tap notification at a time, the running app's slot too
       channelId: CloserChannels.taps,
       title: '$name ${kind.message} ${kind.emoji}',
       body: 'Tap back to let them know.',
@@ -318,7 +318,7 @@ const callBackAction = 'call_back';
 /// Push handler (background isolate) only: the running app uses
 /// NotificationService.showMissedCall.
 Future<void> showMissedCallNotification(String name) => _show(
-  id: 1007, // the chat notification's slot: it replaces the chat line
+  id: missedCallNoticeId, // its own slot: a later chat line mustn't replace it
   channelId: CloserChannels.chat,
   title: name,
   body: 'Missed call',
@@ -349,6 +349,23 @@ Future<bool> claimChatNotice(String messageId) async {
   await prefs.reload();
   if (prefs.getString(_announcedChatKey) == messageId) return false;
   await prefs.setString(_announcedChatKey, messageId);
+  return true;
+}
+
+/// Shared with the running app's LiveSync: the partner's latest item and
+/// tap already announced on this phone.
+const notifiedItemKey = 'notified_item';
+const notifiedTapKey = 'notified_tap';
+
+/// True the first time [id] is announced under [key] on this phone: the push
+/// handler and the running app both see a new item or tap, and only the
+/// first one to get here shows it.
+Future<bool> claimNotice(String key, String id) async {
+  if (id.isEmpty) return true;
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.reload();
+  if (prefs.getString(key) == id) return false;
+  await prefs.setString(key, id);
   return true;
 }
 

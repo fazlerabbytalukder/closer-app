@@ -48,6 +48,9 @@ export const RING_MS = 45_000;
 /** Shortest gap between two calls one person starts. */
 export const START_GAP_MS = 3_000;
 
+/** How long an Accept tapped on the ringing screen holds off the caller's ring-out. */
+export const PICKING_UP_MS = 40_000;
+
 /** An Agora token is good for this long; the app renews it (renewCallToken). */
 const TOKEN_SECONDS = 4 * 3600;
 
@@ -60,6 +63,7 @@ interface CallDoc {
   createdAt?: Timestamp;
   answeredAt?: Timestamp | null;
   ringingAt?: Timestamp | null;
+  pickingUpAt?: Timestamp | null;
 }
 
 /** Agora wants a number per person: 1 and 2, by place in the pair. */
@@ -232,7 +236,12 @@ export const callRinging = onCall({...CALLABLE_OPTS, invoker: "public"}, async (
   const ringing = await db.runTransaction(async (tx) => {
     const call = (await tx.get(callRef)).data() as CallDoc | undefined;
     if (!call || call.calleeId !== uid || call.status !== "ringing") return false;
-    if (!call.ringingAt) tx.update(callRef, {ringingAt: FieldValue.serverTimestamp()});
+    // pickingUp: Accept was tapped and the app is starting (answerCall comes
+    // next): the caller's ring-out leaves the call alone for a while.
+    const update: Record<string, unknown> = {};
+    if (!call.ringingAt) update.ringingAt = FieldValue.serverTimestamp();
+    if (req.data?.pickingUp === true) update.pickingUpAt = FieldValue.serverTimestamp();
+    if (Object.keys(update).length > 0) tx.update(callRef, update);
     return true;
   });
   return {ringing};
@@ -335,6 +344,10 @@ export const endCall = onCall(CALL_OPTS, async (req) => {
       // Answered, but the audio never connected: nobody talked.
       return reason === "failed" ? "missed" : "ended";
     }
+    // The caller's ring ran out just as the callee tapped Accept: wait for
+    // their app to answer (the caller asks again a little later).
+    if (reason === "timeout" && c.callerId === uid && c.pickingUpAt
+      && Date.now() - c.pickingUpAt.toMillis() < PICKING_UP_MS) return null;
     // Still ringing: the callee said no, or the caller gave up / timed out.
     // "failed": the callee couldn't take it (microphone blocked): not a no.
     return c.calleeId === uid && reason !== "timeout" && reason !== "failed" ? "declined" : "missed";

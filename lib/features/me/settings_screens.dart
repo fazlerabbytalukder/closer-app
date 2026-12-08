@@ -227,13 +227,41 @@ Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
   // Read these now: once the account is gone the router leaves this screen.
   final backend = ref.read(backendProvider);
   final flags = ref.read(onboardingFlagsProvider.notifier);
-  showToast(context, 'Deleting your account…', icon: Icons.hourglass_top_rounded);
-  // The widgets and onboarding are reset only once it worked: resetting them
-  // first moved a paired user off this screen and the delete never ran.
-  if (!await runAction(context, backend.deleteAccount)) return;
-  await WidgetBridge.clear();
-  await flags.clear();
-  await _clearPhone();
+  final deleting = ref.read(accountDeletingProvider.notifier);
+  final nav = Navigator.of(context, rootNavigator: true);
+  // It can take minutes: a progress the user can't dismiss, and the router
+  // holds still meanwhile, so a failure is still shown here.
+  deleting.value = true;
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => const PopScope(
+      canPop: false,
+      child: AlertDialog(
+        content: Row(
+          children: [
+            SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5)),
+            SizedBox(width: 16),
+            Expanded(child: Text('Deleting your account… This can take a few minutes.')),
+          ],
+        ),
+      ),
+    ),
+  );
+  bool ok;
+  try {
+    // The widgets and onboarding are reset only once it worked: resetting
+    // them first moved a paired user off this screen and the delete never ran.
+    ok = context.mounted && await runAction(context, backend.deleteAccount);
+  } finally {
+    nav.pop();
+  }
+  if (ok) {
+    await WidgetBridge.clear();
+    await flags.clear();
+    await _clearPhone();
+  }
+  deleting.value = false;
 }
 
 /// Exports the memories (of [pairId], or the current pair) and opens the

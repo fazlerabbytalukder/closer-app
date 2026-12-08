@@ -588,6 +588,18 @@ final myWidgetThemeProvider = Provider<String>((ref) {
   return myWidgetTheme(ref);
 });
 
+/// True while this phone deletes the account: the router stays put (the
+/// server unpairs first, which would otherwise jump to pairing mid-delete).
+class AccountDeleting extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  bool get value => state;
+  set value(bool v) => state = v;
+}
+
+final accountDeletingProvider = NotifierProvider<AccountDeleting, bool>(AccountDeleting.new);
+
 /// Whether the pre-sign-in intro (onboarding 1-3) has been seen. Kept apart
 /// from [OnboardingFlags] so signing out does not replay it.
 class IntroSeen extends Notifier<bool> {

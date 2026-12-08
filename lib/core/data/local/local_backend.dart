@@ -915,7 +915,7 @@ class LocalBackend implements CloserBackend {
   /// Offline demo: unpairing deletes everything right away, so there's
   /// nothing left to save.
   @override
-  Future<({String pairId, String partnerName, DateTime until})?> recentPair() async => null;
+  Future<({String pairId, String partnerName, bool partnerDeleted, DateTime until})?> recentPair() async => null;
 
   /// Offline demo: the simulated partner confirms right away.
   @override

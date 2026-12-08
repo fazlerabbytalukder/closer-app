@@ -80,7 +80,7 @@ test("an all-day event reminded at a picked time: that once, never 'It's time!' 
   const once = planTimedReminder(day, at, 240, false, now, true);
   assert.equal(once.isMoment, false);
   assert.equal(once.next, null, "nothing at midnight");
-  const yearly = planTimedReminder(day, at, 240, true, now, true);
+  const yearly = planTimedReminder(day, at, 240, true, now, true, "Asia/Dhaka");
   assert.equal(yearly.next.toISOString(), "2027-12-07T14:00:00.000Z", "same time next year");
 });
 
@@ -92,4 +92,20 @@ test("a yearly 29 February: the 28th in other years, back on the 29th in leap ye
   const r = planTimedReminder(first, new Date("2027-02-28T18:00:00Z"), 0, true, new Date("2027-02-28T18:00:05Z"));
   assert.equal(r.occurrence.toISOString(), "2027-02-28T18:00:00.000Z");
   assert.equal(r.next.toISOString(), "2028-02-29T18:00:00.000Z");
+});
+
+test("yearly reminders keep the creator's calendar day and clock (east of UTC, DST)", () => {
+  const {planTimedReminder, nextOccurrence} = createRequire(import.meta.url)("../lib/streaks.js");
+  // 1 March all day in Dhaka (18:00 UTC on 28 Feb), reminded at 20:00 the evening before.
+  const day = new Date("2027-02-28T18:00:00Z");
+  const at = new Date("2027-02-28T14:00:00Z");
+  const y = planTimedReminder(day, at, 240, true, new Date("2027-02-28T14:00:05Z"), true, "Asia/Dhaka");
+  // 2028 is a leap year: still the evening of 29 Feb, before 1 March.
+  assert.equal(y.next.toISOString(), "2028-02-29T14:00:00.000Z");
+  // A week before 2 April 19:00 in London rings at 19:00 London time next year too.
+  const ev = new Date("2027-04-02T18:00:00Z"); // 19:00 BST
+  const l = planTimedReminder(ev, ev, 10080, true, new Date("2027-04-02T18:00:05Z"), false, "Europe/London");
+  assert.equal(l.next.toISOString(), "2028-03-26T18:00:00.000Z", "26 Mar 2028 is BST: 19:00 local");
+  // A first date more than a year away: that one, not this year's.
+  assert.equal(nextOccurrence("2028-05-01", true, "2026-12-08"), "2028-05-01");
 });

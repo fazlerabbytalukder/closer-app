@@ -24,6 +24,9 @@ import {
   notifyMany,
   getUser,
   nextLocalMidnight,
+  safeTz,
+  tzOffsetMs,
+  zoned,
 } from "./common";
 
 export const MILESTONES = [1, 3, 7, 14, 30, 60, 100, 365];
@@ -369,7 +372,8 @@ export async function streakHour(
 
 /** Next occurrence of a countdown date key (yyyy-mm-dd) on/after [today]. */
 export function nextOccurrence(dateKey: string, repeatsYearly: boolean, today: string): string {
-  if (!repeatsYearly) return dateKey;
+  // Not yet come round once (a first date more than a year away): that one.
+  if (!repeatsYearly || dateKey >= today) return dateKey;
   const [, m, d] = dateKey.split("-");
   let year = Number(today.slice(0, 4));
   let key = dayInYear(year, m, d);
@@ -509,14 +513,38 @@ export function describeLead(ms: number): string {
   return unit(mins, "minute");
 }
 
-/** [d] moved [years] on; 29 February lands on the 28th in years without one. */
-function yearsLater(d: Date, years: number): Date {
-  const n = new Date(d.getTime());
-  n.setUTCDate(1);
-  n.setUTCFullYear(d.getUTCFullYear() + years);
-  const last = new Date(Date.UTC(n.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
-  n.setUTCDate(Math.min(d.getUTCDate(), last));
-  return n;
+/** The instant the clocks in [tz] show y-m-d h:min (day may over/underflow). */
+function instantAt(tz: string, y: number, m: number, d: number, h: number, min: number): Date {
+  const wall = Date.UTC(y, m - 1, d, h, min);
+  const guess = new Date(wall - tzOffsetMs(new Date(wall), tz));
+  return new Date(wall - tzOffsetMs(guess, tz));
+}
+
+/**
+ * [d] moved [years] on, on the calendar and clock in [tz] (where the event
+ * was set); 29 February lands on the 28th in years without one.
+ */
+function yearsLater(d: Date, years: number, tz: string): Date {
+  const z = zoned(d, tz);
+  const y = z.year + years;
+  const last = new Date(Date.UTC(y, z.month, 0)).getUTCDate();
+  return instantAt(tz, y, z.month, Math.min(z.day, last), z.hour, z.minute);
+}
+
+/** [minutes] before [moment]: whole days by the calendar in [tz], like the app. */
+function leadBefore(moment: Date, minutes: number, tz: string): Date {
+  const z = zoned(moment, tz);
+  const days = Math.floor(minutes / 1440);
+  const day = instantAt(tz, z.year, z.month, z.day - days, z.hour, z.minute);
+  return new Date(day.getTime() - (minutes % 1440) * 60000);
+}
+
+/** An all-day event's picked clock time, [minutes] before its midnight, by the calendar in [tz]. */
+function clockBefore(midnight: Date, minutes: number, tz: string): Date {
+  const z = zoned(midnight, tz);
+  const days = Math.ceil(minutes / 1440);
+  const clock = days * 1440 - minutes;
+  return instantAt(tz, z.year, z.month, z.day - days, Math.floor(clock / 60), clock % 60);
 }
 
 /**
@@ -531,26 +559,27 @@ export function planTimedReminder(
   repeatsYearly: boolean,
   now: Date,
   allDay = false,
+  tz = "UTC",
 ): {occurrence: Date; isMoment: boolean; next: Date | null} {
   // Each year counted from the first one, so a leap day is back on the 29th.
   let years = 0;
   let occurrence = eventAt;
   if (repeatsYearly) {
-    while (occurrence.getTime() < remindAt.getTime() - 30000) occurrence = yearsLater(eventAt, ++years);
+    while (occurrence.getTime() < remindAt.getTime() - 30000) occurrence = yearsLater(eventAt, ++years, tz);
   }
   if (allDay) {
     // An all-day event reminded at a picked time: just that, never "It's
     // time!" at midnight (the morning job says "It's today").
-    const following = yearsLater(eventAt, years + 1);
-    return {occurrence, isMoment: false, next: repeatsYearly ? new Date(following.getTime() - remindMinutes * 60000) : null};
+    const following = yearsLater(eventAt, years + 1, tz);
+    return {occurrence, isMoment: false, next: repeatsYearly ? clockBefore(following, remindMinutes, tz) : null};
   }
   const isMoment = remindAt.getTime() >= occurrence.getTime() - 30000;
   let next: Date | null;
   if (!isMoment) {
     next = occurrence;
   } else if (repeatsYearly) {
-    const following = yearsLater(eventAt, years + 1);
-    const before = new Date(following.getTime() - remindMinutes * 60000);
+    const following = yearsLater(eventAt, years + 1, tz);
+    const before = leadBefore(following, remindMinutes, tz);
     next = remindMinutes > 0 && before > now ? before : following;
   } else {
     next = null;
@@ -592,7 +621,9 @@ export const countdownTimedReminders = onSchedule(
         }
         const minutes = typeof data.remindMinutesBefore === "number" ? data.remindMinutesBefore : 0;
         const allDay = data.hasTime !== true;
-        const plan = planTimedReminder(data.date.toDate(), remindTs.toDate(), minutes, data.repeatsYearly === true, now, allDay);
+        // Dates were set on the creator's phone: its calendar decides next year's.
+        const tz = safeTz(pair.memberTimezones?.[data.createdBy as string] ?? pair.timezone);
+        const plan = planTimedReminder(data.date.toDate(), remindTs.toDate(), minutes, data.repeatsYearly === true, now, allDay, tz);
         tx.update(c.ref, {
           nextRemindAt: plan.next ? Timestamp.fromDate(plan.next) : FieldValue.delete(),
           lastRemindedFor: `${plan.occurrence.toISOString()}:${plan.isMoment ? 0 : minutes}`,

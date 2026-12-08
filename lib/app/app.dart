@@ -197,6 +197,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     void openCall(String id) {
       // The accept can arrive twice (event + app start): open it once.
       if (CallScreen.current == id || !opening.add(id)) return;
+      unawaited(CallRinger.pickingUp(id));
       // On a cold start the redirect sends every route back to /splash
       // while sign-in loads, which would close the call screen (and its
       // dispose hangs up). Open it once the app has left the splash, and

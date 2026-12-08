@@ -372,6 +372,24 @@ abstract final class CallRinger {
     unawaited(_confirmRinging(callId));
   }
 
+  /// Accept was tapped on the ringing screen: tell the server at once, so
+  /// the caller's ring-out doesn't end the call while this app starts up.
+  static Future<void> pickingUp(String callId) async {
+    try {
+      if (FirebaseAuth.instance.currentUser == null) {
+        await FirebaseAuth.instance
+            .authStateChanges()
+            .firstWhere((u) => u != null)
+            .timeout(const Duration(seconds: 10));
+      }
+      await FirebaseFunctions.instanceFor(
+        region: 'europe-west1',
+      ).httpsCallable('callRinging').call<Object?>({'callId': callId, 'pickingUp': true});
+    } on Object catch (e) {
+      CallLog.problem('picking up', e);
+    }
+  }
+
   static Future<void> _confirmRinging(String callId) async {
     try {
       // In the background isolate sign-in is restored a moment after start.
@@ -469,6 +487,11 @@ abstract final class CallRinger {
 /// ringing screen runs without it). Registered from main().
 @pragma('vm:entry-point')
 Future<void> callkitBackgroundHandler(CallEvent event) async {
+  if (event case CallEventActionCallAccept(:final callKitParams)) {
+    await initCloserFirebase();
+    await CallRinger.pickingUp(callKitParams.id);
+    return;
+  }
   final (String id, String? reason) = switch (event) {
     CallEventActionCallDecline(:final callKitParams) => (callKitParams.id, 'decline'),
     CallEventActionCallTimeout(:final id) => (id, 'timeout'),

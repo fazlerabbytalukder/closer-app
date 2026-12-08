@@ -440,8 +440,7 @@ String _nextGameText(BuildContext context, GameSchedule s, String? me, String na
   final now = DateTime.now();
   final next = s.nextRun(now);
   if (next == null) return 'Off';
-  final today = DateTime(now.year, now.month, now.day);
-  final day = DateTime(next.year, next.month, next.day).difference(today).inDays;
+  final day = daysBetween(now, next);
   final when = !next.isAfter(now)
       ? 'Soon'
       : '${switch (day) {

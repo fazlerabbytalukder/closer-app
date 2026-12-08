@@ -63,7 +63,7 @@ abstract class CloserBackend {
 
   /// The pair left within the last 7 days, whose memories can still be
   /// exported until `until` — or null.
-  Future<({String pairId, String partnerName, DateTime until})?> recentPair();
+  Future<({String pairId, String partnerName, bool partnerDeleted, DateTime until})?> recentPair();
 
   Stream<Pair?> watchPair(String pairId);
 

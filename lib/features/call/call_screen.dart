@@ -469,7 +469,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   /// Nobody picked up in time. If they answered just as the ring ran out,
   /// the server says so and the call goes on ("Connecting…" comes with the
   /// call's update) instead of ending on "No answer".
-  Future<void> _ringOut() async {
+  Future<void> _ringOut({int wait = 0}) async {
     final id = _callId;
     String? current;
     if (id != null) {
@@ -481,6 +481,13 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     }
     if (!mounted || _closing) return;
     if (current == 'accepted' || _phase != _Phase.ringing) return;
+    // They tapped Accept and their app is starting: give it a little longer.
+    if (current == 'ringing' && wait < 2) {
+      await Future<void>.delayed(const Duration(seconds: 15));
+      if (!mounted || _closing || _phase != _Phase.ringing) return;
+      await _ringOut(wait: wait + 1);
+      return;
+    }
     await _finish('No answer');
   }
 

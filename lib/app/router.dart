@@ -78,6 +78,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(onboardingFlagsProvider, bump)
     ..listen(introSeenProvider, bump)
     ..listen(splashGateProvider, bump)
+    ..listen(accountDeletingProvider, bump)
     ..onDispose(refresh.dispose);
 
   final pushGuard = DuplicatePushGuard();
@@ -99,6 +100,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         final code = state.pathParameters['code'];
         if (code != null) ref.read(pendingInviteProvider.notifier).set(code);
       }
+
+      // Deleting the account: stay on the progress until it's done.
+      if (ref.read(accountDeletingProvider)) return null;
 
       // Branded splash stays up for a beat on cold start.
       if (!ref.read(splashGateProvider) && loc == '/splash') return null;

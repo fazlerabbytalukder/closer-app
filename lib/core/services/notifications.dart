@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' show Color;
 
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/push_types.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -120,7 +121,8 @@ class NotificationService {
     title: name,
     body: 'Missed call',
     route: '/chat',
-    id: 1007, // the chat notification's slot
+    // Its own slot: a chat message after it mustn't take "Call back" away.
+    id: missedCallNoticeId,
     actions: const [AndroidNotificationAction('call_back', 'Call back', showsUserInterface: true)],
   );
 
@@ -149,6 +151,7 @@ class NotificationService {
   Future<void> cancelChat() async {
     try {
       await _plugin.cancel(id: 1007);
+      await _plugin.cancel(id: missedCallNoticeId);
     } on Object catch (e) {
       debugPrint('cancelChat: $e');
     }

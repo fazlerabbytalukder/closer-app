@@ -33,6 +33,12 @@ DateTime wallClockIn(String timezone, [DateTime? at]) {
   return DateTime(t.year, t.month, t.day, t.hour, t.minute, t.second);
 }
 
+/// Calendar days from [from]'s date to [to]'s (negative if earlier). On UTC
+/// dates: a local midnight-to-midnight span is 23 h across the spring clock
+/// change, which `Duration.inDays` would round down.
+int daysBetween(DateTime from, DateTime to) =>
+    DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
+
 /// yyyy-mm-dd of [d]'s fields.
 String dayKey(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

@@ -1464,8 +1464,7 @@ class Countdown {
   }
 
   int daysLeft(DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
-    return nextOccurrence(now).difference(today).inDays;
+    return daysBetween(now, nextOccurrence(now));
   }
 
   /// When the next notification is due: the reminder before the moment,
