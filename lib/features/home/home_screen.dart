@@ -388,7 +388,7 @@ List<_Ritual> _ritualsFor(BuildContext context, WidgetRef ref, AppUser me, Pair 
       subtitle: 'Land on $name’s home screen',
       done: _isToday(pair.latestItemByUser[me.uid]?.sentAt),
       tint: Brand.pinkTint,
-      onTap: () => context.push('/send'),
+      onTap: () => context.go('/compose'),
     ),
     (
       icon: AppIcons.wbSunny,

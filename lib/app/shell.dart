@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
 
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -8,8 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Soft gradient backdrop + a floating dock, with the raised Send button in
-/// the centre (plan 9.3).
+/// Soft gradient backdrop + a floating notched dock (plan 9.3).
 class AppShell extends StatelessWidget {
   const AppShell({required this.shell, super.key});
 
@@ -18,262 +18,372 @@ class AppShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void go(int branch) {
-      unawaited(HapticFeedback.selectionClick());
+      unawaited(branch == 2 ? HapticFeedback.mediumImpact() : HapticFeedback.selectionClick());
       shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
     }
 
-    // Branch indices: 0 home, 1 together, 2 memories, 3 me. Dock slots skip
-    // the Send button in slot 2.
     return Scaffold(
       extendBody: true,
       backgroundColor: Colors.transparent,
       body: SoftBackground(child: shell),
-      bottomNavigationBar: _Dock(
-        selectedSlot: const [0, 1, 3, 4][shell.currentIndex],
-        children: [
-          _NavItem(
-            icon: AppIcons.home,
-            selectedIcon: AppIcons.homeFilled,
-            label: 'Home',
-            selected: shell.currentIndex == 0,
-            onTap: () => go(0),
-          ),
-          _NavItem(
-            icon: AppIcons.favorite,
-            selectedIcon: AppIcons.favoriteFilled,
-            label: 'Together',
-            selected: shell.currentIndex == 1,
-            onTap: () => go(1),
-          ),
-          const _SendButton(),
-          _NavItem(
-            icon: AppIcons.image,
-            selectedIcon: AppIcons.imageFilled,
-            label: 'Memories',
-            selected: shell.currentIndex == 2,
-            onTap: () => go(2),
-          ),
-          _NavItem(
-            icon: AppIcons.person,
-            selectedIcon: AppIcons.personFilled,
-            label: 'Me',
-            selected: shell.currentIndex == 3,
-            onTap: () => go(3),
-          ),
+      bottomNavigationBar: _NotchDock(
+        selected: shell.currentIndex,
+        onSelect: go,
+        tabs: const [
+          _Tab(AppIcons.home, AppIcons.homeFilled, 'Home'),
+          _Tab(AppIcons.favorite, AppIcons.favoriteFilled, 'Together'),
+          _Tab(AppIcons.add, AppIcons.add, 'Send to their widget'),
+          _Tab(AppIcons.image, AppIcons.imageFilled, 'Memories'),
+          _Tab(AppIcons.person, AppIcons.personFilled, 'Me'),
         ],
       ),
     );
   }
 }
 
-/// Floating white dock (Figma: 358 × 68 pill with a violet glow); the Send
-/// button rises above it. A soft pill slides to the selected tab.
-class _Dock extends StatelessWidget {
-  const _Dock({required this.selectedSlot, required this.children});
+class _Tab {
+  const _Tab(this.icon, this.selectedIcon, this.label);
 
-  /// Slot of the selected tab (the Send button is the middle slot).
-  final int selectedSlot;
-  final List<Widget> children;
+  final IconData icon;
+  final IconData selectedIcon;
+  final String label;
+}
 
-  static const _height = 80.0;
-  static const _dockHeight = 68.0;
-  static const _pillTop = 9.0;
-  static const _pillSize = Size(56, 32);
+/// Floating purple dock with a bubble sunk into a smooth notch under the
+/// current tab (the middle "+" is the Send tab). Switching: the old icon
+/// drops back into the bar, the bubble and its notch glide over, then the
+/// new icon rises into the bubble.
+class _NotchDock extends StatefulWidget {
+  const _NotchDock({required this.selected, required this.onSelect, required this.tabs});
+
+  /// Branch index (0 home, 1 together, 2 send, 3 memories, 4 me), which is
+  /// also the dock slot.
+  final int selected;
+  final ValueChanged<int> onSelect;
+  final List<_Tab> tabs;
+
+  static const slots = 5;
+
+  /// Space above the bar for the bubble's top.
+  static const top = 10.0;
+  static const barHeight = 62.0;
+  static const height = top + barHeight;
+  static const barRadius = 20.0;
+
+  /// Keeps the outer slots' notches clear of the bar's round corners.
+  static const sidePadding = 38.0;
+
+  static const bubbleRadius = 22.0;
+
+  /// Bubble centre: sunk into the bar, only its top peeks above (as in the
+  /// reference).
+  static const bubbleY = top + 19;
+
+  /// The notch hugs the bubble with this gap...
+  static const notchRadius = bubbleRadius + 5;
+
+  /// ...and flares out this far either side at the bar's top edge.
+  static const notchHalfWidth = notchRadius + 27;
+
+  /// How far a selected icon rises (bar middle to bubble middle).
+  static const lift = top + barHeight / 2 - bubbleY;
+
+  @override
+  State<_NotchDock> createState() => _NotchDockState();
+}
+
+class _NotchDockState extends State<_NotchDock> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 640), value: 1);
+
+  /// Bubble slots the current move goes between.
+  late int _from = widget.selected;
+  late int _to = _from;
+
+  @override
+  void didUpdateWidget(_NotchDock old) {
+    super.didUpdateWidget(old);
+    final target = widget.selected;
+    if (target != _to) {
+      // Start from wherever the bubble is heading, so quick taps chain.
+      _from = _to;
+      _to = target;
+      _c.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  /// Old icon drops, bubble glides, new icon rises.
+  static const _drop = Interval(0, 0.32, curve: Curves.easeIn);
+  static const _glide = Interval(0.1, 0.8, curve: Curves.easeInOutCubic);
+  static const _rise = Interval(0.6, 1, curve: Curves.easeOutBack);
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final slots = children.length;
+    final colors = _DockColors.of(dark: dark);
     return Padding(
       padding: EdgeInsets.fromLTRB(Space.m, 0, Space.m, math.max(bottomInset, Space.m)),
       child: SizedBox(
-        height: _height,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              top: _height - _dockHeight,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: dark ? Brand.darkSurface : Colors.white,
-                  borderRadius: BorderRadius.circular(_dockHeight / 2),
-                  border: Border.all(
-                    color: dark ? Colors.white.withValues(alpha: 0.08) : Brand.grey200.withValues(alpha: 0.7),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: dark ? Colors.black.withValues(alpha: 0.45) : const Color(0x406A3DF0),
-                      blurRadius: 34,
-                      offset: const Offset(0, 18),
-                      spreadRadius: -12,
+        height: _NotchDock.height,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final slotW = (box.maxWidth - 2 * _NotchDock.sidePadding) / _NotchDock.slots;
+            double slotX(int slot) => _NotchDock.sidePadding + slotW * (slot + 0.5);
+            return AnimatedBuilder(
+              animation: _c,
+              builder: (context, _) {
+                final t = _c.value;
+                final x = lerpDouble(slotX(_from), slotX(_to), _glide.transform(t))!;
+                // How far each slot's icon is raised into the bubble (0..1).
+                double raised(int slot) {
+                  if (_from == _to) return slot == _to ? 1 : 0;
+                  if (slot == _to) return _rise.transform(t);
+                  if (slot == _from) return 1 - _drop.transform(t);
+                  return 0;
+                }
+
+                Widget item(int slot, double dx) {
+                  final tab = widget.tabs[slot];
+                  return _DockItem(
+                    icon: tab.icon,
+                    selectedIcon: tab.selectedIcon,
+                    label: tab.label,
+                    dx: dx,
+                    raised: raised(slot),
+                    selected: widget.selected == slot,
+                    colors: colors,
+                    onTap: () => widget.onSelect(slot),
+                  );
+                }
+
+                return Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      child: CustomPaint(painter: _DockPainter(notchX: x, colors: colors)),
                     ),
-                    if (!dark) const BoxShadow(color: Color(0x0F1E1B3A), blurRadius: 6, offset: Offset(0, 2)),
-                  ],
-                ),
-              ),
-            ),
-            // The sliding pill behind the selected tab's icon.
-            Positioned(
-              left: 0,
-              right: 0,
-              top: _height - _dockHeight + _pillTop,
-              height: _pillSize.height,
-              child: AnimatedAlign(
-                duration: const Duration(milliseconds: 380),
-                curve: Curves.easeOutBack,
-                alignment: Alignment(-1 + 2 * selectedSlot / (slots - 1), 0),
-                child: FractionallySizedBox(
-                  widthFactor: 1 / slots,
-                  child: Center(
-                    child: Container(
-                      width: _pillSize.width,
-                      height: _pillSize.height,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(_pillSize.height / 2),
-                        gradient: LinearGradient(
-                          colors: dark
-                              ? [Brand.blue300.withValues(alpha: 0.30), Brand.blue300.withValues(alpha: 0.16)]
-                              : const [Color(0xFFF3EEFF), Color(0xFFE4D9FF)],
+                    Positioned(
+                      left: x - _NotchDock.bubbleRadius,
+                      top: _NotchDock.bubbleY - _NotchDock.bubbleRadius,
+                      child: Container(
+                        width: _NotchDock.bubbleRadius * 2,
+                        height: _NotchDock.bubbleRadius * 2,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: colors.bubble,
+                          ),
+                          boxShadow: [
+                            BoxShadow(color: colors.bubbleGlow, blurRadius: 12, offset: const Offset(0, 5)),
+                          ],
                         ),
                       ),
                     ),
-                  ),
-                ),
-              ),
-            ),
-            Positioned.fill(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [for (final c in children) Expanded(child: c)],
-              ),
-            ),
-          ],
+                    // The outer slots' tap targets reach the bar's ends.
+                    Positioned.fill(
+                      child: Row(
+                        children: [
+                          for (var slot = 0; slot < _NotchDock.slots; slot++)
+                            SizedBox(
+                              width: slotW + (slot == 0 || slot == _NotchDock.slots - 1 ? _NotchDock.sidePadding : 0),
+                              child: item(
+                                slot,
+                                slot == 0
+                                    ? _NotchDock.sidePadding / 2
+                                    : (slot == _NotchDock.slots - 1 ? -_NotchDock.sidePadding / 2 : 0),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            );
+          },
         ),
       ),
     );
   }
 }
 
-/// A tab: filled icon in the primary colour over the sliding pill when
-/// selected, a quiet line icon otherwise.
-class _NavItem extends StatelessWidget {
-  const _NavItem({
+class _DockColors {
+  const _DockColors({
+    required this.bar,
+    required this.bubble,
+    required this.bubbleGlow,
+    required this.icon,
+    required this.iconOn,
+    required this.shadow,
+    required this.gap,
+  });
+
+  factory _DockColors.of({required bool dark}) => dark
+      ? const _DockColors(
+          bar: [Brand.darkSurfaceHigh, Brand.darkSurface],
+          bubble: [Brand.royalLight, Brand.royal],
+          bubbleGlow: Color(0x666A3DF0),
+          icon: Color(0x99FFFFFF),
+          iconOn: Colors.white,
+          shadow: Color(0x73000000),
+          gap: Brand.darkBg,
+        )
+      : const _DockColors(
+          bar: [Brand.royalLight, Brand.royal, Brand.blue700],
+          bubble: [Brand.royalLight, Brand.blue700],
+          bubbleGlow: Color(0x596A3DF0),
+          icon: Color(0xB3FFFFFF),
+          iconOn: Colors.white,
+          shadow: Color(0x666A3DF0),
+          gap: Color(0xFFF6F2FF),
+        );
+
+  final List<Color> bar;
+  final List<Color> bubble;
+  final Color bubbleGlow;
+  final Color icon;
+  final Color iconOn;
+  final Color shadow;
+
+  /// Fills the notch round the bubble, so whatever scrolls behind the dock
+  /// never shows through it.
+  final Color gap;
+}
+
+/// The bar: a rounded rectangle with a smooth notch at [notchX]. Each side
+/// of the notch is one S-curve, flat where it leaves the bar's top edge and
+/// meeting the ring round the bubble on its tangent, so there are no
+/// corners anywhere.
+class _DockPainter extends CustomPainter {
+  const _DockPainter({required this.notchX, required this.colors});
+
+  final double notchX;
+  final _DockColors colors;
+
+  static Path _bar(Size size) => Path()
+    ..addRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(0, _NotchDock.top, size.width, _NotchDock.barHeight),
+        const Radius.circular(_NotchDock.barRadius),
+      ),
+    );
+
+  /// The cut-out, closed above the bar.
+  static Path _cut(double x) {
+    const top = _NotchDock.top;
+    const r = _NotchDock.notchRadius;
+    const w = _NotchDock.notchHalfWidth;
+    const cy = _NotchDock.bubbleY;
+    // Where the S-curves meet the ring: a little below the bubble's middle,
+    // so the walls slope outwards instead of overhanging it.
+    const meet = 0.42; // radians below the horizontal
+    final mx = r * math.cos(meet);
+    final my = cy + r * math.sin(meet);
+    // Tangent of the ring there, heading down into the notch.
+    final tx = math.sin(meet);
+    final ty = math.cos(meet);
+    final pull = (my - top) * 0.62;
+    final flat = (w - mx) * 0.58;
+    return Path()
+      ..moveTo(x - w, top - 20)
+      ..lineTo(x - w, top)
+      ..cubicTo(x - w + flat, top, x - mx - tx * pull, my - ty * pull, x - mx, my)
+      ..arcTo(Rect.fromCircle(center: Offset(x, cy), radius: r), math.pi - meet, -(math.pi - 2 * meet), false)
+      ..cubicTo(x + mx + tx * pull, my - ty * pull, x + w - flat, top, x + w, top)
+      ..lineTo(x + w, top - 20)
+      ..close();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final whole = _bar(size);
+    canvas
+      ..drawShadow(whole, colors.shadow, 10, false)
+      ..drawPath(whole, Paint()..color = colors.gap);
+    final path = Path.combine(PathOperation.difference, whole, _cut(notchX));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..isAntiAlias = true
+        ..shader = LinearGradient(colors: colors.bar).createShader(Offset.zero & size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DockPainter old) => old.notchX != notchX || old.colors.bar != colors.bar;
+}
+
+/// A dock slot: a line icon in the bar, or its filled twin raised into the
+/// bubble.
+class _DockItem extends StatefulWidget {
+  const _DockItem({
     required this.icon,
     required this.selectedIcon,
     required this.label,
-    required this.selected,
+    required this.raised,
+    required this.colors,
     required this.onTap,
+    this.selected = false,
+    this.dx = 0,
   });
 
   final IconData icon;
   final IconData selectedIcon;
   final String label;
+
+  /// 0 = resting in the bar, 1 = up in the bubble.
+  final double raised;
+
   final bool selected;
+  final _DockColors colors;
   final VoidCallback onTap;
 
-  @override
-  Widget build(BuildContext context) {
-    final fg = selected ? context.cs.primary : Brand.grey500;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: ExcludeSemantics(
-          child: SizedBox(
-            height: _Dock._dockHeight,
-            child: Column(
-              children: [
-                const SizedBox(height: _Dock._pillTop),
-                SizedBox.fromSize(
-                  size: _Dock._pillSize,
-                  child: Center(
-                    child: AnimatedScale(
-                      scale: selected ? 1.08 : 1,
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeOutBack,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 200),
-                        transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
-                        child: AppIcon(selected ? selectedIcon : icon, key: ValueKey(selected), color: fg, size: 22),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: AnimatedDefaultTextStyle(
-                    duration: const Duration(milliseconds: 200),
-                    style: (context.tt.labelSmall ?? const TextStyle()).copyWith(
-                      color: fg,
-                      fontSize: 11.5,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    ),
-                    child: Text(label),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Raised round gradient button in the middle of the dock, ringed in the
-/// dock's colour so it looks set into it.
-class _SendButton extends StatefulWidget {
-  const _SendButton();
+  /// Nudges the icon sideways (the outer slots' tap targets are wider).
+  final double dx;
 
   @override
-  State<_SendButton> createState() => _SendButtonState();
+  State<_DockItem> createState() => _DockItemState();
 }
 
-class _SendButtonState extends State<_SendButton> {
+class _DockItemState extends State<_DockItem> {
   bool _down = false;
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final up = widget.raised.clamp(0.0, 1.0);
     return Semantics(
       button: true,
-      label: 'Send to their widget',
+      selected: widget.selected,
+      label: widget.label,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTapDown: (_) => setState(() => _down = true),
         onTapCancel: () => setState(() => _down = false),
         onTapUp: (_) => setState(() => _down = false),
-        onTap: () {
-          unawaited(HapticFeedback.mediumImpact());
-          unawaited(context.push('/send'));
-        },
+        onTap: widget.onTap,
         child: ExcludeSemantics(
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: AnimatedScale(
-              scale: _down ? 0.9 : 1,
-              duration: const Duration(milliseconds: 120),
-              child: Container(
-                width: 62,
-                height: 62,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Brand.royalLight, Brand.royal, Brand.blue700],
+          child: Padding(
+            padding: const EdgeInsets.only(top: _NotchDock.top),
+            child: Center(
+              child: Transform.translate(
+                offset: Offset(widget.dx, -_NotchDock.lift * widget.raised),
+                child: AnimatedScale(
+                  scale: _down ? 0.86 : 1 + 0.06 * up,
+                  duration: const Duration(milliseconds: 120),
+                  child: AppIcon(
+                    up > 0.5 ? widget.selectedIcon : widget.icon,
+                    size: 23,
+                    color: Color.lerp(widget.colors.icon, widget.colors.iconOn, up),
                   ),
-                  border: Border.all(color: dark ? Brand.darkSurface : Colors.white, width: 4),
-                  boxShadow: [
-                    BoxShadow(color: Brand.royal.withValues(alpha: 0.45), blurRadius: 18, offset: const Offset(0, 8)),
-                  ],
                 ),
-                child: const AppIcon(AppIcons.add, color: Colors.white, size: 28),
               ),
             ),
           ),

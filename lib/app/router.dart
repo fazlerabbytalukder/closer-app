@@ -170,6 +170,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             observers: [TapGuardObserver()],
             routes: [GoRoute(path: '/together', builder: (_, _) => const TogetherScreen())],
           ),
+          // The dock's middle "+": Send, with the dock still showing.
+          StatefulShellBranch(
+            observers: [TapGuardObserver()],
+            routes: [GoRoute(path: '/compose', builder: (_, _) => const SendTab())],
+          ),
           StatefulShellBranch(
             observers: [TapGuardObserver()],
             routes: [GoRoute(path: '/memories', builder: (_, _) => const MemoriesScreen())],

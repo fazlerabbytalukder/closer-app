@@ -93,7 +93,7 @@ class MemoriesScreen extends ConsumerWidget {
           if (items.isEmpty)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 130),
-              sliver: SliverToBoxAdapter(child: _EmptyScrapbook(onSend: () => context.push('/send'))),
+              sliver: SliverToBoxAdapter(child: _EmptyScrapbook(onSend: () => context.go('/compose'))),
             )
           else ...[
             const SliverPadding(

@@ -185,7 +185,7 @@ class PartnerProfileScreen extends ConsumerWidget {
                           icon: AppIcons.favorite,
                           label: 'Send love',
                           tone: SoftTone.pink,
-                          onTap: () => context.push('/send'),
+                          onTap: () => context.go('/compose'),
                         ),
                       ],
                     ).animate().fadeIn(delay: 120.ms, duration: 450.ms).slideY(begin: 0.12, end: 0),

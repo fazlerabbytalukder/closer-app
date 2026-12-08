@@ -428,10 +428,14 @@ class VioletPageHeader extends StatelessWidget {
     this.actions = const [],
     this.leadingIcon = AppIcons.arrowBack,
     this.leadingTooltip,
+    this.showLeading = true,
   });
 
   final String title;
   final Widget? child;
+
+  /// False on a page that is a dock tab: nothing to go back to.
+  final bool showLeading;
 
   /// The round button before the title: back arrow by default, or a close ✕.
   final IconData leadingIcon;
@@ -459,6 +463,7 @@ class VioletPageHeader extends StatelessWidget {
               children: [
                 Row(
                   children: [
+                    if (showLeading) ...[
                     Tooltip(
                       message: leadingTooltip ?? MaterialLocalizations.of(context).backButtonTooltip,
                       child: Material(
@@ -476,6 +481,7 @@ class VioletPageHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 12),
+                    ],
                     Expanded(
                       child: Text(
                         title,

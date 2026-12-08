@@ -53,10 +53,39 @@ const _stickerPacks = <(String, bool, List<String>)>[
   ('Seasonal', true, ['🎄', '🎃', '🌸', '☀️', '🍂', '❄️', '🐣', '🎆']),
 ];
 
+/// Send as the dock's middle tab (`/compose`): after each send it starts
+/// over with a blank page and goes back to Home.
+class SendTab extends StatefulWidget {
+  const SendTab({super.key});
+
+  @override
+  State<SendTab> createState() => _SendTabState();
+}
+
+class _SendTabState extends State<SendTab> {
+  var _round = 0;
+
+  @override
+  Widget build(BuildContext context) => SendScreen(
+    key: ValueKey(_round),
+    inTab: true,
+    onSent: () {
+      setState(() => _round++);
+      context.go('/home');
+    },
+  );
+}
+
 class SendScreen extends ConsumerStatefulWidget {
-  const SendScreen({super.key, this.initialTab, this.secret = false});
+  const SendScreen({super.key, this.initialTab, this.secret = false, this.inTab = false, this.onSent});
 
   final String? initialTab;
+
+  /// Shown as a dock tab: no close button, and room left for the dock.
+  final bool inTab;
+
+  /// Called after a successful send instead of closing the page.
+  final VoidCallback? onSent;
 
   /// Start with "Send as a secret admirer" switched on.
   final bool secret;
@@ -363,7 +392,8 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             : 'Sent to $name’s widget 💌',
         icon: queued ? AppIcons.scheduleSend : AppIcons.checkCircleFilled,
       );
-      context.pop();
+      final onSent = widget.onSent;
+      onSent != null ? onSent() : context.pop();
     }
   }
 
@@ -436,7 +466,9 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   Widget build(BuildContext context) {
     final name = ref.watch(partnerNameProvider);
     final left = ref.watch(sendsLeftProvider);
-    return DiscardGuard(isDirty: () => _hasDraft, child: _page(context, name, left));
+    final page = _page(context, name, left);
+    // As a tab the draft simply waits while another tab is open.
+    return widget.inTab ? page : DiscardGuard(isDirty: () => _hasDraft, child: page);
   }
 
   Widget _page(BuildContext context, String name, int? left) {
@@ -449,6 +481,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             title: 'Send',
             leadingIcon: AppIcons.close,
             leadingTooltip: 'Close',
+            showLeading: !widget.inTab,
             backdropHeight: 156,
             actions: [
               if (left != null)
@@ -496,7 +529,8 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+              // As a tab, clear the floating dock below.
+              padding: EdgeInsets.fromLTRB(20, 0, 20, widget.inTab ? 84 : 14),
               child: Column(
                 children: [
                   _OptionCard(
@@ -601,7 +635,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
         // The screen's own context: the Scaffold hides the keyboard from its body.
         final mq = MediaQuery.of(context);
         final height = c.maxHeight + mq.viewInsets.bottom - mq.viewPadding.bottom + mq.padding.bottom;
-        return _photoList(photo, height);
+        return _photoList(photo, height, c.maxHeight);
       },
     );
   }
@@ -611,7 +645,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   /// screen the square gives way so the caption isn't left below the fold.
   static const _belowPhoto = 26.0 + 70 + 14 + 64;
 
-  Widget _photoList(String? photo, double height) {
+  Widget _photoList(String? photo, double height, double room) {
     return ListView(
       // The violet header already covers the status bar.
       padding: EdgeInsets.zero,
@@ -620,8 +654,10 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
           // Pink "Share a moment" card with the mascot (Figma).
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            child: AspectRatio(
-              aspectRatio: 1,
+            // Square, but no taller than the room above the options (the
+            // Send tab leaves space for the dock).
+            child: SizedBox(
+              height: math.max(260, math.min(MediaQuery.sizeOf(context).width - 40, room - 32)),
               child: Container(
                 decoration: BoxDecoration(
                   color: const Color(0xFFFF9CCB),
