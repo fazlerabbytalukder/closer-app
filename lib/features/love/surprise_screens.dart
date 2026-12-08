@@ -195,7 +195,7 @@ class _TypeTile extends StatelessWidget {
                   info.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 15),
+                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -274,7 +274,7 @@ class _SurpriseForYouCard extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               'Tap to unwrap',
-                              style: context.tt.labelLarge?.copyWith(color: Brand.ink, fontWeight: FontWeight.w800),
+                              style: context.tt.labelLarge?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
                             ),
                           ],
                         ),
@@ -865,7 +865,7 @@ class _WhenOption extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 14.5),
+                    style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 14.5),
                   ),
                 ],
               ),

@@ -167,7 +167,7 @@ extension CloserThemeX on BuildContext {
 }
 
 abstract final class AppTheme {
-  /// Body font (Figma: Nunito 600/700/800).
+  /// Body font: Nunito, regular for body text, bold for titles and buttons, semibold for small labels.
   static const fontFamily = 'Nunito';
 
   /// Heading font (Figma: Fredoka SemiBold) for titles and big numbers.
@@ -271,13 +271,13 @@ abstract final class AppTheme {
       headlineSmall: TextStyle(fontFamily: display, fontSize: 24, fontWeight: FontWeight.w600, height: 1.2),
       titleLarge: TextStyle(fontFamily: display, fontSize: 20, fontWeight: FontWeight.w600, height: 1.25),
       titleMedium: TextStyle(fontFamily: display, fontSize: 17, fontWeight: FontWeight.w600, height: 1.3),
-      titleSmall: TextStyle(fontFamily: body, fontSize: 15, fontWeight: FontWeight.w800, height: 1.3),
-      bodyLarge: TextStyle(fontFamily: body, fontSize: 16, fontWeight: FontWeight.w600, height: 1.45),
-      bodyMedium: TextStyle(fontFamily: body, fontSize: 14, fontWeight: FontWeight.w600, height: 1.45),
-      bodySmall: TextStyle(fontFamily: body, fontSize: 12, fontWeight: FontWeight.w600, height: 1.4),
-      labelLarge: TextStyle(fontFamily: body, fontSize: 16, fontWeight: FontWeight.w800),
-      labelMedium: TextStyle(fontFamily: body, fontSize: 14, fontWeight: FontWeight.w800),
-      labelSmall: TextStyle(fontFamily: body, fontSize: 12, fontWeight: FontWeight.w700),
+      titleSmall: TextStyle(fontFamily: body, fontSize: 15, fontWeight: FontWeight.w700, height: 1.3),
+      bodyLarge: TextStyle(fontFamily: body, fontSize: 16, fontWeight: FontWeight.w400, height: 1.45),
+      bodyMedium: TextStyle(fontFamily: body, fontSize: 14, fontWeight: FontWeight.w400, height: 1.45),
+      bodySmall: TextStyle(fontFamily: body, fontSize: 12, fontWeight: FontWeight.w400, height: 1.4),
+      labelLarge: TextStyle(fontFamily: body, fontSize: 16, fontWeight: FontWeight.w700),
+      labelMedium: TextStyle(fontFamily: body, fontSize: 14, fontWeight: FontWeight.w600),
+      labelSmall: TextStyle(fontFamily: body, fontSize: 12, fontWeight: FontWeight.w600),
     );
     const controlShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Radii.control)));
     final text = base.apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
@@ -313,7 +313,7 @@ abstract final class AppTheme {
           foregroundColor: Colors.white,
           disabledBackgroundColor: dark ? Brand.royal.withValues(alpha: 0.3) : const Color(0xFFDCD3FB),
           disabledForegroundColor: dark ? Colors.white.withValues(alpha: 0.5) : const Color(0xFF8C7BD6),
-          textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+          textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
           elevation: 0,
         ),
       ),
@@ -322,7 +322,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, 52),
           shape: const StadiumBorder(),
-          textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+          textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
           foregroundColor: dark ? Brand.blue100 : Brand.royal,
           backgroundColor: dark ? Brand.royal.withValues(alpha: 0.18) : Brand.blue50,
           side: BorderSide.none,
@@ -333,7 +333,7 @@ abstract final class AppTheme {
           minimumSize: const Size(48, 44),
           shape: const StadiumBorder(),
           foregroundColor: dark ? Brand.blue100 : scheme.primary,
-          textStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w800),
+          textStyle: text.labelMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
       ),
       iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(shape: controlShape)),
@@ -412,7 +412,7 @@ abstract final class AppTheme {
         headerHeadlineStyle: text.headlineMedium?.copyWith(color: Colors.white, fontSize: 30),
         dividerColor: Colors.transparent,
         weekdayStyle: text.labelMedium?.copyWith(color: cc.muted),
-        dayStyle: text.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
+        dayStyle: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
         dayForegroundColor: WidgetStateProperty.resolveWith((s) {
           if (s.contains(WidgetState.selected)) return Colors.white;
           if (s.contains(WidgetState.disabled)) return scheme.onSurface.withValues(alpha: 0.3);
@@ -431,7 +431,7 @@ abstract final class AppTheme {
         ),
         // No ring on today: it showed as a pink border around the picked day.
         todayBorder: BorderSide.none,
-        yearStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w800),
+        yearStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
         yearForegroundColor: WidgetStateProperty.resolveWith((s) {
           if (s.contains(WidgetState.selected)) return Colors.white;
           if (s.contains(WidgetState.disabled)) return scheme.onSurface.withValues(alpha: 0.3);
@@ -485,7 +485,7 @@ abstract final class AppTheme {
         dialTextColor: WidgetStateColor.resolveWith(
           (s) => s.contains(WidgetState.selected) ? Colors.white : scheme.onSurface,
         ),
-        dialTextStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w800),
+        dialTextStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
         entryModeIconColor: dark ? Brand.blue300 : Brand.royal,
         cancelButtonStyle: _pickerCancel(text, dark, inPaddedDialog: true),
         confirmButtonStyle: _pickerConfirm(text, inPaddedDialog: true),

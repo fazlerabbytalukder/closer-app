@@ -96,7 +96,7 @@ class NightPill extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.tt.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                    style: context.tt.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
                   ),
                 ),
               ],

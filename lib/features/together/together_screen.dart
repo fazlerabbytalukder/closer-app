@@ -459,7 +459,7 @@ class _CountBadge extends StatelessWidget {
       decoration: BoxDecoration(color: _badgeColor, borderRadius: BorderRadius.circular(size / 2)),
       child: Text(
         label,
-        style: context.tt.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+        style: context.tt.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
       ),
     );
   }

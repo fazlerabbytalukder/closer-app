@@ -136,7 +136,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                     if (item != null) ...[const SizedBox(height: 14), Center(child: ReactionBar(item: item))],
                   ],
                   const SizedBox(height: 18),
-                  Text('Quick reply', style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                  Text('Quick reply', style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
@@ -223,7 +223,7 @@ class _QuickChip extends StatelessWidget {
               : Text(
                   label,
                   style: context.tt.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: dark ? Colors.white : Brand.ink,
                   ),
                 ),

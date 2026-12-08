@@ -151,7 +151,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                               q.carried ? 'STILL OPEN FROM YESTERDAY' : 'QUESTION OF THE DAY',
                               style: context.tt.labelSmall?.copyWith(
                                 color: const Color(0xFFC2185B),
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: 0.6,
                               ),
                             ),
@@ -172,7 +172,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                                 journey,
                                 style: context.tt.labelMedium?.copyWith(
                                   color: const Color(0xFF7A1640),
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -194,7 +194,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                               'Duosy',
                               style: context.tt.labelMedium?.copyWith(
                                 color: const Color(0xFF7A1640),
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ] else
@@ -255,7 +255,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                         ),
                         Text(
                           '${_ctrl.text.length}/280',
-                          style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w800),
+                          style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
                         ),
                       ],
                     ),
@@ -374,7 +374,7 @@ class _AnswerBubble extends StatelessWidget {
             decoration: BoxDecoration(shape: BoxShape.circle, color: mine ? const Color(0xFFFF8CC6) : Brand.royal),
             child: Text(
               initial,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14),
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
             ),
           ),
           const SizedBox(width: 10),
@@ -452,7 +452,7 @@ class _LockedAnswer extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w800),
+                      style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],
@@ -769,7 +769,7 @@ class _PackRow extends StatelessWidget {
                               '18+',
                               style: context.tt.labelSmall?.copyWith(
                                 color: SoftTone.pink.icon,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -792,7 +792,7 @@ class _PackRow extends StatelessWidget {
                         null => '${pack.questions.length} questions',
                         (day: final d, year: 1) => 'Day $d of ${pack.questions.length}',
                         (day: final d, year: final y) => 'Year $y · Day $d of ${pack.questions.length}',
-                      }, style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      }, style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
                     ),
                   ],
                 ),

@@ -1224,7 +1224,7 @@ class _KindTile extends StatelessWidget {
                     label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.tt.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w800),
+                    style: context.tt.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w700),
                   ),
                 ],
               ),
@@ -1270,7 +1270,7 @@ class _SourceButton extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   label,
-                  style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w800),
+                  style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -1312,7 +1312,7 @@ class _OptionCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                       if (subtitle != null)
                         Text(subtitle!, style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.3)),
                     ],
@@ -1405,7 +1405,7 @@ class _NoteField extends StatelessWidget {
             padding: const EdgeInsets.only(right: 16),
             child: Text(
               '${controller.text.length}/$maxLength',
-              style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w800),
+              style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
             ),
           ),
           suffixIconConstraints: const BoxConstraints(minHeight: 20, minWidth: 20),
@@ -1507,7 +1507,7 @@ class _FontPicker extends StatelessWidget {
                           label,
                           style: context.tt.labelLarge?.copyWith(
                             fontFamily: family,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: selected == id ? Colors.white : context.cs.onSurface,
                           ),
                         ),

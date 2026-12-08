@@ -91,7 +91,7 @@ class _TabSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = context.tt.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w800);
+    final label = context.tt.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w700);
     return Container(
       height: 52,
       padding: const EdgeInsets.all(5),

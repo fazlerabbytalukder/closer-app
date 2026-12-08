@@ -158,7 +158,7 @@ class WidgetChip extends StatelessWidget {
       text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(color: palette.text, fontWeight: FontWeight.w800, fontSize: fontSize),
+      style: TextStyle(color: palette.text, fontWeight: FontWeight.w700, fontSize: fontSize),
     ),
   );
 }
@@ -242,7 +242,7 @@ class WidgetHeartBadge extends StatelessWidget {
   );
 }
 
-const _onPhoto = TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11);
+const _onPhoto = TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11);
 const _onPhotoMuted = TextStyle(color: Color(0xD1FFFFFF), fontWeight: FontWeight.w600, fontSize: 9.5);
 
 /// Lays a small (2×2) widget out at its real size and scales it to fit, so
@@ -293,7 +293,7 @@ class PhotoWidgetPreview extends ConsumerWidget {
                     'Waiting for $name’s first photo',
                     textAlign: TextAlign.center,
                     maxLines: 2,
-                    style: TextStyle(color: p.text, fontWeight: FontWeight.w800, fontSize: 12),
+                    style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 12),
                   ),
                 ],
               )
@@ -347,7 +347,7 @@ class CountdownWidgetPreview extends ConsumerWidget {
                   const SizedBox(height: 6),
                   Text(
                     'Add a date',
-                    style: TextStyle(color: p.text, fontWeight: FontWeight.w800, fontSize: 11),
+                    style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 11),
                   ),
                 ],
               )
@@ -365,14 +365,14 @@ class CountdownWidgetPreview extends ConsumerWidget {
                   FittedBox(
                     child: Text(
                       days == 0 ? 'Today!' : '$days',
-                      style: TextStyle(color: p.text, fontWeight: FontWeight.w900, fontSize: 30, height: 1),
+                      style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 30, height: 1),
                     ),
                   ),
                   Text(
                     days == 0 ? c.title : '${days == 1 ? 'day' : 'days'} to ${c.title}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: p.muted, fontWeight: FontWeight.w800, fontSize: 9.5),
+                    style: TextStyle(color: p.muted, fontWeight: FontWeight.w700, fontSize: 9.5),
                   ),
                 ],
               ),
@@ -459,7 +459,7 @@ class FakeHomeScreen extends StatelessWidget {
               children: [
                 Text(
                   DateFormat(phoneUses24h ? 'H:mm' : 'h:mm').format(now),
-                  style: const TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 12),
+                  style: const TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 12),
                 ),
                 const SizedBox(width: 18),
                 Expanded(
@@ -467,7 +467,7 @@ class FakeHomeScreen extends StatelessWidget {
                     DateFormat('EEEE, d MMMM').format(now),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: ink, fontWeight: FontWeight.w800, fontSize: 12),
+                    style: const TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 12),
                   ),
                 ),
               ],

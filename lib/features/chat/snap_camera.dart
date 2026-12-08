@@ -339,7 +339,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
                                 _busy ? '0:${secondsLeft.toString().padLeft(2, '0')}' : '${_limit.inSeconds}s snap',
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),

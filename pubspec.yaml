@@ -115,7 +115,7 @@ flutter:
     - assets/sounds/ringback.wav
 
   fonts:
-    # Figma: Fredoka SemiBold for headings, Nunito 600/700/800 for everything else.
+    # Figma: Fredoka SemiBold for headings, Nunito 600/700 for everything else.
     - family: Fredoka
       fonts:
         - asset: assets/fonts/Fredoka/Fredoka-SemiBold.ttf
@@ -123,13 +123,11 @@ flutter:
     - family: Nunito
       fonts:
         - asset: assets/fonts/Nunito.ttf
-          weight: 400
+          weight: 200
         - asset: assets/fonts/Nunito/Nunito-SemiBold.ttf
           weight: 600
         - asset: assets/fonts/Nunito/Nunito-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Nunito/Nunito-ExtraBold.ttf
-          weight: 800
     # Duosy icons (all MIT): COCO (the Figma pack), Iconsax/Vuesax for what
     # COCO lacks and Fluent for the rest; see lib/core/ui/app_icons.dart.
     - family: CocoLine

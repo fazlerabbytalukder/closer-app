@@ -103,7 +103,7 @@ class _AnswerRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(question, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.3)),
+                Text(question, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.3)),
                 const SizedBox(height: 3),
                 Text.rich(
                   TextSpan(
@@ -277,7 +277,7 @@ class GamesScreen extends ConsumerWidget {
                                 children: [
                                   Text(
                                     g.subjectUid == me ? 'About you' : 'About $name',
-                                    style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                                    style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                                   ),
                                   Text(
                                     _statusText(g, me, name),
@@ -298,7 +298,7 @@ class GamesScreen extends ConsumerWidget {
                                 ),
                                 child: Text(
                                   'Your turn',
-                                  style: context.tt.labelSmall?.copyWith(color: _deepPink, fontWeight: FontWeight.w800),
+                                  style: context.tt.labelSmall?.copyWith(color: _deepPink, fontWeight: FontWeight.w700),
                                 ),
                               ),
                           ],
@@ -344,7 +344,7 @@ class _StatsCard extends StatelessWidget {
         children: [
           Text(
             value == null ? '–' : '$value%',
-            style: context.tt.headlineSmall?.copyWith(color: tone.icon, fontWeight: FontWeight.w800),
+            style: context.tt.headlineSmall?.copyWith(color: tone.icon, fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 2),
           Text(
@@ -364,7 +364,7 @@ class _StatsCard extends StatelessWidget {
               const IconTile(icon: AppIcons.insights, tone: SoftTone.mint, size: 36, filled: true),
               const SizedBox(width: 10),
               Expanded(
-                child: Text('Your scores', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                child: Text('Your scores', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               ),
               Text(
                 '${done.length} game${done.length == 1 ? '' : 's'}${perfect > 0 ? ' · $perfect perfect' : ''}',
@@ -411,7 +411,7 @@ class _SetupCard extends StatelessWidget {
         children: [
           IconTile(icon: icon, tone: tone, size: 40, filled: true),
           const SizedBox(height: 10),
-          Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           Text(
             subtitle,
             maxLines: 2,
@@ -625,7 +625,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                     children: [
                       Text(
                         guessing ? (q.preset ? '$name asked you ✍️' : 'What would $name say?') : 'About you',
-                        style: context.tt.labelMedium?.copyWith(color: Brand.ink, fontWeight: FontWeight.w800),
+                        style: context.tt.labelMedium?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -648,7 +648,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(q.options[o], style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                      child: Text(q.options[o], style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                     ),
                     Container(
                       width: 22,
@@ -746,14 +746,14 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                       children: [
                         Text(
                           '$guesserName scored',
-                          style: context.tt.titleSmall?.copyWith(color: Brand.ink, fontWeight: FontWeight.w800),
+                          style: context.tt.titleSmall?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
                         ),
                         Text(
                           '${g.score}/${g.questions.length}',
                           style: context.tt.displaySmall?.copyWith(
                             color: _deepPink,
                             fontSize: 56,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ).animate().scale(duration: 600.ms, curve: Curves.elasticOut),
                         Text(verdict, style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 22)),
@@ -763,7 +763,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
                           child: Text(
                             'How well do you know me? · Duosy',
-                            style: context.tt.labelSmall?.copyWith(color: _deepPink, fontWeight: FontWeight.w800),
+                            style: context.tt.labelSmall?.copyWith(color: _deepPink, fontWeight: FontWeight.w700),
                           ),
                         ),
                       ],
@@ -777,7 +777,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         const SizedBox(height: 22),
         Padding(
           padding: const EdgeInsets.only(left: 2, bottom: 10),
-          child: Text('The answers', style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          child: Text('The answers', style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
         ),
         // All answers in one white card, split by hairlines.
         _WhiteCard(

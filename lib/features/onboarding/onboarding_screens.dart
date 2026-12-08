@@ -159,7 +159,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                       TextSpan(
                                         text: 'Terms',
                                         style: TextStyle(
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           color: strong,
                                           decoration: TextDecoration.underline,
                                           decorationColor: strong,
@@ -169,7 +169,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                       TextSpan(
                                         text: 'Privacy Policy',
                                         style: TextStyle(
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           color: strong,
                                           decoration: TextDecoration.underline,
                                           decorationColor: strong,
@@ -292,7 +292,7 @@ class _MissYouTile extends StatelessWidget {
             'Miss you!',
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontSize: 13,
               color: Colors.white,
             ),
@@ -394,7 +394,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         'Your name',
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontSize: 12,
                           color: dark ? const Color(0xFFB9A6FF) : Brand.royal,
                         ),
@@ -547,7 +547,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 'Your name',
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 14,
                                   color: context.cs.onSurface,
                                 ),
@@ -707,7 +707,7 @@ class _EditPhotoCard extends StatelessWidget {
                         'Tap the photo to change it',
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontSize: 14,
                           color: Brand.ink,
                         ),
@@ -1133,7 +1133,7 @@ class _WidgetTutorialScreenState extends ConsumerState<WidgetTutorialScreen> {
           Center(
             child: TextButton(
               onPressed: _finish,
-              child: Text('I’ll do it later', style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+              child: Text('I’ll do it later', style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
             ),
           ),
         ],
@@ -1358,7 +1358,7 @@ class NotificationsPermissionScreen extends ConsumerWidget {
                                 onPressed: done,
                                 child: Text(
                                   'Not now',
-                                  style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+                                  style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
                                 ),
                               ),
                             ],
@@ -1500,7 +1500,7 @@ class _SampleNotice extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontSize: 13,
                     color: Brand.ink,
                   ),

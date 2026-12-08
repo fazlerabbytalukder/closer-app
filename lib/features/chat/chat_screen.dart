@@ -1356,7 +1356,7 @@ class _DaySeparator extends StatelessWidget {
             label,
             style: context.tt.labelSmall?.copyWith(
               color: context.cs.onSurface.withValues(alpha: 0.75),
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),
@@ -1459,7 +1459,7 @@ class _EventPill extends StatelessWidget {
               const TextSpan(text: ' · '),
               TextSpan(
                 text: action,
-                style: style?.copyWith(fontWeight: FontWeight.w800, decoration: TextDecoration.underline),
+                style: style?.copyWith(fontWeight: FontWeight.w700, decoration: TextDecoration.underline),
               ),
             ],
             TextSpan(
@@ -1522,7 +1522,7 @@ class _TtlRequestCard extends StatelessWidget {
     if (done) {
       status = Text(
         '✓ Changed',
-        style: context.tt.labelMedium?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w800),
+        style: context.tt.labelMedium?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w700),
       );
     } else if (outcome.declined) {
       status = Text(mine ? '$name kept it' : 'You kept it', style: muted);
@@ -2568,7 +2568,7 @@ class _BubbleState extends State<_Bubble> {
                           style: context.tt.labelSmall?.copyWith(
                             color: dark ? Brand.amber : const Color(0xFFB26A00),
                             fontSize: 11,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
@@ -2598,7 +2598,7 @@ class _BubbleState extends State<_Bubble> {
                             style: context.tt.labelSmall?.copyWith(
                               color: const Color(0xFFC2185B),
                               fontSize: 11,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ] else if (mine && widget.delivered) ...[
@@ -2687,7 +2687,7 @@ class _TtlChip extends StatelessWidget {
                   ttl.short,
                   style: context.tt.labelLarge?.copyWith(
                     color: dark ? const Color(0xFFFF9CCB) : ink,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],

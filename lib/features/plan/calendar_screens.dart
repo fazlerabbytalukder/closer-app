@@ -534,7 +534,7 @@ class _MonthGrid extends StatelessWidget {
                 child: Text(
                   w,
                   textAlign: TextAlign.center,
-                  style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w800, color: context.cc.muted),
+                  style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w700, color: context.cc.muted),
                 ),
               ),
           ],
@@ -630,7 +630,7 @@ class _DayCell extends StatelessWidget {
                 style: context.tt.labelMedium?.copyWith(
                   fontSize: 14,
                   color: number,
-                  fontWeight: selected || today ? FontWeight.w800 : FontWeight.w700,
+                  fontWeight: selected || today ? FontWeight.w700 : FontWeight.w600,
                 ),
               ),
             ),
@@ -1139,7 +1139,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
           IconTile(icon: icon, tone: tone, size: 42, filled: true),
           const SizedBox(width: 14),
           Expanded(
-            child: Text(text, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            child: Text(text, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           ),
           trailing ?? AppIcon(AppIcons.edit, size: 20, color: context.cs.onSurface),
         ],
@@ -1280,7 +1280,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                               ].join('\n'),
                               style: context.tt.titleSmall?.copyWith(
                                 color: Brand.ink,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 height: 1.35,
                               ),
                             ),
@@ -1516,13 +1516,13 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                     child: Row(
                       children: [
                         Expanded(
-                          child: Text('Remind us', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                          child: Text('Remind us', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                         ),
                         Text(
                           Countdown.describeRemind(remind, hasTime: !_isAllDay),
                           style: context.tt.labelLarge?.copyWith(
                             color: context.cs.primary,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -1618,7 +1618,7 @@ class _ChoicePill extends StatelessWidget {
                   ],
                   Text(
                     label,
-                    style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w800),
+                    style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
                   ),
                 ],
               ),
@@ -1688,7 +1688,7 @@ class _ToggleRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   if (subtitle != null) Text(subtitle!, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
                 ],
               ),
@@ -1751,7 +1751,7 @@ class _FieldCard extends StatelessWidget {
             padding: const EdgeInsets.only(right: 16),
             child: Text(
               '${controller.text.length}/$maxLength',
-              style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w800),
+              style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
             ),
           ),
           suffixIconConstraints: const BoxConstraints(minHeight: 20, minWidth: 20),
@@ -1936,7 +1936,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
               icon: const AppIcon(AppIcons.eventFilled, size: 20),
               label: Text(
                 widget.daysOnly ? 'Or pick a day & time' : 'Or pick a date & time',
-                style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+                style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             if (_pickError != null)
@@ -1954,7 +1954,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text('Cancel', style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+              child: Text('Cancel', style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
             ),
           ],
         ),

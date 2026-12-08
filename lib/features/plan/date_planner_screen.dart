@@ -124,7 +124,7 @@ class DatePlannerScreen extends ConsumerWidget {
                           child: Text(
                             '$count',
                             textAlign: TextAlign.center,
-                            style: ctx.tt.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: _ink(ctx)),
+                            style: ctx.tt.displaySmall?.copyWith(fontWeight: FontWeight.w600, color: _ink(ctx)),
                           ),
                         ),
                         _RoundButton(
@@ -460,7 +460,7 @@ class _WhitePill extends StatelessWidget {
           if (icon != null) ...[AppIcon(icon, size: 17, color: _datePink), const SizedBox(width: 3)],
           Text(
             label,
-            style: context.tt.labelMedium?.copyWith(color: _datePink, fontWeight: FontWeight.w800),
+            style: context.tt.labelMedium?.copyWith(color: _datePink, fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -682,7 +682,7 @@ class _RatingChip extends StatelessWidget {
           const SizedBox(width: 2),
           Text(
             '$value',
-            style: context.tt.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w800),
+            style: context.tt.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -955,7 +955,7 @@ class _Choice extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w800),
+                      style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],

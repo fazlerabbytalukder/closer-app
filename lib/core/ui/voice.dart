@@ -431,7 +431,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
                 decoration: BoxDecoration(color: fg.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(999)),
                 child: Text(
                   _speedLabel(_speed),
-                  style: context.tt.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w800),
+                  style: context.tt.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w700),
                 ),
               ),
             ),

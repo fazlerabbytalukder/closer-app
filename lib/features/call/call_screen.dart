@@ -657,7 +657,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                   const SizedBox(height: 22),
                   Text(
                     name,
-                    style: context.tt.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                    style: context.tt.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 8),
                   Text(

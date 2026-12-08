@@ -948,7 +948,7 @@ class _FavoriteRow extends StatelessWidget {
                         favorite.label,
                         style: context.tt.labelSmall?.copyWith(
                           fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: context.cs.primary,
                         ),
                       ),

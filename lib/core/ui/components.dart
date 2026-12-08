@@ -543,7 +543,7 @@ class ToastCard extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.tt.titleSmall?.copyWith(color: ink, fontWeight: FontWeight.w800),
+                    style: context.tt.titleSmall?.copyWith(color: ink, fontWeight: FontWeight.w700),
                   ),
                 Text(
                   message,
@@ -568,7 +568,7 @@ class ToastCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 minimumSize: const Size(0, 36),
                 shape: const StadiumBorder(),
-                textStyle: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+                textStyle: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
               child: Text(action),
             ),

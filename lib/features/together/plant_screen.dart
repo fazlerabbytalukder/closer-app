@@ -198,7 +198,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                             'Refills ${DateFormat('d MMM').format(DateTime(now.year, now.month + 1))}',
                             style: context.tt.labelLarge?.copyWith(
                               color: context.cc.muted,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                         ],
@@ -240,7 +240,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                     icon: AppIcon(AppIcons.help, size: 20, color: context.cs.primary),
                     label: Text(
                       'How does the plant work?',
-                      style: context.tt.titleSmall?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w800),
+                      style: context.tt.titleSmall?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -516,7 +516,7 @@ class _GuideStep extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 3),
                 Text(body, style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4)),
               ],
@@ -547,7 +547,7 @@ class _StagePill extends StatelessWidget {
       decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(999)),
       child: Text(
         label,
-        style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w800, color: context.cc.muted),
+        style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: context.cc.muted),
       ),
     );
   }
@@ -575,7 +575,7 @@ class _GoalBar extends StatelessWidget {
       to = next;
     }
     final value = ((count - from) / (to - from)).clamp(0.0, 1.0);
-    final label = context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w800);
+    final label = context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700);
     return Column(
       children: [
         ClipRRect(
@@ -630,7 +630,7 @@ class _Banner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(body, style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.35)),
               ],
@@ -720,7 +720,7 @@ class _Check extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           Expanded(
-            child: Text(text, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+            child: Text(text, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -755,7 +755,7 @@ class _MilestonePill extends StatelessWidget {
           const SizedBox(width: 5),
           Text(
             label,
-            style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w800),
+            style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
           ),
         ],
       ),

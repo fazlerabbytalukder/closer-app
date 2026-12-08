@@ -271,7 +271,7 @@ class _PlusTag extends StatelessWidget {
         const SizedBox(width: 5),
         Text(
           active ? 'Plus is on' : 'Duosy Plus',
-          style: context.tt.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+          style: context.tt.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
         ),
       ],
     ),
@@ -345,7 +345,7 @@ class _Plan extends StatelessWidget {
                             decoration: const ShapeDecoration(color: Color(0xFFD6246E), shape: StadiumBorder()),
                             child: Text(
                               badge!,
-                              style: context.tt.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                              style: context.tt.labelSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
                             ),
                           ),
                         ],

@@ -92,7 +92,7 @@ Future<List<String>?> _pickQuestions(BuildContext context, List<MyQuestion> mine
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                  child: Text('Pick up to $max', style: ctx.tt.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                  child: Text('Pick up to $max', style: ctx.tt.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -181,7 +181,7 @@ class MyQuestionsScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(q.text, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                                Text(q.text, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                                 const SizedBox(height: 8),
                                 Wrap(
                                   spacing: 6,
@@ -224,7 +224,7 @@ class _OptionChip extends StatelessWidget {
             text,
             style: context.tt.labelMedium?.copyWith(
               color: correct ? tone.icon : null,
-              fontWeight: correct ? FontWeight.w800 : FontWeight.w600,
+              fontWeight: correct ? FontWeight.w700 : FontWeight.w600,
             ),
           ),
         ],
@@ -385,7 +385,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
               children: [
                 if (!editing && _text.text.trim().isEmpty) ...[
-                  Text('Need an idea? Tap one', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  Text('Need an idea? Tap one', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 6,
@@ -397,7 +397,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
                   ),
                   const SizedBox(height: Space.m),
                 ],
-                Text('Question', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                Text('Question', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _text,
@@ -416,7 +416,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
                 const SizedBox(height: 20),
                 Text(
                   'Options · tap the one that’s true for you',
-                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 4),
                 Text(
@@ -537,7 +537,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                           children: [
                             Text(
                               'Send games automatically',
-                              style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                              style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             Text(
                               'Taking turns: about you, then about $name.',
@@ -564,7 +564,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Days', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                        Text('Days', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 6,
@@ -585,7 +585,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                           onPressed: () => set(s.copyWith(days: {0, 1, 2, 3, 4, 5, 6})),
                         ),
                         const SizedBox(height: Space.m),
-                        Text('Time', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                        Text('Time', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
                         CloserCard(
                           onTap: () async {
@@ -602,21 +602,21 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                               Expanded(
                                 child: Text(
                                   _time(context, s),
-                                  style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                                  style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                                 ),
                               ),
                               Text(
                                 'Change',
                                 style: context.tt.labelLarge?.copyWith(
                                   color: context.cs.primary,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ],
                           ),
                         ),
                         const SizedBox(height: Space.m),
-                        Text('Questions', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                        Text('Questions', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
                         for (final src in GameSource.values)
                           Padding(

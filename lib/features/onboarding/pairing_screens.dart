@@ -175,7 +175,7 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                                           children: [
                                             Text(
                                               'Save your memories with ${past.partnerName}',
-                                              style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                                              style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                                             ),
                                             const SizedBox(height: 2),
                                             Text(
@@ -415,7 +415,7 @@ class _ModeTile extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                        Text(title, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
@@ -743,7 +743,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                                 const SizedBox(width: 10),
                                 Text(
                                   'Invite code',
-                                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                                 ),
                               ],
                             ),
@@ -879,7 +879,7 @@ class _CodeBox extends StatelessWidget {
         char ?? '',
         style: TextStyle(
           fontFamily: AppTheme.displayFamily,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w600,
           fontSize: 24,
           color: context.cs.onSurface,
         ),

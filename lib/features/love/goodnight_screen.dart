@@ -136,7 +136,7 @@ class GoodnightScreen extends ConsumerWidget {
                             Expanded(
                               child: Text(
                                 mine == null ? '$name hasn’t said goodnight yet' : 'Waiting for $name’s goodnight…',
-                                style: context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w800),
+                                style: context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w700),
                               ),
                             ),
                           ],
@@ -147,7 +147,7 @@ class GoodnightScreen extends ConsumerWidget {
                       const SizedBox(height: 24),
                       Text(
                         'Past nights',
-                        style: context.tt.titleMedium?.copyWith(color: _ink, fontWeight: FontWeight.w800),
+                        style: context.tt.titleMedium?.copyWith(color: _ink, fontWeight: FontWeight.w600),
                       ),
                       const SizedBox(height: 10),
                       for (final g in history) _PastNight(night: g, me: me, partnerUid: partnerUid, name: name),
@@ -334,7 +334,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
   @override
   Widget build(BuildContext context) {
     final name = ref.watch(partnerNameProvider);
-    final label = context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w800);
+    final label = context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w700);
     final showPhotoButton = _photo == null;
     final showVoiceButton = !_recording && _voice == null;
 
@@ -369,7 +369,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: Text(
                       p,
-                      style: context.tt.labelMedium?.copyWith(color: _ink, fontWeight: FontWeight.w800),
+                      style: context.tt.labelMedium?.copyWith(color: _ink, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),
@@ -474,7 +474,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
                   const SizedBox(width: 7),
                   Text(
                     _kiss ? 'Kiss included 💋' : 'Add a goodnight kiss',
-                    style: context.tt.labelLarge?.copyWith(color: const Color(0xFFFFC2DB), fontWeight: FontWeight.w800),
+                    style: context.tt.labelLarge?.copyWith(color: const Color(0xFFFFC2DB), fontWeight: FontWeight.w700),
                   ),
                 ],
               ),
@@ -512,7 +512,7 @@ class _EntryCard extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: context.tt.titleMedium?.copyWith(color: _ink, fontWeight: FontWeight.w800),
+                style: context.tt.titleMedium?.copyWith(color: _ink, fontWeight: FontWeight.w600),
               ),
               const Spacer(),
               if (e.sentAt != null)
@@ -546,7 +546,7 @@ class _EntryCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(
               '✨ Best moment',
-              style: context.tt.labelMedium?.copyWith(color: _gold, fontWeight: FontWeight.w800),
+              style: context.tt.labelMedium?.copyWith(color: _gold, fontWeight: FontWeight.w700),
             ),
             Text(
               e.moment,
@@ -620,7 +620,7 @@ class _PastNight extends StatelessWidget {
           children: [
             Text(
               '${date == null ? night.night : DateFormat('EEEE d MMMM').format(date)}${mine != null && theirs != null ? '  🌙' : ''}',
-              style: context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w800),
+              style: context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
             Text(line('You', mine), maxLines: 2, overflow: TextOverflow.ellipsis, style: small),

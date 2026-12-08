@@ -298,7 +298,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                           pair.anniversary == null
                               ? 'Add the date you got together'
                               : DateFormat('EEEE d MMMM yyyy').format(pair.anniversary!),
-                          style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                          style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
                       if (pair.anniversary != null)
@@ -358,7 +358,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                               'Unpair from $realName',
                               style: context.tt.titleSmall?.copyWith(
                                 color: SoftTone.red.icon,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -529,7 +529,7 @@ class _TypeTile extends StatelessWidget {
                       child: AppIcon(icon, size: 22, color: selected ? accent : tone.icon),
                     ),
                     const SizedBox(height: 8),
-                    Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   ],
                 ),
               ),

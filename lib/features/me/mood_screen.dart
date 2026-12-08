@@ -188,7 +188,7 @@ class _PartnerMoodCard extends StatelessWidget {
                         title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: context.tt.titleSmall?.copyWith(color: ink, fontWeight: FontWeight.w800),
+                        style: context.tt.titleSmall?.copyWith(color: ink, fontWeight: FontWeight.w700),
                       ),
                       if (status.isNotEmpty)
                         Text(

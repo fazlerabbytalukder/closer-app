@@ -134,7 +134,7 @@ class _Pill extends StatelessWidget {
         widthFactor: 1,
         child: Text(
           text,
-          style: TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w800, fontSize: 13 * scale, color: Brand.ink),
+          style: TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 13 * scale, color: Brand.ink),
         ),
       ),
     );
@@ -268,7 +268,7 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
                             style: TextButton.styleFrom(foregroundColor: _C.lilac),
                             child: const Text(
                               'Skip',
-                              style: TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w800, fontSize: 15),
+                              style: TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 15),
                             ),
                           ),
                         ),
@@ -384,7 +384,7 @@ class _WhiteButton extends StatelessWidget {
                 label,
                 style: const TextStyle(
                   fontFamily: _nunito,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: 16,
                   color: Brand.ink,
                 ),
@@ -464,7 +464,7 @@ class _HomeScreenArt extends StatelessWidget {
           child: Text(
             'Duosy',
             textAlign: TextAlign.center,
-            style: TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w800, fontSize: 12, color: _C.lilac),
+            style: TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 12, color: _C.lilac),
           ),
         ),
         // The note widget.
@@ -499,7 +499,7 @@ class _HomeScreenArt extends StatelessWidget {
                         'NEW NOTE',
                         style: TextStyle(
                           fontFamily: _nunito,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontSize: 10,
                           letterSpacing: 1,
                           color: Brand.grey700,
@@ -545,7 +545,7 @@ class _HomeScreenArt extends StatelessWidget {
                   SizedBox(width: 6),
                   Text(
                     'Sent',
-                    style: TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w800, fontSize: 13, color: Brand.ink),
+                    style: TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 13, color: Brand.ink),
                   ),
                 ],
               ),
@@ -575,7 +575,7 @@ class _TilesArt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const label = TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 1);
+    const label = TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 10, letterSpacing: 1);
     const big = TextStyle(fontFamily: _fredoka, fontWeight: FontWeight.w600, fontSize: 46, height: 1);
     const caption = TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 12, height: 1.3);
     return Stack(
@@ -646,7 +646,7 @@ class _TilesArt extends StatelessWidget {
                 bottom: 0,
                 child: Text(
                   'Watered\ntoday',
-                  style: caption.copyWith(color: Brand.ink, fontWeight: FontWeight.w800),
+                  style: caption.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
                 ),
               ),
             ],

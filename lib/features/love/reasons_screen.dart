@@ -68,7 +68,7 @@ class _SoftTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const style = TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w800);
+    const style = TextStyle(fontFamily: AppTheme.fontFamily, fontSize: 15, fontWeight: FontWeight.w700);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: TabBar(
@@ -377,7 +377,7 @@ class _SealedReasonState extends ConsumerState<_SealedReason> {
                               'Reason #${widget.number} is here!',
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 16,
                                 color: fg,
                               ),
@@ -440,7 +440,7 @@ class _ReasonCard extends StatelessWidget {
                     capsule: capsule,
                     textStyle: TextStyle(
                       fontFamily: AppTheme.fontFamily,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontSize: 16,
                       height: 1.35,
                       color: context.cs.onSurface,
@@ -508,7 +508,7 @@ class _NumberBadge extends StatelessWidget {
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               color: Colors.white,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontSize: 13,
             ),
           ),
@@ -584,7 +584,7 @@ class _PinkEmptyCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
               fontSize: 14.5,
               height: 1.4,
               color: Brand.ink.withValues(alpha: 0.85),
@@ -793,7 +793,7 @@ class _WrittenSummary extends StatelessWidget {
         children: [
           Text(
             '$written of ${Capsule.maxReasons} written · $read read by $name',
-            style: TextStyle(fontFamily: AppTheme.fontFamily, fontWeight: FontWeight.w800, fontSize: 14.5, color: fg),
+            style: TextStyle(fontFamily: AppTheme.fontFamily, fontWeight: FontWeight.w700, fontSize: 14.5, color: fg),
           ),
           const SizedBox(height: 10),
           ClipRRect(
@@ -852,7 +852,7 @@ class _WrittenCard extends StatelessWidget {
                   capsule: capsule,
                   textStyle: TextStyle(
                     fontFamily: AppTheme.fontFamily,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontSize: 16,
                     height: 1.35,
                     color: context.cs.onSurface,
@@ -874,7 +874,7 @@ class _WrittenCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             fontSize: 12,
                             color: tone.icon,
                           ),
@@ -940,7 +940,7 @@ class _AddButton extends StatelessWidget {
                   'Add a reason',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontSize: 15,
                     color: fg,
                   ),
@@ -1079,7 +1079,7 @@ class _AddReasonSheet extends StatelessWidget {
                                 label,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 13,
                                   color: dark ? Colors.white : Brand.ink,
                                 ),

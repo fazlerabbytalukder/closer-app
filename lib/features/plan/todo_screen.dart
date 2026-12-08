@@ -310,7 +310,7 @@ class _ListPill extends StatelessWidget {
                     ],
                     Text(
                       label,
-                      style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w800),
+                      style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -347,7 +347,7 @@ class _NewListPill extends StatelessWidget {
               const SizedBox(width: 4),
               Text(
                 'New list',
-                style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w800),
+                style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
               ),
             ],
           ),
@@ -446,7 +446,7 @@ class _ProgressCard extends StatelessWidget {
                           Center(
                             child: Text(
                               '$done/$total',
-                              style: context.tt.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                              style: context.tt.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
                             ),
                           ),
                         ],
@@ -499,7 +499,7 @@ class _SectionTitle extends StatelessWidget {
                 '$count',
                 style: context.tt.labelMedium?.copyWith(
                   color: _dark(context) ? Colors.white : Brand.royal,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -657,7 +657,7 @@ class _DoneToggle extends StatelessWidget {
                   'Done ($count)',
                   style: context.tt.labelLarge?.copyWith(
                     color: _dark(context) ? Colors.white : SoftTone.mint.icon,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(width: 2),
@@ -870,7 +870,7 @@ class _WhoChip extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.tt.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w800),
+              style: context.tt.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w700),
             ),
           ),
         ],
@@ -930,7 +930,7 @@ class _Label extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Text(text, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+      child: Text(text, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -1015,7 +1015,7 @@ class _Choice extends StatelessWidget {
                       label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w800),
+                      style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],

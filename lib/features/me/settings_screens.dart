@@ -594,7 +594,7 @@ class _FactPill extends StatelessWidget {
             label,
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontSize: 12,
               color: dark ? Colors.white : Brand.ink,
             ),
@@ -724,7 +724,7 @@ class _HelpHero extends StatelessWidget {
                     Text(
                       'Quick answers below, or write to us. We read every message.',
                       style: context.tt.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         height: 1.45,
                         color: Brand.ink.withValues(alpha: 0.75),
                       ),
@@ -785,7 +785,7 @@ class _FaqState extends State<_Faq> {
                         Expanded(
                           child: Text(
                             widget.q,
-                            style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 14),
+                            style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 14),
                           ),
                         ),
                         AnimatedRotation(
@@ -943,7 +943,7 @@ class _WidgetHelpNote extends StatelessWidget {
                   'These steps fix it on most devices:',
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     fontSize: 14,
                     height: 1.6,
                     color: Brand.ink,
@@ -1011,7 +1011,7 @@ class _OemCardState extends State<_OemCard> {
                           widget.name,
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             fontSize: 14,
                             height: 1.35,
                             color: ink,
@@ -1047,7 +1047,7 @@ class _OemCardState extends State<_OemCard> {
                               '${i + 1}',
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 11,
                                 color: dark ? Colors.white : widget.tone.icon,
                               ),
@@ -1162,7 +1162,7 @@ class _ChatHeadsTileState extends ConsumerState<_ChatHeadsTile> with WidgetsBind
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                       child: Text(
                         'Allow',
-                        style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w800, color: context.cs.primary),
+                        style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: context.cs.primary),
                       ),
                     ),
                   ),
@@ -1267,7 +1267,7 @@ class _SettingsRow extends StatelessWidget {
                     Text(
                       title,
                       style: context.tt.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         fontSize: 14,
                         color: titleColor,
                       ),
@@ -1334,7 +1334,7 @@ class _TintCardRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 14, color: ink),
+                      style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 14, color: ink),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -1386,7 +1386,7 @@ class _SmallTag extends StatelessWidget {
         text,
         style: TextStyle(
           fontFamily: AppTheme.fontFamily,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
           fontSize: 11,
           color: dark ? Colors.white : SoftTone.mint.icon,
         ),
@@ -1419,7 +1419,7 @@ class _HourButton extends StatelessWidget {
               Text('$label ', style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
               Text(
                 value,
-                style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, color: context.cs.primary),
+                style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: context.cs.primary),
               ),
               const SizedBox(width: 4),
               AppIcon(AppIcons.expandMore, size: 18, color: context.cs.primary),
@@ -1467,7 +1467,7 @@ class _ThemeChoice extends StatelessWidget {
                     label,
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       fontSize: 13,
                       color: fg,
                     ),

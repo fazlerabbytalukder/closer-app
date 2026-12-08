@@ -816,7 +816,7 @@ class PillButton extends StatelessWidget {
     final fg = enabled || loading ? foreground : (dark ? Colors.white.withValues(alpha: 0.5) : const Color(0xFF8C7BD6));
     final bg = enabled || loading ? color : (dark ? Brand.royal.withValues(alpha: 0.3) : const Color(0xFFDCD3FB));
     final style = (small ? context.tt.labelLarge : context.tt.titleMedium)?.copyWith(
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w600,
       color: fg,
     );
     return DecoratedBox(
@@ -988,7 +988,7 @@ class SoftOptionTile extends StatelessWidget {
                         Text(
                           title,
                           style: context.tt.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: destructive ? t.icon : null,
                           ),
                         ),
@@ -1084,7 +1084,7 @@ Future<bool?> showSoftDialog(
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text(cancel, style: ctx.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800)),
+              child: Text(cancel, style: ctx.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
             ),
           ],
         ),

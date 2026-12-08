@@ -305,7 +305,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
                         '“$message”',
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: p.text, fontWeight: FontWeight.w800, fontSize: 14, height: 1.25),
+                        style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 14, height: 1.25),
                       ),
                     ),
                     Text(

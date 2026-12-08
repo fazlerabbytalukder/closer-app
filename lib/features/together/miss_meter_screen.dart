@@ -82,7 +82,7 @@ class _MissMeterScreenState extends ConsumerState<MissMeterScreen> {
                   const SizedBox(height: 22),
                   Padding(
                     padding: const EdgeInsets.only(left: 2, bottom: 10),
-                    child: Text('Past days', style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    child: Text('Past days', style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                   ),
                   for (final m in history) _HistoryRow(meter: m, me: me, name: name),
                 ],
@@ -272,9 +272,9 @@ class _Picker extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             '$v%',
-            style: context.tt.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: _meterPink, fontSize: 38),
+            style: context.tt.displaySmall?.copyWith(fontWeight: FontWeight.w600, color: _meterPink, fontSize: 38),
           ),
-          Text(MissMeter.describe(v), style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(MissMeter.describe(v), style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
           const SizedBox(height: 14),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
@@ -428,7 +428,7 @@ class _Reveal extends StatelessWidget {
           Text(
                 verdict,
                 textAlign: TextAlign.center,
-                style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.35),
+                style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.35),
               )
               .animate(delay: 1600.ms)
               .fadeIn(duration: 400.ms)
@@ -473,13 +473,13 @@ class _ResultGauge extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               '$shown%',
-              style: context.tt.headlineMedium?.copyWith(color: color, fontWeight: FontWeight.w700, fontSize: 30),
+              style: context.tt.headlineMedium?.copyWith(color: color, fontWeight: FontWeight.w600, fontSize: 30),
             ),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+              style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
           ],
         );
@@ -509,7 +509,7 @@ class _HistoryRow extends StatelessWidget {
         color: dark ? Colors.white.withValues(alpha: 0.12) : Colors.white,
         borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(text, style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w800)),
+      child: Text(text, style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
     );
 
     return Padding(
@@ -522,7 +522,7 @@ class _HistoryRow extends StatelessWidget {
             Expanded(
               child: Text(
                 date == null ? meter.date : DateFormat('EEE d MMM').format(date),
-                style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800),
+                style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             pill('You $mine% ${_emojiFor(mine)}'),

@@ -211,7 +211,7 @@ class _NavItem extends StatelessWidget {
                     style: (context.tt.labelSmall ?? const TextStyle()).copyWith(
                       color: fg,
                       fontSize: 11.5,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),
                     child: Text(label),
                   ),

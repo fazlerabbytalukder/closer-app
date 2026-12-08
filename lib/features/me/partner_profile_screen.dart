@@ -314,7 +314,7 @@ class _GlassChip extends StatelessWidget {
       text,
       style: const TextStyle(
         fontFamily: AppTheme.fontFamily,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         fontSize: 13,
         color: Colors.white,
       ),
@@ -387,7 +387,7 @@ class _Action extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: 13,
                   color: dark ? Colors.white : Brand.ink,
                 ),
@@ -439,7 +439,7 @@ class _InfoTile extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: context.tt.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontSize: 15,
               height: 1.25,
               color: dark ? Colors.white : Brand.ink,
@@ -517,7 +517,7 @@ class _StatusCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('“$text”', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, height: 1.3)),
+                Text('“$text”', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.3)),
                 const SizedBox(height: 2),
                 Text('Status · $when', style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
               ],
@@ -663,7 +663,7 @@ class _TintRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w800, fontSize: 14, color: ink),
+                      style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 14, color: ink),
                     ),
                     Text(
                       subtitle,

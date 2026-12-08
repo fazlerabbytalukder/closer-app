@@ -49,7 +49,7 @@ class LettersScreen extends ConsumerWidget {
 
     Widget section(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(2, 6, 2, 10),
-      child: Text(text, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+      child: Text(text, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
     );
 
     return Scaffold(
@@ -180,7 +180,7 @@ class _SoftChip extends StatelessWidget {
                 ],
                 Text(
                   label,
-                  style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w800, color: fg),
+                  style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: fg),
                 ),
               ],
             ),
@@ -232,7 +232,7 @@ class _WriteButton extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   'Write a letter',
-                  style: context.tt.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
+                  style: context.tt.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -297,7 +297,7 @@ class _PinkLetterCard extends StatelessWidget {
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
                     child: Text(
                       pill,
-                      style: context.tt.labelMedium?.copyWith(color: _letterPink, fontWeight: FontWeight.w800),
+                      style: context.tt.labelMedium?.copyWith(color: _letterPink, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],
@@ -373,7 +373,7 @@ class _LetterRow extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.tt.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: dark ? Colors.white : Brand.ink,
                       ),
                     ),
@@ -550,7 +550,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
 
     Widget section(String text) => Padding(
       padding: const EdgeInsets.fromLTRB(2, 0, 2, 10),
-      child: Text(text, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+      child: Text(text, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
     );
 
     return DiscardGuard(
@@ -713,7 +713,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                               _opensStrip(_unlockAt!),
                               style: context.tt.labelLarge?.copyWith(
                                 color: dark ? Colors.white : SoftTone.violet.icon,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -864,7 +864,7 @@ class _NoPeeking extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('No peeking! 🙈', style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Text('No peeking! 🙈', style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 10),
         SizedBox(
           height: 96,
@@ -1060,7 +1060,7 @@ class _Sealed extends StatelessWidget {
                       const SizedBox(width: 5),
                       Text(
                         '${parts.join(' ')} to go',
-                        style: context.tt.labelLarge?.copyWith(color: _letterPink, fontWeight: FontWeight.w800),
+                        style: context.tt.labelLarge?.copyWith(color: _letterPink, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
@@ -1134,7 +1134,7 @@ class _PinkNoticeCard extends StatelessWidget {
                 Text(
                   body,
                   textAlign: TextAlign.center,
-                  style: context.tt.bodyMedium?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700, height: 1.4),
+                  style: context.tt.bodyMedium?.copyWith(color: Brand.ink, fontWeight: FontWeight.w600, height: 1.4),
                 ),
                 if (action != null) ...[
                   const SizedBox(height: 20),

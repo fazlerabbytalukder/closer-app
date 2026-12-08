@@ -143,7 +143,7 @@ class _FailedBanner extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(title, style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
                     if (latest.reason.isNotEmpty)
                       Text(latest.reason, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
                   ],
