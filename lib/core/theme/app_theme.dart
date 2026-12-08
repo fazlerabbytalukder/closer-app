@@ -180,44 +180,68 @@ abstract final class AppTheme {
     return 2;
   });
 
-  /// Gap between the date/time picker buttons and the dialog edge. The
-  /// pickers only pad their button row by 8px, so the buttons draw their
-  /// own outer margin to sit clear of the rounded corner.
-  static const _pickerButtonGap = EdgeInsetsDirectional.only(end: 10, bottom: 14);
-
-  /// Picker "Cancel": muted text, bottom gap matching the OK pill.
-  static ButtonStyle _pickerCancel(TextTheme text, CloserColors cc) =>
+  /// Date/time picker buttons: a matching pair of 44px pills (lavender
+  /// Cancel, violet OK), at least 96 wide so a short "OK" never squeezes
+  /// into a circle. The pickers only pad their button row by 8px, so each
+  /// pill draws its own outer margin: together with that 8px it leaves 20px
+  /// to the dialog's bottom and right edges, clear of the rounded corner.
+  ///
+  /// The margin lives in the button's shape ([_InsetStadium]) rather than
+  /// in a padded background: the button clips to its shape, and a full-size
+  /// stadium clipped the ends of a smaller pill drawn inside it.
+  static ButtonStyle _pickerPill(
+    TextTheme text, {
+    required Color color,
+    required Color pressed,
+    required Color foreground,
+    required EdgeInsetsDirectional margin,
+  }) =>
       TextButton.styleFrom(
-        foregroundColor: cc.muted,
+        foregroundColor: foreground,
         textStyle: text.labelLarge,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: _InsetStadium(margin),
+        // Label centred in the pill, not in the whole button.
+        padding: margin.add(const EdgeInsets.symmetric(horizontal: 22)),
+        minimumSize: Size(96 + margin.horizontal, 44 + margin.vertical),
+        maximumSize: Size(double.infinity, 44 + margin.vertical),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
         splashFactory: NoSplash.splashFactory,
         overlayColor: Colors.transparent,
+        elevation: 0,
       ).copyWith(
-        backgroundBuilder: (_, _, child) => Padding(padding: const EdgeInsets.only(bottom: 14), child: child),
+        backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.pressed) ? pressed : color),
       );
 
-  /// Picker "OK": solid violet pill drawn inside an outer margin.
-  static ButtonStyle _pickerConfirm(TextTheme text) =>
-      TextButton.styleFrom(
-        foregroundColor: Colors.white,
-        textStyle: text.labelLarge,
-        shape: const StadiumBorder(),
-        padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
-        splashFactory: NoSplash.splashFactory,
-        overlayColor: Colors.transparent,
-      ).copyWith(
-        backgroundBuilder: (_, states, child) => Padding(
-          padding: _pickerButtonGap,
-          child: DecoratedBox(
-            decoration: ShapeDecoration(
-              shape: const StadiumBorder(),
-              color: states.contains(WidgetState.pressed) ? Brand.blue700 : Brand.royal,
-            ),
-            child: child,
-          ),
-        ),
-      );
+  /// [inPaddedDialog]: the time picker pads its whole content by itself
+  /// ([_timePickerPadding]) and has a fixed height. Its pills carry 16px
+  /// above and below: the space above keeps them clear of the clock dial,
+  /// and keeping it even keeps them level with the keyboard icon beside
+  /// them. The date picker's bottom-only margin there left a gap under the
+  /// buttons and squeezed the dial into them.
+  static ButtonStyle _pickerCancel(TextTheme text, bool dark, {bool inPaddedDialog = false}) => _pickerPill(
+    text,
+    color: dark ? Brand.royal.withValues(alpha: 0.22) : Brand.blue50,
+    pressed: dark ? Brand.royal.withValues(alpha: 0.32) : const Color(0xFFE2D9FF),
+    foreground: dark ? Colors.white : Brand.royal,
+    margin: inPaddedDialog
+        ? const EdgeInsetsDirectional.symmetric(vertical: 16)
+        : const EdgeInsetsDirectional.only(bottom: 12),
+  );
+
+  static ButtonStyle _pickerConfirm(TextTheme text, {bool inPaddedDialog = false}) => _pickerPill(
+    text,
+    color: Brand.royal,
+    pressed: Brand.blue700,
+    foreground: Colors.white,
+    margin: inPaddedDialog
+        ? const EdgeInsetsDirectional.symmetric(vertical: 16)
+        : const EdgeInsetsDirectional.only(end: 12, bottom: 12),
+  );
+
+  /// Time picker content padding: Flutter's 24 on top and sides, none at
+  /// the bottom because the pills carry their own 16px under them.
+  /// The clock dial shrinks to fit the space that's left.
+  static const _timePickerPadding = EdgeInsets.fromLTRB(24, 24, 24, 0);
 
   static ThemeData build(Brightness brightness, PairMode mode) {
     final dark = brightness == Brightness.dark;
@@ -395,7 +419,8 @@ abstract final class AppTheme {
         todayBackgroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected) ? Brand.royal : Colors.transparent,
         ),
-        todayBorder: const BorderSide(color: Brand.pink, width: 1.8),
+        // No ring on today: it showed as a pink border around the picked day.
+        todayBorder: BorderSide.none,
         yearStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w800),
         yearForegroundColor: WidgetStateProperty.resolveWith((s) {
           if (s.contains(WidgetState.selected)) return Colors.white;
@@ -406,7 +431,7 @@ abstract final class AppTheme {
           (s) => s.contains(WidgetState.selected) ? Brand.royal : Colors.transparent,
         ),
         yearOverlayColor: WidgetStatePropertyAll(Brand.royal.withValues(alpha: 0.1)),
-        cancelButtonStyle: _pickerCancel(text, cc),
+        cancelButtonStyle: _pickerCancel(text, dark),
         confirmButtonStyle: _pickerConfirm(text),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
@@ -452,8 +477,9 @@ abstract final class AppTheme {
         ),
         dialTextStyle: text.bodyLarge?.copyWith(fontWeight: FontWeight.w800),
         entryModeIconColor: dark ? Brand.blue300 : Brand.royal,
-        cancelButtonStyle: _pickerCancel(text, cc),
-        confirmButtonStyle: _pickerConfirm(text),
+        cancelButtonStyle: _pickerCancel(text, dark, inPaddedDialog: true),
+        confirmButtonStyle: _pickerConfirm(text, inPaddedDialog: true),
+        padding: _timePickerPadding,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -483,4 +509,46 @@ abstract final class AppTheme {
       ),
     );
   }
+}
+
+/// A stadium (capsule) inset from the button's edges by [margin]: the
+/// picker pills' outer gap, kept inside the shape so painting and clipping
+/// agree.
+class _InsetStadium extends OutlinedBorder {
+  const _InsetStadium(this.margin, {super.side});
+
+  final EdgeInsetsDirectional margin;
+
+  RRect _pill(Rect rect, TextDirection? textDirection) {
+    final r = margin.resolve(textDirection ?? TextDirection.ltr).deflateRect(rect);
+    return RRect.fromRectAndRadius(r, Radius.circular(r.shortestSide / 2));
+  }
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.strokeInset);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      Path()..addRRect(_pill(rect, textDirection).deflate(side.strokeInset));
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => Path()..addRRect(_pill(rect, textDirection));
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    if (side.style == BorderStyle.none) return;
+    canvas.drawRRect(_pill(rect, textDirection).deflate(side.strokeInset / 2), side.toPaint());
+  }
+
+  @override
+  _InsetStadium copyWith({BorderSide? side}) => _InsetStadium(margin, side: side ?? this.side);
+
+  @override
+  ShapeBorder scale(double t) => _InsetStadium(margin * t, side: side.scale(t));
+
+  @override
+  bool operator ==(Object other) => other is _InsetStadium && other.margin == margin && other.side == side;
+
+  @override
+  int get hashCode => Object.hash(margin, side);
 }

@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -5,6 +7,7 @@ import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,16 +15,51 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Colours of each shrine theme: (top, bottom, ink).
-const _themes = <String, (Color, Color, Color)>{
-  'rose': (Color(0xFFFF8FB1), Color(0xFFFFE3EA), Color(0xFF5A1F33)),
-  'lavender': (Color(0xFF9F8CFF), Color(0xFFEFEBFF), Color(0xFF2E2470)),
-  'sunset': (Color(0xFFFFA26B), Color(0xFFFFF0E0), Color(0xFF5A2A12)),
-  'midnight': (Color(0xFF1E2550), Color(0xFF3A3F7A), Color(0xFFF2F4FA)),
-  'mint': (Color(0xFF5DC9A0), Color(0xFFE3F7EE), Color(0xFF14412F)),
+/// One shrine theme: the hero card gradient, the swatch gradient for the
+/// theme picker and the text colour on the card (Figma "shrine" screens).
+typedef _ShrineTheme = ({Color top, Color bottom, Color dotTop, Color dotBottom, Color ink});
+
+const _themes = <String, _ShrineTheme>{
+  'rose': (
+    top: Color(0xFFFF9CCB),
+    bottom: Color(0xFFFFE3F0),
+    dotTop: Color(0xFFFFC6D3),
+    dotBottom: Color(0xFFFF9DB5),
+    ink: Brand.ink,
+  ),
+  'lavender': (
+    top: Color(0xFFB9A6FF),
+    bottom: Color(0xFFE4DCFF),
+    dotTop: Color(0xFFDDD2FF),
+    dotBottom: Color(0xFFB5A2FF),
+    ink: Brand.ink,
+  ),
+  'sunset': (
+    top: Color(0xFFFFB68A),
+    bottom: Color(0xFFFFEBDB),
+    dotTop: Color(0xFFFFE0C7),
+    dotBottom: Color(0xFFFFB68A),
+    ink: Brand.ink,
+  ),
+  'midnight': (
+    top: Color(0xFF2F2A66),
+    bottom: Color(0xFF4A4390),
+    dotTop: Color(0xFF2F2A66),
+    dotBottom: Color(0xFF17142E),
+    ink: Colors.white,
+  ),
+  'mint': (
+    top: Color(0xFF8FDDB4),
+    bottom: Color(0xFFE3F7EE),
+    dotTop: Color(0xFFC4F0CD),
+    dotBottom: Color(0xFF6FD3A0),
+    ink: Brand.ink,
+  ),
 };
 
-/// "My love shrine": a space you build for your person, and one they build
+const _addPink = Color(0xFFD6246E);
+
+/// "Love shrine": a space you build for your person, and one they build
 /// for you.
 class ShrineScreen extends ConsumerWidget {
   const ShrineScreen({super.key});
@@ -37,11 +75,82 @@ class ShrineScreen extends ConsumerWidget {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Love shrine'),
-          bottom: TabBar(tabs: [Tab(text: 'From $name'), Tab(text: 'For $name')]),
+        body: Column(
+          children: [
+            const PlainPageHeader(title: 'Love shrine', titleSize: 22),
+            _ShrineTabs(labels: ['From $name', 'For $name']),
+            const Expanded(child: TabBarView(children: [_PartnerShrine(), _MyShrine()])),
+          ],
         ),
-        body: const TabBarView(children: [_PartnerShrine(), _MyShrine()]),
+      ),
+    );
+  }
+}
+
+/// Two text tabs with a short rounded violet bar under the selected one.
+class _ShrineTabs extends StatelessWidget {
+  const _ShrineTabs({required this.labels});
+
+  final List<String> labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = DefaultTabController.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: AnimatedBuilder(
+        animation: controller.animation!,
+        builder: (context, _) {
+          final at = controller.animation!.value;
+          return Row(
+            children: [
+              for (final (i, label) in labels.indexed)
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    selected: controller.index == i,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => controller.animateTo(i),
+                      child: SizedBox(
+                        height: 44,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.tt.labelMedium?.copyWith(
+                                color: Color.lerp(
+                                  context.cs.primary,
+                                  dark ? context.cc.muted : Brand.grey700,
+                                  (at - i).abs().clamp(0.0, 1.0),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Opacity(
+                              opacity: (1 - (at - i).abs()).clamp(0.0, 1.0),
+                              child: Container(
+                                width: 32,
+                                height: 4,
+                                decoration: BoxDecoration(
+                                  color: context.cs.primary,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -55,14 +164,12 @@ class _PartnerShrine extends ConsumerWidget {
     final partner = ref.watch(partnerUidProvider);
     final name = ref.watch(partnerNameProvider);
     final shrine = partner == null ? null : ref.watch(shrinesProvider).value?[partner];
-    if (shrine == null || shrine.isEmpty) {
-      return EmptyState(
-        emoji: '🕯️',
-        title: '$name hasn’t built your shrine yet',
-        body: 'Build one for them first. Maybe they’ll take the hint 😉',
-      );
-    }
-    return _ShrineView(shrine: shrine, heading: shrine.title.isEmpty ? 'Made for you by $name' : shrine.title, editable: false);
+    if (shrine == null || shrine.isEmpty) return _NotBuiltYet(name: name);
+    return _ShrineView(
+      shrine: shrine,
+      heading: shrine.title.isEmpty ? 'Made for you by $name' : shrine.title,
+      editable: false,
+    );
   }
 }
 
@@ -75,7 +182,231 @@ class _MyShrine extends ConsumerWidget {
     final name = ref.watch(partnerNameProvider);
     if (me == null) return const SizedBox.shrink();
     final shrine = ref.watch(shrinesProvider).value?[me] ?? Shrine(ownerUid: me);
-    return _ShrineView(shrine: shrine, heading: shrine.title.isEmpty ? 'For $name, with love' : shrine.title, editable: true);
+    return _ShrineView(
+      shrine: shrine,
+      heading: shrine.title.isEmpty ? 'For $name, with love' : shrine.title,
+      editable: true,
+    );
+  }
+}
+
+/// Before your person has built yours: the hero card in lavender with a
+/// candle, and a nudge to build theirs first.
+class _NotBuiltYet extends StatelessWidget {
+  const _NotBuiltYet({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = _themes['lavender']!;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.paddingOf(context).bottom + 34),
+      children: [
+        _HeroCard(
+          theme: theme,
+          children: [
+            const _HeroCircle(child: Text('🕯️', style: TextStyle(fontSize: 54, height: 1))),
+            const SizedBox(height: 18),
+            Text(
+              '$name hasn’t built your shrine yet',
+              textAlign: TextAlign.center,
+              style: context.tt.headlineSmall?.copyWith(fontSize: 22, color: theme.ink),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Build one for them first. Maybe they’ll take the hint 😉',
+              textAlign: TextAlign.center,
+              style: context.tt.bodyMedium?.copyWith(color: Brand.grey700),
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        PillButton(
+          label: 'Build theirs',
+          icon: Icons.favorite_rounded,
+          onPressed: () => DefaultTabController.of(context).animateTo(1),
+        ),
+      ],
+    );
+  }
+}
+
+/// Rounded gradient card at the top of a shrine, with drifting sparkles
+/// and hearts (Figma: 350 wide, radius 34, soft shadow).
+class _HeroCard extends StatelessWidget {
+  const _HeroCard({required this.theme, required this.children, this.bottom = 24});
+
+  final _ShrineTheme theme;
+  final List<Widget> children;
+  final double bottom;
+
+  /// (left or right offset, top, size, opacity, heart?) per decoration.
+  static const _decor = [
+    (left: true, x: 26.0, y: 18.0, size: 22.0, opacity: 0.9, heart: false),
+    (left: false, x: 26.0, y: 22.0, size: 22.0, opacity: 0.9, heart: true),
+    (left: true, x: 22.0, y: 92.0, size: 16.0, opacity: 0.7, heart: true),
+    (left: false, x: 26.0, y: 96.0, size: 16.0, opacity: 0.75, heart: false),
+    (left: true, x: 40.0, y: 160.0, size: 12.0, opacity: 0.6, heart: false),
+    (left: false, x: 36.0, y: 160.0, size: 18.0, opacity: 0.8, heart: true),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(34),
+        boxShadow: dark
+            ? null
+            : const [BoxShadow(color: Color(0x2E1E1B3A), blurRadius: 34, offset: Offset(0, 18), spreadRadius: -16)],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(34),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [theme.top, theme.bottom],
+            ),
+          ),
+          child: Stack(
+            children: [
+              for (final (i, d) in _decor.indexed)
+                Positioned(
+                  left: d.left ? d.x : null,
+                  right: d.left ? null : d.x,
+                  top: d.y,
+                  child:
+                      IgnorePointer(
+                            child: Opacity(
+                              opacity: d.opacity,
+                              child: d.heart
+                                  ? Icon(Icons.favorite_rounded, size: d.size, color: Colors.white)
+                                  : CustomPaint(size: Size.square(d.size), painter: const _SparklePainter()),
+                            ),
+                          )
+                          .animate(onPlay: loopUnlessStill(context, reverse: true), delay: (i * 300).ms)
+                          .moveY(begin: 0, end: -6, duration: 1800.ms, curve: Curves.easeInOut),
+                ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, 26, 16, bottom),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Column(mainAxisSize: MainAxisSize.min, children: children),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Four-pointed white sparkle.
+class _SparklePainter extends CustomPainter {
+  const _SparklePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final c = Offset(w / 2, h / 2);
+    final path = Path()
+      ..moveTo(c.dx, 0)
+      ..quadraticBezierTo(c.dx + w * 0.08, c.dy - h * 0.08, w, c.dy)
+      ..quadraticBezierTo(c.dx + w * 0.08, c.dy + h * 0.08, c.dx, h)
+      ..quadraticBezierTo(c.dx - w * 0.08, c.dy + h * 0.08, 0, c.dy)
+      ..quadraticBezierTo(c.dx - w * 0.08, c.dy - h * 0.08, c.dx, 0)
+      ..close();
+    canvas.drawPath(path, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_SparklePainter oldDelegate) => false;
+}
+
+/// The 148px frosted circle with a thick white ring in the middle of the
+/// hero card.
+class _HeroCircle extends StatelessWidget {
+  const _HeroCircle({required this.child, this.onTap});
+
+  final Widget child;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      // Figma: frosted fill, a soft shade blurred inside the circle (not
+      // spilling out), then the white ring on top.
+      child: SizedBox(
+        width: 148,
+        height: 148,
+        child: ClipOval(
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(child: ColoredBox(color: Colors.white.withValues(alpha: 0.4))),
+              Positioned(
+                top: 32,
+                child: ImageFiltered(
+                  imageFilter: ImageFilter.blur(sigmaX: 15, sigmaY: 15),
+                  child: Container(
+                    width: 116,
+                    height: 116,
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0x141E1B3A)),
+                  ),
+                ),
+              ),
+              child,
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 5),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pink-to-raspberry heart with a white edge (Figma shrine heart).
+class _GradientHeart extends StatelessWidget {
+  const _GradientHeart({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size + 6,
+      height: size + 6,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Icon(Icons.favorite_rounded, size: size + 6, color: Colors.white),
+          ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFFFF8FC4), Color(0xFFE0245E)],
+            ).createShader(r),
+            child: Icon(Icons.favorite_rounded, size: size, color: Colors.white),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -91,51 +422,57 @@ class _ShrineView extends ConsumerWidget {
   }
 
   Future<String?> _pickAndUpload(BuildContext context, WidgetRef ref) async {
-    final x = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2000, maxHeight: 2000, imageQuality: 92);
+    final x = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 2000,
+      maxHeight: 2000,
+      imageQuality: 92,
+    );
     if (x == null || !context.mounted) return null;
     String? path;
     final ok = await runAction(context, () async => path = await ref.read(backendProvider).uploadPhoto(x.path));
     return ok ? path : null;
   }
 
-  Future<String?> _askText(BuildContext context, {required String title, String initial = '', String hint = '', int max = Shrine.maxText}) {
-    final ctrl = TextEditingController(text: initial);
-    return showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: ctrl,
-          autofocus: true,
-          maxLength: max,
-          maxLines: 4,
-          minLines: 1,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: InputDecoration(hintText: hint),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()), child: const Text('Save')),
-        ],
-      ),
-    ).whenComplete(() => disposeAfterRoute(ctrl));
+  Future<void> _addPhoto(BuildContext context, WidgetRef ref) async {
+    final p = await _pickAndUpload(context, ref);
+    if (p != null && context.mounted) await _save(context, ref, (s) => s.copyWith(photos: [...s.photos, p]));
   }
 
   Future<void> _addFavorite(BuildContext context, WidgetRef ref) async {
-    final label = await showModalBottomSheet<String>(
-      context: context,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.m),
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
+    final label = await showSoftSheet<String>(
+      context,
+      header: const SoftSheetHeader(
+        icon: Icon(Icons.favorite_border_rounded),
+        title: 'A favourite thing',
+        subtitle: 'What is it about them?',
+      ),
+      children: [
+        Builder(
+          builder: (ctx) => Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              for (final l in Shrine.favoriteLabels) ActionChip(label: Text('Favourite ${l.toLowerCase()}'), onPressed: () => Navigator.pop(ctx, l)),
+              for (final l in Shrine.favoriteLabels)
+                Material(
+                  color: SoftTone.violet.fill(ctx),
+                  shape: const StadiumBorder(),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => Navigator.pop(ctx, l),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                      child: Text(
+                        'Favourite ${l.toLowerCase()}',
+                        style: ctx.tt.labelMedium?.copyWith(color: ctx.cs.primary),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
-      ),
+      ],
     );
     if (label == null || !context.mounted) return;
     final value = await _askText(context, title: 'Their favourite ${label.toLowerCase()}', hint: 'Write it here');
@@ -143,275 +480,624 @@ class _ShrineView extends ConsumerWidget {
     await _save(context, ref, (s) => s.copyWith(favorites: [...s.favorites, ShrineFavorite(label, value)]));
   }
 
+  Future<void> _addMessage(BuildContext context, WidgetRef ref) async {
+    final m = await _askText(context, title: 'A message for them', hint: 'Something from the heart');
+    if (m != null && m.isNotEmpty && context.mounted) {
+      await _save(context, ref, (s) => s.copyWith(messages: [...s.messages, m]));
+    }
+  }
+
+  Future<void> _addMemory(BuildContext context, WidgetRef ref) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+      builder: (ctx) => _MemoryPicker(exclude: shrine.pinnedItemIds),
+    );
+    if (picked != null && context.mounted) {
+      await _save(context, ref, (s) => s.copyWith(pinnedItemIds: [...s.pinnedItemIds, picked]));
+    }
+  }
+
+  Future<void> _rename(BuildContext context, WidgetRef ref) async {
+    final t = await _askText(
+      context,
+      title: 'Name your shrine',
+      initial: shrine.title,
+      hint: heading,
+      max: Shrine.maxTitle,
+    );
+    if (t != null && context.mounted) await _save(context, ref, (s) => s.copyWith(title: t));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (top, bottom, ink) = _themes[shrine.theme] ?? _themes['rose']!;
+    final theme = _themes[shrine.theme] ?? _themes['rose']!;
     // Each pin from the live list, or on its own when it's older than that.
-    final pinned = [
-      for (final id in shrine.pinnedItemIds) ?ref.watch(itemByIdProvider(id)).value,
-    ];
+    final pinned = [for (final id in shrine.pinnedItemIds) ?ref.watch(itemByIdProvider(id)).value];
 
-    Widget section(String title, {required List<Widget> children, VoidCallback? onAdd}) => Padding(
-          padding: const EdgeInsets.only(top: Space.l),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(child: Text(title, style: context.tt.titleMedium?.copyWith(color: ink))),
-                  if (editable && onAdd != null)
-                    IconButton(tooltip: 'Add', icon: Icon(Icons.add_circle_rounded, color: ink), onPressed: onAdd),
-                ],
-              ),
-              const SizedBox(height: Space.s),
-              ...children,
-            ],
-          ),
-        );
-
-    return DecoratedBox(
-      decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom])),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, Space.xl * 2),
-        children: [
-          // Header: cover photo framed by drifting hearts and candles.
-          SizedBox(
-            height: 230,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                for (final (i, g) in ['🕯️', '💗', '✨', '🌹', '🕯️', '💫'].indexed)
-                  Align(
-                    alignment: Alignment(i.isEven ? -0.9 : 0.9, -0.8 + (i ~/ 2) * 0.8),
-                    child: Text(g, style: const TextStyle(fontSize: 24))
-                        .animate(onPlay: loopUnlessStill(context, reverse: true), delay: (i * 300).ms)
-                        .moveY(begin: 0, end: -8, duration: 1800.ms, curve: Curves.easeInOut)
-                        .fade(begin: 0.6, end: 1, duration: 1800.ms),
-                  ),
-                GestureDetector(
-                  onTap: editable
-                      ? () async {
-                          final p = await _pickAndUpload(context, ref);
-                          if (p != null && context.mounted) await _save(context, ref, (s) => s.copyWith(coverPath: () => p));
-                        }
-                      : null,
-                  child: Container(
-                    width: 180,
-                    height: 180,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 5),
-                      boxShadow: [BoxShadow(color: top.withValues(alpha: 0.6), blurRadius: 30, spreadRadius: 4)],
-                      color: Colors.white.withValues(alpha: 0.5),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: shrine.coverPath == null
-                        ? Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Text('💗', style: TextStyle(fontSize: 48)),
-                                if (editable) Text('Add a photo', style: context.tt.labelLarge?.copyWith(color: ink)),
-                              ],
-                            ),
-                          )
-                        : StoredImage(shrine.coverPath),
-                  ),
-                ),
-              ],
-            ),
-          ),
+    final photoGrid = GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      children: [
+        for (final p in shrine.photos)
           GestureDetector(
-            onTap: editable
+            onLongPress: editable
                 ? () async {
-                    final t = await _askText(context, title: 'Name your shrine', initial: shrine.title, hint: heading, max: Shrine.maxTitle);
-                    if (t != null && context.mounted) await _save(context, ref, (s) => s.copyWith(title: t));
+                    final ok = await confirm(
+                      context,
+                      title: 'Remove this photo?',
+                      body: 'It leaves the shrine.',
+                      ok: 'Remove',
+                    );
+                    if (ok && context.mounted) {
+                      await _save(context, ref, (s) => s.copyWith(photos: [...s.photos]..remove(p)));
+                    }
                   }
                 : null,
-            child: Text(
-              heading + (editable ? ' ✏️' : ''),
-              textAlign: TextAlign.center,
-              style: TextStyle(fontFamily: 'Nunito', fontSize: 24, fontWeight: FontWeight.w700, color: ink),
+            child: ClipRRect(borderRadius: BorderRadius.circular(16), child: StoredImage(p)),
+          ),
+      ],
+    );
+    final favorites = [
+      for (final f in shrine.favorites)
+        _FavoriteRow(
+          favorite: f,
+          flat: editable,
+          onLongPress: editable
+              ? () => _save(context, ref, (s) => s.copyWith(favorites: [...s.favorites]..remove(f)))
+              : null,
+        ),
+    ];
+    final messages = [
+      for (final m in shrine.messages)
+        _MessageRow(
+          text: m,
+          onLongPress: editable
+              ? () => _save(context, ref, (s) => s.copyWith(messages: [...s.messages]..remove(m)))
+              : null,
+        ),
+    ];
+    final memories = SizedBox(
+      height: 110,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final i in pinned)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: GestureDetector(
+                onTap: () => context.push('/item/${i.id}'),
+                onLongPress: editable
+                    ? () => _save(context, ref, (s) => s.copyWith(pinnedItemIds: [...s.pinnedItemIds]..remove(i.id)))
+                    : null,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: SizedBox(width: 110, child: StoredImage(i.thumbPath)),
+                ),
+              ),
             ),
-          ),
-          if (editable) ...[
-            const SizedBox(height: Space.s),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (final t in Shrine.themes)
-                  GestureDetector(
-                    onTap: () => _save(context, ref, (s) => s.copyWith(theme: t)),
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(colors: [_themes[t]!.$1, _themes[t]!.$2]),
-                        border: Border.all(color: shrine.theme == t ? ink : Colors.white, width: shrine.theme == t ? 3 : 2),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-          section(
-            'Photos',
-            onAdd: shrine.photos.length >= Shrine.maxPhotos
-                ? null
-                : () async {
-                    final p = await _pickAndUpload(context, ref);
-                    if (p != null && context.mounted) await _save(context, ref, (s) => s.copyWith(photos: [...s.photos, p]));
-                  },
-            children: [
-              if (shrine.photos.isEmpty)
-                _Hint(editable ? 'Add up to 9 photos of them' : 'No photos yet', ink)
-              else
-                GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 6,
-                  crossAxisSpacing: 6,
-                  children: [
-                    for (final p in shrine.photos)
-                      GestureDetector(
-                        onLongPress: editable
-                            ? () async {
-                                final ok = await confirm(context, title: 'Remove this photo?', body: 'It leaves the shrine.', ok: 'Remove');
-                                if (ok && context.mounted) {
-                                  await _save(context, ref, (s) => s.copyWith(photos: [...s.photos]..remove(p)));
-                                }
-                              }
-                            : null,
-                        child: ClipRRect(borderRadius: BorderRadius.circular(Radii.small), child: StoredImage(p)),
-                      ),
-                  ],
-                ),
-            ],
-          ),
-          section(
-            'Favourite things',
-            onAdd: shrine.favorites.length >= Shrine.maxFavorites ? null : () => _addFavorite(context, ref),
-            children: [
-              if (shrine.favorites.isEmpty) _Hint(editable ? 'Their favourite song, food, place…' : 'Nothing here yet', ink),
-              for (final f in shrine.favorites)
-                _GlassCard(
-                  onLongPress: editable
-                      ? () => _save(context, ref, (s) => s.copyWith(favorites: [...s.favorites]..remove(f)))
-                      : null,
-                  child: Row(
-                    children: [
-                      Text('${f.label}  ', style: context.tt.labelLarge?.copyWith(color: ink.withValues(alpha: 0.7))),
-                      Expanded(child: Text(f.value, style: context.tt.titleSmall?.copyWith(color: ink))),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          section(
-            'Messages',
-            onAdd: shrine.messages.length >= Shrine.maxMessages
-                ? null
-                : () async {
-                    final m = await _askText(context, title: 'A message for them', hint: 'Something from the heart');
-                    if (m != null && m.isNotEmpty && context.mounted) {
-                      await _save(context, ref, (s) => s.copyWith(messages: [...s.messages, m]));
-                    }
-                  },
-            children: [
-              if (shrine.messages.isEmpty) _Hint(editable ? 'Leave little messages to read anytime' : 'No messages yet', ink),
-              for (final m in shrine.messages)
-                _GlassCard(
-                  onLongPress: editable ? () => _save(context, ref, (s) => s.copyWith(messages: [...s.messages]..remove(m))) : null,
-                  child: Text('“$m”', style: TextStyle(fontFamily: 'Nunito', fontSize: 17, fontStyle: FontStyle.italic, color: ink, height: 1.4)),
-                ),
-            ],
-          ),
-          section(
-            'Shared memories',
-            onAdd: shrine.pinnedItemIds.length >= Shrine.maxPinned
-                ? null
-                : () async {
-                    final picked = await showModalBottomSheet<String>(
-                      context: context,
-                      isScrollControlled: true,
-                      builder: (ctx) => _MemoryPicker(exclude: shrine.pinnedItemIds),
-                    );
-                    if (picked != null && context.mounted) {
-                      await _save(context, ref, (s) => s.copyWith(pinnedItemIds: [...s.pinnedItemIds, picked]));
-                    }
-                  },
-            children: [
-              if (pinned.isEmpty) _Hint(editable ? 'Pin favourite memories you sent each other' : 'No memories pinned yet', ink),
-              if (pinned.isNotEmpty)
-                SizedBox(
-                  height: 120,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      for (final i in pinned)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: GestureDetector(
-                            onTap: () => context.push('/item/${i.id}'),
-                            onLongPress: editable
-                                ? () => _save(context, ref, (s) => s.copyWith(pinnedItemIds: [...s.pinnedItemIds]..remove(i.id)))
-                                : null,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(Radii.small),
-                              child: SizedBox(width: 120, child: StoredImage(i.thumbPath)),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          if (editable) ...[
-            const SizedBox(height: Space.l),
-            Text(
-              'Long-press anything to remove it. Your person sees this shrine in their “From you” tab.',
-              textAlign: TextAlign.center,
-              style: context.tt.bodySmall?.copyWith(color: ink.withValues(alpha: 0.75)),
-            ),
-          ],
         ],
+      ),
+    );
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.paddingOf(context).bottom + 34),
+      children: [
+        _hero(context, ref, theme),
+        if (editable) ...[
+          const SizedBox(height: 12),
+          _EditSection(
+            icon: Icons.image_outlined,
+            tone: SoftTone.pink,
+            title: 'Photos',
+            subtitle: shrine.photos.isEmpty
+                ? 'Add up to ${Shrine.maxPhotos} photos of them'
+                : '${shrine.photos.length} of ${Shrine.maxPhotos} photos',
+            onAdd: shrine.photos.length >= Shrine.maxPhotos ? null : () => _addPhoto(context, ref),
+            children: [
+              if (shrine.photos.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: photoGrid),
+            ],
+          ),
+          _EditSection(
+            icon: Icons.favorite_border_rounded,
+            tone: SoftTone.violet,
+            title: 'Favourite things',
+            subtitle: 'Their favourite song, food, place…',
+            onAdd: shrine.favorites.length >= Shrine.maxFavorites ? null : () => _addFavorite(context, ref),
+            children: favorites,
+          ),
+          _EditSection(
+            icon: Icons.chat_bubble_outline_rounded,
+            tone: SoftTone.mint,
+            title: 'Messages',
+            subtitle: 'Leave little messages to read anytime',
+            onAdd: shrine.messages.length >= Shrine.maxMessages ? null : () => _addMessage(context, ref),
+            children: messages,
+          ),
+          _EditSection(
+            icon: Icons.place_outlined,
+            tone: SoftTone.yellow,
+            title: 'Shared memories',
+            subtitle: 'Pin favourite memories you sent each other',
+            onAdd: shrine.pinnedItemIds.length >= Shrine.maxPinned ? null : () => _addMemory(context, ref),
+            children: [if (pinned.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: memories)],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Long-press anything to remove it. Your person sees this shrine in their “From you” tab.',
+            textAlign: TextAlign.center,
+            style: context.tt.bodySmall?.copyWith(color: _muted(context)),
+          ),
+        ] else ...[
+          const _SectionTitle('Photos'),
+          if (shrine.photos.isEmpty) const _EmptySlot(icon: Icons.image_outlined, text: 'No photos yet') else photoGrid,
+          const _SectionTitle('Favourite things'),
+          if (favorites.isEmpty)
+            const _EmptySlot(icon: Icons.favorite_border_rounded, text: 'Nothing here yet')
+          else
+            ...favorites,
+          const _SectionTitle('Messages'),
+          if (messages.isEmpty)
+            const _EmptySlot(icon: Icons.chat_bubble_outline_rounded, text: 'No messages yet')
+          else
+            ...messages,
+          const _SectionTitle('Shared memories'),
+          if (pinned.isEmpty)
+            const _EmptySlot(icon: Icons.place_outlined, text: 'No memories pinned yet')
+          else
+            memories,
+        ],
+      ],
+    );
+  }
+
+  Widget _hero(BuildContext context, WidgetRef ref, _ShrineTheme theme) {
+    final cover = shrine.coverPath;
+    final circle = _HeroCircle(
+      onTap: editable
+          ? () async {
+              final p = await _pickAndUpload(context, ref);
+              if (p != null && context.mounted) await _save(context, ref, (s) => s.copyWith(coverPath: () => p));
+            }
+          : null,
+      child: cover != null
+          ? SizedBox.expand(child: StoredImage(cover))
+          : editable
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const _GradientHeart(size: 38),
+                const SizedBox(height: 8),
+                Text('Add a photo', style: context.tt.labelMedium?.copyWith(fontSize: 13, color: Brand.ink)),
+              ],
+            )
+          : const _GradientHeart(size: 52),
+    );
+    final title = Text(
+      heading,
+      textAlign: TextAlign.center,
+      style: context.tt.headlineSmall?.copyWith(fontSize: 25, color: theme.ink),
+    );
+    if (!editable) return _HeroCard(theme: theme, bottom: 22, children: [circle, const SizedBox(height: 16), title]);
+    return _HeroCard(
+      theme: theme,
+      bottom: 20,
+      children: [
+        circle,
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Flexible(child: title),
+            const SizedBox(width: 8),
+            Tooltip(
+              message: 'Rename',
+              child: Material(
+                color: Colors.white.withValues(alpha: 0.7),
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => _rename(context, ref),
+                  child: const SizedBox(
+                    width: 34,
+                    height: 34,
+                    child: Icon(Icons.edit_outlined, size: 16, color: Brand.ink),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 11),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (final (i, t) in Shrine.themes.indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
+              _ThemeDot(
+                theme: _themes[t]!,
+                name: t,
+                selected: shrine.theme == t,
+                onTap: () => _save(context, ref, (s) => s.copyWith(theme: t)),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+Color _muted(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark ? context.cc.muted : Brand.grey700;
+
+/// A text prompt in the Figma dialog style: rounded card, bold title, soft
+/// field, a quiet Cancel and a violet Save pill.
+Future<String?> _askText(
+  BuildContext context, {
+  required String title,
+  String initial = '',
+  String hint = '',
+  int max = Shrine.maxText,
+}) {
+  final ctrl = TextEditingController(text: initial);
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: ctx.tt.titleLarge),
+            const SizedBox(height: 14),
+            ValueListenableBuilder(
+              valueListenable: ctrl,
+              builder: (ctx, value, _) => TextField(
+                controller: ctrl,
+                autofocus: true,
+                maxLength: max,
+                maxLines: 4,
+                minLines: 1,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: softFieldDecoration(ctx, hint: hint, max: max, length: value.text.characters.length),
+              ),
+            ),
+            const SizedBox(height: 16),
+            PillButton(label: 'Save', height: 52, onPressed: () => Navigator.pop(ctx, ctrl.text.trim())),
+            const SizedBox(height: 4),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel', style: ctx.tt.labelLarge),
+            ),
+          ],
+        ),
+      ),
+    ),
+  ).whenComplete(() => disposeAfterRoute(ctrl));
+}
+
+/// Theme swatch: a white-edged gradient dot; the chosen one gets a dark
+/// outer ring (Figma: 34px, 41px when picked).
+class _ThemeDot extends StatelessWidget {
+  const _ThemeDot({required this.theme, required this.name, required this.selected, required this.onTap});
+
+  final _ShrineTheme theme;
+  final String name;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dot = Container(
+      width: 34,
+      height: 34,
+      padding: const EdgeInsets.all(2),
+      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [theme.dotTop, theme.dotBottom],
+          ),
+        ),
+      ),
+    );
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '$name theme',
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: 150.ms,
+          width: 41,
+          height: 41,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: selected ? Brand.ink : Colors.transparent),
+          child: selected ? Transform.scale(scale: 36 / 34, child: dot) : dot,
+        ),
       ),
     );
   }
 }
 
-class _Hint extends StatelessWidget {
-  const _Hint(this.text, this.ink);
+/// Section title on the read-only shrine ("Photos", "Messages").
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title);
 
-  final String text;
-  final Color ink;
+  final String title;
 
   @override
-  Widget build(BuildContext context) =>
-      Text(text, style: context.tt.bodyMedium?.copyWith(color: ink.withValues(alpha: 0.7)));
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 9),
+      child: Text(title, style: context.tt.titleMedium?.copyWith(fontSize: 18)),
+    );
+  }
 }
 
-class _GlassCard extends StatelessWidget {
-  const _GlassCard({required this.child, this.onLongPress});
+/// Lavender placeholder with a dashed outline (Figma "No photos yet").
+class _EmptySlot extends StatelessWidget {
+  const _EmptySlot({required this.icon, required this.text});
 
-  final Widget child;
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return CustomPaint(
+      painter: _DashedRRectPainter(color: dark ? context.cs.outline : const Color(0xFFC6B6FF), radius: 20),
+      child: Container(
+        height: 50,
+        padding: const EdgeInsets.symmetric(horizontal: 17),
+        decoration: BoxDecoration(
+          color: dark ? context.cc.card : Brand.grey100,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: _muted(context)),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Text(text, style: context.tt.bodySmall?.copyWith(fontSize: 13, color: _muted(context))),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedRRectPainter extends CustomPainter {
+  const _DashedRRectPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final rrect = RRect.fromRectAndRadius((Offset.zero & size).deflate(0.5), Radius.circular(radius - 0.5));
+    for (final metric in (Path()..addRRect(rrect)).computeMetrics()) {
+      for (var d = 0.0; d < metric.length; d += 9) {
+        canvas.drawPath(metric.extractPath(d, d + 5), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedRRectPainter old) => old.color != color || old.radius != radius;
+}
+
+/// Favourite thing: a small violet label pill and the value. White card on
+/// the read-only shrine, lavender row inside an edit card.
+class _FavoriteRow extends StatelessWidget {
+  const _FavoriteRow({required this.favorite, required this.flat, this.onLongPress});
+
+  final ShrineFavorite favorite;
+  final bool flat;
+  final VoidCallback? onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: dark || flat ? null : softCardShadow,
+        ),
+        child: Material(
+          color: flat ? (dark ? context.cs.surfaceContainerHigh : Brand.grey100) : context.cc.card,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onLongPress: onLongPress,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Row(
+                  children: [
+                    Container(
+                      height: 24,
+                      padding: const EdgeInsets.symmetric(horizontal: 11),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: flat ? context.cc.card : SoftTone.violet.fill(context),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        favorite.label,
+                        style: context.tt.labelSmall?.copyWith(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: context.cs.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        favorite.value,
+                        style: context.tt.labelMedium?.copyWith(fontSize: 13, height: 1.3, color: context.cs.onSurface),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A message: lavender card with a violet bar on the left.
+class _MessageRow extends StatelessWidget {
+  const _MessageRow({required this.text, this.onLongPress});
+
+  final String text;
   final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.white.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(Radii.small + 4),
+        color: SoftTone.violet.fill(context),
+        borderRadius: BorderRadius.circular(20),
         child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.small + 4),
+          borderRadius: BorderRadius.circular(20),
           onLongPress: onLongPress,
-          child: Padding(padding: const EdgeInsets.all(Space.s + 4), child: child),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 51),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 4,
+                    height: 23,
+                    decoration: BoxDecoration(color: context.cs.primary, borderRadius: BorderRadius.circular(2)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '“$text”',
+                      style: context.tt.bodyMedium?.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: context.cs.onSurface,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Edit card on your own shrine (Figma "shrine for sam"): tinted icon tile,
+/// title and hint, a pink round add button, and what's been added so far.
+class _EditSection extends StatelessWidget {
+  const _EditSection({
+    required this.icon,
+    required this.tone,
+    required this.title,
+    required this.subtitle,
+    required this.onAdd,
+    required this.children,
+  });
+
+  final IconData icon;
+  final SoftTone tone;
+  final String title;
+  final String subtitle;
+
+  /// Null hides the add button (the section is full).
+  final VoidCallback? onAdd;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Container(
+        // Items carry a 12px gap under each, so the card ends 14px below the last.
+        padding: EdgeInsets.fromLTRB(14, 14, 14, children.isEmpty ? 14 : 2),
+        decoration: BoxDecoration(
+          color: context.cc.card,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: dark ? null : softCardShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(15)),
+                  child: Icon(icon, size: 21, color: tone.icon),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: context.tt.titleSmall?.copyWith(color: context.cs.onSurface)),
+                      const SizedBox(height: 2),
+                      Text(subtitle, style: context.tt.bodySmall?.copyWith(height: 1.35, color: _muted(context))),
+                    ],
+                  ),
+                ),
+                if (onAdd != null) ...[
+                  const SizedBox(width: 10),
+                  Tooltip(
+                    message: 'Add',
+                    child: Material(
+                      color: _addPink,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onAdd,
+                        child: const SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            if (children.isNotEmpty) ...[const SizedBox(height: 12), ...children],
+          ],
         ),
       ),
     );
@@ -433,17 +1119,32 @@ class _MemoryPicker extends ConsumerWidget {
         height: MediaQuery.sizeOf(context).height * 0.6,
         child: Column(
           children: [
-            Padding(padding: const EdgeInsets.all(Space.m), child: Text('Pin a memory', style: context.tt.titleLarge)),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
+              child: SoftSheetHeader(
+                icon: Icon(Icons.place_outlined),
+                tone: SoftTone.yellow,
+                title: 'Pin a memory',
+                subtitle: 'Pick one you sent each other',
+              ),
+            ),
             Expanded(
               child: items.isEmpty
                   ? const EmptyState(emoji: '📸', title: 'No memories yet')
                   : GridView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.m),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, mainAxisSpacing: 6, crossAxisSpacing: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                      ),
                       itemCount: items.length,
                       itemBuilder: (_, i) => GestureDetector(
                         onTap: () => Navigator.pop(context, items[i].id),
-                        child: ClipRRect(borderRadius: BorderRadius.circular(Radii.small), child: StoredImage(items[i].thumbPath)),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: StoredImage(items[i].thumbPath),
+                        ),
                       ),
                     ),
             ),

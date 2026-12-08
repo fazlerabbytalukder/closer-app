@@ -3,44 +3,126 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+bool _isDark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
+
+/// Deep pink used for gifts (same as the love screens).
+const _giftPink = Color(0xFFD6246E);
+
+/// Soft tint for each wish category.
+SoftTone _toneOf(WishCategory c) => switch (c) {
+  WishCategory.gift => SoftTone.pink,
+  WishCategory.date => SoftTone.pink,
+  WishCategory.restaurant => SoftTone.yellow,
+  WishCategory.travel => SoftTone.blue,
+  WishCategory.experience => SoftTone.mint,
+  WishCategory.other => SoftTone.violet,
+};
+
+void _openLink(String url) {
+  final uri = Uri.tryParse(url.startsWith('http') ? url : 'https://$url');
+  if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication).ignore();
+}
+
 /// Shared wishlist (F14): things to do together (date ideas, restaurants,
 /// trips, experiences) and gift wishes the other one can secretly claim.
+///
+/// Our own design in the app's Figma style (no frame for this screen):
+/// light header, a white pill tab switch, tinted category pills, white wish
+/// cards with tinted action pills, and a floating "Add a wish" pill.
 class WishlistScreen extends ConsumerWidget {
   const WishlistScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(wishesProvider).hasValue) return const SkeletonScaffold(title: 'Wishlist');
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Wishlist'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: 'Together'),
-              Tab(text: 'Gifts'),
-            ],
-          ),
+        body: Stack(
+          children: [
+            const Column(
+              children: [
+                PlainPageHeader(title: 'Wishlist', titleSize: 22),
+                Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 6), child: _TabSwitch()),
+                Expanded(child: TabBarView(children: [_Together(), _Gifts()])),
+              ],
+            ),
+            Positioned(
+              right: 20,
+              bottom: (bottomInset > 20 ? bottomInset : 20) + 4,
+              child: Builder(
+                builder: (ctx) {
+                  final tabs = DefaultTabController.of(ctx);
+                  return AnimatedBuilder(
+                    animation: tabs,
+                    builder: (ctx, _) {
+                      final gifts = tabs.index == 1;
+                      return _AddWishButton(
+                        gifts: gifts,
+                        onTap: () => ctx.push('/wishlist/edit${gifts ? '?category=gift' : ''}').ignore(),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
-        floatingActionButton: Builder(
-          builder: (ctx) => FloatingActionButton.extended(
-            onPressed: () {
-              final gifts = DefaultTabController.of(ctx).index == 1;
-              ctx.push('/wishlist/edit${gifts ? '?category=gift' : ''}').ignore();
-            },
-            icon: const Icon(Icons.add_rounded),
-            label: const Text('Add a wish'),
+      ),
+    );
+  }
+}
+
+/// White pill with two halves; the chosen one is solid violet.
+class _TabSwitch extends StatelessWidget {
+  const _TabSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final label = context.tt.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w800);
+    return Container(
+      height: 52,
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: context.cc.card,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: _isDark(context) ? null : softCardShadow,
+      ),
+      child: TabBar(
+        indicator: BoxDecoration(color: Brand.royal, borderRadius: BorderRadius.circular(999)),
+        indicatorSize: TabBarIndicatorSize.tab,
+        dividerColor: Colors.transparent,
+        labelColor: Colors.white,
+        unselectedLabelColor: context.cs.onSurface,
+        labelStyle: label,
+        unselectedLabelStyle: label,
+        overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+        splashFactory: NoSplash.splashFactory,
+        tabs: const [
+          Tab(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [Icon(Icons.favorite_rounded, size: 18), SizedBox(width: 6), Text('Together')],
+            ),
           ),
-        ),
-        body: const TabBarView(children: [_Together(), _Gifts()]),
+          Tab(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [Icon(Icons.card_giftcard_rounded, size: 18), SizedBox(width: 6), Text('Gifts')],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -55,6 +137,7 @@ class _Together extends ConsumerStatefulWidget {
 
 class _TogetherState extends ConsumerState<_Together> {
   WishCategory? _filter;
+  bool _showDone = false;
 
   @override
   Widget build(BuildContext context) {
@@ -63,48 +146,77 @@ class _TogetherState extends ConsumerState<_Together> {
     final open = shown.where((w) => w.doneAt == null).toList();
     final done = shown.where((w) => w.doneAt != null).toList();
     final categories = WishCategory.values.where((c) => c != WishCategory.gift).toList();
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 100),
+      padding: EdgeInsets.fromLTRB(0, 8, 0, bottomInset + 100),
       children: [
-        SizedBox(
-          height: 44,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(
-                  label: const Text('All'),
-                  selected: _filter == null,
-                  onSelected: (_) => setState(() => _filter = null),
-                ),
-              ),
-              for (final c in categories)
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    avatar: Text(c.emoji),
-                    label: Text(c.label),
+        if (wishes.isNotEmpty) ...[
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              children: [
+                _FilterPill(label: 'All', selected: _filter == null, onTap: () => setState(() => _filter = null)),
+                for (final c in categories)
+                  _FilterPill(
+                    emoji: c.emoji,
+                    label: c.label,
+                    tone: _toneOf(c),
                     selected: _filter == c,
-                    onSelected: (_) => setState(() => _filter = c),
+                    onTap: () => setState(() => _filter = c),
                   ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: _SummaryCard(
+              open: wishes.where((w) => w.doneAt == null).length,
+              done: wishes.where((w) => w.doneAt != null).length,
+            ),
+          ),
+        ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (wishes.isEmpty)
+                const _EmptyTogether()
+              else ...[
+                _SectionTitle(
+                  _filter == null ? 'Ideas to try' : '${_filter!.emoji} ${_filter!.label}',
+                  count: open.length,
                 ),
+                if (open.isEmpty)
+                  _NoteCard(
+                    emoji: done.isEmpty ? '💭' : '🎉',
+                    tone: done.isEmpty ? SoftTone.violet : SoftTone.mint,
+                    title: done.isEmpty ? 'Nothing here yet' : 'All done here',
+                    body: done.isEmpty ? 'Add one with the button below' : 'You did everything on this list together',
+                  ),
+                for (final w in open) _WishCard(wish: w, showCategory: _filter == null),
+                if (done.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: _DoneToggle(
+                      count: done.length,
+                      open: _showDone,
+                      onTap: () => setState(() => _showDone = !_showDone),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (_showDone)
+                    for (final w in done) _WishCard(wish: w, showCategory: _filter == null),
+                ],
+              ],
             ],
           ),
         ),
-        const SizedBox(height: Space.s),
-        if (wishes.isEmpty)
-          EmptyState(
-            emoji: '🌠',
-            title: 'Dream up things to do',
-            body:
-                'Restaurants to try, places to go, date ideas, experiences. Add them here and tick them off together.',
-            action: 'Add a wish',
-            onAction: () => context.push('/wishlist/edit'),
-          ),
-        for (final w in open) _WishCard(wish: w),
-        if (done.isNotEmpty) ...[const SectionHeader('Done together ✓'), for (final w in done) _WishCard(wish: w)],
       ],
     );
   }
@@ -121,28 +233,28 @@ class _Gifts extends ConsumerWidget {
     final theirs = gifts.where((w) => w.ownerUid != me).toList();
     final mine = gifts.where((w) => w.ownerUid == me).toList();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 100),
+      padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.paddingOf(context).bottom + 100),
       children: [
-        SectionHeader('$name wishes for'),
+        _SecretCard(name: name),
+        _SectionTitle('$name wishes for', count: theirs.length),
         if (theirs.isEmpty)
-          Text(
-            'Nothing yet. Drop a hint that this list exists 😉',
-            style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+          const _NoteCard(
+            emoji: '🤫',
+            tone: SoftTone.pink,
+            title: 'Nothing yet',
+            body: 'Drop a hint that this list exists 😉',
           )
         else
           for (final w in theirs) _WishCard(wish: w, claimable: true),
-        const SectionHeader('You wish for'),
-        CloserCard(
-          color: context.cc.secondaryTint,
-          padding: const EdgeInsets.all(Space.s + 4),
-          child: Text(
-            '$name can secretly mark a gift as “I’ll get this”. You’ll never see which ones 🤫',
-            style: context.tt.bodySmall,
-          ),
-        ),
-        const SizedBox(height: Space.s),
+        _SectionTitle('You wish for', count: mine.length),
         if (mine.isEmpty)
-          Text('Add things you’d love to get.', style: context.tt.bodyMedium?.copyWith(color: context.cc.muted))
+          _NoteCard(
+            emoji: '🎁',
+            tone: SoftTone.pink,
+            title: 'Add things you’d love to get',
+            body: 'Only you can edit them. $name sees the list.',
+            onTap: () => context.push('/wishlist/edit?category=gift'),
+          )
         else
           for (final w in mine) _WishCard(wish: w),
       ],
@@ -150,102 +262,655 @@ class _Gifts extends ConsumerWidget {
   }
 }
 
+/// Category filter pill: tinted, solid violet when chosen.
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.emoji,
+    this.tone = SoftTone.violet,
+  });
+
+  final String label;
+  final String? emoji;
+  final SoftTone tone;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = selected ? Colors.white : context.cs.onSurface;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? Brand.royal : tone.fill(context),
+          shape: const StadiumBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(emoji == null ? 18 : 13, 0, 16, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (emoji != null) ...[
+                    Text(emoji!, style: const TextStyle(fontSize: 15, height: 1)),
+                    const SizedBox(width: 6),
+                  ],
+                  Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 14, color: fg)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pink-to-violet card: how many ideas are waiting and how many you did.
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({required this.open, required this.done});
+
+  final int open;
+  final int done;
+
+  @override
+  Widget build(BuildContext context) {
+    final white = Colors.white.withValues(alpha: 0.85);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: _isDark(context)
+            ? null
+            : const [BoxShadow(color: Color(0x596A3DF0), blurRadius: 30, offset: Offset(0, 16), spreadRadius: -12)],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Brand.heroStart, Color(0xFFE45CB0)],
+            ),
+          ),
+          child: Stack(
+            children: [
+              Positioned(right: -30, top: -44, child: _Bubble(size: 130, color: white)),
+              Positioned(right: 70, bottom: -56, child: _Bubble(size: 96, color: white)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            open == 0 ? 'All dreams done!' : '$open idea${open == 1 ? '' : 's'} to try',
+                            style: context.tt.headlineSmall?.copyWith(fontSize: 24, color: Colors.white, height: 1.15),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            done == 0 ? 'Pick one and make it happen 💫' : '$done done together so far 💞',
+                            style: context.tt.bodySmall?.copyWith(fontSize: 13, color: white, height: 1.35),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 60,
+                      height: 60,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), shape: BoxShape.circle),
+                      child: const Text('🌠', style: TextStyle(fontSize: 30)),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: color.withValues(alpha: 0.1), shape: BoxShape.circle),
+  );
+}
+
+/// Pink card on the gifts tab: how secret claiming works, with the mascot.
+class _SecretCard extends StatelessWidget {
+  const _SecretCard({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: _isDark(context)
+            ? null
+            : const [BoxShadow(color: Color(0x80FF5C9E), blurRadius: 30, offset: Offset(0, 16), spreadRadius: -14)],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: ColoredBox(
+          color: const Color(0xFFFF9CCB),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -10,
+                bottom: -24,
+                child: IgnorePointer(
+                  child: Image.asset('assets/together/streak_mascot.png', width: 96, height: 106)
+                      .animate(onPlay: loopUnlessStill(context, reverse: true))
+                      .moveY(begin: 0, end: -4, duration: 1800.ms, curve: Curves.easeInOut),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 92, 18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Secret gift list 🤫', style: context.tt.titleLarge?.copyWith(fontSize: 19, color: Brand.ink)),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$name can secretly mark a gift as “I’ll get this”. You’ll never see which ones.',
+                      style: context.tt.bodyMedium?.copyWith(fontSize: 13, height: 1.45, color: Brand.ink),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Section title (Fredoka 18) with a small count pill.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {required this.count});
+
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      child: Row(
+        children: [
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.titleMedium?.copyWith(fontSize: 18),
+            ),
+          ),
+          if (count > 0) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
+              decoration: ShapeDecoration(color: SoftTone.violet.fill(context), shape: const StadiumBorder()),
+              child: Text(
+                '$count',
+                style: context.tt.labelMedium?.copyWith(color: _isDark(context) ? Colors.white : Brand.royal),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// White card with radius 22 and the soft violet lift.
+class _WhiteCard extends StatelessWidget {
+  const _WhiteCard({required this.child, this.padding = const EdgeInsets.all(14), this.onTap, this.radius = 22});
+
+  final Widget child;
+  final EdgeInsets padding;
+  final VoidCallback? onTap;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: _isDark(context) ? null : softCardShadow,
+      ),
+      child: Material(
+        color: context.cc.card,
+        borderRadius: BorderRadius.circular(radius),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small white card with an emoji tile, a bold line and a muted one.
+class _NoteCard extends StatelessWidget {
+  const _NoteCard({required this.emoji, required this.tone, required this.title, required this.body, this.onTap});
+
+  final String emoji;
+  final SoftTone tone;
+  final String title;
+  final String body;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return _WhiteCard(
+      onTap: onTap,
+      child: Row(
+        children: [
+          _EmojiTile(emoji: emoji, tone: tone),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: context.tt.titleSmall),
+                const SizedBox(height: 2),
+                Text(body, style: context.tt.bodySmall?.copyWith(height: 1.35, color: context.cc.muted)),
+              ],
+            ),
+          ),
+          if (onTap != null) Icon(Icons.chevron_right_rounded, color: context.cc.muted),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmojiTile extends StatelessWidget {
+  const _EmojiTile({required this.emoji, required this.tone, this.size = 46});
+
+  final String emoji;
+  final SoftTone tone;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(size * 0.32)),
+      child: Text(emoji, style: TextStyle(fontSize: size * 0.48)),
+    );
+  }
+}
+
+/// No shared wishes yet: a big white card with category shortcuts.
+class _EmptyTogether extends StatelessWidget {
+  const _EmptyTogether();
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = WishCategory.values.where((c) => c != WishCategory.gift).toList();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: _WhiteCard(
+        radius: 28,
+        padding: const EdgeInsets.fromLTRB(22, 28, 22, 24),
+        child: Column(
+          children: [
+            Container(
+              width: 92,
+              height: 92,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: SoftTone.violet.fill(context), shape: BoxShape.circle),
+              child: const Text('🌠', style: TextStyle(fontSize: 42)),
+            ).animate().scale(begin: const Offset(0.8, 0.8), duration: 400.ms, curve: Curves.easeOutBack),
+            const SizedBox(height: 18),
+            Text('Dream up things to do', style: context.tt.headlineSmall?.copyWith(fontSize: 22)),
+            const SizedBox(height: 6),
+            Text(
+              'Restaurants to try, places to go, date ideas, experiences. Add them here and tick them off together.',
+              textAlign: TextAlign.center,
+              style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.4),
+            ),
+            const SizedBox(height: 20),
+            Text('Start with…', style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cc.muted)),
+            const SizedBox(height: 10),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 0,
+              runSpacing: 8,
+              children: [
+                for (final c in categories)
+                  SizedBox(
+                    height: 40,
+                    child: _FilterPill(
+                      emoji: c.emoji,
+                      label: c.label,
+                      tone: _toneOf(c),
+                      selected: false,
+                      onTap: () => context.push('/wishlist/edit?category=${c.name}'),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Done (n)" mint pill that shows or hides the finished wishes.
+class _DoneToggle extends StatelessWidget {
+  const _DoneToggle({required this.count, required this.open, required this.onTap});
+
+  final int count;
+  final bool open;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = _isDark(context) ? Colors.white : SoftTone.mint.icon;
+    return Material(
+      color: SoftTone.mint.fill(context),
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.check_circle_rounded, size: 18, color: SoftTone.mint.icon),
+              const SizedBox(width: 6),
+              Text('Done together ($count)', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: fg)),
+              const SizedBox(width: 2),
+              AnimatedRotation(
+                turns: open ? 0.5 : 0,
+                duration: 200.ms,
+                child: Icon(Icons.expand_more_rounded, size: 20, color: SoftTone.mint.icon),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A wish: photo or emoji tile, title, price and note, and tinted action
+/// pills (open link, done / got it, or the secret "I'll get this").
 class _WishCard extends ConsumerWidget {
-  const _WishCard({required this.wish, this.claimable = false});
+  const _WishCard({required this.wish, this.claimable = false, this.showCategory = false});
 
   final Wish wish;
 
   /// The partner's gift: show the secret "I'll get this" toggle.
   final bool claimable;
 
+  /// Show the category chip (on the "All" filter).
+  final bool showCategory;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final w = wish;
     final claimed = claimable && (ref.watch(wishClaimsProvider).value?.contains(w.id) ?? false);
     final done = w.doneAt != null;
+    final tone = _toneOf(w.category);
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s),
-      child: CloserCard(
-        onTap: () => context.push('/wishlist/edit?id=${w.id}'),
-        padding: const EdgeInsets.all(Space.s + 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(Radii.small),
-              child: SizedBox(
-                width: 56,
-                height: 56,
-                child: w.photoPath != null
-                    ? StoredImage(w.photoPath)
-                    : ColoredBox(
-                        color: context.cc.accentTint,
-                        child: Center(child: Text(w.category.emoji, style: const TextStyle(fontSize: 28))),
-                      ),
+      padding: const EdgeInsets.only(bottom: 10),
+      child: AnimatedOpacity(
+        duration: 250.ms,
+        opacity: done ? 0.75 : 1,
+        child: _WhiteCard(
+          onTap: () => context.push('/wishlist/edit?id=${w.id}'),
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: w.photoPath != null
+                      ? StoredImage(w.photoPath)
+                      : _EmojiTile(emoji: w.category.emoji, tone: tone, size: 64),
+                ),
               ),
-            ),
-            const SizedBox(width: Space.s + 4),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    w.title,
-                    style: context.tt.titleSmall?.copyWith(
-                      decoration: done ? TextDecoration.lineThrough : null,
-                      color: done ? context.cc.muted : null,
-                    ),
-                  ),
-                  if (w.note.isNotEmpty || w.price.isNotEmpty)
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      [if (w.price.isNotEmpty) w.price, if (w.note.isNotEmpty) w.note].join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                      w.title,
+                      style: context.tt.titleSmall?.copyWith(
+                        fontSize: 15,
+                        height: 1.3,
+                        decoration: done ? TextDecoration.lineThrough : null,
+                        decorationColor: context.cc.muted,
+                        color: done ? context.cc.muted : null,
+                      ),
                     ),
-                  const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      if (w.url.isNotEmpty)
-                        ActionChip(
-                          visualDensity: VisualDensity.compact,
-                          avatar: const Icon(Icons.open_in_new_rounded, size: 16),
-                          label: const Text('Open link'),
-                          onPressed: () {
-                            final uri = Uri.tryParse(w.url.startsWith('http') ? w.url : 'https://${w.url}');
-                            if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication).ignore();
-                          },
-                        ),
-                      if (claimable)
-                        FilterChip(
-                          visualDensity: VisualDensity.compact,
-                          label: Text(claimed ? 'You’re getting this 🤫' : 'I’ll get this'),
-                          selected: claimed,
-                          onSelected: (v) async {
-                            hapticSoft();
-                            await runAction(context, () => ref.read(backendProvider).claimWish(w.id, claim: v));
-                          },
-                        )
-                      else
-                        FilterChip(
-                          visualDensity: VisualDensity.compact,
-                          label: Text(
-                            done ? (w.isGift ? 'Got it 🎉' : 'Done ✓') : (w.isGift ? 'I got it' : 'We did it!'),
-                          ),
-                          selected: done,
-                          onSelected: (v) async {
-                            hapticSoft();
-                            await runAction(context, () => ref.read(backendProvider).setWishDone(w.id, done: v));
-                          },
-                        ),
+                    if (w.note.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        w.note,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.tt.bodySmall?.copyWith(height: 1.35, color: context.cc.muted),
+                      ),
                     ],
+                    if (showCategory || w.price.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (showCategory) _MetaChip(label: '${w.category.emoji} ${w.category.label}', tone: tone),
+                          if (w.price.isNotEmpty)
+                            _MetaChip(icon: Icons.sell_outlined, label: w.price, tone: SoftTone.yellow),
+                        ],
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (claimable)
+                          _ActionPill(
+                            icon: claimed ? Icons.check_rounded : Icons.card_giftcard_rounded,
+                            label: claimed ? 'You’re getting this 🤫' : 'I’ll get this',
+                            tone: SoftTone.pink,
+                            solid: claimed ? _giftPink : null,
+                            onTap: () async {
+                              hapticSoft();
+                              await runAction(
+                                context,
+                                () => ref.read(backendProvider).claimWish(w.id, claim: !claimed),
+                              );
+                            },
+                          )
+                        else
+                          _ActionPill(
+                            icon: done ? Icons.check_circle_rounded : Icons.check_rounded,
+                            label: done ? (w.isGift ? 'Got it 🎉' : 'Done ✓') : (w.isGift ? 'I got it' : 'We did it!'),
+                            tone: SoftTone.mint,
+                            solid: done ? SoftTone.mint.icon : null,
+                            onTap: () async {
+                              hapticSoft();
+                              await runAction(context, () => ref.read(backendProvider).setWishDone(w.id, done: !done));
+                            },
+                          ),
+                        if (w.url.isNotEmpty)
+                          _ActionPill(
+                            icon: Icons.open_in_new_rounded,
+                            label: 'Open link',
+                            tone: SoftTone.violet,
+                            onTap: () => _openLink(w.url),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Small tinted chip (category, price).
+class _MetaChip extends StatelessWidget {
+  const _MetaChip({required this.label, required this.tone, this.icon});
+
+  final String label;
+  final SoftTone tone;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = _isDark(context) ? Colors.white : tone.icon;
+    return Container(
+      padding: EdgeInsets.fromLTRB(icon == null ? 8 : 6, 3, 8, 3),
+      decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(8)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 13, color: fg), const SizedBox(width: 3)],
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.labelSmall?.copyWith(color: fg),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tinted pill button on a wish card; [solid] fills it when it's on.
+class _ActionPill extends StatelessWidget {
+  const _ActionPill({required this.icon, required this.label, required this.tone, required this.onTap, this.solid});
+
+  final IconData icon;
+  final String label;
+  final SoftTone tone;
+  final Color? solid;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = solid != null;
+    final fg = on ? Colors.white : (_isDark(context) ? Colors.white : tone.icon);
+    return Semantics(
+      button: true,
+      selected: on,
+      child: Material(
+        color: solid ?? tone.fill(context),
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 7, 13, 7),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 16, color: fg),
+                const SizedBox(width: 5),
+                Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: fg)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Floating "Add a wish" pill: violet on Together, pink on Gifts.
+class _AddWishButton extends StatelessWidget {
+  const _AddWishButton({required this.gifts, required this.onTap});
+
+  final bool gifts;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = gifts ? _giftPink : Brand.royal;
+    return AnimatedContainer(
+      duration: 200.ms,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: _isDark(context)
+            ? null
+            : [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.5),
+                  blurRadius: 28,
+                  offset: const Offset(0, 14),
+                  spreadRadius: -10,
+                ),
+              ],
+      ),
+      child: Material(
+        color: color,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 54,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(gifts ? Icons.card_giftcard_rounded : Icons.add_rounded, size: 20, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text(
+                    gifts ? 'Add a gift wish' : 'Add a wish',
+                    style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white),
                   ),
                 ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -341,6 +1006,19 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
     if (ok) context.pop();
   }
 
+  Future<void> _delete(Wish e) async {
+    final yes = await confirm(
+      context,
+      title: 'Delete this wish?',
+      body: 'It’s removed for both of you.',
+      ok: 'Delete',
+      destructive: true,
+    );
+    if (!yes || !mounted) return;
+    final ok = await runAction(context, () => ref.read(backendProvider).deleteWish(e.id));
+    if (ok && mounted) context.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(authUidProvider).value;
@@ -351,138 +1029,330 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
     final categories = e == null
         ? WishCategory.values
         : WishCategory.values.where((c) => (c == WishCategory.gift) == e.isGift);
+    final gift = _category == WishCategory.gift;
 
     return DiscardGuard(
       isDirty: () => _dirty,
       what: 'your changes',
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(e == null ? 'New wish' : (readOnly ? e.title : 'Edit wish')),
-          actions: [
-            if (e != null && !readOnly)
-              IconButton(
-                tooltip: 'Delete',
-                icon: const Icon(Icons.delete_outline_rounded),
-                onPressed: () async {
-                  final yes = await confirm(
-                    context,
-                    title: 'Delete this wish?',
-                    body: 'It’s removed for both of you.',
-                    ok: 'Delete',
-                    destructive: true,
-                  );
-                  if (!yes || !context.mounted) return;
-                  final ok = await runAction(context, () => ref.read(backendProvider).deleteWish(e.id));
-                  if (ok && context.mounted) context.pop();
-                },
-              ),
-          ],
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(Space.m),
+        body: Column(
           children: [
-            if (readOnly) ...[
-              if (e.photoPath != null)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(Radii.small + 4),
-                  child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(e.photoPath)),
-                ),
-              const SizedBox(height: Space.m),
-              Text(e.title, style: context.tt.headlineSmall),
-              if (e.price.isNotEmpty) Text(e.price, style: context.tt.titleMedium?.copyWith(color: context.cc.accent)),
-              if (e.note.isNotEmpty) ...[const SizedBox(height: Space.s), Text(e.note, style: context.tt.bodyLarge)],
-              const SizedBox(height: Space.m),
-              if (e.url.isNotEmpty)
-                CloserButton(
-                  label: 'Open link',
-                  icon: Icons.open_in_new_rounded,
-                  kind: CloserButtonKind.secondary,
-                  onPressed: () {
-                    final uri = Uri.tryParse(e.url.startsWith('http') ? e.url : 'https://${e.url}');
-                    if (uri != null) launchUrl(uri, mode: LaunchMode.externalApplication).ignore();
-                  },
-                ),
-            ] else ...[
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final c in categories)
-                    ChoiceChip(
-                      avatar: Text(c.emoji),
-                      label: Text(c == WishCategory.gift ? 'Gift for me' : c.label),
-                      selected: _category == c,
-                      onSelected: (_) => setState(() => _category = c),
-                    ),
-                ],
+            PlainPageHeader(
+              title: e == null ? (gift ? 'New gift wish' : 'New wish') : (readOnly ? 'Gift idea' : 'Edit wish'),
+              titleSize: 22,
+              actions: [
+                if (e != null && !readOnly)
+                  CircleIconButton(icon: Icons.delete_outline_rounded, tooltip: 'Delete', onTap: () => _delete(e)),
+              ],
+            ),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.paddingOf(context).bottom + 34),
+                children: readOnly ? _readOnly(e) : _form(categories, gift),
               ),
-              const SizedBox(height: Space.m),
-              TextField(
-                controller: _title,
-                maxLength: Wish.maxTitle,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: switch (_category) {
-                    WishCategory.gift => 'What would you love to get?',
-                    WishCategory.restaurant => 'Which restaurant?',
-                    WishCategory.travel => 'Where to?',
-                    WishCategory.date => 'Date idea',
-                    _ => 'What is it?',
-                  },
-                ),
-                onChanged: (_) => setState(() {}),
-              ),
-              TextField(
-                controller: _note,
-                maxLength: Wish.maxNote,
-                minLines: 1,
-                maxLines: 4,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(labelText: 'Notes (size, colour, why…)'),
-              ),
-              TextField(
-                controller: _url,
-                maxLength: Wish.maxUrl,
-                keyboardType: TextInputType.url,
-                decoration: const InputDecoration(labelText: 'Link (optional)', prefixIcon: Icon(Icons.link_rounded)),
-              ),
-              TextField(
-                controller: _price,
-                maxLength: Wish.maxPrice,
-                decoration: const InputDecoration(labelText: 'Price (optional)', prefixIcon: Icon(Icons.sell_rounded)),
-              ),
-              const SizedBox(height: Space.s),
-              if (_newPhoto != null || _storedPhoto == null || _removePhoto)
-                PhotoField(path: _newPhoto, onChanged: (p) => setState(() => _newPhoto = p))
-              else
-                Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(Radii.small + 4),
-                      child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(_storedPhoto)),
-                    ),
-                    Positioned(
-                      top: 6,
-                      right: 6,
-                      child: IconButton.filledTonal(
-                        tooltip: 'Remove photo',
-                        icon: const Icon(Icons.close_rounded),
-                        onPressed: () => setState(() => _removePhoto = true),
-                      ),
-                    ),
-                  ],
-                ),
-              const SizedBox(height: Space.l),
-              CloserButton(
-                label: e == null ? 'Add to wishlist' : 'Save',
-                kind: CloserButtonKind.accent,
-                loading: _busy,
-                onPressed: _title.text.trim().isEmpty ? null : _save,
-              ),
-            ],
+            ),
           ],
         ),
       ),
+    );
+  }
+
+  /// The partner's gift wish: a photo, the title, price and note, and the
+  /// link.
+  List<Widget> _readOnly(Wish e) => [
+    if (e.photoPath != null) ...[
+      _PhotoFrame(
+        child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(e.photoPath)),
+      ),
+      const SizedBox(height: 16),
+    ],
+    _WhiteCard(
+      radius: 26,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const _EmojiTile(emoji: '🎁', tone: SoftTone.pink),
+              const SizedBox(width: 13),
+              Expanded(child: Text(e.title, style: context.tt.headlineSmall?.copyWith(fontSize: 21))),
+            ],
+          ),
+          if (e.price.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _MetaChip(icon: Icons.sell_outlined, label: e.price, tone: SoftTone.yellow),
+          ],
+          if (e.note.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(e.note, style: context.tt.bodyLarge?.copyWith(fontSize: 15, height: 1.5)),
+          ],
+        ],
+      ),
+    ),
+    if (e.url.isNotEmpty) ...[
+      const SizedBox(height: 16),
+      PillButton(
+        label: 'Open link',
+        icon: Icons.open_in_new_rounded,
+        height: 52,
+        glow: false,
+        color: SoftTone.violet.fill(context),
+        foreground: _isDark(context) ? Colors.white : Brand.royal,
+        onPressed: () => _openLink(e.url),
+      ),
+    ],
+  ];
+
+  List<Widget> _form(Iterable<WishCategory> categories, bool gift) => [
+    Text('What kind?', style: context.tt.titleSmall),
+    const SizedBox(height: 10),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final c in categories)
+          _KindChip(
+            emoji: c.emoji,
+            label: c == WishCategory.gift ? 'Gift for me' : c.label,
+            tone: _toneOf(c),
+            selected: _category == c,
+            onTap: () => setState(() => _category = c),
+          ),
+      ],
+    ),
+    if (gift) ...[
+      const SizedBox(height: 12),
+      _NoteCard(
+        emoji: '🤫',
+        tone: SoftTone.pink,
+        title: 'Only you can edit it',
+        body: '${ref.watch(partnerNameProvider)} can secretly say “I’ll get this”.',
+      ),
+    ],
+    const SizedBox(height: 18),
+    _SoftField(
+      controller: _title,
+      hint: switch (_category) {
+        WishCategory.gift => 'What would you love to get?',
+        WishCategory.restaurant => 'Which restaurant?',
+        WishCategory.travel => 'Where to?',
+        WishCategory.date => 'Date idea',
+        _ => 'What is it?',
+      },
+      max: Wish.maxTitle,
+      radius: 27,
+      onChanged: () => setState(() {}),
+    ),
+    const SizedBox(height: 8),
+    _SoftField(
+      controller: _note,
+      hint: 'Notes (size, colour, why…)',
+      max: Wish.maxNote,
+      radius: 22,
+      minLines: 2,
+      maxLines: 5,
+    ),
+    const SizedBox(height: 8),
+    _SoftField(
+      controller: _url,
+      hint: 'Link (optional)',
+      icon: Icons.link_rounded,
+      max: Wish.maxUrl,
+      radius: 27,
+      keyboard: TextInputType.url,
+      capitalize: false,
+    ),
+    const SizedBox(height: 8),
+    _SoftField(controller: _price, hint: 'Price (optional)', icon: Icons.sell_outlined, max: Wish.maxPrice, radius: 27),
+    const SizedBox(height: 10),
+    if (_newPhoto != null || _storedPhoto == null || _removePhoto)
+      PhotoField(path: _newPhoto, onChanged: (p) => setState(() => _newPhoto = p))
+    else
+      _PhotoFrame(
+        child: Stack(
+          children: [
+            AspectRatio(aspectRatio: 4 / 3, child: StoredImage(_storedPhoto)),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: CircleIconButton(
+                icon: Icons.close_rounded,
+                tooltip: 'Remove photo',
+                onTap: () => setState(() => _removePhoto = true),
+              ),
+            ),
+          ],
+        ),
+      ),
+    const SizedBox(height: 18),
+    PillButton(
+      label: _existing == null ? 'Add to wishlist' : 'Save',
+      icon: _existing == null ? (gift ? Icons.card_giftcard_rounded : Icons.auto_awesome_rounded) : null,
+      color: gift ? _giftPink : Brand.royal,
+      loading: _busy,
+      onPressed: _title.text.trim().isEmpty ? null : _save,
+    ),
+  ];
+}
+
+/// White frame with radius 26 around a photo.
+class _PhotoFrame extends StatelessWidget {
+  const _PhotoFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: context.cc.card,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: _isDark(context) ? null : softCardShadow,
+      ),
+      child: ClipRRect(borderRadius: BorderRadius.circular(20), child: child),
+    );
+  }
+}
+
+/// Tinted category pill on the form; the chosen one gets a ring in its tone.
+class _KindChip extends StatelessWidget {
+  const _KindChip({
+    required this.emoji,
+    required this.label,
+    required this.tone,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String emoji;
+  final String label;
+  final SoftTone tone;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: tone.fill(context),
+        shape: StadiumBorder(side: BorderSide(color: selected ? tone.icon : Colors.transparent, width: 1.8)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 42,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 15, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(emoji, style: const TextStyle(fontSize: 15, height: 1)),
+                  const SizedBox(width: 6),
+                  Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cs.onSurface)),
+                  if (selected) ...[
+                    const SizedBox(width: 6),
+                    Icon(Icons.check_circle_rounded, size: 16, color: tone.icon),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White rounded field with a soft lift and a counter under it (same as
+/// the timeline form), with an optional leading icon.
+class _SoftField extends StatelessWidget {
+  const _SoftField({
+    required this.controller,
+    required this.hint,
+    required this.max,
+    required this.radius,
+    this.icon,
+    this.minLines = 1,
+    this.maxLines = 1,
+    this.keyboard,
+    this.capitalize = true,
+    this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final int max;
+  final double radius;
+  final IconData? icon;
+  final int minLines;
+  final int maxLines;
+  final TextInputType? keyboard;
+  final bool capitalize;
+  final VoidCallback? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = _isDark(context);
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: BorderSide.none);
+    final muted = dark ? context.cc.muted : Brand.grey700;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: dark ? null : softCardShadow,
+          ),
+          child: TextField(
+            controller: controller,
+            maxLength: max,
+            minLines: minLines,
+            maxLines: maxLines,
+            keyboardType: keyboard,
+            onChanged: onChanged == null ? null : (_) => onChanged!(),
+            textCapitalization: capitalize ? TextCapitalization.sentences : TextCapitalization.none,
+            style: context.tt.bodyLarge?.copyWith(fontSize: 15),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: context.tt.bodyLarge?.copyWith(fontSize: 15, color: muted),
+              prefixIcon: icon == null
+                  ? null
+                  : Padding(
+                      padding: const EdgeInsets.only(left: 14, right: 8),
+                      child: Icon(icon, size: 20, color: dark ? Colors.white70 : Brand.royal),
+                    ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 24),
+              filled: true,
+              fillColor: context.cc.card,
+              counterText: '',
+              contentPadding: maxLines == 1
+                  ? EdgeInsets.fromLTRB(icon == null ? 16 : 0, 16, 16, 16)
+                  : const EdgeInsets.fromLTRB(14, 19, 14, 19),
+              border: border,
+              enabledBorder: border,
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(radius),
+                borderSide: BorderSide(color: context.cs.primary, width: 1.6),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 6, right: 7),
+          child: ValueListenableBuilder(
+            valueListenable: controller,
+            builder: (context, value, _) => Text(
+              '${value.text.characters.length}/$max',
+              textAlign: TextAlign.right,
+              style: context.tt.labelSmall?.copyWith(color: muted),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

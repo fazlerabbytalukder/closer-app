@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,36 +74,196 @@ class TimelineScreen extends ConsumerWidget {
       return SkeletonScaffold(title: title);
     }
 
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    // Figma "timeline screen": light header, pink intro card with the mascot,
+    // a pink rail of moments ending in a dotted "what's next" tail, and a
+    // deep pink "Add a moment" pill in the bottom-right corner.
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/timeline/edit'),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Add a moment'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 100),
+      body: Stack(
         children: [
-          if (stored == 0)
-            CloserCard(
-              color: context.cc.accentTint,
-              child: Text(
-                'Add the moments that matter: your first conversation, first date, trips, the day everything changed. Both of you can add and edit them.',
-                style: context.tt.bodyMedium,
+          Column(
+            children: [
+              PlainPageHeader(title: title, titleSize: 22),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset + 100),
+                  children: [
+                    if (stored == 0) ...[const _IntroCard(), const SizedBox(height: 14)],
+                    for (final (i, m) in moments.indexed) ...[
+                      if (i == 0 || moments[i - 1].date.year != m.date.year) _YearMarker(year: m.date.year),
+                      _MomentRow(moment: m, last: i == moments.length - 1)
+                          .animate(delay: (40 * i).clamp(0, 400).ms)
+                          .fadeIn(duration: 300.ms)
+                          .moveX(begin: 16, end: 0, curve: Curves.easeOutCubic),
+                    ],
+                    const _TimelineTail(),
+                  ],
+                ),
               ),
-            ),
-          const SizedBox(height: Space.s),
-          for (final (i, m) in moments.indexed) ...[
-            if (i == 0 || moments[i - 1].date.year != m.date.year) _YearMarker(year: m.date.year),
-            _MomentRow(moment: m, last: i == moments.length - 1)
-                .animate(delay: (40 * i).clamp(0, 400).ms)
-                .fadeIn(duration: 300.ms)
-                .moveX(begin: 16, end: 0, curve: Curves.easeOutCubic),
-          ],
+            ],
+          ),
+          Positioned(
+            right: 20,
+            bottom: math.max(bottomInset, 20),
+            child: _AddMomentButton(onTap: () => context.push('/timeline/edit')),
+          ),
         ],
       ),
     );
   }
+}
+
+/// Figma timeline pinks.
+const _timelinePink = Color(0xFFD6246E);
+const _datePink = Color(0xFFA80F55);
+const _railPink = Color(0xFFF3C6DB);
+
+/// Pink card explaining the timeline, with the mascot peeking in from the
+/// bottom-right corner (cut off by the card's edge, as in the Figma).
+class _IntroCard extends StatelessWidget {
+  const _IntroCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: dark
+            ? null
+            : const [BoxShadow(color: Color(0x80FF5C9E), blurRadius: 30, offset: Offset(0, 16), spreadRadius: -14)],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: ColoredBox(
+          color: const Color(0xFFFF9CCB),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 120),
+            child: Stack(
+              children: [
+                Positioned(
+                  right: -12,
+                  top: 38,
+                  child: IgnorePointer(
+                    child: Image.asset('assets/together/streak_mascot.png', width: 100, height: 110)
+                        .animate(onPlay: loopUnlessStill(context, reverse: true))
+                        .moveY(begin: 0, end: -4, duration: 1800.ms, curve: Curves.easeInOut),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 19, 84, 17),
+                  child: Text(
+                    'Add the moments that matter: your first conversation, first date, trips, the day everything changed. Both of you can add and edit them.',
+                    style: context.tt.bodyMedium?.copyWith(height: 1.5, color: Brand.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Deep pink "+ Add a moment" pill (Figma: 54 tall, soft pink glow).
+class _AddMomentButton extends StatelessWidget {
+  const _AddMomentButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: dark
+            ? null
+            : const [BoxShadow(color: Color(0x80D6246E), blurRadius: 28, offset: Offset(0, 14), spreadRadius: -10)],
+      ),
+      child: Material(
+        color: _timelinePink,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 54,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.add_rounded, size: 20, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text('Add a moment', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dotted line and a dashed circle after the last moment: room for what's
+/// next.
+class _TimelineTail extends StatelessWidget {
+  const _TimelineTail();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: 44,
+          child: Column(
+            children: [
+              for (var i = 0; i < 5; i++)
+                Container(
+                  width: 5,
+                  height: 5,
+                  margin: const EdgeInsets.only(bottom: 7),
+                  decoration: const BoxDecoration(color: _railPink, shape: BoxShape.circle),
+                ),
+              const SizedBox(height: 1),
+              const SizedBox(width: 24, height: 24, child: CustomPaint(painter: _DashedCirclePainter())),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedCirclePainter extends CustomPainter {
+  const _DashedCirclePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFFFF8FC4)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    final r = size.width / 2 - 1;
+    final c = size.center(Offset.zero);
+    final circumference = 2 * math.pi * r;
+    // Figma dash pattern 6 on, 4 off, fitted to a whole number of dashes.
+    final count = (circumference / 10).round();
+    final step = 2 * math.pi / count;
+    final dash = step * 0.6;
+    for (var i = 0; i < count; i++) {
+      canvas.drawArc(Rect.fromCircle(center: c, radius: r), -math.pi / 2 + i * step, dash, false, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedCirclePainter oldDelegate) => false;
 }
 
 class _YearMarker extends StatelessWidget {
@@ -110,13 +274,15 @@ class _YearMarker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: Space.s, bottom: Space.s),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(color: context.cc.accent, borderRadius: BorderRadius.circular(999)),
-            child: Text('$year', style: context.tt.labelLarge?.copyWith(color: Colors.white)),
+            height: 31,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: _timelinePink, borderRadius: BorderRadius.circular(999)),
+            child: Text('$year', style: context.tt.titleMedium?.copyWith(color: Colors.white, height: 1)),
           ),
         ],
       ),
@@ -130,9 +296,24 @@ class _MomentRow extends StatelessWidget {
   final TimelineEntry moment;
   final bool last;
 
+  /// Outline icon for the moments the app adds itself (Figma: phone for the
+  /// day you connected, camera for the first photo); people's own moments
+  /// keep the emoji they picked.
+  static IconData? _autoIcon(TimelineEntry m) {
+    if (!m.auto) return null;
+    return switch (m.emoji) {
+      '📲' => Icons.smartphone_outlined,
+      '📸' => Icons.photo_camera_outlined,
+      '🤝' => Icons.handshake_outlined,
+      _ => Icons.favorite_border_rounded,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = moment;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final icon = _autoIcon(m);
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -142,55 +323,84 @@ class _MomentRow extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 44,
+                  height: 44,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: context.cc.card,
-                    border: Border.all(color: context.cc.accent, width: 2),
+                    border: Border.all(color: _timelinePink, width: 2),
                   ),
-                  child: Text(m.emoji, style: const TextStyle(fontSize: 18)),
+                  child: icon != null
+                      ? Icon(icon, size: 20, color: _timelinePink)
+                      : Text(m.emoji, style: const TextStyle(fontSize: 18)),
                 ),
                 if (!last)
                   Expanded(
                     child: Container(
-                      width: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 2),
-                      color: context.cc.accent.withValues(alpha: 0.3),
+                      width: 3,
+                      margin: const EdgeInsets.only(top: 4),
+                      decoration: BoxDecoration(
+                        color: dark ? _timelinePink.withValues(alpha: 0.35) : _railPink,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
               ],
             ),
           ),
-          const SizedBox(width: Space.s),
+          const SizedBox(width: 12),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: Space.m),
-              child: CloserCard(
-                onTap: m.auto ? null : () => context.push('/timeline/edit?id=${m.id}'),
-                padding: const EdgeInsets.all(Space.s + 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      DateFormat('d MMMM yyyy').format(m.date),
-                      style: context.tt.labelMedium?.copyWith(color: context.cc.accent),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(m.title, style: context.tt.titleMedium),
-                    if (m.note.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(m.note, style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
-                    ],
-                    if (m.photoPath != null) ...[
-                      const SizedBox(height: Space.s),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(Radii.small),
-                        child: AspectRatio(aspectRatio: 16 / 10, child: StoredImage(m.photoPath)),
+              padding: EdgeInsets.only(bottom: last ? 0 : 14),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: dark ? null : softCardShadow,
+                ),
+                child: Material(
+                  color: context.cc.card,
+                  borderRadius: BorderRadius.circular(24),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: m.auto ? null : () => context.push('/timeline/edit?id=${m.id}'),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 70),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(17, 14, 16, 14),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              DateFormat('d MMMM yyyy').format(m.date),
+                              style: context.tt.labelMedium?.copyWith(
+                                fontSize: 12,
+                                height: 1.3,
+                                color: dark ? Brand.pink : _datePink,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              m.title,
+                              style: context.tt.labelLarge?.copyWith(height: 1.3, color: context.cs.onSurface),
+                            ),
+                            if (m.note.isNotEmpty) ...[
+                              const SizedBox(height: 4),
+                              Text(m.note, style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
+                            ],
+                            if (m.photoPath != null) ...[
+                              const SizedBox(height: Space.s),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: AspectRatio(aspectRatio: 16 / 10, child: StoredImage(m.photoPath)),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ],
-                  ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -281,143 +491,386 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
     }
   }
 
+  Future<void> _delete() async {
+    final ok = await confirm(
+      context,
+      title: 'Delete this moment?',
+      body: 'It disappears for both of you.',
+      ok: 'Delete',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    final done = await runAction(context, () => ref.read(backendProvider).deleteTimelineEntry(widget.entryId!));
+    if (done && mounted) context.pop();
+  }
+
+  Future<void> _pickDate() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(1950),
+      lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
+    );
+    if (d != null) setState(() => _date = d);
+  }
+
+  /// Chip tint for each preset, in the Figma's order.
+  static const _presetTones = [
+    SoftTone.violet,
+    SoftTone.yellow,
+    SoftTone.pink,
+    SoftTone.pink,
+    SoftTone.blue,
+    SoftTone.mint,
+    SoftTone.violet,
+    SoftTone.yellow,
+    SoftTone.mint,
+  ];
+
   @override
   Widget build(BuildContext context) {
     ref.watch(timelineProvider);
     _load();
     final editing = widget.entryId != null;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    // Figma "new timeline screen": light header, tinted preset chips, white
+    // rounded fields with counters under them, an emoji row, a pink date
+    // card, the lavender photo pill and a deep pink save pill.
     return DiscardGuard(
       isDirty: () => _dirty,
       what: 'your changes',
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(editing ? 'Edit moment' : 'New moment'),
-          actions: [
-            if (editing)
-              IconButton(
-                tooltip: 'Delete',
-                icon: const Icon(Icons.delete_outline_rounded),
-                onPressed: () async {
-                  final ok = await confirm(
-                    context,
-                    title: 'Delete this moment?',
-                    body: 'It disappears for both of you.',
-                    ok: 'Delete',
-                    destructive: true,
-                  );
-                  if (!ok || !context.mounted) return;
-                  final done = await runAction(
-                    context,
-                    () => ref.read(backendProvider).deleteTimelineEntry(widget.entryId!),
-                  );
-                  if (done && context.mounted) context.pop();
-                },
-              ),
-          ],
-        ),
-        body: ListView(
-          padding: const EdgeInsets.all(Space.m),
+        body: Column(
           children: [
-            if (!editing) ...[
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
+            PlainPageHeader(
+              title: editing ? 'Edit moment' : 'New moment',
+              titleSize: 22,
+              actions: [
+                if (editing) CircleIconButton(icon: Icons.delete_outline_rounded, tooltip: 'Delete', onTap: _delete),
+              ],
+            ),
+            Expanded(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.paddingOf(context).bottom + 34),
                 children: [
-                  for (final (e, t) in TimelineEntry.presets)
-                    ActionChip(
-                      label: Text('$e $t'),
-                      onPressed: () => setState(() {
-                        _emoji = e;
-                        _title.text = t;
-                      }),
+                  if (!editing) ...[
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final (i, (e, t)) in TimelineEntry.presets.indexed)
+                          _PresetChip(
+                            emoji: e,
+                            label: t,
+                            tone: _presetTones[i % _presetTones.length],
+                            selected: _title.text.trim() == t,
+                            onTap: () => setState(() {
+                              _emoji = e;
+                              _title.text = t;
+                            }),
+                          ),
+                      ],
                     ),
+                    const SizedBox(height: 14),
+                  ],
+                  _SoftField(
+                    controller: _title,
+                    hint: 'What happened?',
+                    max: TimelineEntry.maxTitle,
+                    radius: 27,
+                    onChanged: () => setState(() {}),
+                  ),
+                  const SizedBox(height: 10),
+                  _EmojiRow(emojis: _emojis, selected: _emoji, onPick: (e) => setState(() => _emoji = e)),
+                  const SizedBox(height: 12),
+                  _DateCard(date: _date, onTap: _pickDate),
+                  const SizedBox(height: 14),
+                  _SoftField(
+                    controller: _note,
+                    hint: 'The story (optional)',
+                    max: TimelineEntry.maxNote,
+                    radius: 22,
+                    minLines: 2,
+                    maxLines: 6,
+                  ),
+                  const SizedBox(height: 11),
+                  if (_newPhoto != null || (_storedPhoto == null || _removePhoto))
+                    PhotoField(path: _newPhoto, onChanged: (p) => setState(() => _newPhoto = p))
+                  else
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: context.cc.card,
+                        borderRadius: BorderRadius.circular(26),
+                        boxShadow: dark ? null : softCardShadow,
+                      ),
+                      child: Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(_storedPhoto)),
+                          ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: CircleIconButton(
+                              icon: Icons.close_rounded,
+                              tooltip: 'Remove photo',
+                              onTap: () => setState(() => _removePhoto = true),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: 14),
+                  PillButton(
+                    label: editing ? 'Save' : 'Add to our timeline',
+                    color: _timelinePink,
+                    loading: _busy,
+                    onPressed: _save,
+                  ),
                 ],
               ),
-              const SizedBox(height: Space.m),
-            ],
-            TextField(
-              controller: _title,
-              maxLength: TimelineEntry.maxTitle,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'What happened?'),
             ),
-            SizedBox(
-              height: 48,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final e in _emojis)
-                    GestureDetector(
-                      onTap: () => setState(() => _emoji = e),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Tinted preset pill (Figma: 42 tall, emoji + bold label). The one that
+/// matches the title gets a ring in its tone.
+class _PresetChip extends StatelessWidget {
+  const _PresetChip({
+    required this.emoji,
+    required this.label,
+    required this.tone,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String emoji;
+  final String label;
+  final SoftTone tone;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: tone.fill(context),
+      shape: StadiumBorder(side: BorderSide(color: selected ? tone.icon : Colors.transparent, width: 1.6)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 42,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 15, 0),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(emoji, style: const TextStyle(fontSize: 15, height: 1)),
+                const SizedBox(width: 5),
+                Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cs.onSurface)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White rounded field with a soft violet lift and its count under it on
+/// the right (Figma "What happened?" and "The story").
+class _SoftField extends StatelessWidget {
+  const _SoftField({
+    required this.controller,
+    required this.hint,
+    required this.max,
+    required this.radius,
+    this.minLines = 1,
+    this.maxLines = 1,
+    this.onChanged,
+  });
+
+  final TextEditingController controller;
+  final String hint;
+  final int max;
+  final double radius;
+  final int minLines;
+  final int maxLines;
+  final VoidCallback? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(radius), borderSide: BorderSide.none);
+    final muted = dark ? context.cc.muted : Brand.grey700;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            boxShadow: dark ? null : softCardShadow,
+          ),
+          child: TextField(
+            controller: controller,
+            maxLength: max,
+            minLines: minLines,
+            maxLines: maxLines,
+            onChanged: onChanged == null ? null : (_) => onChanged!(),
+            textCapitalization: TextCapitalization.sentences,
+            style: context.tt.bodyLarge?.copyWith(fontSize: 15),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: context.tt.bodyLarge?.copyWith(fontSize: 15, color: muted),
+              filled: true,
+              fillColor: context.cc.card,
+              counterText: '',
+              contentPadding: maxLines == 1
+                  ? const EdgeInsets.fromLTRB(16, 16, 16, 16)
+                  : const EdgeInsets.fromLTRB(14, 19, 14, 19),
+              border: border,
+              enabledBorder: border,
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(radius),
+                borderSide: BorderSide(color: context.cs.primary, width: 1.6),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 7, right: 7),
+          child: ValueListenableBuilder(
+            valueListenable: controller,
+            builder: (context, value, _) => Text(
+              '${value.text.characters.length}/$max',
+              textAlign: TextAlign.right,
+              style: context.tt.labelSmall?.copyWith(color: muted),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Emoji picker row (Figma: 8 in view, white circles; the picked one has a
+/// pink tint, a white gap and a deep pink ring). Scrolls for the rest.
+class _EmojiRow extends StatelessWidget {
+  const _EmojiRow({required this.emojis, required this.selected, required this.onPick});
+
+  final List<String> emojis;
+  final String selected;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final extent = box.maxWidth / 8;
+        return SizedBox(
+          height: 49,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            itemExtent: extent,
+            clipBehavior: Clip.none,
+            children: [
+              for (final e in emojis)
+                Center(
+                  child: Semantics(
+                    button: true,
+                    selected: e == selected,
+                    child: GestureDetector(
+                      onTap: () => onPick(e),
                       child: AnimatedContainer(
                         duration: 150.ms,
-                        width: 44,
-                        margin: const EdgeInsets.only(right: 4),
+                        width: 49,
+                        height: 49,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: _emoji == e ? context.cc.accentTint : Colors.transparent,
-                          border: Border.all(color: _emoji == e ? context.cc.accent : Colors.transparent, width: 2),
+                          border: Border.all(color: e == selected ? _timelinePink : Colors.transparent, width: 2.5),
                         ),
-                        child: Text(e, style: const TextStyle(fontSize: 22)),
+                        child: Container(
+                          width: 38,
+                          height: 38,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: e == selected ? SoftTone.pink.fill(context) : context.cc.card,
+                          ),
+                          child: Text(e, style: const TextStyle(fontSize: 21, height: 1)),
+                        ),
                       ),
                     ),
-                ],
-              ),
-            ),
-            const SizedBox(height: Space.s),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event_rounded),
-              title: Text(DateFormat('EEEE d MMMM yyyy').format(_date)),
-              subtitle: const Text('Tap to change the date'),
-              onTap: () async {
-                final d = await showDatePicker(
-                  context: context,
-                  initialDate: _date,
-                  firstDate: DateTime(1950),
-                  lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
-                );
-                if (d != null) setState(() => _date = d);
-              },
-            ),
-            TextField(
-              controller: _note,
-              maxLength: TimelineEntry.maxNote,
-              minLines: 2,
-              maxLines: 6,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'The story (optional)'),
-            ),
-            const SizedBox(height: Space.s),
-            if (_newPhoto != null || (_storedPhoto == null || _removePhoto))
-              PhotoField(path: _newPhoto, onChanged: (p) => setState(() => _newPhoto = p))
-            else
-              Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(Radii.small + 4),
-                    child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(_storedPhoto)),
                   ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: IconButton.filledTonal(
-                      tooltip: 'Remove photo',
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => setState(() => _removePhoto = true),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Pink date card (Figma: white calendar tile, bold date, "Tap to change
+/// the date" and a pencil on the right).
+class _DateCard extends StatelessWidget {
+  const _DateCard({required this.date, required this.onTap});
+
+  final DateTime date;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Material(
+      color: SoftTone.pink.fill(context),
+      borderRadius: BorderRadius.circular(24),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(15)),
+                child: const Icon(Icons.calendar_today_outlined, size: 20, color: _timelinePink),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      DateFormat('EEEE d MMMM yyyy').format(date),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.tt.labelLarge?.copyWith(color: context.cs.onSurface, height: 1.3),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      'Tap to change the date',
+                      style: context.tt.bodySmall?.copyWith(
+                        fontSize: 13,
+                        color: dark ? context.cc.muted : Brand.grey700,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            const SizedBox(height: Space.l),
-            CloserButton(
-              label: editing ? 'Save' : 'Add to our timeline',
-              kind: CloserButtonKind.accent,
-              loading: _busy,
-              onPressed: _save,
-            ),
-          ],
+              const SizedBox(width: 8),
+              Icon(Icons.edit_outlined, size: 18, color: context.cs.onSurface),
+            ],
+          ),
         ),
       ),
     );

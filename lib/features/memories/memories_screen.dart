@@ -78,8 +78,10 @@ class MemoriesScreen extends ConsumerWidget {
                         'Memories',
                         style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
                       ),
-                      SizedBox(height: entries.isEmpty ? 64 : 22),
-                      if (entries.isNotEmpty) _MonthPill(entries.first.key),
+                      const SizedBox(height: 22),
+                      // With nothing saved yet, this month's pill still sits
+                      // on the header edge, as in the Figma.
+                      _MonthPill(entries.isEmpty ? DateFormat('MMMM yyyy').format(DateTime.now()) : entries.first.key),
                     ],
                   ),
                 ),
@@ -87,18 +89,9 @@ class MemoriesScreen extends ConsumerWidget {
             ),
           ),
           if (items.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 100),
-                child: EmptyState(
-                  emoji: '📸',
-                  title: 'Your scrapbook starts here',
-                  body: 'Everything you two send is saved here, month by month.',
-                  action: 'Send something',
-                  onAction: () => context.push('/send'),
-                ),
-              ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 130),
+              sliver: SliverToBoxAdapter(child: _EmptyScrapbook(onSend: () => context.push('/send'))),
             )
           else ...[
             const SliverPadding(
@@ -116,11 +109,12 @@ class MemoriesScreen extends ConsumerWidget {
               SliverPadding(
                 padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                 sliver: SliverGrid.builder(
+                  // Figma: 163 × 183 frames, 17 apart across and down.
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    mainAxisSpacing: 16,
-                    crossAxisSpacing: 14,
-                    childAspectRatio: 0.9,
+                    mainAxisSpacing: 17,
+                    crossAxisSpacing: 17,
+                    childAspectRatio: 163 / 183,
                   ),
                   itemCount: e.value.length,
                   itemBuilder: (context, i) {
@@ -142,8 +136,9 @@ class MemoriesScreen extends ConsumerWidget {
     );
   }
 
-  /// Small alternating tilts (radians) so the grid reads like a scrapbook.
-  static const _tilts = [-0.035, 0.03, 0.025, -0.03];
+  /// Small alternating tilts (radians) so the grid reads like a scrapbook
+  /// (Figma: 2.5°, −2°, −2.5°, 2°).
+  static const _tilts = [0.0436, -0.0349, -0.0436, 0.0349];
 }
 
 /// Shown at the end of the grid while older memories may remain: asks for
@@ -183,13 +178,13 @@ class _MonthPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
       decoration: BoxDecoration(
         color: context.cc.card,
         borderRadius: BorderRadius.circular(999),
         boxShadow: dark ? null : softCardShadow,
       ),
-      child: Text(label, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+      child: Text(label, style: context.tt.titleLarge?.copyWith(fontSize: 19, height: 1.2)),
     );
   }
 }
@@ -207,17 +202,19 @@ class _Tile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final image = ref.watch(imageUrlProvider(item.thumbPath)).value;
     final dark = Theme.of(context).brightness == Brightness.dark;
+    // Figma: white 163 × 183 frame (radius 22), the picture inset 8 with a
+    // deeper bottom edge (radius 18), and a violet glow under it.
     return Transform.rotate(
       angle: tilt,
       child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 22),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 26),
         decoration: BoxDecoration(
           color: context.cc.card,
-          borderRadius: BorderRadius.circular(Radii.tile),
-          boxShadow: dark ? null : softCardShadow,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: dark ? null : _frameGlow,
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(Radii.small),
+          borderRadius: BorderRadius.circular(18),
           child: LockedCard(
             locked: locked,
             label: 'Plus',
@@ -235,7 +232,7 @@ class _Tile extends ConsumerWidget {
                     if (item.secret && item.revealedAt == null)
                       const Positioned(top: 6, left: 6, child: Text('🕵️', style: TextStyle(fontSize: 18))),
                     if (item.reactions.isNotEmpty)
-                      Positioned(right: 6, bottom: 6, child: ReactionBadge(reactions: item.reactions)),
+                      Positioned(right: 7, bottom: 7, child: _ReactionPill(item.reactions.values.toSet().join())),
                   ],
                 ),
               ),
@@ -245,6 +242,169 @@ class _Tile extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Violet glow under a memory frame (Figma: #6A3DF0 at 28%, blur 30).
+const _frameGlow = [BoxShadow(color: Color(0x476A3DF0), blurRadius: 30, offset: Offset(0, 14), spreadRadius: -12)];
+
+/// White reaction pill in the corner of a memory (Figma: 32 × 27).
+class _ReactionPill extends StatelessWidget {
+  const _ReactionPill(this.emojis);
+
+  final String emojis;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 27),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: const [BoxShadow(color: Color(0x331E1B3A), blurRadius: 10, offset: Offset(0, 3))],
+      ),
+      child: Text(emojis, style: const TextStyle(fontSize: 15, height: 1.1)),
+    );
+  }
+}
+
+/// Nothing saved yet: a white card with two sample memories (the Figma's
+/// note cards, tilted like the real grid), the title, a line and a violet
+/// "Send something" pill.
+class _EmptyScrapbook extends StatelessWidget {
+  const _EmptyScrapbook({required this.onSend});
+
+  final VoidCallback onSend;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
+      decoration: BoxDecoration(
+        color: context.cc.card,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: dark ? null : softCardShadow,
+      ),
+      child: Column(
+        children: [
+          Container(
+            height: 178,
+            decoration: BoxDecoration(
+              color: dark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF3EEFF),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: const Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _SampleNote(
+                  text: 'Haha I love this 😂',
+                  colors: [Color(0xFFC4F0CD), Color(0xFF86D197)],
+                  ink: Color(0xFF143F20),
+                  tilt: -0.07,
+                ),
+                SizedBox(width: 6),
+                _SampleNote(
+                  text: 'Love it 😍',
+                  colors: [Color(0xFFFFD0DB), Color(0xFFFF9FB6)],
+                  ink: Color(0xFF5A0F2A),
+                  tilt: 0.06,
+                  reaction: '😘',
+                ),
+              ],
+            ),
+          ).animate().fadeIn(duration: 400.ms).moveY(begin: 10, end: 0, curve: Curves.easeOutCubic),
+          const SizedBox(height: 22),
+          Text(
+            'Your scrapbook starts here',
+            textAlign: TextAlign.center,
+            style: context.tt.headlineSmall?.copyWith(fontSize: 22),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Everything you two send is saved here, month by month.',
+            textAlign: TextAlign.center,
+            style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.4),
+          ),
+          const SizedBox(height: 20),
+          PillButton(label: 'Send something', icon: Icons.add_a_photo_outlined, height: 52, onPressed: onSend),
+        ],
+      ),
+    );
+  }
+}
+
+/// Small sample memory for the empty state: a white frame around a
+/// gradient note with soft circles, like the Figma cards.
+class _SampleNote extends StatelessWidget {
+  const _SampleNote({required this.text, required this.colors, required this.ink, required this.tilt, this.reaction});
+
+  final String text;
+  final List<Color> colors;
+  final Color ink;
+  final double tilt;
+  final String? reaction;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Transform.rotate(
+      angle: tilt,
+      child: Container(
+        width: 120,
+        padding: const EdgeInsets.fromLTRB(6, 6, 6, 20),
+        decoration: BoxDecoration(
+          color: dark ? Colors.white.withValues(alpha: 0.08) : Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: dark ? null : _frameGlow,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            height: 112,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: colors),
+            ),
+            child: Stack(
+              children: [
+                const Positioned(left: 8, top: 8, child: _Dot(size: 16, alpha: 0.3)),
+                const Positioned(right: -10, bottom: -10, child: _Dot(size: 40, alpha: 0.25)),
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      text,
+                      textAlign: TextAlign.center,
+                      style: context.tt.titleMedium?.copyWith(fontSize: 15, height: 1.2, color: ink),
+                    ),
+                  ),
+                ),
+                if (reaction != null) Positioned(right: 6, bottom: 6, child: _ReactionPill(reaction!)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot({required this.size, required this.alpha});
+
+  final double size;
+  final double alpha;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: alpha),
+      shape: BoxShape.circle,
+    ),
+  );
 }
 
 class ItemViewerScreen extends ConsumerWidget {

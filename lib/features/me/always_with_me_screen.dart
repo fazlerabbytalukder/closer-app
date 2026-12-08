@@ -9,6 +9,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -44,74 +45,91 @@ class AlwaysWithMeScreen extends ConsumerWidget {
     final lastMet = pair?.lastMetAt;
     final now = DateTime.now();
 
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final muted = dark ? context.cc.muted : Brand.grey700;
+    // Figma "always with me screen": the live widget preview in a lavender
+    // frame with a white ring, a "when did you last meet" card with a pink
+    // and a lavender pill, a "what it shows" card and a violet pill.
     return Scaffold(
-      appBar: AppBar(title: const Text('Always with me')),
-      body: ListView(
-        padding: const EdgeInsets.all(Space.m),
+      body: Column(
         children: [
-          Center(
-            child: SizedBox(
-              width: 340,
-              child: AlwaysWidgetPreview(themeId: ref.watch(myWidgetThemeProvider)),
-            ),
-          ),
-          const SizedBox(height: Space.l),
-          CloserCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          const PlainPageHeader(title: 'Always with me', titleSize: 22),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.paddingOf(context).bottom + 30),
               children: [
-                Text(AlwaysWithMe.sinceLabel(lastMet, now), style: context.tt.titleLarge),
-                const SizedBox(height: Space.xs),
-                Text(
-                  lastMet == null
-                      ? 'Tell Duosy when you last saw $name and the widget counts the time for you.'
-                      : 'Last met ${dateAndTime('EEEE d MMMM', lastMet)}',
-                  style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+                _PreviewFrame(child: AlwaysWidgetPreview(themeId: ref.watch(myWidgetThemeProvider))),
+                const SizedBox(height: 14),
+                _WhiteCard(
+                  padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
+                  children: [
+                    Text(
+                      AlwaysWithMe.sinceLabel(lastMet, now),
+                      style: context.tt.headlineSmall?.copyWith(fontSize: 21),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      lastMet == null
+                          ? 'Tell Duosy when you last saw $name and the widget counts the time for you.'
+                          : 'Last met ${dateAndTime('EEEE d MMMM', lastMet)}',
+                      style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: muted),
+                    ),
+                    const SizedBox(height: 14),
+                    PillButton(
+                      label: 'We’re together right now 💗',
+                      height: 54,
+                      color: _togetherPink,
+                      onPressed: () async {
+                        hapticMedium();
+                        final ok = await runAction(context, () => ref.read(backendProvider).setLastMet(DateTime.now()));
+                        if (ok && context.mounted) showToast(context, 'Enjoy every minute 💞');
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    PillButton(
+                      label: 'Pick when we last met',
+                      icon: Icons.calendar_today_outlined,
+                      height: 52,
+                      glow: false,
+                      color: SoftTone.violet.fill(context),
+                      foreground: dark ? Colors.white : Brand.royal,
+                      onPressed: () => _pickLastMet(context, ref, lastMet),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: Space.m),
-                CloserButton(
-                  label: 'We’re together right now 💞',
-                  kind: CloserButtonKind.accent,
+                const SizedBox(height: 14),
+                _WhiteCard(
+                  padding: const EdgeInsets.fromLTRB(18, 20, 18, 4),
+                  children: [
+                    Text('What it shows', style: context.tt.titleMedium?.copyWith(fontSize: 18)),
+                    const SizedBox(height: 14),
+                    const _Bullet(
+                      Icons.photo_camera_outlined,
+                      SoftTone.pink,
+                      'A different memory photo every day, from what you two saved',
+                    ),
+                    _Bullet(
+                      Icons.mail_outline_rounded,
+                      SoftTone.violet,
+                      'A sweet line of the day, or $name’s latest one-tap message',
+                    ),
+                    const _Bullet(Icons.timer_outlined, SoftTone.mint, 'How long since you last saw each other'),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                PillButton(
+                  label: 'Add to home screen',
+                  icon: Icons.smartphone_rounded,
                   onPressed: () async {
-                    hapticMedium();
-                    final ok = await runAction(context, () => ref.read(backendProvider).setLastMet(DateTime.now()));
-                    if (ok && context.mounted) showToast(context, 'Enjoy every minute 💞');
+                    if (await WidgetBridge.canPin()) {
+                      await WidgetBridge.requestPin(WidgetReceivers.alwaysWithMe);
+                    } else if (context.mounted) {
+                      showToast(context, 'Long-press your home screen → Widgets → Duosy → Always with me');
+                    }
                   },
                 ),
-                const SizedBox(height: Space.s),
-                CloserButton(
-                  label: 'Pick when we last met',
-                  icon: Icons.event_rounded,
-                  kind: CloserButtonKind.secondary,
-                  onPressed: () => _pickLastMet(context, ref, lastMet),
-                ),
               ],
             ),
-          ),
-          const SizedBox(height: Space.m),
-          CloserCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('What it shows', style: context.tt.titleMedium),
-                const SizedBox(height: Space.s),
-                const _Bullet('📸', 'A different memory photo every day, from what you two saved'),
-                _Bullet('💌', 'A sweet line of the day, or $name’s latest one-tap message'),
-                const _Bullet('⏱️', 'How long since you last saw each other'),
-              ],
-            ),
-          ),
-          const SizedBox(height: Space.m),
-          CloserButton(
-            label: 'Add to home screen',
-            icon: Icons.add_to_home_screen_rounded,
-            onPressed: () async {
-              if (await WidgetBridge.canPin()) {
-                await WidgetBridge.requestPin(WidgetReceivers.alwaysWithMe);
-              } else if (context.mounted) {
-                showToast(context, 'Long-press your home screen → Widgets → Duosy → Always with me');
-              }
-            },
           ),
         ],
       ),
@@ -119,22 +137,93 @@ class AlwaysWithMeScreen extends ConsumerWidget {
   }
 }
 
-class _Bullet extends StatelessWidget {
-  const _Bullet(this.emoji, this.text);
+const _togetherPink = Color(0xFFD6246E);
 
-  final String emoji;
+/// Lavender-to-pink frame with a white ring around the widget preview
+/// (Figma: 350 × 184, radius 34, 17px inset, violet glow).
+class _PreviewFrame extends StatelessWidget {
+  const _PreviewFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(34),
+        border: Border.all(color: dark ? Colors.white24 : Colors.white, width: 3),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? [const Color(0xFF2A2659), const Color(0xFF3A2250)]
+              : [const Color(0xFFD9CCFF), const Color(0xFFF3C6E6)],
+        ),
+        boxShadow: dark
+            ? null
+            : const [BoxShadow(color: Color(0x4D6A3DF0), blurRadius: 34, offset: Offset(0, 18), spreadRadius: -16)],
+      ),
+      child: child,
+    );
+  }
+}
+
+/// White card with radius 30 and the soft violet lift.
+class _WhiteCard extends StatelessWidget {
+  const _WhiteCard({required this.padding, required this.children});
+
+  final EdgeInsets padding;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: context.cc.card,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: dark ? null : softCardShadow,
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    );
+  }
+}
+
+/// "What it shows" row: tinted 38px icon tile and a bold line.
+class _Bullet extends StatelessWidget {
+  const _Bullet(this.icon, this.tone, this.text);
+
+  final IconData icon;
+  final SoftTone tone;
   final String text;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.xs),
+      padding: const EdgeInsets.only(bottom: 13),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(emoji, style: const TextStyle(fontSize: 18)),
-          const SizedBox(width: Space.s),
-          Expanded(child: Text(text, style: context.tt.bodyMedium)),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(13)),
+            child: Icon(icon, size: 18, color: tone.icon),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: context.tt.labelMedium?.copyWith(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                height: 1.35,
+                color: context.cs.onSurface,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -190,7 +279,8 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
     );
 
     return AspectRatio(
-      aspectRatio: 2.2,
+      // Figma: 316 x 150 inside the preview frame.
+      aspectRatio: 316 / 150,
       child: WidgetFrame(
         palette: p,
         padding: 6,

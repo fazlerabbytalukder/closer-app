@@ -4,6 +4,7 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/plan/calendar_screens.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,10 +15,10 @@ import 'package:material_ui/material_ui.dart';
 /// Dates that count toward the goal: date events whose day is in
 /// [from, to) and that have happened (or been rated).
 int datesBetween(List<Countdown> events, DateTime from, DateTime to, DateTime now) => events.where((e) {
-      if (!e.isDate) return false;
-      final d = e.date;
-      return !d.isBefore(from) && d.isBefore(to) && (e.done || e.date.isBefore(now));
-    }).length;
+  if (!e.isDate) return false;
+  final d = e.date;
+  return !d.isBefore(from) && d.isBefore(to) && (e.done || e.date.isBefore(now));
+}).length;
 
 /// How many goal periods in a row (before the current one) hit the goal.
 int goalStreak(List<Countdown> events, DateGoal goal, DateTime now) {
@@ -34,6 +35,9 @@ int goalStreak(List<Countdown> events, DateGoal goal, DateTime now) {
   return streak;
 }
 
+/// Deep pink used for the date-night actions (same as the love screens).
+const _datePink = Color(0xFFD6246E);
+
 /// Date planner & date-night goals (F18): plan virtual or in-person dates,
 /// pick from ideas or your wishlist, set a goal and rate how it went.
 class DatePlannerScreen extends ConsumerWidget {
@@ -43,74 +47,118 @@ class DatePlannerScreen extends ConsumerWidget {
     final wishes = (ref.read(wishesProvider).value ?? const <Wish>[])
         .where((w) => w.category == WishCategory.date && w.doneAt == null)
         .toList();
-    final picked = await showModalBottomSheet<(String, String, bool)>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => _IdeaSheet(wishes: wishes),
+    final picked = await showSoftSheet<(String, String, bool)>(
+      context,
+      header: const SoftSheetHeader(
+        icon: Icon(Icons.favorite_rounded),
+        title: 'What kind of date?',
+        subtitle: 'Pick an idea, or plan one of your own',
+        tone: SoftTone.pink,
+      ),
+      children: [_IdeaPicker(wishes: wishes)],
     );
     if (picked == null || !context.mounted) return;
     final (emoji, title, virtual) = picked;
-    final q = Uri(queryParameters: {
-      'category': 'date',
-      if (title.isNotEmpty) 'title': title,
-      if (emoji.isNotEmpty) 'emoji': emoji,
-      'virtual': virtual ? '1' : '0',
-    }).query;
+    final q = Uri(
+      queryParameters: {
+        'category': 'date',
+        if (title.isNotEmpty) 'title': title,
+        if (emoji.isNotEmpty) 'emoji': emoji,
+        'virtual': virtual ? '1' : '0',
+      },
+    ).query;
     await context.push('/calendar/edit?$q');
   }
 
   Future<void> _setGoal(BuildContext context, WidgetRef ref, DateGoal? current) async {
     var count = current?.count ?? 1;
     var perMonth = current?.perMonth ?? false;
-    final result = await showModalBottomSheet<DateGoal?>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(Space.l),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Your date goal', style: ctx.tt.titleLarge),
-                const SizedBox(height: Space.m),
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Per week')),
-                    ButtonSegment(value: true, label: Text('Per month')),
-                  ],
-                  selected: {perMonth},
-                  onSelectionChanged: (v) => setSheet(() => perMonth = v.first),
-                ),
-                const SizedBox(height: Space.m),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+    final result = await showSoftSheet<DateGoal?>(
+      context,
+      header: const SoftSheetHeader(
+        icon: Text('🎯', style: TextStyle(fontSize: 22)),
+        title: 'Your date goal',
+        subtitle: 'How often do you want a date night together?',
+        tone: SoftTone.pink,
+      ),
+      children: [
+        StatefulBuilder(
+          builder: (ctx, setSheet) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: _Choice(
+                      label: 'Per week',
+                      selected: !perMonth,
+                      onTap: () => setSheet(() => perMonth = false),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _Choice(
+                      label: 'Per month',
+                      selected: perMonth,
+                      onTap: () => setSheet(() => perMonth = true),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _WhiteCard(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                child: Column(
                   children: [
-                    IconButton.filledTonal(
-                      tooltip: 'Fewer',
-                      onPressed: count > 1 ? () => setSheet(() => count--) : null,
-                      icon: const Icon(Icons.remove_rounded),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _RoundButton(
+                          icon: Icons.remove_rounded,
+                          tooltip: 'Fewer',
+                          onTap: count > 1 ? () => setSheet(() => count--) : null,
+                        ),
+                        SizedBox(
+                          width: 92,
+                          child: Text(
+                            '$count',
+                            textAlign: TextAlign.center,
+                            style: ctx.tt.displaySmall?.copyWith(fontWeight: FontWeight.w700, color: _ink(ctx)),
+                          ),
+                        ),
+                        _RoundButton(
+                          icon: Icons.add_rounded,
+                          tooltip: 'More',
+                          onTap: count < DateGoal.maxCount ? () => setSheet(() => count++) : null,
+                        ),
+                      ],
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.l),
-                      child: Text('$count', style: ctx.tt.displaySmall?.copyWith(fontWeight: FontWeight.w700)),
-                    ),
-                    IconButton.filledTonal(
-                      tooltip: 'More',
-                      onPressed: count < DateGoal.maxCount ? () => setSheet(() => count++) : null,
-                      icon: const Icon(Icons.add_rounded),
+                    const SizedBox(height: 6),
+                    Text(
+                      DateGoal(count: count, perMonth: perMonth).label,
+                      style: ctx.tt.bodyMedium?.copyWith(color: ctx.cc.muted, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
-                Text(DateGoal(count: count, perMonth: perMonth).label, style: ctx.tt.titleMedium),
-                const SizedBox(height: Space.l),
-                CloserButton(label: 'Save goal', onPressed: () => Navigator.pop(ctx, DateGoal(count: count, perMonth: perMonth))),
-                if (current != null)
-                  TextButton(onPressed: () => Navigator.pop(ctx, const DateGoal(count: 0)), child: const Text('Remove goal')),
+              ),
+              const SizedBox(height: 18),
+              PillButton(
+                label: 'Save goal',
+                color: _datePink,
+                onPressed: () => Navigator.pop(ctx, DateGoal(count: count, perMonth: perMonth)),
+              ),
+              if (current != null) ...[
+                const SizedBox(height: 4),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, const DateGoal(count: 0)),
+                  style: TextButton.styleFrom(foregroundColor: SoftTone.red.icon),
+                  child: const Text('Remove goal'),
+                ),
               ],
-            ),
+            ],
           ),
         ),
-      ),
+      ],
     );
     if (result == null || !context.mounted) return;
     await runAction(context, () => ref.read(backendProvider).setDateGoal(result.count == 0 ? null : result));
@@ -133,57 +181,97 @@ class DatePlannerScreen extends ConsumerWidget {
     final thisMonth = datesBetween(events, monthStart, DateTime(now.year, now.month + 1), now);
     final allRatings = [for (final e in past) ...e.ratings.values];
     final avg = allRatings.isEmpty ? null : allRatings.reduce((a, b) => a + b) / allRatings.length;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
+    // Our own design in the app's Figma style (no frame for this screen):
+    // light header, a violet-to-pink goal card, three soft stat cards, dates
+    // to rate, what's coming up, past dates, and a deep pink "Plan a date"
+    // pill in the bottom-right corner.
     return Scaffold(
-      appBar: AppBar(title: const Text('Date night')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _plan(context, ref),
-        icon: const Icon(Icons.favorite_rounded),
-        label: const Text('Plan a date'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 100),
+      body: Stack(
         children: [
-          _GoalCard(goal: goal, events: events, now: now, onEdit: () => _setGoal(context, ref, goal)),
-          const SizedBox(height: Space.m),
-          Row(
+          Column(
             children: [
-              Expanded(child: _Stat(value: '$thisMonth', label: 'dates this month')),
-              const SizedBox(width: Space.s),
-              Expanded(child: _Stat(value: '${past.length}', label: 'dates so far')),
-              const SizedBox(width: Space.s),
-              Expanded(child: _Stat(value: avg == null ? '–' : '${avg.toStringAsFixed(1)} ❤️', label: 'average rating')),
+              const PlainPageHeader(title: 'Date night', titleSize: 22),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset + 100),
+                  children: [
+                    _GoalCard(goal: goal, events: events, now: now, onEdit: () => _setGoal(context, ref, goal)),
+                    const SizedBox(height: 14),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: _Stat(
+                              icon: Icons.calendar_month_rounded,
+                              tone: SoftTone.violet,
+                              value: '$thisMonth',
+                              label: 'this month',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _Stat(
+                              icon: Icons.favorite_rounded,
+                              tone: SoftTone.pink,
+                              value: '${past.length}',
+                              label: 'dates so far',
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _Stat(
+                              icon: Icons.star_rounded,
+                              tone: SoftTone.yellow,
+                              value: avg == null ? '–' : avg.toStringAsFixed(1),
+                              label: 'avg rating',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (toRate.isNotEmpty) ...[
+                      const _SectionTitle('How was it?', subtitle: 'Rate your date, just for you two'),
+                      for (final e in toRate.take(3)) _RateCard(event: e, name: name),
+                    ],
+                    _SectionTitle(
+                      'Coming up',
+                      action: _SmallPill(
+                        label: 'Calendar',
+                        icon: Icons.calendar_month_rounded,
+                        onTap: () => context.push('/calendar'),
+                      ),
+                    ),
+                    if (upcoming.isEmpty)
+                      _NoDates(onTap: () => _plan(context, ref))
+                    else
+                      for (final e in upcoming) EventTile(event: e),
+                    if (past.isNotEmpty) ...[
+                      const _SectionTitle('Our dates'),
+                      for (final e in past.take(20)) _PastDate(event: e, me: me, name: name),
+                    ],
+                  ],
+                ),
+              ),
             ],
           ),
-          if (toRate.isNotEmpty) ...[
-            const SectionHeader('How was it?'),
-            for (final e in toRate.take(3)) _RateCard(event: e, name: name),
-          ],
-          SectionHeader('Coming up', action: 'Calendar', onAction: () => context.push('/calendar')),
-          if (upcoming.isEmpty)
-            CloserCard(
-              color: context.cc.accentTint,
-              onTap: () => _plan(context, ref),
-              child: Row(
-                children: [
-                  const Text('💡', style: TextStyle(fontSize: 28)),
-                  const SizedBox(width: Space.m),
-                  Expanded(child: Text('No dates planned yet. Pick an idea and put it in the calendar.', style: context.tt.bodyMedium)),
-                ],
-              ),
-            )
-          else
-            for (final e in upcoming) EventTile(event: e),
-          if (past.isNotEmpty) ...[
-            const SectionHeader('Our dates'),
-            for (final e in past.take(20)) _PastDate(event: e, me: me, name: name),
-          ],
+          Positioned(
+            right: 20,
+            bottom: (bottomInset > 20 ? bottomInset : 20) + 4,
+            child: _PlanDateButton(onTap: () => _plan(context, ref)),
+          ),
         ],
       ),
     );
   }
 }
 
+Color _ink(BuildContext context) => Theme.of(context).brightness == Brightness.dark ? Colors.white : Brand.ink;
+
+/// Violet-to-pink hero card: an invite to set a goal, or the goal's
+/// progress ring, how it's going and the streak.
 class _GoalCard extends StatelessWidget {
   const _GoalCard({required this.goal, required this.events, required this.now, required this.onEdit});
 
@@ -195,41 +283,55 @@ class _GoalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = goal;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final white70 = Colors.white.withValues(alpha: 0.82);
+    Widget body;
     if (g == null) {
-      return CloserCard(
-        onTap: onEdit,
-        gradient: const LinearGradient(colors: [Color(0xFFFFE6EF), Color(0xFFF1EDFF)]),
-        child: Row(
-          children: [
-            const Text('🎯', style: TextStyle(fontSize: 34)),
-            const SizedBox(width: Space.m),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Set a date-night goal', style: context.tt.titleMedium?.copyWith(color: Brand.ink)),
-                  Text('Like one date a week. We’ll keep track together.', style: context.tt.bodyMedium?.copyWith(color: Brand.grey700)),
-                ],
-              ),
+      body = Row(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: const Text('🎯', style: TextStyle(fontSize: 32)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Set a date-night goal',
+                  style: context.tt.titleLarge?.copyWith(fontSize: 19, color: Colors.white, height: 1.15),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Like one date a week. We’ll keep track together.',
+                  style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: white70),
+                ),
+                const SizedBox(height: 12),
+                const _WhitePill(label: 'Set goal', icon: Icons.add_rounded),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       );
-    }
-    final done = datesBetween(events, g.periodStart(now), g.periodEnd(now), now);
-    final planned = events.where((e) => e.isDate && !e.date.isBefore(now) && e.date.isBefore(g.periodEnd(now))).length;
-    final streak = goalStreak(events, g, now);
-    final reached = done >= g.count;
-    return CloserCard(
-      onTap: onEdit,
-      gradient: LinearGradient(colors: reached ? const [Color(0xFFE3F5E4), Color(0xFFF1EDFF)] : const [Color(0xFFFFE6EF), Color(0xFFF1EDFF)]),
-      child: Row(
+    } else {
+      final done = datesBetween(events, g.periodStart(now), g.periodEnd(now), now);
+      final planned = events
+          .where((e) => e.isDate && !e.date.isBefore(now) && e.date.isBefore(g.periodEnd(now)))
+          .length;
+      final streak = goalStreak(events, g, now);
+      final reached = done >= g.count;
+      final period = g.perMonth ? 'month' : 'week';
+      body = Row(
         children: [
           SizedBox(
-            width: 76,
-            height: 76,
+            width: 82,
+            height: 82,
             child: Stack(
-              alignment: Alignment.center,
+              fit: StackFit.expand,
               children: [
                 TweenAnimationBuilder<double>(
                   tween: Tween(begin: 0, end: (done / g.count).clamp(0, 1)),
@@ -237,57 +339,166 @@ class _GoalCard extends StatelessWidget {
                   curve: Curves.easeOutCubic,
                   builder: (_, v, _) => CircularProgressIndicator(
                     value: v,
-                    strokeWidth: 8,
-                    backgroundColor: Colors.white,
-                    color: reached ? Brand.green : Brand.pink,
+                    strokeWidth: 9,
+                    backgroundColor: Colors.white.withValues(alpha: 0.25),
+                    color: Colors.white,
                     strokeCap: StrokeCap.round,
                   ),
                 ),
-                Text(reached ? '🎉' : '$done/${g.count}', style: context.tt.titleMedium?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700)),
+                Center(
+                  child: reached
+                      ? const Text('🎉', style: TextStyle(fontSize: 30))
+                      : Text(
+                          '$done/${g.count}',
+                          style: context.tt.titleLarge?.copyWith(fontSize: 21, color: Colors.white),
+                        ),
+                ),
               ],
             ),
           ),
-          const SizedBox(width: Space.m),
+          const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(g.label, style: context.tt.titleMedium?.copyWith(color: Brand.ink)),
-                const SizedBox(height: 2),
+                Text(g.label, style: context.tt.titleLarge?.copyWith(fontSize: 19, color: Colors.white, height: 1.15)),
+                const SizedBox(height: 4),
                 Text(
                   reached
-                      ? 'Goal reached this ${g.perMonth ? 'month' : 'week'}! 💞'
+                      ? 'Goal reached this $period! 💞'
                       : planned > 0
-                          ? '$planned more planned this ${g.perMonth ? 'month' : 'week'}'
-                          : '${g.count - done} to go this ${g.perMonth ? 'month' : 'week'}',
-                  style: context.tt.bodyMedium?.copyWith(color: Brand.grey700),
+                      ? '$planned more planned this $period'
+                      : '${g.count - done} to go this $period',
+                  style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: white70),
                 ),
-                if (streak > 1)
-                  Text('🔥 $streak ${g.perMonth ? 'months' : 'weeks'} in a row', style: context.tt.bodySmall?.copyWith(color: Brand.grey700)),
+                if (streak > 1) ...[
+                  const SizedBox(height: 10),
+                  _WhitePill(label: '🔥 $streak ${g.perMonth ? 'months' : 'weeks'} in a row'),
+                ],
               ],
             ),
           ),
-          const Icon(Icons.tune_rounded, color: Brand.grey700),
+        ],
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: dark
+            ? null
+            : const [BoxShadow(color: Color(0x59E45CB0), blurRadius: 30, offset: Offset(0, 16), spreadRadius: -12)],
+      ),
+      child: Material(
+        borderRadius: BorderRadius.circular(28),
+        clipBehavior: Clip.antiAlias,
+        child: Ink(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Brand.heroStart, Color(0xFFE45CB0)],
+            ),
+          ),
+          child: InkWell(
+            onTap: onEdit,
+            child: Stack(
+              children: [
+                // Soft decor circles, like the other hero cards.
+                const Positioned(right: -30, top: -40, child: _Bubble(size: 130)),
+                const Positioned(right: 60, bottom: -50, child: _Bubble(size: 90)),
+                Padding(padding: EdgeInsets.fromLTRB(18, 18, g == null ? 18 : 46, 18), child: body),
+                if (g != null)
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), shape: BoxShape.circle),
+                      child: const Icon(Icons.tune_rounded, size: 18, color: Colors.white),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.09), shape: BoxShape.circle),
+  );
+}
+
+/// Small white pill on the hero card ("+ Set goal", the streak).
+class _WhitePill extends StatelessWidget {
+  const _WhitePill({required this.label, this.icon});
+
+  final String label;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(icon == null ? 12 : 10, 6, 13, 6),
+      decoration: const ShapeDecoration(color: Colors.white, shape: StadiumBorder()),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 17, color: _datePink), const SizedBox(width: 3)],
+          Text(
+            label,
+            style: context.tt.labelMedium?.copyWith(color: _datePink, fontWeight: FontWeight.w800),
+          ),
         ],
       ),
     );
   }
 }
 
+/// White stat card: tinted icon tile, big number, muted label.
 class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
+  const _Stat({required this.icon, required this.tone, required this.value, required this.label});
 
+  final IconData icon;
+  final SoftTone tone;
   final String value;
   final String label;
 
   @override
   Widget build(BuildContext context) {
-    return CloserCard(
-      padding: const EdgeInsets.symmetric(vertical: Space.m, horizontal: Space.s),
+    return _WhiteCard(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FittedBox(child: Text(value, style: context.tt.titleLarge?.copyWith(fontWeight: FontWeight.w700))),
-          Text(label, textAlign: TextAlign.center, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
+          IconTile(icon: icon, tone: tone, size: 36, filled: true),
+          const SizedBox(height: 10),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: context.tt.headlineSmall?.copyWith(fontSize: 24, height: 1.1, color: _ink(context)),
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
+          ),
         ],
       ),
     );
@@ -310,7 +521,7 @@ class _Hearts extends StatelessWidget {
           GestureDetector(
             onTap: onTap == null ? null : () => onTap!(i),
             child: Padding(
-              padding: const EdgeInsets.all(2),
+              padding: const EdgeInsets.all(3),
               child: Semantics(
                 button: onTap != null,
                 label: '$i heart${i == 1 ? '' : 's'}',
@@ -327,6 +538,8 @@ class _Hearts extends StatelessWidget {
   }
 }
 
+/// A past date waiting for your rating: emoji tile, title and day, then a
+/// pink strip of hearts to tap.
 class _RateCard extends ConsumerWidget {
   const _RateCard({required this.event, required this.name});
 
@@ -336,23 +549,47 @@ class _RateCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s),
-      child: CloserCard(
-        color: context.cc.accentTint,
+      padding: const EdgeInsets.only(bottom: 10),
+      child: _WhiteCard(
+        padding: const EdgeInsets.all(14),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('${event.emoji} ${event.title}', style: context.tt.titleMedium),
-            Text(DateFormat('EEEE d MMMM').format(event.date), style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
-            const SizedBox(height: Space.s),
-            _Hearts(
-              value: 0,
-              size: 32,
-              onTap: (v) async {
-                hapticMedium();
-                final ok = await runAction(context, () => ref.read(backendProvider).rateDate(event.id, v));
-                if (ok && context.mounted) showToast(context, v >= 4 ? 'Sounds like a great one 💞' : 'Thanks! Noted for next time');
-              },
+            Row(
+              children: [
+                _EmojiTile(emoji: event.emoji, tone: SoftTone.pink),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                      const SizedBox(height: 2),
+                      Text(
+                        DateFormat('EEEE d MMMM').format(event.date),
+                        style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              decoration: BoxDecoration(color: SoftTone.pink.fill(context), borderRadius: BorderRadius.circular(18)),
+              alignment: Alignment.center,
+              child: _Hearts(
+                value: 0,
+                size: 30,
+                onTap: (v) async {
+                  hapticMedium();
+                  final ok = await runAction(context, () => ref.read(backendProvider).rateDate(event.id, v));
+                  if (ok && context.mounted) {
+                    showToast(context, v >= 4 ? 'Sounds like a great one 💞' : 'Thanks! Noted for next time');
+                  }
+                },
+              ),
             ),
           ],
         ),
@@ -361,6 +598,7 @@ class _RateCard extends ConsumerWidget {
   }
 }
 
+/// A date you've had: emoji tile, title, day and where, and both ratings.
 class _PastDate extends StatelessWidget {
   const _PastDate({required this.event, required this.me, required this.name});
 
@@ -373,19 +611,20 @@ class _PastDate extends StatelessWidget {
     final mine = me == null ? null : event.ratings[me];
     final theirs = event.ratings.entries.where((e) => e.key != me).map((e) => e.value).firstOrNull;
     return Padding(
-      padding: const EdgeInsets.only(bottom: Space.s),
-      child: CloserCard(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: _WhiteCard(
         onTap: () => context.push('/calendar/edit?id=${event.id}'),
-        padding: const EdgeInsets.all(Space.s + 4),
+        padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            Text(event.emoji, style: const TextStyle(fontSize: 26)),
-            const SizedBox(width: Space.s + 4),
+            _EmojiTile(emoji: event.emoji, tone: event.isVirtual ? SoftTone.blue : SoftTone.pink),
+            const SizedBox(width: 13),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(event.title, style: context.tt.titleSmall),
+                  Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                  const SizedBox(height: 2),
                   Text(
                     '${DateFormat('d MMM yyyy').format(event.date)} · ${event.isVirtual ? 'online' : 'in person'}',
                     style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
@@ -393,13 +632,17 @@ class _PastDate extends StatelessWidget {
                 ],
               ),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                if (mine != null) Text('You ${'❤️' * mine}', style: const TextStyle(fontSize: 11)),
-                if (theirs != null) Text('$name ${'❤️' * theirs}', style: const TextStyle(fontSize: 11)),
-              ],
-            ),
+            if (mine != null || theirs != null) ...[
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (mine != null) _RatingChip(who: 'You', value: mine),
+                  if (mine != null && theirs != null) const SizedBox(height: 4),
+                  if (theirs != null) _RatingChip(who: name, value: theirs),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -407,83 +650,412 @@ class _PastDate extends StatelessWidget {
   }
 }
 
+/// "You ♥ 4" in a small pink pill.
+class _RatingChip extends StatelessWidget {
+  const _RatingChip({required this.who, required this.value});
+
+  final String who;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? Colors.white : SoftTone.pink.icon;
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 110),
+      padding: const EdgeInsets.fromLTRB(9, 3, 9, 3),
+      decoration: ShapeDecoration(color: SoftTone.pink.fill(context), shape: const StadiumBorder()),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: Text(
+              who,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.tt.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(width: 4),
+          const Icon(Icons.favorite_rounded, size: 12, color: Brand.pink),
+          const SizedBox(width: 2),
+          Text(
+            '$value',
+            style: context.tt.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Empty "Coming up": a white card with a yellow idea tile.
+class _NoDates extends StatelessWidget {
+  const _NoDates({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return _WhiteCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          const _EmojiTile(emoji: '💡', tone: SoftTone.yellow),
+          const SizedBox(width: 13),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('No dates planned yet', style: context.tt.titleSmall),
+                const SizedBox(height: 2),
+                Text(
+                  'Pick an idea and put it in the calendar 💫',
+                  style: context.tt.bodySmall?.copyWith(height: 1.35, color: context.cc.muted),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: context.cc.muted),
+        ],
+      ),
+    );
+  }
+}
+
+/// 46px rounded tile with an emoji on a soft tint.
+class _EmojiTile extends StatelessWidget {
+  const _EmojiTile({required this.emoji, required this.tone});
+
+  final String emoji;
+  final SoftTone tone;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 46,
+      height: 46,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(15)),
+      child: Text(emoji, style: const TextStyle(fontSize: 22)),
+    );
+  }
+}
+
+/// White card with radius 22 and the soft violet lift; tappable if [onTap].
+class _WhiteCard extends StatelessWidget {
+  const _WhiteCard({required this.child, required this.padding, this.onTap});
+
+  final Widget child;
+  final EdgeInsets padding;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), boxShadow: dark ? null : softCardShadow),
+      child: Material(
+        color: context.cc.card,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(padding: padding, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Section title with an optional muted line and an action on the right.
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.title, {this.subtitle, this.action});
+
+  final String title;
+  final String? subtitle;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: context.tt.titleMedium?.copyWith(fontSize: 18)),
+                if (subtitle != null) Text(subtitle!, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
+              ],
+            ),
+          ),
+          ?action,
+        ],
+      ),
+    );
+  }
+}
+
+/// Small lavender pill with a violet icon and label ("Calendar").
+class _SmallPill extends StatelessWidget {
+  const _SmallPill({required this.label, required this.icon, required this.onTap});
+
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = dark ? Colors.white : Brand.royal;
+    return Material(
+      color: SoftTone.violet.fill(context),
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 7, 14, 7),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 17, color: fg),
+              const SizedBox(width: 5),
+              Text(label, style: context.tt.labelMedium?.copyWith(color: fg)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Deep pink "♥ Plan a date" pill with a soft glow (bottom-right corner).
+class _PlanDateButton extends StatelessWidget {
+  const _PlanDateButton({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        boxShadow: dark
+            ? null
+            : const [BoxShadow(color: Color(0x80D6246E), blurRadius: 28, offset: Offset(0, 14), spreadRadius: -10)],
+      ),
+      child: Material(
+        color: _datePink,
+        shape: const StadiumBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            height: 54,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.favorite_rounded, size: 20, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text('Plan a date', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lavender round +/- button for the goal counter.
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.icon, required this.tooltip, required this.onTap});
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Tooltip(
+      message: tooltip,
+      child: Opacity(
+        opacity: onTap == null ? 0.4 : 1,
+        child: Material(
+          color: SoftTone.violet.fill(context),
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Icon(icon, size: 24, color: dark ? Colors.white : Brand.royal),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// White pill choice with an optional leading emoji or icon; solid violet
+/// when chosen.
+class _Choice extends StatelessWidget {
+  const _Choice({required this.label, required this.selected, required this.onTap, this.leading});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final fg = selected ? Colors.white : context.cs.onSurface;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: dark || selected ? null : softCardShadow,
+        ),
+        child: Material(
+          color: selected ? Brand.royal : context.cc.card,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (leading case final l?) ...[
+                    IconTheme.merge(
+                      data: IconThemeData(color: fg, size: 18),
+                      child: l,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Pick a date idea: built-in ideas (in person / online) or date ideas from
-/// your wishlist. Returns (emoji, title, virtual).
-class _IdeaSheet extends StatefulWidget {
-  const _IdeaSheet({required this.wishes});
+/// your wishlist. Pops (emoji, title, virtual).
+class _IdeaPicker extends StatefulWidget {
+  const _IdeaPicker({required this.wishes});
 
   final List<Wish> wishes;
 
   @override
-  State<_IdeaSheet> createState() => _IdeaSheetState();
+  State<_IdeaPicker> createState() => _IdeaPickerState();
 }
 
-class _IdeaSheetState extends State<_IdeaSheet> {
+class _IdeaPickerState extends State<_IdeaPicker> {
   bool _virtual = false;
 
   @override
   Widget build(BuildContext context) {
     final ideas = dateIdeas.where((i) => i.virtual == _virtual).toList();
-    return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.75,
-        child: Column(
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(Space.m, Space.m, Space.m, Space.s),
-              child: Text('What kind of date?', style: context.tt.titleLarge),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.m),
-              child: SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('In person'), icon: Icon(Icons.favorite_rounded)),
-                  ButtonSegment(value: true, label: Text('Online'), icon: Icon(Icons.videocam_rounded)),
-                ],
-                selected: {_virtual},
-                onSelectionChanged: (v) => setState(() => _virtual = v.first),
+            Expanded(
+              child: _Choice(
+                label: 'In person',
+                leading: const Icon(Icons.favorite_rounded),
+                selected: !_virtual,
+                onTap: () => setState(() => _virtual = false),
               ),
             ),
+            const SizedBox(width: 10),
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.all(Space.m),
-                children: [
-                  if (widget.wishes.isNotEmpty && !_virtual) ...[
-                    Text('From your wishlist', style: context.tt.titleSmall),
-                    const SizedBox(height: Space.s),
-                    for (final w in widget.wishes)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Text(w.category.emoji, style: const TextStyle(fontSize: 26)),
-                        title: Text(w.title),
-                        onTap: () => Navigator.pop(context, ('💑', w.title, false)),
-                      ),
-                    const Divider(),
-                  ],
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final i in ideas)
-                        ActionChip(
-                          avatar: Text(i.emoji),
-                          label: Text(i.title),
-                          onPressed: () => Navigator.pop(context, (i.emoji, i.title, i.virtual)),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: Space.m),
-                  OutlinedButton.icon(
-                    onPressed: () => Navigator.pop(context, ('💑', '', _virtual)),
-                    icon: const Icon(Icons.edit_rounded),
-                    label: const Text('My own idea'),
-                  ),
-                ],
+              child: _Choice(
+                label: 'Online',
+                leading: const Icon(Icons.videocam_rounded),
+                selected: _virtual,
+                onTap: () => setState(() => _virtual = true),
               ),
             ),
           ],
         ),
-      ),
+        if (widget.wishes.isNotEmpty && !_virtual) ...[
+          const SizedBox(height: 20),
+          Text('From your wishlist', style: context.tt.titleSmall),
+          const SizedBox(height: 10),
+          for (final w in widget.wishes) ...[
+            _WhiteCard(
+              onTap: () => Navigator.pop(context, ('💑', w.title, false)),
+              padding: const EdgeInsets.all(10),
+              child: Row(
+                children: [
+                  _EmojiTile(emoji: w.category.emoji, tone: SoftTone.pink),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(w.title, style: context.tt.titleSmall)),
+                  Icon(Icons.chevron_right_rounded, color: context.cc.muted),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+        ],
+        const SizedBox(height: 20),
+        Text('Ideas', style: context.tt.titleSmall),
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 10,
+          children: [
+            for (final i in ideas)
+              _Choice(
+                label: i.title,
+                leading: Text(i.emoji, style: const TextStyle(fontSize: 16)),
+                selected: false,
+                onTap: () => Navigator.pop(context, (i.emoji, i.title, i.virtual)),
+              ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        PillButton(
+          label: 'My own idea',
+          icon: Icons.edit_rounded,
+          height: 52,
+          glow: false,
+          color: SoftTone.violet.fill(context),
+          foreground: dark ? Colors.white : Brand.royal,
+          onPressed: () => Navigator.pop(context, ('💑', '', _virtual)),
+        ),
+      ],
     );
   }
 }
