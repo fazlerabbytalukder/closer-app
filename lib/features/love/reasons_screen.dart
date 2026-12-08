@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pink used by the cards on these screens (Figma "100 reasons screen").
 const _pinkGradient = LinearGradient(colors: [Color(0xFFFF8CC6), Color(0xFFFFA9D3)]);
@@ -616,11 +618,30 @@ class _ByMe extends ConsumerWidget {
   ];
 
   /// A reason that was written but not sent (sheet swiped away, or sending
-  /// failed): the next sheet opens with it.
-  static String _draft = '';
+  /// failed) is kept on the phone, per account: the next sheet opens with it,
+  /// even after the app was closed.
+  static String _draftKey(String? uid) => 'reason_draft_${uid ?? ''}';
+
+  static Future<void> _saveDraft(String? uid, String text) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final t = text.trim();
+      t.isEmpty ? await prefs.remove(_draftKey(uid)) : await prefs.setString(_draftKey(uid), text);
+    } on Object catch (e) {
+      debugPrint('reason draft: $e');
+    }
+  }
 
   Future<void> _add(BuildContext context, WidgetRef ref, List<Capsule> mine) async {
-    final ctrl = TextEditingController(text: _draft);
+    final uid = ref.read(authUidProvider).value;
+    var draft = '';
+    try {
+      draft = (await SharedPreferences.getInstance()).getString(_draftKey(uid)) ?? '';
+    } on Object catch (e) {
+      debugPrint('reason draft: $e');
+    }
+    if (!context.mounted) return;
+    final ctrl = TextEditingController(text: draft);
     final text = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -631,7 +652,7 @@ class _ByMe extends ConsumerWidget {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       builder: (ctx) => _AddReasonSheet(number: mine.length + 1, controller: ctrl, ideas: _ideas),
     );
-    _draft = text ?? ctrl.text;
+    unawaited(_saveDraft(uid, text ?? ctrl.text));
     disposeAfterRoute(ctrl);
     if (text == null || text.isEmpty || !context.mounted) return;
     final now = DateTime.now();
@@ -645,7 +666,7 @@ class _ByMe extends ConsumerWidget {
             CapsuleContent(text: text),
           ),
     );
-    if (ok) _draft = '';
+    if (ok) unawaited(_saveDraft(uid, ''));
     if (ok && context.mounted) {
       hapticMedium();
       showToast(context, '${opensIn(unlockAt, now)} for ${ref.read(partnerNameProvider)} 💗');
