@@ -26,7 +26,7 @@ monetization বা অনুবাদের মতো পরের ফিচা
 | ৯ | Rules, indexes, Hosting | ✅ সব deploy করা। লাইভ rules repo-র সাথে মেলে |
 | ১০ | SHA key | Debug আর team keystore-এর SHA যোগ করা ✅। **Play App Signing-এর SHA-1/SHA-256 এখনো বাকি** (Play Console-এ অ্যাপ বানানোর পরে পাওয়া যায়) |
 | ১১ | RevenueCat webhook secret | শুধু monetization চালু করলে লাগবে |
-| ১২ | Agora (audio call) | ✅ `AGORA_APP_ID` আর `AGORA_APP_CERTIFICATE` secret সেট করা। ফ্রি প্ল্যানে মাসে ১০,০০০ মিনিট |
+| ১২ | Agora (audio call) | ✅ `AGORA_APP_ID` আর `AGORA_APP_CERTIFICATE` secret সেট করা। ফ্রি প্ল্যানে মাসে ১০,০০০ মিনিট। **লঞ্চে কল বন্ধ** (`AppConfig.callsEnabled`, `CALLS_ENABLED`): পরে ভিডিও কলসহ আনা হবে। আবার চালু করতে AndroidManifest-এর call permission, পেওয়ালের লাইন আর privacy/terms-এ কলের কথা ফেরাতে হবে |
 
 ### টেস্ট
 

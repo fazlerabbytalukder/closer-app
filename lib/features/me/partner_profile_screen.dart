@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -170,12 +171,13 @@ class PartnerProfileScreen extends ConsumerWidget {
                           tone: SoftTone.violet,
                           onTap: () => context.push('/chat'),
                         ),
-                        _Action(
-                          icon: AppIcons.call,
-                          label: 'Call',
-                          tone: SoftTone.mint,
-                          onTap: () => CallScreen.start(context, ref),
-                        ),
+                        if (AppConfig.callsEnabled)
+                          _Action(
+                            icon: AppIcons.call,
+                            label: 'Call',
+                            tone: SoftTone.mint,
+                            onTap: () => CallScreen.start(context, ref),
+                          ),
                         _Action(
                           icon: AppIcons.favorite,
                           label: 'Send love',

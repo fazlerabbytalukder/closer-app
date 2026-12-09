@@ -401,7 +401,7 @@ class _PlusCard extends StatelessWidget {
                           style: context.tt.titleSmall?.copyWith(fontSize: 16, color: fg),
                         ),
                         Text(
-                          plus ? 'Shared with $name' : 'Calls, unlimited sends, all packs — for both of you',
+                          plus ? 'Shared with $name' : 'Unlimited sends, all packs, every memory — for both of you',
                           style: context.tt.bodySmall?.copyWith(
                             fontSize: 13,
                             color: plus ? context.cc.muted : Colors.white.withValues(alpha: 0.85),

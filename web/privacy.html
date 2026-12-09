@@ -39,9 +39,6 @@
       and your streak and plant progress.</li>
     <li><strong>Chat:</strong> your messages, photos, voice messages and snaps (photos and short videos),
       reactions, and when messages were delivered and read.</li>
-    <li><strong>Audio calls:</strong> who called whom, when, how long the call lasted, whether it was answered, and
-      how many minutes your pair has used today (for the daily call limit). The audio itself is never recorded or
-      stored.</li>
     <li><strong>Location:</strong> only when you choose to send your person where you are, once, at that moment.
       Duosy does not track your location in the background.</li>
     <li><strong>Purchases:</strong> if you buy Duosy Plus, whether your subscription is active, which plan it is
@@ -49,9 +46,8 @@
     <li><strong>Usage limits:</strong> counters such as how many photos you sent today, so free limits work.</li>
     <li><strong>Device:</strong> a push-notification token, so what your person sends reaches your phone and
       widgets.</li>
-    <li><strong>Crash reports:</strong> if the app crashes or a call fails, a report with the device model, Android
-      version, app version and the error (Firebase Crashlytics). It does not include your messages, photos or call
-      audio.</li>
+    <li><strong>Crash reports:</strong> if the app crashes, a report with the device model, Android
+      version, app version and the error (Firebase Crashlytics). It does not include your messages or photos.</li>
     <li><strong>App integrity:</strong> a check that requests come from the real Duosy app (Firebase App Check with
       Google Play Integrity).</li>
   </ul>
@@ -60,11 +56,10 @@
 
   <h2>Permissions on your phone</h2>
   <ul>
-    <li><strong>Microphone:</strong> only while you record a voice message or are on a call, and only after you allow
-      it.</li>
+    <li><strong>Microphone:</strong> only while you record a voice message, and only after you allow it.</li>
     <li><strong>Camera:</strong> only when you take a photo or a snap in the app.</li>
     <li><strong>Location:</strong> only when you tap to share your location.</li>
-    <li><strong>Notifications:</strong> to tell you when your person sends something or calls.</li>
+    <li><strong>Notifications:</strong> to tell you when your person sends you something.</li>
   </ul>
   <p>You can turn any of these off at any time in your phone's settings.</p>
 
@@ -74,7 +69,7 @@
 
   <h2>How we use your data</h2>
   <p>Only to run Duosy: delivering what you send to your paired person, showing it on widgets, sending
-    notifications, connecting calls, keeping streaks and limits, giving you Duosy Plus when you pay for it,
+    notifications, keeping streaks and limits, giving you Duosy Plus when you pay for it,
     preventing abuse, fixing crashes and answering support emails.</p>
   <ul>
     <li>We do not sell or rent your data.</li>
@@ -94,8 +89,6 @@
       <ul>
         <li><strong>Google Firebase</strong> (Authentication, Firestore, Cloud Storage, Cloud Functions, Cloud
           Messaging, Crashlytics, App Check): stores and delivers your data.</li>
-        <li><strong>Agora</strong> (agora.io): carries call audio between the two phones. Agora does not store the
-          audio.</li>
         <li><strong>Google Play</strong>: handles payments for Duosy Plus.</li>
         <li><strong>RevenueCat</strong> (revenuecat.com): keeps track of subscriptions. It receives your Duosy
           account id and your purchase details from Google Play, not your messages or photos.</li>
@@ -107,8 +100,7 @@
   <h2>Where your data is stored</h2>
   <p>Your account, profile, messages and other content are stored by Google Firebase in the European Union
     (Firestore multi-region eur3, Cloud Functions in europe-west1). Photos, voice messages and videos are stored in
-    Google Cloud Storage in the United States (us-east1). Call audio passes through Agora's global network.
-    Subscription records are kept by RevenueCat in the United States. Transfers between countries rely on the
+    Google Cloud Storage in the United States (us-east1). Subscription records are kept by RevenueCat in the United States. Transfers between countries rely on the
     providers' standard contractual safeguards.</p>
   <p>Data is encrypted in transit and at rest. Duosy is not end-to-end encrypted: our providers' systems process
     your content so it can be stored and delivered.</p>

@@ -26,6 +26,7 @@ import {defineSecret} from "firebase-functions/params";
 import {RtcRole, RtcTokenBuilder} from "agora-token";
 import {
   CALLABLE_OPTS,
+  CALLS_ENABLED,
   FREE,
   limitError,
   FieldValue,
@@ -219,6 +220,8 @@ async function finish(
 
 export const startCall = onCall(CALL_OPTS, async (req) => {
   const uid = requireAuth(req);
+  // Nothing to answer or renew without a started call.
+  if (!CALLS_ENABLED) throw userError("failed-precondition", "calls-off", "Calls aren't available yet.");
   const ctx = await requirePair(uid);
   const partnerUid = ctx.partnerUid;
   if (!partnerUid) throw userError("failed-precondition", "not-paired", "You're not connected to anyone yet.");

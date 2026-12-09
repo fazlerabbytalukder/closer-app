@@ -226,7 +226,7 @@ class SettingsScreen extends ConsumerWidget {
                         }
                       },
                     ),
-                    if (Platform.isAndroid)
+                    if (Platform.isAndroid && AppConfig.callsEnabled)
                       _SettingsRow(
                         icon: AppIcons.call,
                         tone: SoftTone.mint,

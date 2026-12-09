@@ -95,7 +95,7 @@ class AdBanner extends ConsumerWidget {
             child: Row(
               children: [
                 SizedBox(width: Space.m),
-                Expanded(child: Text('Calls and more with Duosy Plus — for both of you ✨')),
+                Expanded(child: Text('Unlimited sends and more with Duosy Plus — for both of you ✨')),
                 AppIcon(AppIcons.chevronRight),
                 SizedBox(width: Space.s),
               ],

@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -32,7 +33,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   bool _busy = false;
 
   static const _features = [
-    (AppIcons.callFilled, SoftTone.mint, '1 hour of calls a day'),
+    if (AppConfig.callsEnabled) (AppIcons.callFilled, SoftTone.mint, '1 hour of calls a day'),
     (AppIcons.photoLibrary, SoftTone.pink, 'Unlimited photos, notes & doodles'),
     (AppIcons.nightlight, SoftTone.violet, 'All question packs — deep talk, long distance, spicy'),
     (AppIcons.event, SoftTone.blue, 'Unlimited countdowns'),

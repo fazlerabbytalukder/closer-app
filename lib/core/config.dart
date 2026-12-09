@@ -14,4 +14,12 @@ abstract final class AppConfig {
   /// shows no ads), and `Ads.showRewarded` is only a simulation. Turn on
   /// only with real AdMob ads and an updated privacy policy.
   static const adsEnabled = false;
+
+  /// Audio calls. Off for the launch: they come back later (with video)
+  /// once enough couples subscribe. While off, no Call buttons, no
+  /// "calls can't pop up" prompts, and the server refuses calls (keep in
+  /// sync with `CALLS_ENABLED` in functions/src/common.ts). Turning them
+  /// on also needs the call permissions back in AndroidManifest.xml, the
+  /// Plus line on the paywall, and calls in the privacy policy and terms.
+  static const callsEnabled = false;
 }

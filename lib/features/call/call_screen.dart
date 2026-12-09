@@ -55,6 +55,7 @@ class CallScreen extends ConsumerStatefulWidget {
   /// the call screen.
   static void start(BuildContext context, WidgetRef ref) {
     if (isOpen) return bringBack();
+    if (!AppConfig.callsEnabled) return;
     if (!_mayCall(ref)) {
       unawaited(context.push('/paywall?from=calls'));
       return;

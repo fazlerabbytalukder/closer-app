@@ -26,6 +26,15 @@
     <!-- Agora asks for the phone state; Duosy never requests it (callkit
          falls back to the audio mode without it). -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
+    <!-- Calls are off for the launch (AppConfig.callsEnabled): drop what the
+         call plugins ask for, which Play restricts to calling apps (full-screen
+         pop-ups, a phone-call foreground service). Put these back with calls. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" tools:node="remove" />
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" tools:node="remove" />
+    <uses-permission android:name="android.permission.DISABLE_KEYGUARD" tools:node="remove" />
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" tools:node="remove" />
 
     <application
         android:label="Duosy"
@@ -154,11 +163,12 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        <!-- Ongoing audio call: phone call + microphone, no camera. -->
+        <!-- Calls are off for the launch: no call service (with calls back:
+             android:foregroundServiceType="phoneCall|microphone" and
+             tools:replace="android:foregroundServiceType" instead). -->
         <service
             android:name="com.hiennv.flutter_callkit_incoming.CallkitNotificationService"
-            android:foregroundServiceType="phoneCall|microphone"
-            tools:replace="android:foregroundServiceType" />
+            tools:node="remove" />
         <!-- geolocator's background-location service: Duosy only reads the
              location once, while the app is open. -->
         <service

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/call_alerts.dart';
@@ -110,7 +111,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // Opened the chat while already recording.
     unawaited(ScreenGuard.isRecording().then((on) => mounted && on ? _onRecording(true) : null));
     _enter();
-    if (!widget.inBubble) unawaited(_checkCallAlerts());
+    if (!widget.inBubble && AppConfig.callsEnabled) unawaited(_checkCallAlerts());
   }
 
   /// A few times at most: if calls can't pop up on this phone (or it's one that
@@ -1027,7 +1028,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                       ),
                     ),
                     const SizedBox(width: 6),
-                    if (!widget.inBubble && !_backend.isSimulated) ...[
+                    if (AppConfig.callsEnabled && !widget.inBubble && !_backend.isSimulated) ...[
                       _RoundIconButton(icon: AppIcons.callFilled, tooltip: 'Audio call', onTap: _call),
                       const SizedBox(width: 6),
                     ],

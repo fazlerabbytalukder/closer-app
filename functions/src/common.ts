@@ -185,6 +185,13 @@ export async function requirePair(uid: string, pairId?: unknown): Promise<PairCo
  */
 export const MONETIZATION_ENABLED = false;
 
+/**
+ * Audio calls. Off for the launch (they come back later, with video); keep
+ * in sync with `AppConfig.callsEnabled` in lib/core/config.dart. The
+ * emulator keeps them on, so the tests still cover the call code.
+ */
+export const CALLS_ENABLED = process.env.FUNCTIONS_EMULATOR === "true";
+
 export function isPremium(pair: PairDoc | undefined, now = Date.now()): boolean {
   if (!MONETIZATION_ENABLED) return true;
   const p = pair?.premium;
