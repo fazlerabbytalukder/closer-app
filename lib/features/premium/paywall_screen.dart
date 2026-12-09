@@ -170,9 +170,9 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                         const SizedBox(height: 18),
                         _Plan(
                           title: 'Yearly',
-                          price: r'$29.99',
+                          price: r'$39.99',
                           per: '/ year',
-                          note: r'$2.50 / month · save 50%',
+                          note: r'$3.33 / month · save 33%',
                           selected: _yearly,
                           badge: 'Best value',
                           onTap: () => setState(() => _yearly = true),
@@ -232,7 +232,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '${_yearly ? r'$29.99/year' : r'$4.99/month'}. Cancel anytime in Google Play.${backend.isSimulated ? ' Demo mode: no real charge.' : ''}',
+                      '${_yearly ? r'$39.99/year' : r'$4.99/month'}. Cancel anytime in Google Play.${backend.isSimulated ? ' Demo mode: no real charge.' : ''}',
                       textAlign: TextAlign.center,
                       style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                     ),
