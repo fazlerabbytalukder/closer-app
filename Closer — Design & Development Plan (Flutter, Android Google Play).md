@@ -501,7 +501,7 @@ Pricing and rules are unchanged; only the client libraries change to `purchases_
 
 ### Closer Plus subscription
 
-- Play Console products: `closer_plus_monthly` ($4.99) and `closer_plus_yearly` ($29.99), each with a **7-day free trial**. Test prices with RevenueCat Experiments / Play price experiments.
+- Play Console products: `closer_plus_monthly` ($4.99) and `closer_plus_yearly` ($29.99), **no free trial** (calls are Plus-only and paid by the minute). Test prices with RevenueCat Experiments / Play price experiments.
 - Flutter: `Purchases.configure(PurchasesConfiguration(apiKey)..appUserID = firebaseUid)`, show offerings with `Purchases.getOfferings()`, buy with `Purchases.purchasePackage()`. `purchases_ui_flutter` can show a ready-made paywall if we want to save design time.
 - **One subscription covers both partners:** the RevenueCat webhook sets `pairs/{pairId}.premium`. The app checks the **pair's** premium status (Firestore stream), not only the local RevenueCat customer info, so the partner gets Plus too.
 - If the pair unpairs: Plus stays with the buyer only.

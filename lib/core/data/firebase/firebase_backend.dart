@@ -37,7 +37,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_compress/video_compress.dart';
 
 /// Limits the app maps to [LimitReachedException] (shows the paywall).
-const _paywallLimits = {'sends', 'countdowns', 'plus', 'packs'};
+const _paywallLimits = {'sends', 'countdowns', 'plus', 'packs', 'calls'};
 
 class FirebaseBackend implements CloserBackend {
   // Classic constructor syntax, kept for readability.

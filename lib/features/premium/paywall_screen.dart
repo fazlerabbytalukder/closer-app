@@ -14,7 +14,8 @@ import 'package:url_launcher/url_launcher.dart';
 /// Duosy Plus paywall (plan section 11).
 ///
 /// Production: offerings from RevenueCat (`purchases_flutter`), products
-/// `closer_plus_monthly` / `closer_plus_yearly` with a 7-day trial; the
+/// `closer_plus_monthly` / `closer_plus_yearly`, no free trial (calls are
+/// paid by the minute, so they come only with a subscription); the
 /// RevenueCat webhook writes `pairs/{pairId}.premium` so both partners get
 /// Plus. In demo mode the purchase toggles Plus locally.
 class PaywallScreen extends ConsumerStatefulWidget {
@@ -31,6 +32,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   bool _busy = false;
 
   static const _features = [
+    (AppIcons.callFilled, SoftTone.mint, '1 hour of calls a day'),
     (AppIcons.photoLibrary, SoftTone.pink, 'Unlimited photos, notes & doodles'),
     (AppIcons.nightlight, SoftTone.violet, 'All question packs — deep talk, long distance, spicy'),
     (AppIcons.event, SoftTone.blue, 'Unlimited countdowns'),
@@ -41,6 +43,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   ];
 
   String get _headline => switch (widget.trigger) {
+    'calls' => 'Hear each other every day',
     'sends' => 'Keep the love flowing',
     'countdowns' => 'Count down to everything',
     'memories' => 'Keep every memory',
@@ -221,7 +224,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                       ),
                   ] else ...[
                     PillButton(
-                      label: 'Start 7-day free trial',
+                      label: 'Subscribe',
                       icon: AppIcons.autoAwesomeFilled,
                       color: const Color(0xFFD6246E),
                       loading: _busy,
@@ -229,7 +232,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'Then ${_yearly ? r'$29.99/year' : r'$4.99/month'}. Cancel anytime in Google Play.${backend.isSimulated ? ' Demo mode: no real charge.' : ''}',
+                      '${_yearly ? r'$29.99/year' : r'$4.99/month'}. Cancel anytime in Google Play.${backend.isSimulated ? ' Demo mode: no real charge.' : ''}',
                       textAlign: TextAlign.center,
                       style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                     ),

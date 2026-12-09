@@ -71,7 +71,7 @@ Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ
 
 | # | ফিচার | এখন কী হয় | কোথায় |
 |---|---------|--------------|--------|
-| ১৯ | **সাবস্ক্রিপশন (Duosy Plus)** | `purchases_flutter` প্যাকেজই নেই। Firebase মোডে "Start free trial" চাপলে `UnsupportedError('RevenueCat is not configured yet')` আসে | `lib/features/premium/paywall_screen.dart:53-54` |
+| ১৯ | **সাবস্ক্রিপশন (Duosy Plus)** | `purchases_flutter` প্যাকেজই নেই। Firebase মোডে "Subscribe" চাপলে `UnsupportedError('RevenueCat is not configured yet')` আসে | `lib/features/premium/paywall_screen.dart:53-54` |
 | ২০ | **Restore purchases** | Firebase মোডে শুধু "Restoring purchases…" মেসেজ দেখায়, আর কিছু করে না | `lib/features/premium/paywall_screen.dart:158` |
 | ২১ | **বিজ্ঞাপন (AdMob)** | `google_mobile_ads` নেই। Rewarded ad আসলে ৫ সেকেন্ডের একটা নকল ডায়ালগ। Banner-টা নিজের "house" বিজ্ঞাপন। UMP consent-ও নেই | `lib/core/services/ads.dart` |
 | ২২ | **Rewarded ad-এর সার্ভার যাচাই** | ইউজার সত্যিই বিজ্ঞাপন দেখেছে কিনা সার্ভার যাচাই করে না, তাই যে কেউ বোনাস পেতে পারে (`TODO(prod)` SSV) | `functions/src/items.ts:379` |

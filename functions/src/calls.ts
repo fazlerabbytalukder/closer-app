@@ -16,8 +16,8 @@
  * Every finished call leaves one line in the chat ("call" event; its text
  * is the status and durationMs the length).
  *
- * A pair has [FREE.callMinutesPerDay] minutes of calls a day (Plus:
- * [FREE.plusCallMinutesPerDay]), counted in pairs/{pairId}/callUsage/{day}
+ * Calls are part of Plus: [FREE.plusCallMinutesPerDay] minutes a day
+ * ([FREE.callMinutesPerDay] without it), counted in pairs/{pairId}/callUsage/{day}
  * (the pair's timezone, by the day the call was answered). The Agora token
  * runs out with the time left, so a call can't go past it.
  */
@@ -27,6 +27,7 @@ import {RtcRole, RtcTokenBuilder} from "agora-token";
 import {
   CALLABLE_OPTS,
   FREE,
+  limitError,
   FieldValue,
   PairDoc,
   Timestamp,
@@ -100,11 +101,20 @@ async function callTimeLeft(
 }
 
 function callLimitError(pair: PairDoc) {
-  return isPremium(pair) ?
-    userError("resource-exhausted", "call-limit",
-      `You've talked ${FREE.plusCallMinutesPerDay / 60} hours today. Calls are back tomorrow.`) :
-    userError("resource-exhausted", "call-limit",
-      `You've used today's ${FREE.callMinutesPerDay} minutes of calls. Duosy Plus has unlimited calls.`);
+  if (isPremium(pair)) {
+    return userError("resource-exhausted", "call-limit",
+      `You've used today's ${minutesText(FREE.plusCallMinutesPerDay)} of calls. Calls are back tomorrow.`);
+  }
+  // The app opens the paywall for this one.
+  return FREE.callMinutesPerDay > 0 ?
+    limitError("calls", `You've used today's ${minutesText(FREE.callMinutesPerDay)} of calls. Duosy Plus has more.`) :
+    limitError("calls", "Calls are part of Duosy Plus.");
+}
+
+/** "1 hour", "90 minutes". */
+function minutesText(m: number): string {
+  if (m % 60 === 0) return m === 60 ? "1 hour" : `${m / 60} hours`;
+  return `${m} minutes`;
 }
 
 /** Agora wants a number per person: 1 and 2, by place in the pair. */

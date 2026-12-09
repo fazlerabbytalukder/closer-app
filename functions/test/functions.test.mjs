@@ -347,8 +347,8 @@ describe("calls", () => {
   });
 
   test("the day's call time: counted when a call ends, no new call once it's used up", async () => {
-    // Monetization off here: every pair has the Plus cap (180 minutes).
-    const limit = 180 * 60_000;
+    // Monetization off here: every pair has the Plus cap (60 minutes).
+    const limit = 60 * 60_000;
     const first = await call(alice, "startCall");
     assert.equal(first.limitMs, limit);
     await call(bob, "answerCall", {callId: first.callId});

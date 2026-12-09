@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/call_log.dart';
@@ -276,6 +277,17 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   }
 
   Future<void> _start() async {
+    // Calls are part of Plus: without it, the paywall instead (the server
+    // refuses too). Answering is left to the server: the pair shares Plus.
+    if (!_incoming && AppConfig.monetizationEnabled && !ref.read(isPlusProvider)) {
+      CallLog.step('call: not Plus, paywall');
+      _closing = true;
+      // After the first frame: _start runs from initState.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(GoRouter.of(context).pushReplacement('/paywall?from=calls'));
+      });
+      return;
+    }
     // The microphone first: without it there's no call.
     final recorder = AudioRecorder();
     final bool micOk;
@@ -303,7 +315,10 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
         CallLog.problem(_incoming ? 'answer' : 'start', e, st);
       }
       if (_incoming) await CallRinger.stop(widget.callId!);
-      return await _finish(e is CloserException ? e.message : 'Couldn’t connect the call');
+      return await _finish(switch (e) {
+        CloserException(:final message) || LimitReachedException(:final message) => message,
+        _ => 'Couldn’t connect the call',
+      });
     }
     if (!mounted || _closing) {
       // Hung up before the call was even set up: nobody talked.
