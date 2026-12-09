@@ -1,0 +1,167 @@
+# Duosy — Play Console-এ যা যা দিতে হবে
+
+Play Console-এর প্রতিটা পাতায় কী লিখবেন বা কী বাছবেন, সব এখানে। Store-এর লেখা ইংরেজিতে, কপি করে বসিয়ে দিন।
+
+---
+
+## ১. অ্যাপ বানানো (Create app)
+
+| ঘর | কী দেবেন |
+|---|---|
+| App name | Duosy |
+| Default language | English (United States) – en-US |
+| App or game | App |
+| Free or paid | Free (সাবস্ক্রিপশন অ্যাপের ভেতরে, তাই অ্যাপ নিজে Free) |
+
+---
+
+## ২. Store listing (Main store listing)
+
+**App name** (৩০ অক্ষরের মধ্যে)
+
+```
+Duosy: Couples & Best Friends
+```
+
+**Short description** (৮০ অক্ষরের মধ্যে)
+
+```
+A private space for two: photos on their widget, daily questions, taps & more.
+```
+
+**Full description**
+
+```
+Duosy is a private little space for just the two of you — a couple, or best friends.
+
+SEND IT STRAIGHT TO THEIR HOME SCREEN
+Snap a photo, write a note or draw a doodle, and it appears on your person's home-screen widget. No opening apps, just a little surprise every time they pick up their phone.
+
+ANSWER A DAILY QUESTION TOGETHER
+Every day brings a new question. Answer it, and see their answer once they've answered too. Fun, deep, nostalgic or silly — get to know each other a little more each day.
+
+SAY "THINKING OF YOU" IN ONE TAP
+Send a heart, a hug or a kiss with a single tap. They feel it as a buzz on their phone.
+
+STAY CLOSE, EVEN FROM FAR AWAY
+• Private chat with photos, voice messages and snaps that disappear
+• Countdowns to the next time you meet
+• A shared calendar, to-do list and wishlist
+• Letters and time capsules to open later
+• Mini games, a miss-you meter, goodnight wishes and moods
+• A streak and a plant you grow together
+• A timeline of your memories
+
+PRIVATE BY DESIGN
+No public profiles, no strangers, no search, no ads. Only the two of you.
+
+DUOSY PLUS
+Duosy is free to use. Duosy Plus adds unlimited photos and notes, every question pack, all your memories forever, every widget theme and sticker pack, and more. One subscription covers both of you.
+
+Questions or feedback? Write to iriduo.studio@gmail.com
+```
+
+**ছবি যা লাগবে**
+
+| জিনিস | মাপ |
+|---|---|
+| App icon | 512 × 512 PNG (`web/icon-512.png` ব্যবহার করতে পারেন) |
+| Feature graphic | 1024 × 500 PNG বা JPG |
+| Phone screenshots | অন্তত ২টা, ভালো হয় ৪–৮টা (হোম, উইজেট, চ্যাট, দৈনিক প্রশ্ন, কাউন্টডাউন) |
+
+---
+
+## ৩. App content (Policy → App content)
+
+### Privacy policy
+```
+https://duosy-f5bc2.web.app/privacy
+```
+
+### Ads
+**No, my app does not contain ads.**
+
+### App access
+**All or some functionality is restricted** বাছুন, তারপর নির্দেশনা দিন:
+
+```
+Duosy uses Google Sign-In. Reviewers can sign in with any Google account.
+Most features need two people: after signing in, tap "Invite your person" to get an invite code,
+then sign in on a second device with another Google account and enter that code to pair.
+No username or password is needed beyond a Google account.
+```
+
+### Content rating
+প্রশ্নোত্তরে সৎভাবে উত্তর দিন। যেগুলো খেয়াল রাখতে হবে:
+- Category: **Social / Communication**
+- ইউজাররা একে অপরের সাথে কথা বলতে বা কিছু পাঠাতে পারে কি? **Yes** (শুধু জোড়া বাঁধা দুজনের মধ্যে)
+- ইউজার নিজের লোকেশন শেয়ার করতে পারে কি? **Yes** (নিজে ট্যাপ করলে, শুধু পার্টনারকে)
+- ডিজিটাল জিনিস কেনা যায় কি? **Yes** (Duosy Plus সাবস্ক্রিপশন)
+- যৌন বিষয়: "Spicy" প্রশ্নের প্যাকে হালকা রোমান্টিক বা ইঙ্গিতপূর্ণ প্রশ্ন আছে, কোনো ছবি নেই। তাই "sexual innuendo / suggestive themes" প্রশ্নে **Yes** দিন।
+- সহিংসতা, জুয়া, মাদক: **No**
+
+### Target audience
+- বয়স: **18 and over** (শুধু এটা বাছুন)
+- শিশুদের আকর্ষণ করে কি? **No**
+
+### Data safety
+প্রথম প্রশ্নগুলো:
+- Does your app collect or share any of the required user data types? **Yes**
+- Is all of the user data collected by your app encrypted in transit? **Yes**
+- Do you provide a way for users to request that their data is deleted? **Yes**
+  - Delete account URL: `https://duosy-f5bc2.web.app/delete-account`
+
+তারপর এই ডেটাগুলো টিক দিন। সবগুলোর জন্য **Shared = No** (পার্টনারকে পাঠানো ইউজার নিজে করে, Google এটাকে "shared" ধরে না), **Processed ephemerally = No**।
+
+| ডেটা টাইপ | Collected | আবশ্যক নাকি ঐচ্ছিক | উদ্দেশ্য |
+|---|---|---|---|
+| Personal info → Name | Yes | Required | App functionality, Account management |
+| Personal info → Email address | Yes | Required | Account management |
+| Personal info → User IDs | Yes | Required | App functionality, Account management |
+| Location → Approximate location | Yes | Optional | App functionality |
+| Location → Precise location | Yes | Optional | App functionality |
+| Messages → Other in-app messages | Yes | Optional | App functionality |
+| Photos and videos → Photos | Yes | Optional | App functionality |
+| Photos and videos → Videos | Yes | Optional | App functionality |
+| Audio → Voice or sound recordings | Yes | Optional | App functionality |
+| Financial info → Purchase history | Yes | Optional | App functionality |
+| App activity → Other user-generated content | Yes | Optional | App functionality |
+| App info and performance → Crash logs | Yes | Required | App functionality |
+| App info and performance → Diagnostics | Yes | Required | App functionality |
+| Device or other IDs → Device or other IDs | Yes | Required | App functionality, Fraud prevention, security, and compliance |
+
+যা **টিক দেবেন না**: Contacts, Calendar (ফোনের ক্যালেন্ডার নয়, অ্যাপের নিজের), Health, Web browsing, Installed apps, Search history, Advertising ID।
+
+### আরো যা জিজ্ঞেস করতে পারে
+- **Government app:** No
+- **Financial features:** None
+- **Health:** No
+- **News app:** No
+- **Foreground service / Exact alarm declaration** চাইলে: অ্যাপ ইভেন্টের রিমাইন্ডার ঠিক সময়ে বাজাতে exact alarm ব্যবহার করে (ইউজার নিজে রিমাইন্ডার সেট করলে)।
+
+---
+
+## ৪. Closed testing
+
+1. **Testing → Closed testing → Create track** (নাম দিন, যেমন "Friends")।
+2. **Testers:** একটা email list বানিয়ে ১২ জন বা তার বেশি টেস্টারের Gmail দিন।
+3. **Create new release:** `build/app/outputs/bundle/release/app-release.aab` আপলোড করুন।
+   - Play App Signing চালু করতে বললে **রাজি হোন** (Google-এর সুপারিশ)।
+4. Release notes: `First test version of Duosy.`
+5. **Review and roll out**।
+6. টেস্টারদের opt-in লিংক পাঠান। তাঁরা লিংকে গিয়ে রাজি হলে Play Store থেকে ইনস্টল করতে পারবেন।
+7. **১৪ দিন** অন্তত ১২ জন টেস্টারকে অ্যাপ ইনস্টল করা রাখতে হবে। তারপর Production access-এর আবেদন।
+
+### Play App Signing-এর পর একটা জরুরি কাজ
+Google Play অ্যাপটা নিজের key দিয়ে আবার সাইন করে। তাই Play থেকে নামানো অ্যাপে Google লগইন কাজ করাতে:
+
+1. Play Console → **Test and release → App integrity → App signing** থেকে **App signing key certificate**-এর **SHA-1** আর **SHA-256** কপি করুন।
+2. SHA-1 Firebase Console → Project settings → Android app (`com.duosy.app`) → **Add fingerprint**-এ যোগ করুন।
+3. SHA-256 দুটো আমাকে দিন। আমি `web/.well-known/assetlinks.json`-এ যোগ করে আবার deploy করব (অ্যাপ লিংক আর App Check-এর জন্য)।
+
+এটা না করলে টেস্টাররা Play Store থেকে নামানো অ্যাপে Google দিয়ে লগইন করতে পারবেন না।
+
+---
+
+## ৫. Keystore ব্যাকআপ
+`android/app/duosy-upload.jks` আর `android/key.properties` নিরাপদ জায়গায় (যেমন Google Drive-এ, আলাদা ফোল্ডারে) কপি রাখুন। এটা হারালে নতুন upload key-র জন্য Google-এর কাছে আবেদন করতে হয়।
