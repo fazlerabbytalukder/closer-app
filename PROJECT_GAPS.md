@@ -56,8 +56,8 @@ Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ
 | # | সমস্যা | কোথায় |
 |---|-----|--------|
 | ১২ | ~~রিলিজ build debug key দিয়ে sign হয়~~ ✅ | এখন `android/key.properties`-এর team keystore দিয়ে sign হয়। Play-তে এটাই upload key হবে |
-| ১৩ | Privacy policy-তে placeholder | `web/privacy.html` → `REPLACE_WITH_…` বাকি আছে। `privacy@closer.app` / `support@closer.app` ইমেইলও বদলাতে হবে (`web/privacy.html`, `web/terms.html`, `web/delete-account.html`)। Privacy policy-তে Agora (call) আর microphone-এর কথাও যোগ করতে হবে |
-| ১৪ | Terms-এ placeholder | `web/terms.html:15` → `REPLACE_WITH_DATE` |
+| ১৩ | ~~Privacy policy-তে placeholder~~ ✅ | `web/privacy.html`, `web/terms.html`, `web/delete-account.html` পূরণ করা (৯ ডিসেম্বর ২০২৬): যোগাযোগ iriduo.studio@gmail.com, বাংলাদেশের একক ডেভেলপার, Duosy Plus, RevenueCat, Agora, microphone সব আছে। Live করতে Hosting deploy বাকি |
+| ১৪ | ~~Terms-এ placeholder~~ ✅ | পূরণ করা, সাথে সাবস্ক্রিপশন, auto-renew, বাতিল আর refund-এর নিয়ম |
 | ১৫ | App Links-এ Play App Signing-এর SHA-256 নেই | `web/.well-known/assetlinks.json` | টিম keystore আর পুরনো debug key-এর SHA-256 আছে ✅। Play Console-এ App Signing চালু হলে Google-এর দেওয়া signing key-এর SHA-256-ও যোগ করতে হবে, আর Hosting deploy করতে হবে |
 | ১৬ | ~~ইনভাইট ডোমেইন `closer.app`~~ ✅ | `functions/src/pairing.ts`, `AndroidManifest.xml`, `lib/core/models/models.dart`, `settings_screens.dart` | এখন `duosy-f5bc2.web.app`। Hosting আর Functions deploy হলে তবেই লিঙ্ক কাজ করবে। `privacy@`/`support@closer.app` ইমেইল এখনো বদলানো বাকি (#১৩) |
 | ১৭ | ~~প্যাকেজ নাম `app.closer.widget`~~ ✅ | `android/app/build.gradle.kts` | এখন `com.duosy.app`, Firebase-এ এই নামেই রেজিস্টার করা |
