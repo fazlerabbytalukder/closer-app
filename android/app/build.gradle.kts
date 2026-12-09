@@ -11,8 +11,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// key.properties and the .jks it names live in the project's root folder
+// (next to pubspec.yaml), one level above this Android project.
+val keystoreDir: File = rootProject.projectDir.parentFile
 val keystoreProperties = Properties().apply {
-    val file = rootProject.file("key.properties")
+    val file = keystoreDir.resolve("key.properties")
     if (file.exists()) file.inputStream().use { load(it) }
 }
 
@@ -59,11 +62,11 @@ android {
     }
 
     // Debug and release are both signed with the shared team keystore from
-    // android/key.properties, so every build has the SHA-1 registered in
-    // Firebase and Google sign-in works on any machine and device.
-    // The keystore file itself is never committed (CI has none): without it
-    // the build falls back to the local debug key instead of failing.
-    val teamStore = keystoreProperties.getProperty("storeFile")?.let { file(it) }
+    // key.properties in the project root, so every build has the SHA-1
+    // registered in Firebase and Google sign-in works on any machine and
+    // device. Without the keystore the build falls back to the local debug
+    // key instead of failing.
+    val teamStore = keystoreProperties.getProperty("storeFile")?.let { keystoreDir.resolve(it) }
     val teamSigning = if (teamStore == null || !teamStore.exists()) null else signingConfigs.create("team") {
         keyAlias = keystoreProperties.getProperty("keyAlias")
         keyPassword = keystoreProperties.getProperty("keyPassword")
@@ -71,7 +74,7 @@ android {
         storePassword = keystoreProperties.getProperty("storePassword")
     }
     if (teamSigning == null) {
-        logger.warn("Team keystore not found (android/key.properties or its .jks): signing with the local debug key, Google sign-in may fail.")
+        logger.warn("Team keystore not found (key.properties or its .jks in the project root): signing with the local debug key, Google sign-in may fail.")
     }
 
     buildTypes {

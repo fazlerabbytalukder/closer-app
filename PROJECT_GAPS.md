@@ -55,7 +55,7 @@ Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ
 
 | # | সমস্যা | কোথায় |
 |---|-----|--------|
-| ১২ | ~~রিলিজ build debug key দিয়ে sign হয়~~ ✅ | এখন `android/key.properties`-এর team keystore দিয়ে sign হয়। Play-তে এটাই upload key হবে |
+| ১২ | ~~রিলিজ build debug key দিয়ে sign হয়~~ ✅ | এখন প্রজেক্ট root-এর `key.properties`-এর team keystore দিয়ে sign হয়। Play-তে এটাই upload key হবে |
 | ১৩ | ~~Privacy policy-তে placeholder~~ ✅ | `web/privacy.html`, `web/terms.html`, `web/delete-account.html` পূরণ করা (৯ ডিসেম্বর ২০২৬): যোগাযোগ iriduo.studio@gmail.com, বাংলাদেশের একক ডেভেলপার, Duosy Plus, RevenueCat, microphone (ভয়েস মেসেজ) সব আছে। লঞ্চে কল নেই, তাই Agora আর কলের কথা বাদ। Live করতে Hosting deploy বাকি |
 | ১৪ | ~~Terms-এ placeholder~~ ✅ | পূরণ করা, সাথে সাবস্ক্রিপশন, auto-renew, বাতিল আর refund-এর নিয়ম |
 | ১৫ | App Links-এ Play App Signing-এর SHA-256 নেই | `web/.well-known/assetlinks.json` | টিম keystore আর পুরনো debug key-এর SHA-256 আছে ✅। Play Console-এ App Signing চালু হলে Google-এর দেওয়া signing key-এর SHA-256-ও যোগ করতে হবে, আর Hosting deploy করতে হবে |

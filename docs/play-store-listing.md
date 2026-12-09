@@ -177,4 +177,4 @@ Google Play অ্যাপটা নিজের key দিয়ে আবা�
 ---
 
 ## ৫. Keystore ব্যাকআপ
-`android/app/duosy-upload.jks` আর `android/key.properties` নিরাপদ জায়গায় (যেমন Google Drive-এ, আলাদা ফোল্ডারে) কপি রাখুন। এটা হারালে নতুন upload key-র জন্য Google-এর কাছে আবেদন করতে হয়।
+প্রজেক্ট root-এর `duosy-upload.jks` আর `key.properties` নিরাপদ জায়গায় (যেমন Google Drive-এ, আলাদা ফোল্ডারে) কপি রাখুন। এটা হারালে নতুন upload key-র জন্য Google-এর কাছে আবেদন করতে হয়।
