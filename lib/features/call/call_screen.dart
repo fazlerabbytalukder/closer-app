@@ -50,6 +50,24 @@ class CallScreen extends ConsumerStatefulWidget {
     route.navigator?.popUntil((r) => r == route || r is PopupRoute);
   }
 
+  /// Starts a call from a Call button: back to a call that's on, the
+  /// paywall when the pair doesn't have Plus (calls are part of it), else
+  /// the call screen.
+  static void start(BuildContext context, WidgetRef ref) {
+    if (isOpen) return bringBack();
+    if (!_mayCall(ref)) {
+      unawaited(context.push('/paywall?from=calls'));
+      return;
+    }
+    hapticSoft();
+    unawaited(context.push('/call'));
+  }
+
+  /// False only when the pair is known not to have Plus (while it's still
+  /// loading, the server decides).
+  static bool _mayCall(WidgetRef ref) =>
+      !AppConfig.monetizationEnabled || ref.read(pairProvider).value == null || ref.read(isPlusProvider);
+
   /// "Hang up" from outside the screen (the call notification). Does
   /// nothing when no screen on this phone has the call.
   static void requestHangUp(String callId) => _hangUps[callId]?.call();
@@ -279,15 +297,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   Future<void> _start() async {
     // Calls are part of Plus: without it, the paywall instead (the server
     // refuses too). Answering is left to the server: the pair shares Plus.
-    if (!_incoming && AppConfig.monetizationEnabled && !ref.read(isPlusProvider)) {
-      CallLog.step('call: not Plus, paywall');
-      _closing = true;
-      // After the first frame: _start runs from initState.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(GoRouter.of(context).pushReplacement('/paywall?from=calls'));
-      });
-      return;
-    }
+    if (!_incoming && !CallScreen._mayCall(ref)) return _toPaywall();
     // The microphone first: without it there's no call.
     final recorder = AudioRecorder();
     final bool micOk;
@@ -313,6 +323,10 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
         CallLog.step('${_incoming ? 'answer' : 'start'} refused: ${e.message}');
       } else {
         CallLog.problem(_incoming ? 'answer' : 'start', e, st);
+      }
+      // No Plus (the pair hadn't loaded here yet): the paywall instead.
+      if (!_incoming && e is LimitReachedException && e.limit == 'calls' && AppConfig.monetizationEnabled) {
+        return _toPaywall();
       }
       if (_incoming) await CallRinger.stop(widget.callId!);
       return await _finish(switch (e) {
@@ -493,6 +507,16 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     } else {
       unawaited(GoRouter.of(context).pushReplacement('/call'));
     }
+  }
+
+  /// Calls are part of Plus: this screen gives way to the paywall.
+  void _toPaywall() {
+    CallLog.step('call: no Plus, paywall');
+    _closing = true;
+    // After the first frame: _start runs from initState.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(GoRouter.of(context).pushReplacement('/paywall?from=calls'));
+    });
   }
 
   void _externalHangUp() {

@@ -35,7 +35,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' show Geolocator;
-import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -259,11 +258,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   }
 
   void _call() {
-    // Already on a call: back to it (and never start a second one).
-    if (CallScreen.isOpen) return CallScreen.bringBack();
     FocusManager.instance.primaryFocus?.unfocus();
-    hapticSoft();
-    unawaited(context.push('/call'));
+    CallScreen.start(context, ref);
   }
 
   Future<void> _pickTtl() async {

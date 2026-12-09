@@ -174,12 +174,7 @@ class PartnerProfileScreen extends ConsumerWidget {
                           icon: AppIcons.call,
                           label: 'Call',
                           tone: SoftTone.mint,
-                          onTap: () {
-                            // Already on a call: back to it, never a second one.
-                            if (CallScreen.isOpen) return CallScreen.bringBack();
-                            hapticSoft();
-                            unawaited(context.push('/call'));
-                          },
+                          onTap: () => CallScreen.start(context, ref),
                         ),
                         _Action(
                           icon: AppIcons.favorite,
