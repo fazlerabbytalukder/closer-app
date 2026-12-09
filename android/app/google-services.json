@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "53294620585-7i6r0nl9k4r2hp4epnm7bt45btvcsmn9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.duosy.app",
+            "certificate_hash": "da71939ffb96095b5e8410277d20001ca4c719d0"
+          }
+        },
+        {
           "client_id": "53294620585-9hfnnb982vr2j26g4nuh4pj9o45i98ch.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
