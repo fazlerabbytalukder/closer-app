@@ -768,7 +768,7 @@ class _PackRow extends StatelessWidget {
                             child: Text(
                               '18+',
                               style: context.tt.labelSmall?.copyWith(
-                                color: SoftTone.pink.icon,
+                                color: SoftTone.pink.ink(context),
                                 fontWeight: FontWeight.w700,
                               ),
                             ),

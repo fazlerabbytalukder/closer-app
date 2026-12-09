@@ -6,48 +6,78 @@
   <title>Delete your account · Duosy</title>
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-  <link rel="stylesheet" href="/style.css">
+  <meta name="theme-color" content="#6A3DF0">
+  <link rel="preload" href="/fonts/CocoLine.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
+<header class="hero">
+  <div class="hero-in">
+    <div class="topbar">
+      <a class="round-btn" href="/" aria-label="Back to Duosy home"><i class="ic" data-i="&#xe906;" aria-hidden="true"></i></a>
+      <a class="brand-pill" href="/"><img src="/favicon.png" alt="" width="30" height="30">Duosy</a>
+    </div>
+    <img class="mascots" src="/img/mascots.png" alt="" width="132" height="175">
+    <h1>Delete your Duosy account</h1>
+    <p class="hero-sub">Delete it in the app in a few taps, or ask us by email.</p>
+    <span class="hero-tag"><i class="ic" data-i="&#xe98d;" aria-hidden="true"></i> Account</span>
+  </div>
+</header>
 <main>
-  <header><a href="/">💞 Duosy</a></header>
-  <h1>Delete your Duosy account</h1>
+  <section class="sec">
+    <div class="sec-title"><span class="tile t-violet"><i class="ic" data-i="&#xe97e;" data-b="&#xe954;" aria-hidden="true"></i></span><h2>In the app (fastest)</h2></div>
+    <div class="card">
+      <ol class="steps">
+        <li><span class="step-no">1</span><span>Open Duosy and go to <strong>Me → Privacy &amp; data</strong>.</span></li>
+        <li><span class="step-no">2</span><span>Optional: tap <strong>Export our memories</strong> to download your photos and answers.</span></li>
+        <li><span class="step-no">3</span><span>Tap <strong>Delete my account</strong> and confirm.</span></li>
+      </ol>
+    </div>
+  </section>
 
-  <div class="card">
-    <h2 style="margin-top:0">In the app (fastest)</h2>
-    <ol>
-      <li>Open Duosy and go to <strong>Me → Privacy &amp; data</strong>.</li>
-      <li>Optional: tap <strong>Export our memories</strong> to download your photos and answers.</li>
-      <li>Tap <strong>Delete my account</strong> and confirm.</li>
-    </ol>
-  </div>
+  <section class="sec">
+    <div class="sec-title"><span class="tile t-mint"><i class="ic" data-i="&#xe94e;" data-b="&#xe94e;" aria-hidden="true"></i></span><h2>Without the app</h2></div>
+    <div class="card">
+      <p>Email <a href="mailto:iriduo.studio@gmail.com?subject=Delete%20my%20Duosy%20account">iriduo.studio@gmail.com</a> from the
+        Google account you use with Duosy, with the subject "Delete my Duosy account". We complete requests within 30 days.</p>
+      <div class="btn-row"><a class="btn" href="mailto:iriduo.studio@gmail.com?subject=Delete%20my%20Duosy%20account"><i class="ic" data-i="&#xe94e;" aria-hidden="true"></i> Email us to delete</a></div>
+    </div>
+  </section>
 
-  <div class="card">
-    <h2 style="margin-top:0">Without the app</h2>
-    <p>Email <a href="mailto:iriduo.studio@gmail.com?subject=Delete%20my%20Duosy%20account">iriduo.studio@gmail.com</a> from the
-      Google account you use with Duosy, with the subject "Delete my Duosy account". We complete requests within 30 days.</p>
-  </div>
+  <section class="sec">
+    <div class="card tone t-yellow">
+      <div class="sheet-head"><span class="tile lg t-yellow-on"><i class="ic" data-i="&#xe97d;" data-b="&#xe97d;" aria-hidden="true"></i></span><h2>Have Duosy Plus?</h2></div>
+      <p>Deleting your account does <strong>not</strong> cancel your subscription. Cancel it first
+        in Google Play: <strong>Play Store → Payments &amp; subscriptions → Subscriptions → Duosy → Cancel</strong>.</p>
+    </div>
+  </section>
 
-  <div class="card">
-    <h2 style="margin-top:0">Have Duosy Plus?</h2>
-    <p style="margin-bottom:0">Deleting your account does <strong>not</strong> cancel your subscription. Cancel it first
-      in Google Play: <strong>Play Store → Payments &amp; subscriptions → Subscriptions → Duosy → Cancel</strong>.</p>
-  </div>
+  <section class="sec">
+    <div class="sec-title"><span class="tile t-red"><i class="ic" data-i="&#xe986;" data-b="&#xe986;" aria-hidden="true"></i></span><h2>What is deleted</h2></div>
+    <div class="card">
+      <ul>
+        <li>Your profile (name, photo, mood, status, settings) and sign-in account.</li>
+        <li>Photos, notes and doodles you sent, your daily-question answers, taps, letters and other things you made.</li>
+        <li>Your chat messages, photos, voice messages and snaps.</li>
+        <li>Your device tokens, usage counters, subscription status and any exports.</li>
+        <li>Your pair is disconnected; remaining shared data is deleted 7 days later.</li>
+      </ul>
+    </div>
+  </section>
 
-  <h2>What is deleted</h2>
-  <ul>
-    <li>Your profile (name, photo, mood, status, settings) and sign-in account.</li>
-    <li>Photos, notes and doodles you sent, your daily-question answers, taps, letters and other things you made.</li>
-    <li>Your chat messages, photos, voice messages and snaps.</li>
-    <li>Your device tokens, usage counters, subscription status and any exports.</li>
-    <li>Your pair is disconnected; remaining shared data is deleted 7 days later.</li>
-  </ul>
-  <h2>What may be kept</h2>
-  <p>Crash reports, which contain no messages or photos, are deleted automatically by Firebase Crashlytics after 90
-    days. If you bought Duosy Plus, Google Play and RevenueCat keep their payment records under their own policies
-    and tax rules.</p>
+  <section class="sec">
+    <div class="sec-title"><span class="tile t-violet"><i class="ic" data-i="&#xe96d;" data-b="&#xe96d;" aria-hidden="true"></i></span><h2>What may be kept</h2></div>
+    <div class="card">
+      <p>Crash reports, which contain no messages or photos, are deleted automatically by Firebase Crashlytics after 90
+        days. If you bought Duosy Plus, Google Play and RevenueCat keep their payment records under their own policies
+        and tax rules.</p>
+    </div>
+  </section>
 
-  <footer><a href="/">Home</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></footer>
+  <footer>
+    <nav class="chips" aria-label="Duosy pages"><a class="chip" href="/">Home</a><a class="chip" href="/privacy">Privacy</a><a class="chip" href="/terms">Terms</a><a class="chip" href="/delete-account" aria-current="page">Delete account</a></nav>
+    <p class="made">© 2026 Duosy · Made with <i class="ic" data-i="&#xe93e;" aria-hidden="true"></i> in Bangladesh</p>
+  </footer>
 </main>
 </body>
 </html>

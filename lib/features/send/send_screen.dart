@@ -985,7 +985,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                                 shape: BoxShape.circle,
                                 boxShadow: [BoxShadow(color: Color(0x33C2185B), blurRadius: 10, offset: Offset(0, 4))],
                               ),
-                              child: AppIcon(AppIcons.locationOn, size: 23, color: SoftTone.pink.icon),
+                              child: AppIcon(AppIcons.locationOn, size: 23, color: SoftTone.pink.ink(context)),
                             ),
                           ),
                         ],

@@ -361,7 +361,7 @@ class _LetterRow extends StatelessWidget {
                   color: dark ? Colors.white.withValues(alpha: 0.12) : Colors.white,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: AppIcon(icon, size: 20, color: tone.icon, twoTone: true),
+                child: AppIcon(icon, size: 20, color: tone.ink(context), twoTone: true),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -382,7 +382,7 @@ class _LetterRow extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.tt.labelMedium?.copyWith(color: tone.icon, fontWeight: FontWeight.w700),
+                      style: context.tt.labelMedium?.copyWith(color: tone.ink(context), fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -706,7 +706,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                       ),
                       child: Row(
                         children: [
-                          AppIcon(AppIcons.lockClock, size: 20, color: SoftTone.violet.icon, twoTone: true),
+                          AppIcon(AppIcons.lockClock, size: 20, color: SoftTone.violet.ink(context), twoTone: true),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(

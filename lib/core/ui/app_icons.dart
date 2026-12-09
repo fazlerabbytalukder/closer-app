@@ -47,7 +47,9 @@ abstract final class AppIcons {
   static const casinoFilled = IconData(0xea77, fontFamily: 'IconsaxBold');
   static const chatBubble = IconData(0xe94d, fontFamily: 'CocoLine');
   static const chatBubbleFilled = IconData(0xe94d, fontFamily: 'CocoBold');
-  static const check = IconData(0xe983, fontFamily: 'CocoLine');
+  // Fluent's filled checkmark: COCO's check looked too thin in the small
+  // white-on-colour ticks.
+  static const check = IconData(0xf295, fontFamily: 'FluentFilled');
   static const checkCircle = IconData(0xe91f, fontFamily: 'CocoLine');
   static const checkCircleFilled = IconData(0xe91f, fontFamily: 'CocoBold');
   static const checklist = IconData(0xe920, fontFamily: 'CocoLine');
@@ -66,7 +68,7 @@ abstract final class AppIcons {
   static const description = IconData(0xe92c, fontFamily: 'CocoLine');
   static const doneAll = IconData(0xe934, fontFamily: 'CocoLine');
   static const download = IconData(0xeab1, fontFamily: 'IconsaxLinear');
-  static const downloadDone = IconData(0xe983, fontFamily: 'CocoLine');
+  static const downloadDone = check;
   static const eco = IconData(0xf4d2, fontFamily: 'FluentRegular');
   static const edit = IconData(0xe92e, fontFamily: 'CocoLine');
   static const editFilled = IconData(0xe92e, fontFamily: 'CocoBold');
@@ -262,7 +264,6 @@ abstract final class AppIcons {
     'CocoLine:59773': IconData(0xe97e, fontFamily: 'CocoBold'),
     'CocoLine:59774': IconData(0xe954, fontFamily: 'CocoBold'),
     'CocoLine:59776': IconData(0xe980, fontFamily: 'CocoBold'),
-    'CocoLine:59779': IconData(0xe983, fontFamily: 'CocoBold'),
     'CocoLine:59782': IconData(0xe986, fontFamily: 'CocoBold'),
     'CocoLine:59785': IconData(0xe989, fontFamily: 'CocoBold'),
     'CocoLine:59787': IconData(0xe98b, fontFamily: 'CocoBold'),

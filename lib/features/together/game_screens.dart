@@ -96,7 +96,7 @@ class _AnswerRow extends StatelessWidget {
             width: 32,
             height: 32,
             decoration: BoxDecoration(color: tone.fill(context), shape: BoxShape.circle),
-            child: AppIcon(right ? AppIcons.check : AppIcons.close, size: 18, color: tone.icon, twoTone: true),
+            child: AppIcon(right ? AppIcons.check : AppIcons.close, size: 18, color: tone.ink(context), twoTone: true),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -110,7 +110,7 @@ class _AnswerRow extends StatelessWidget {
                     children: [
                       TextSpan(
                         text: answer,
-                        style: small?.copyWith(color: tone.icon),
+                        style: small?.copyWith(color: tone.ink(context)),
                       ),
                       if (!right) ...[
                         TextSpan(
@@ -344,7 +344,7 @@ class _StatsCard extends StatelessWidget {
         children: [
           Text(
             value == null ? '–' : '$value%',
-            style: context.tt.headlineSmall?.copyWith(color: tone.icon, fontWeight: FontWeight.w600),
+            style: context.tt.headlineSmall?.copyWith(color: tone.ink(context), fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 2),
           Text(

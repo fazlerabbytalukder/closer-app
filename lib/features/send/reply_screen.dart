@@ -219,7 +219,7 @@ class _QuickChip extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           child: busy
-              ? AppLoader.small(color: tone.icon)
+              ? AppLoader.small(color: tone.ink(context))
               : Text(
                   label,
                   style: context.tt.labelLarge?.copyWith(

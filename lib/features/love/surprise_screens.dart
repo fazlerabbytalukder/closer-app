@@ -188,7 +188,7 @@ class _TypeTile extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(12)),
-                  child: AppIcon(info.icon, size: 21, color: info.tone.icon),
+                  child: AppIcon(info.icon, size: 21, color: info.tone.ink(context)),
                 ),
                 const Spacer(),
                 Text(
@@ -857,7 +857,7 @@ class _WhenOption extends StatelessWidget {
                     child: AppIcon(
                       selected ? AppIcons.check : icon,
                       size: 20,
-                      color: selected ? context.cs.primary : tone.icon,
+                      color: selected ? context.cs.primary : tone.ink(context),
                     ),
                   ),
                   const SizedBox(height: 14),

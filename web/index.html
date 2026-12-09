@@ -7,24 +7,30 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="description" content="Duosy puts your person's latest photo, note or doodle right on your home screen.">
-  <link rel="stylesheet" href="/style.css">
+  <meta name="theme-color" content="#6A3DF0">
+  <link rel="preload" href="/fonts/CocoLine.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
-<main>
-  <header><a href="/">💞 Duosy</a></header>
-  <h1>Your person, on your home screen.</h1>
-  <p class="muted">Duosy is a private little space for two — a couple or best friends. Send a photo, note or
-    doodle and it appears on their home-screen widget. Answer a daily question together, send a
-    thinking-of-you tap, count down to the next time you meet and grow a shared plant.</p>
-  <p><a class="button" href="https://play.google.com/store/apps/details?id=com.duosy.app">Get it on Google Play</a></p>
-  <div class="card">
-    <strong>Private by design.</strong>
-    <span class="muted">No public profiles, no strangers, no search. Only the two of you.</span>
+<header class="hero">
+  <div class="hero-in">
+    <div class="topbar">
+      <a class="brand-pill" href="/"><img src="/favicon.png" alt="" width="30" height="30">Duosy</a>
+    </div>
+    <img class="mascots" src="/img/mascots.png" alt="" width="132" height="175">
+    <h1>Your person, on your home screen.</h1>
+    <p class="hero-sub wide">Duosy is a private little space for two — a couple or best friends. Send a photo, note or doodle and it appears on their home-screen widget. Answer a daily question together, send a thinking-of-you tap, count down to the next time you meet and grow a shared plant.</p>
+    <div class="actions"><a class="btn on-violet" href="https://play.google.com/store/apps/details?id=com.duosy.app">Get it on Google Play</a></div>
   </div>
+</header>
+<main>
+  <div class="card">
+    <div class="sheet-head"><span class="tile lg t-violet"><i class="ic" data-i="&#xe947;" data-b="&#xe947;" aria-hidden="true"></i></span><div><h2>Private by design.</h2><p>No public profiles, no strangers, no search. Only the two of you.</p></div></div>
+  </div>
+
   <footer>
-    <a href="/privacy">Privacy</a>
-    <a href="/terms">Terms</a>
-    <a href="/delete-account">Delete account</a>
+    <nav class="chips" aria-label="Duosy pages"><a class="chip" href="/privacy">Privacy</a><a class="chip" href="/terms">Terms</a><a class="chip" href="/delete-account">Delete account</a></nav>
+    <p class="made">© 2026 Duosy · Made with <i class="ic" data-i="&#xe93e;" aria-hidden="true"></i> in Bangladesh</p>
   </footer>
 </main>
 </body>

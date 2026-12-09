@@ -564,7 +564,7 @@ class ToastCard extends StatelessWidget {
               onPressed: onAction,
               style: FilledButton.styleFrom(
                 backgroundColor: tone.fill(context),
-                foregroundColor: tone.icon,
+                foregroundColor: tone.ink(context),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 minimumSize: const Size(0, 36),
                 shape: const StadiumBorder(),

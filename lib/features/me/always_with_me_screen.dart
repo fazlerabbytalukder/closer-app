@@ -211,7 +211,7 @@ class _Bullet extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(13)),
-            child: AppIcon(icon, size: 18, color: tone.icon, twoTone: true),
+            child: AppIcon(icon, size: 18, color: tone.ink(context), twoTone: true),
           ),
           const SizedBox(width: 12),
           Expanded(

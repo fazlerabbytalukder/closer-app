@@ -1235,7 +1235,7 @@ class _Step extends StatelessWidget {
                 fontVariations: AppTheme.displayVariations,
                 fontWeight: FontWeight.w600,
                 fontSize: 17,
-                color: tone.icon,
+                color: tone.ink(context),
               ),
             ),
           ),
@@ -1492,7 +1492,7 @@ class _SampleNotice extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: tone.background, borderRadius: BorderRadius.circular(11)),
-            child: AppIcon(icon, size: 18, color: tone.icon, twoTone: true),
+            child: AppIcon(icon, size: 18, color: tone.ink(context), twoTone: true),
           ),
           const SizedBox(width: 10),
           Flexible(

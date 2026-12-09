@@ -651,7 +651,7 @@ class _DoneToggle extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppIcon(AppIcons.checkCircleFilled, size: 18, color: SoftTone.mint.icon),
+                AppIcon(AppIcons.checkCircleFilled, size: 18, color: SoftTone.mint.ink(context)),
                 const SizedBox(width: 6),
                 Text(
                   'Done ($count)',
@@ -664,7 +664,7 @@ class _DoneToggle extends StatelessWidget {
                 AnimatedRotation(
                   turns: open ? 0.5 : 0,
                   duration: 200.ms,
-                  child: AppIcon(AppIcons.expandMore, size: 20, color: SoftTone.mint.icon),
+                  child: AppIcon(AppIcons.expandMore, size: 20, color: SoftTone.mint.ink(context)),
                 ),
               ],
             ),

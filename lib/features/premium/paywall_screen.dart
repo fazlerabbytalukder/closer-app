@@ -158,7 +158,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                                         ),
                                       ),
                                     ),
-                                    AppIcon(AppIcons.check, size: 18, color: SoftTone.mint.icon),
+                                    AppIcon(AppIcons.check, size: 18, color: SoftTone.mint.ink(context)),
                                   ],
                                 ),
                               ),

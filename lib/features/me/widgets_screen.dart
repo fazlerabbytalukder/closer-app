@@ -234,7 +234,7 @@ class _Heading extends StatelessWidget {
           width: 30,
           height: 30,
           decoration: BoxDecoration(color: SoftTone.pink.fill(context), shape: BoxShape.circle),
-          child: AppIcon(icon, size: 17, color: SoftTone.pink.icon, twoTone: true),
+          child: AppIcon(icon, size: 17, color: SoftTone.pink.ink(context), twoTone: true),
         ),
         const SizedBox(width: Space.s),
         Text(title, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
@@ -313,7 +313,7 @@ class _WidgetCard extends StatelessWidget {
                         child: Text(
                           info.sizes,
                           style: context.tt.labelSmall?.copyWith(
-                            color: SoftTone.violet.icon,
+                            color: SoftTone.violet.ink(context),
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
                           ),

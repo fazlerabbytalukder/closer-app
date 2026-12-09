@@ -649,14 +649,14 @@ class _DoneToggle extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppIcon(AppIcons.checkCircleFilled, size: 18, color: SoftTone.mint.icon),
+              AppIcon(AppIcons.checkCircleFilled, size: 18, color: SoftTone.mint.ink(context)),
               const SizedBox(width: 6),
               Text('Done together ($count)', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: fg)),
               const SizedBox(width: 2),
               AnimatedRotation(
                 turns: open ? 0.5 : 0,
                 duration: 200.ms,
-                child: AppIcon(AppIcons.expandMore, size: 20, color: SoftTone.mint.icon),
+                child: AppIcon(AppIcons.expandMore, size: 20, color: SoftTone.mint.ink(context)),
               ),
             ],
           ),
@@ -1256,7 +1256,7 @@ class _KindChip extends StatelessWidget {
                   Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cs.onSurface)),
                   if (selected) ...[
                     const SizedBox(width: 6),
-                    AppIcon(AppIcons.checkCircleFilled, size: 16, color: tone.icon),
+                    AppIcon(AppIcons.checkCircleFilled, size: 16, color: tone.ink(context)),
                   ],
                 ],
               ),

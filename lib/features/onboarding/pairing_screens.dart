@@ -347,7 +347,7 @@ class _LabelPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (selected) ...[AppIcon(AppIcons.check, size: 16, color: tone.icon), const SizedBox(width: 4)],
+                if (selected) ...[AppIcon(AppIcons.check, size: 16, color: tone.ink(context)), const SizedBox(width: 4)],
                 Text(label, style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
               ],
             ),
@@ -433,7 +433,7 @@ class _ModeTile extends StatelessWidget {
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: selected ? tone.icon : Colors.transparent,
-                      border: selected ? null : Border.all(color: context.cs.outlineVariant, width: 1.6),
+                      border: selected ? null : Border.all(color: dark ? Colors.white38 : context.cs.outlineVariant, width: 1.6),
                     ),
                     child: selected ? const AppIcon(AppIcons.check, size: 13, color: Colors.white) : null,
                   ),

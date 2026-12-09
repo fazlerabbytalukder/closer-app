@@ -573,7 +573,7 @@ class _NoticeCard extends StatelessWidget {
                   color: dark ? context.cc.card : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: AppIcon(icon, color: iconColor, size: 22),
+                child: AppIcon(icon, color: inkOn(context, iconColor), size: 22),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -883,12 +883,12 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const AppIcon(AppIcons.mail, size: 15, color: Color(0xFFB0124F), twoTone: true),
+                                  AppIcon(AppIcons.mail, size: 15, color: inkOn(context, const Color(0xFFB0124F)), twoTone: true),
                                   const SizedBox(width: 6),
                                   Text(
                                     'Love tap',
                                     style: context.tt.labelMedium?.copyWith(
-                                      color: dark ? Colors.white70 : const Color(0xFFB0124F),
+                                      color: inkOn(context, const Color(0xFFB0124F)),
                                     ),
                                   ),
                                 ],
@@ -1116,9 +1116,9 @@ class _QuestionCard extends ConsumerWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const AppIcon(AppIcons.wbSunny, size: 15, color: Brand.purple),
+                        AppIcon(AppIcons.wbSunny, size: 15, color: inkOn(context, Brand.purple)),
                         const SizedBox(width: 6),
-                        Text('Question of the day', style: context.tt.labelMedium?.copyWith(color: Brand.purple)),
+                        Text('Question of the day', style: context.tt.labelMedium?.copyWith(color: inkOn(context, Brand.purple))),
                       ],
                     ),
                   ),

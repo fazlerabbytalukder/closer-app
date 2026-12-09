@@ -521,7 +521,7 @@ class _Tile extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final radius = BorderRadius.circular(24);
     return Material(
-      color: dark ? tone.icon.withValues(alpha: 0.16) : tone.background,
+      color: dark ? Color.alphaBlend(tone.icon.withValues(alpha: 0.16), context.cs.surface) : tone.background,
       borderRadius: radius,
       child: InkWell(
         borderRadius: radius,
@@ -538,7 +538,7 @@ class _Tile extends StatelessWidget {
                   color: dark ? context.cc.card : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: leading ?? AppIcon(icon, color: tone.icon, size: 22, twoTone: true),
+                child: leading ?? AppIcon(icon, color: dark ? Color.lerp(tone.icon, Colors.white, 0.45)! : tone.icon, size: 22, twoTone: true),
               ),
               const SizedBox(width: 13),
               Expanded(

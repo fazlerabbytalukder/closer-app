@@ -219,11 +219,11 @@ class _OptionChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (correct) ...[AppIcon(AppIcons.check, size: 14, color: tone.icon, twoTone: true), const SizedBox(width: 4)],
+          if (correct) ...[AppIcon(AppIcons.check, size: 14, color: tone.ink(context), twoTone: true), const SizedBox(width: 4)],
           Text(
             text,
             style: context.tt.labelMedium?.copyWith(
-              color: correct ? tone.icon : null,
+              color: correct ? tone.ink(context) : null,
               fontWeight: correct ? FontWeight.w700 : FontWeight.w600,
             ),
           ),

@@ -189,7 +189,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                                     color: SoftTone.violet.fill(context),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: AppIcon(AppIcons.viewInAr, size: 20, color: SoftTone.violet.icon, twoTone: true),
+                                  child: AppIcon(AppIcons.viewInAr, size: 20, color: SoftTone.violet.ink(context), twoTone: true),
                                 ),
                               ),
                             ),
@@ -741,7 +741,7 @@ class _MilestonePill extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final tone = bloom ? SoftTone.pink : SoftTone.mint;
-    final fg = done ? tone.icon : context.cc.muted;
+    final fg = done ? tone.ink(context) : context.cc.muted;
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
       decoration: BoxDecoration(

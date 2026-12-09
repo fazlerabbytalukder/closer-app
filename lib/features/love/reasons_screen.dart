@@ -366,7 +366,7 @@ class _SealedReasonState extends ConsumerState<_SealedReason> {
                         width: 48,
                         height: 48,
                         decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(15)),
-                        child: AppIcon(AppIcons.mail, size: 24, color: SoftTone.pink.icon)
+                        child: AppIcon(AppIcons.mail, size: 24, color: SoftTone.pink.ink(context))
                             .animate(onPlay: loopUnlessStill(context, reverse: true))
                             .scaleXY(begin: 1, end: 1.1, duration: 800.ms, curve: Curves.easeInOut),
                       ),
@@ -868,7 +868,7 @@ class _WrittenCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      AppIcon(icon, size: 14, color: tone.icon, twoTone: true),
+                      AppIcon(icon, size: 14, color: tone.ink(context), twoTone: true),
                       const SizedBox(width: 5),
                       Flexible(
                         child: Text(
@@ -879,7 +879,7 @@ class _WrittenCard extends StatelessWidget {
                             fontFamily: AppTheme.fontFamily,
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
-                            color: tone.icon,
+                            color: tone.ink(context),
                           ),
                         ),
                       ),

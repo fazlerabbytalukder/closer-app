@@ -7,17 +7,33 @@
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="robots" content="noindex">
-  <link rel="stylesheet" href="/style.css">
+  <meta name="theme-color" content="#6A3DF0">
+  <link rel="preload" href="/fonts/CocoLine.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
+<header class="hero">
+  <div class="hero-in">
+    <div class="topbar">
+      <a class="round-btn" href="/" aria-label="Back to Duosy home"><i class="ic" data-i="&#xe906;" aria-hidden="true"></i></a>
+      <a class="brand-pill" href="/"><img src="/favicon.png" alt="" width="30" height="30">Duosy</a>
+    </div>
+    <img class="mascots" src="/img/mascots.png" alt="" width="132" height="175">
+    <h1>Someone wants to pair with you on Duosy</h1>
+    <p class="hero-sub">If Duosy is installed, this link opens the app. If not, install it and enter this code:</p>
+  </div>
+</header>
 <main>
-  <header><a href="/">💞 Duosy</a></header>
-  <h1>Someone wants to pair with you on Duosy</h1>
-  <p class="muted">If Duosy is installed, this link opens the app. If not, install it and enter this code:</p>
-  <div class="card"><div class="code" id="code">——————</div></div>
-  <p><a class="button" id="play" href="https://play.google.com/store/apps/details?id=com.duosy.app">Get Duosy on Google Play</a></p>
-  <p class="muted">Codes expire after 48 hours.</p>
-  <footer><a href="/privacy">Privacy</a><a href="/terms">Terms</a></footer>
+  <div class="card">
+    <div class="code" id="code">——————</div>
+  </div>
+  <div class="btn-row"><a class="btn" id="play" href="https://play.google.com/store/apps/details?id=com.duosy.app">Get Duosy on Google Play</a></div>
+  <p class="muted" style="text-align:center;margin-top:14px">Codes expire after 48 hours.</p>
+
+  <footer>
+    <nav class="chips" aria-label="Duosy pages"><a class="chip" href="/privacy">Privacy</a><a class="chip" href="/terms">Terms</a></nav>
+    <p class="made">© 2026 Duosy · Made with <i class="ic" data-i="&#xe93e;" aria-hidden="true"></i> in Bangladesh</p>
+  </footer>
 </main>
 <script>
   (function () {

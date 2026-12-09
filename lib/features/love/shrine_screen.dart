@@ -1063,7 +1063,7 @@ class _EditSection extends StatelessWidget {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(15)),
-                  child: AppIcon(icon, size: 21, color: tone.icon, twoTone: true),
+                  child: AppIcon(icon, size: 21, color: tone.ink(context), twoTone: true),
                 ),
                 const SizedBox(width: 13),
                 Expanded(

@@ -467,7 +467,7 @@ class _LabelPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (selected) ...[AppIcon(AppIcons.check, size: 16, color: tone.icon), const SizedBox(width: 4)],
+                if (selected) ...[AppIcon(AppIcons.check, size: 16, color: tone.ink(context)), const SizedBox(width: 4)],
                 Text(label, style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
               ],
             ),
@@ -526,7 +526,7 @@ class _TypeTile extends StatelessWidget {
                         color: selected ? context.cc.card : tone.fill(context),
                         shape: BoxShape.circle,
                       ),
-                      child: AppIcon(icon, size: 22, color: selected ? accent : tone.icon),
+                      child: AppIcon(icon, size: 22, color: selected ? accent : tone.ink(context)),
                     ),
                     const SizedBox(height: 8),
                     Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),

@@ -277,7 +277,7 @@ class RitualTile extends StatelessWidget {
                     color: dark ? iconColor.withValues(alpha: 0.18) : (tint ?? context.cs.surfaceContainer),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: AppIcon(icon, size: 22, color: iconColor, twoTone: true),
+                  child: AppIcon(icon, size: 22, color: inkOn(context, iconColor), twoTone: true),
                 ),
                 const SizedBox(width: 13),
                 Expanded(
@@ -360,7 +360,7 @@ class StatTile extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: dark ? iconColor.withValues(alpha: 0.18) : tint,
                   ),
-                  child: AppIcon(icon, size: 21, color: iconColor, twoTone: true),
+                  child: AppIcon(icon, size: 21, color: inkOn(context, iconColor), twoTone: true),
                 ),
                 const SizedBox(height: 8),
                 Text(label, style: context.tt.labelMedium?.copyWith(color: context.cc.muted)),
@@ -704,10 +704,23 @@ enum SoftTone {
   final Color background;
   final Color icon;
 
-  /// Card fill for this tone; a dim version in dark mode.
-  Color fill(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? icon.withValues(alpha: 0.18) : background;
+  /// Card fill for this tone. In dark mode a dim tint of [icon] laid over the
+  /// dark card colour: solid, so a header or photo behind it can't show
+  /// through (a see-through fill let the violet header bleed into cards).
+  Color fill(BuildContext context) => Theme.of(context).brightness == Brightness.dark
+      ? Color.alphaBlend(icon.withValues(alpha: 0.18), context.cc.card)
+      : background;
+
+  /// Icon and text colour for this tone: [icon] in light mode, a lighter
+  /// shade in dark mode, where the deep [icon] colours sink into the dark
+  /// fills. [icon] itself stays for fills and outlines (white on top).
+  Color ink(BuildContext context) => inkOn(context, icon);
 }
+
+/// [color] as an icon or text colour: unchanged in light mode, lightened in
+/// dark mode, where the app's deep accent colours sink into dark tiles.
+Color inkOn(BuildContext context, Color color) =>
+    Theme.of(context).brightness == Brightness.dark ? Color.lerp(color, Colors.white, 0.45)! : color;
 
 /// Small rounded-square tile with an outline icon (white by default).
 class IconTile extends StatelessWidget {
@@ -729,7 +742,7 @@ class IconTile extends StatelessWidget {
         color: filled ? tone.fill(context) : context.cc.card,
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
-      child: AppIcon(icon, size: size * 0.5, color: tone.icon, twoTone: true),
+      child: AppIcon(icon, size: size * 0.5, color: tone.ink(context), twoTone: true),
     );
   }
 }
@@ -895,7 +908,7 @@ class SoftSheetHeader extends StatelessWidget {
       decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(centered ? 20 : 15)),
       alignment: Alignment.center,
       child: IconTheme.merge(
-        data: IconThemeData(color: tone.icon, size: centered ? 28 : 22),
+        data: IconThemeData(color: tone.ink(context), size: centered ? 28 : 22),
         child: icon,
       ),
     );
@@ -985,7 +998,7 @@ class SoftOptionTile extends StatelessWidget {
                       color: selected ? context.cc.card : t.fill(context),
                       borderRadius: BorderRadius.circular(13),
                     ),
-                    child: AppIcon(icon, size: 21, color: selected ? accent : t.icon, twoTone: true),
+                    child: AppIcon(icon, size: 21, color: selected ? accent : t.ink(context), twoTone: true),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -996,7 +1009,7 @@ class SoftOptionTile extends StatelessWidget {
                           title,
                           style: context.tt.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
-                            color: destructive ? t.icon : null,
+                            color: destructive ? t.ink(context) : null,
                           ),
                         ),
                         if (subtitle != null) ...[

@@ -295,7 +295,7 @@ class _AlarmNotice extends StatelessWidget {
                   ],
                 ),
               ),
-              AppIcon(AppIcons.chevronRight, color: SoftTone.yellow.icon),
+              AppIcon(AppIcons.chevronRight, color: SoftTone.yellow.ink(context)),
             ],
           ),
         ),

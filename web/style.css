@@ -1,41 +1,408 @@
+/* Duosy web pages, drawn with the app's own design system:
+   lib/core/theme/app_theme.dart (Brand, Radii, Shadows, ColorScheme) and
+   lib/core/ui/soft_ui.dart (HeroBackdrop, DuosyPattern, VioletPageHeader,
+   SoftTone, IconTile, PageSectionTitle, PillButton, chips).
+   Fonts and icons are the app's: Fredoka (headings, wght 500), Nunito
+   (text) and the COCO line/bold icon fonts (two-tone icons in tiles). */
+
+@font-face { font-family: "Fredoka"; src: url("/fonts/Fredoka.ttf") format("truetype"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("/fonts/Nunito.ttf") format("truetype"); font-weight: 200 1000; font-display: swap; }
+@font-face { font-family: "CocoLine"; src: url("/fonts/CocoLine.ttf") format("truetype"); font-display: block; }
+@font-face { font-family: "CocoBold"; src: url("/fonts/CocoBold.ttf") format("truetype"); font-display: block; }
+
+/* ---------- Tokens (light) ---------- */
 :root {
-  --bg: #fff8f6;
-  --fg: #2b1f24;
-  --muted: #6f5a62;
-  --accent: #e2557a;
+  color-scheme: light dark;
+  --royal: #6a3df0;          /* Brand.royal */
+  --royal-700: #4a22c4;      /* Brand.blue700 (pressed) */
+  --pink: #ff5c9e;           /* Brand.pink */
+
+  --bg: #fbf8ff;             /* Brand.cream (surface) */
   --card: #ffffff;
-  --line: #f0dfe3;
+  --ink: #1e1b3a;            /* Brand.ink (onSurface) */
+  --muted: #5a5380;          /* Brand.grey700 */
+  --faint: #8a84a8;          /* Brand.grey500 */
+  --outline: #e6e0f5;        /* outlineVariant (grey200) */
+  --primary: #6a3df0;        /* scheme.primary */
+  --chip-bg: #efe9ff;        /* Brand.blue50 */
+  --chip-fg: #6a3df0;
+  --shadow: 0 14px 26px -10px rgba(106, 61, 240, 0.18);  /* softCardShadow */
+  --btn-glow: 0 12px 24px -6px rgba(106, 61, 240, 0.35);  /* PillButton glow */
+  --icon-back: 0.26;         /* AppIcon.backOpacity */
+
+  /* SoftTone: tile fill / icon colour */
+  --violet-bg: #efe9ff; --violet: #6a3df0;
+  --blue-bg: #e3e6ff;   --blue: #2f3bd6;
+  --pink-bg: #ffe3f0;   --pinky: #c2185b;
+  --mint-bg: #ddfbf4;   --mint: #0f8f80;
+  --yellow-bg: #fff1cc; --yellow: #8a5a00;
+  --red-bg: #ffe4e6;    --red: #e11d48;
 }
+
+/* ---------- Tokens (dark: Brand.darkBg / darkSurface) ---------- */
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1b1418;
-    --fg: #f6eef1;
-    --muted: #c3aeb6;
-    --accent: #ff7c9c;
-    --card: #261c21;
-    --line: #3a2b32;
+    --bg: #17142e;
+    --card: #221e42;
+    --ink: #f7f4ff;
+    --muted: #c6b6ff;
+    --faint: #9a92c4;
+    --outline: #2f2a5c;
+    --primary: #a98bff;      /* Brand.blue300 */
+    --chip-bg: rgba(106, 61, 240, 0.22);
+    --chip-fg: #ffffff;
+    --shadow: none;
+    --btn-glow: none;
+    --icon-back: 0.4;        /* AppIcon.backOpacityDark */
+
+    --violet-bg: rgba(106, 61, 240, 0.22); --violet: #b9a2ff;
+    --blue-bg: rgba(47, 59, 214, 0.26);    --blue: #9aa3ff;
+    --pink-bg: rgba(255, 92, 158, 0.18);   --pinky: #ff8cbb;
+    --mint-bg: rgba(31, 175, 159, 0.2);    --mint: #5fe0c8;
+    --yellow-bg: rgba(255, 179, 71, 0.18); --yellow: #ffc870;
+    --red-bg: rgba(225, 29, 72, 0.2);      --red: #ff7d93;
   }
 }
+
+/* ---------- Base ---------- */
 * { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 16px; }
 body {
   margin: 0;
   background: var(--bg);
-  color: var(--fg);
-  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  font: 400 16px/1.6 "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
-main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
-header { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
-header a { color: inherit; text-decoration: none; font-weight: 700; font-size: 20px; }
-h1 { font-size: 32px; line-height: 1.2; margin: 8px 0 12px; }
-h2 { font-size: 20px; margin-top: 32px; }
-p, li { color: var(--fg); }
+h1, h2, h3 { font-family: "Fredoka", "Nunito", system-ui, sans-serif; font-weight: 500; letter-spacing: 0; }
+a { color: var(--primary); font-weight: 700; text-decoration: none; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+strong { font-weight: 800; }
+p { margin: 0 0 12px; }
 .muted { color: var(--muted); }
-a { color: var(--accent); }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin: 16px 0; }
-.button {
-  display: inline-block; background: var(--accent); color: #fff; text-decoration: none;
-  padding: 12px 20px; border-radius: 999px; font-weight: 600;
+
+/* ---------- Icons (AppIcon, two-tone in tiles) ---------- */
+.ic {
+  position: relative;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  font-style: normal;
+  line-height: 1;
+  speak: never;
 }
-.code { font: 600 28px/1.2 ui-monospace, Menlo, Consolas, monospace; letter-spacing: 4px; }
-footer { margin-top: 48px; font-size: 14px; color: var(--muted); }
-footer a { color: var(--muted); margin-right: 12px; }
+.ic::after, .ic::before {
+  content: attr(data-i);
+  position: absolute;
+  inset: 0;
+  font-family: "CocoLine";
+  font-weight: normal;
+  text-align: center;
+}
+.ic::before { content: attr(data-b); font-family: "CocoBold"; opacity: var(--icon-back); }
+.ic:not([data-b])::before { display: none; }
+
+/* ---------- Violet header (HeroBackdrop + VioletPageHeader) ---------- */
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: var(--royal);
+  color: #fff;
+  border-radius: 0 0 32px 32px;
+}
+/* DuosyPattern: outlined "Duosy" rows tilted -10°, white @16% */
+.hero::before {
+  content: "Duosy Duosy Duosy Duosy Duosy Duosy Duosy\A Duosy Duosy Duosy Duosy Duosy Duosy Duosy\A Duosy Duosy Duosy Duosy Duosy Duosy Duosy\A Duosy Duosy Duosy Duosy Duosy Duosy Duosy\A Duosy Duosy Duosy Duosy Duosy Duosy Duosy\A Duosy Duosy Duosy Duosy Duosy Duosy Duosy";
+  white-space: pre;
+  position: absolute;
+  left: -120px;
+  top: -40px;
+  font: 600 66px/1.7 "Fredoka", sans-serif;
+  color: transparent;
+  -webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.16);
+  transform: rotate(-10deg);
+  transform-origin: top left;
+  pointer-events: none;
+}
+.hero-in {
+  position: relative;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px 20px 34px;
+}
+/* Pink glow behind the mascots */
+.hero-in::before {
+  content: "";
+  position: absolute;
+  right: -150px;
+  top: -70px;
+  width: 440px;
+  height: 440px;
+  background: radial-gradient(circle, rgba(255, 154, 213, 0.75) 0%, rgba(255, 154, 213, 0) 66%);
+  pointer-events: none;
+}
+.mascots {
+  position: absolute;
+  right: 4px;
+  top: 44px;
+  width: 132px;
+  height: auto;
+  pointer-events: none;
+  animation: bob 1.8s ease-in-out infinite alternate;
+}
+@keyframes bob { to { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .mascots { animation: none; } }
+
+.topbar { position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; }
+/* Frosted round back button */
+.round-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #fff;
+  font-size: 20px;
+}
+.round-btn:hover { background: rgba(255, 255, 255, 0.32); text-decoration: none; }
+/* GlassPill with the logo */
+.brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px 5px 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  color: var(--royal);
+  font: 500 17px/1 "Fredoka", sans-serif;
+}
+.brand-pill img { width: 30px; height: 30px; border-radius: 10px; }
+.brand-pill:hover { text-decoration: none; }
+
+.hero h1 {
+  position: relative;
+  margin: 30px 0 6px;
+  max-width: calc(100% - 130px);
+  font-size: 40px;
+  line-height: 1.1;
+  color: #fff;
+}
+.hero-sub {
+  position: relative;
+  margin: 0;
+  max-width: calc(100% - 130px);
+  color: rgba(255, 255, 255, 0.86);
+  font-weight: 600;
+  font-size: 15px;
+}
+.hero-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+}
+.hero .actions { position: relative; margin-top: 22px; max-width: 340px; }
+
+/* ---------- Page body ---------- */
+main { max-width: 760px; margin: 0 auto; padding: 20px 20px 40px; }
+
+/* White card (cardTheme + softCardShadow) */
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 18px 18px;
+  box-shadow: var(--shadow);
+  margin: 0 0 8px;
+}
+.card > :last-child { margin-bottom: 0; }
+
+/* SoftSheetHeader: tinted tile + bold title + muted line */
+.sheet-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.sheet-head h2 { margin: 0; font-size: 20px; line-height: 1.15; }
+.sheet-head p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+
+/* IconTile (filled) */
+.tile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  font-size: 21px;
+  background: var(--violet-bg);
+  color: var(--violet);
+}
+.tile.lg { width: 46px; height: 46px; border-radius: 15px; font-size: 22px; }
+.t-violet { background: var(--violet-bg); color: var(--violet); }
+.t-blue   { background: var(--blue-bg);   color: var(--blue); }
+.t-pink   { background: var(--pink-bg);   color: var(--pinky); }
+.t-mint   { background: var(--mint-bg);   color: var(--mint); }
+.t-yellow { background: var(--yellow-bg); color: var(--yellow); }
+.t-red    { background: var(--red-bg);    color: var(--red); }
+
+/* PageSectionTitle with its icon tile */
+.sec { scroll-margin-top: 16px; }
+.sec-title { display: flex; align-items: center; gap: 12px; margin: 26px 0 10px; }
+.sec-title h2 { margin: 0; font-size: 19px; line-height: 1.25; }
+.sec-title .n { color: var(--faint); margin-right: 2px; }
+
+/* Lists inside cards: rows split by the outline colour */
+.card ul, .card ol { list-style: none; margin: 0 0 12px; padding: 0; }
+.card ul:last-child, .card ol:last-child { margin-bottom: 0; }
+.card li { position: relative; padding: 10px 0 10px 20px; border-top: 1px solid var(--outline); }
+.card li:first-child { border-top: 0; padding-top: 2px; }
+.card li:last-child { padding-bottom: 0; }
+.card li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 19px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+}
+.card li:first-child::before { top: 11px; }
+/* nested list (service providers) */
+.card li ul { margin: 8px 0 0; padding: 4px 12px; background: var(--bg); border-radius: 14px; }
+.card li li { padding-left: 16px; }
+.card li li::before { width: 6px; height: 6px; background: var(--faint); }
+.card li li:first-child { padding-top: 8px; }
+.card li li:first-child::before { top: 17px; }
+.card li li:last-child { padding-bottom: 8px; }
+
+/* Numbered steps (SoftOptionTile rows) */
+.card ol.steps li { display: flex; align-items: center; gap: 14px; padding: 12px 0; }
+.card ol.steps li:first-child { padding-top: 0; }
+.card ol.steps li:last-child { padding-bottom: 0; }
+.card ol.steps li::before { display: none; }
+.step-no {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: var(--royal);
+  color: #fff;
+  font: 500 17px/1 "Fredoka", sans-serif;
+}
+
+/* Tinted cards (SoftTone fills) */
+.card.tone { box-shadow: none; }
+.card.tone.t-yellow, .card.tone.t-violet, .card.tone.t-red, .card.tone.t-pink { color: var(--ink); }
+
+/* Chips: lavender pills, solid violet when chosen */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--chip-fg);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip:hover { text-decoration: none; background: var(--royal); color: #fff; }
+.chip[aria-current="page"] { background: var(--royal); color: #fff; }
+.toc { margin: 4px 0 0; }
+.toc-label { display: block; margin: 0 0 10px; color: var(--muted); font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* PillButton: solid violet, bold white label, soft glow */
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--royal);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: var(--btn-glow);
+  text-align: center;
+}
+.btn:hover { background: var(--royal-700); text-decoration: none; }
+.btn .ic { font-size: 20px; }
+/* Lavender secondary pill */
+.btn.soft { background: var(--chip-bg); color: var(--chip-fg); box-shadow: none; }
+.btn.soft:hover { background: var(--royal); color: #fff; }
+/* White pill on the violet header */
+.btn.on-violet { background: #fff; color: var(--royal); box-shadow: 0 12px 24px -8px rgba(20, 0, 80, 0.45); }
+.btn.on-violet:hover { background: #f3eeff; }
+.btn-row { display: grid; gap: 10px; margin-top: 14px; }
+
+.code {
+  margin: 4px 0;
+  text-align: center;
+  font: 500 40px/1.2 "Fredoka", ui-monospace, monospace;
+  letter-spacing: 10px;
+  color: var(--primary);
+}
+
+/* ---------- Footer ---------- */
+footer { margin-top: 36px; text-align: center; }
+footer .chips { justify-content: center; }
+.made { margin-top: 16px; color: var(--faint); font-size: 13px; font-weight: 600; }
+.made .ic { color: var(--pink); vertical-align: -2px; }
+
+@media (min-width: 640px) {
+  .hero-in { padding: 20px 24px 40px; }
+  .hero h1 { font-size: 46px; margin-top: 40px; }
+  .mascots { width: 150px; top: 36px; right: 12px; }
+  main { padding: 24px 24px 48px; }
+  .card { padding: 22px 24px; }
+  .btn-row.two { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 380px) {
+  .hero h1 { font-size: 34px; }
+  .mascots { width: 112px; }
+  .hero h1, .hero-sub { max-width: calc(100% - 104px); }
+}
+
+/* Lead card: tile beside the opening text */
+.lead { display: flex; gap: 14px; align-items: flex-start; }
+.lead > div { min-width: 0; }
+.lead p:last-child { margin-bottom: 0; }
+
+/* White IconTile on a tinted card */
+.tile.t-violet-solid { background: var(--card); color: var(--violet); }
+.tile.t-yellow-on { background: var(--card); color: var(--yellow); }
+
+/* On phones the page chips scroll sideways in one row, like the app's chip rows */
+@media (max-width: 639px) {
+  .toc { padding-left: 0; padding-right: 0; }
+  .toc .toc-label { padding: 0 18px; }
+  .toc .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0 18px 2px;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+            mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
+  }
+  .toc .chips::-webkit-scrollbar { display: none; }
+}
+.hero-sub.wide { max-width: 560px; margin-top: 10px; }
+@media (min-width: 640px) {
+  .card .btn-row { justify-items: start; }
+  .card .btn { width: auto; min-width: 240px; }
+}
