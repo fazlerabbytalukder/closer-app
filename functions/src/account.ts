@@ -14,6 +14,7 @@ import {
   db,
   bucket,
   REGION,
+  SCHEDULE_OPTS,
   CALLABLE_OPTS,
   FieldValue,
   Timestamp,
@@ -499,7 +500,7 @@ async function deleteEverything(uid: string): Promise<{ok: true}> {
  * exports and expired invites.
  */
 export const dailyCleanup = onSchedule(
-  {schedule: "30 3 * * *", timeZone: "Europe/London", region: REGION, timeoutSeconds: 540, memory: "512MiB"},
+  {schedule: "30 3 * * *", timeZone: "Europe/London", ...SCHEDULE_OPTS, timeoutSeconds: 540, memory: "512MiB"},
   async () => {
     const now = Timestamp.now();
     const b = bucket();

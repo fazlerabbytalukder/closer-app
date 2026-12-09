@@ -6,7 +6,7 @@
  */
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {QueryDocumentSnapshot} from "firebase-admin/firestore";
-import {db, REGION, PairDoc, logger, memberTimezonesOf, runJobs} from "./common";
+import {db, SCHEDULE_OPTS, PairDoc, logger, memberTimezonesOf, runJobs} from "./common";
 import {remindGoodnight, runChatCleanup} from "./chat";
 import {runGameReminders} from "./games";
 import {streakHour, countdownHour} from "./streaks";
@@ -55,7 +55,7 @@ async function hourForPair(doc: QueryDocumentSnapshot, now: Date): Promise<numbe
  * costs one run instead of three.
  */
 export const hourlyPairJobs = onSchedule(
-  {schedule: "0 * * * *", region: REGION, timeoutSeconds: 540, memory: "512MiB"},
+  {schedule: "0 * * * *", ...SCHEDULE_OPTS, timeoutSeconds: 540, memory: "512MiB"},
   () => runJobs("hourlyPairJobs", {pairs: runPairHour, chat: runChatCleanup, games: runGameReminders}),
 );
 

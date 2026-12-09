@@ -9,7 +9,7 @@
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {
   db,
-  REGION,
+  SCHEDULE_OPTS,
   FieldValue,
   Timestamp,
   PairDoc,
@@ -614,7 +614,7 @@ export function planTimedReminder(
  * job claims each due doc in a transaction, then advances it.
  */
 export const countdownTimedReminders = onSchedule(
-  {schedule: "every 5 minutes", region: REGION, timeoutSeconds: 120},
+  {schedule: "every 5 minutes", ...SCHEDULE_OPTS, timeoutSeconds: 120},
   async () => {
     const now = new Date();
     const due = await db.collectionGroup("countdowns")

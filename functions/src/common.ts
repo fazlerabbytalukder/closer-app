@@ -32,6 +32,14 @@ setGlobalOptions({region: REGION, maxInstances: 20});
  */
 export const ENFORCE_APP_CHECK = false;
 
+/**
+ * Scheduled jobs: a fraction of a vCPU (by memory, as on 1st gen) instead of
+ * a whole one. They mostly wait on Firestore, and request-based billing
+ * charges the CPU for that waiting too. One request at a time, which a
+ * fractional CPU needs and a schedule never exceeds.
+ */
+export const SCHEDULE_OPTS = {region: REGION, cpu: "gcf_gen1", concurrency: 1} as const;
+
 export const CALLABLE_OPTS = {
   region: REGION,
   enforceAppCheck: ENFORCE_APP_CHECK,
