@@ -397,11 +397,11 @@ class _PlusCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          plus ? 'Duosy Plus is active' : 'Try Duosy Plus',
+                          plus ? 'Duosy Plus is active' : 'Get Duosy Plus',
                           style: context.tt.titleSmall?.copyWith(fontSize: 16, color: fg),
                         ),
                         Text(
-                          plus ? 'Shared with $name' : 'Unlimited sends, all packs, no ads — for both of you',
+                          plus ? 'Shared with $name' : 'Calls, unlimited sends, all packs — for both of you',
                           style: context.tt.bodySmall?.copyWith(
                             fontSize: 13,
                             color: plus ? context.cc.muted : Colors.white.withValues(alpha: 0.85),

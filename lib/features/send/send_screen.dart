@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
@@ -399,8 +400,9 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
 
   Future<void> _limitReached() async {
     final today = ref.read(sendsTodayProvider).value;
-    final adLeft = !(today?.bonusUsed ?? false);
-    final sent = today == null ? 0 : today.used + (adLeft ? 0 : FreeLimits.rewardedExtraSends);
+    final bonusUsed = today?.bonusUsed ?? false;
+    final adLeft = AppConfig.adsEnabled && !bonusUsed;
+    final sent = today == null ? 0 : today.used + (bonusUsed ? FreeLimits.rewardedExtraSends : 0);
     final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -422,7 +424,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
               ),
               const SizedBox(height: Space.l),
               CloserButton(
-                label: 'Try Duosy Plus free',
+                label: 'Get Duosy Plus',
                 kind: CloserButtonKind.accent,
                 onPressed: () => Navigator.pop(ctx, 'plus'),
               ),

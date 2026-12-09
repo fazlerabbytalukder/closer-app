@@ -74,7 +74,8 @@ class _SimulatedRewardedAdState extends State<_SimulatedRewardedAd> {
   }
 }
 
-/// Banner slot for non-core screens only. Hidden for Plus pairs.
+/// Banner slot for non-core screens only: a Duosy Plus promo (no ad
+/// network). Hidden for Plus pairs.
 class AdBanner extends ConsumerWidget {
   const AdBanner({super.key});
 
@@ -89,16 +90,14 @@ class AdBanner extends ConsumerWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(Radii.small),
           onTap: () => context.push('/paywall?from=banner'),
-          child: SizedBox(
+          child: const SizedBox(
             height: 56,
             child: Row(
               children: [
-                const SizedBox(width: Space.m),
-                Text('Ad', style: context.tt.labelSmall?.copyWith(color: context.cc.muted)),
-                const SizedBox(width: Space.m),
-                const Expanded(child: Text('Go ad-free with Duosy Plus — for both of you ✨')),
-                const AppIcon(AppIcons.chevronRight),
-                const SizedBox(width: Space.s),
+                SizedBox(width: Space.m),
+                Expanded(child: Text('Calls and more with Duosy Plus — for both of you ✨')),
+                AppIcon(AppIcons.chevronRight),
+                SizedBox(width: Space.s),
               ],
             ),
           ),

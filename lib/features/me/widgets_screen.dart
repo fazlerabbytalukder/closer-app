@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
@@ -181,20 +182,22 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
             kind: CloserButtonKind.accent,
             onPressed: () => context.push('/paywall?from=themes'),
           ),
-          const SizedBox(height: Space.s),
-          CloserButton(
-            label: 'Watch an ad to try it for 24 h',
-            kind: CloserButtonKind.secondary,
-            onPressed: () async {
-              final ok = await Ads.showRewarded(context);
-              if (!ok || !mounted) return;
-              await ref.read(widgetThemeTrialProvider.notifier).start(id);
-              if (!mounted) return;
-              HapticFeedback.mediumImpact().ignore();
-              setState(() => _preview = null);
-              showToast(context, 'Trying ${paletteFor(id).name} for 24 hours 💞');
-            },
-          ),
+          if (AppConfig.adsEnabled) ...[
+            const SizedBox(height: Space.s),
+            CloserButton(
+              label: 'Watch an ad to try it for 24 h',
+              kind: CloserButtonKind.secondary,
+              onPressed: () async {
+                final ok = await Ads.showRewarded(context);
+                if (!ok || !mounted) return;
+                await ref.read(widgetThemeTrialProvider.notifier).start(id);
+                if (!mounted) return;
+                HapticFeedback.mediumImpact().ignore();
+                setState(() => _preview = null);
+                showToast(context, 'Trying ${paletteFor(id).name} for 24 hours 💞');
+              },
+            ),
+          ],
         ],
       );
     }

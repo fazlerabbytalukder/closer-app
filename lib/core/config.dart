@@ -8,4 +8,10 @@ abstract final class AppConfig {
   /// `MONETIZATION_ENABLED` in functions/src/common.ts) when RevenueCat and
   /// AdMob are set up.
   static const monetizationEnabled = false;
+
+  /// Rewarded ads ("watch an ad for +3 sends", "try a theme for 24 h").
+  /// Off: there is no ad network in the app (the privacy policy says Duosy
+  /// shows no ads), and `Ads.showRewarded` is only a simulation. Turn on
+  /// only with real AdMob ads and an updated privacy policy.
+  static const adsEnabled = false;
 }

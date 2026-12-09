@@ -39,7 +39,6 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     (AppIcons.photoCamera, SoftTone.mint, 'Every memory, forever'),
     (AppIcons.palette, SoftTone.yellow, 'All widget themes & sticker packs'),
     (AppIcons.acUnit, SoftTone.blue, '3 streak freezes a month'),
-    (AppIcons.block, SoftTone.red, 'No ads'),
   ];
 
   String get _headline => switch (widget.trigger) {
