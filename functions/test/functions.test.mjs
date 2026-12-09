@@ -346,6 +346,33 @@ describe("calls", () => {
     assert.equal((await callLines())[0].answered, true);
   });
 
+  test("the day's call time: counted when a call ends, no new call once it's used up", async () => {
+    // Monetization off here: every pair has the Plus cap (180 minutes).
+    const limit = 180 * 60_000;
+    const first = await call(alice, "startCall");
+    assert.equal(first.limitMs, limit);
+    await call(bob, "answerCall", {callId: first.callId});
+    // As if they had talked two minutes.
+    await pairRef.collection("calls").doc(first.callId).update({answeredAt: Timestamp.fromMillis(Date.now() - 120_000)});
+    await call(alice, "endCall", {callId: first.callId});
+    const usage = (await pairRef.collection("callUsage").get()).docs;
+    assert.equal(usage.length, 1);
+    const used = usage[0].get("ms");
+    assert.ok(used >= 119_000 && used < 130_000, `used ${used}`);
+
+    await later();
+    const second = await call(alice, "startCall");
+    assert.ok(Math.abs(second.limitMs - (limit - used)) < 1000);
+    await call(alice, "endCall", {callId: second.callId, reason: "timeout"});
+    // A call that never connected costs nothing.
+    assert.equal((await usage[0].ref.get()).get("ms"), used);
+
+    await usage[0].ref.set({ms: limit});
+    await later();
+    await rejects(call(alice, "startCall"), "RESOURCE_EXHAUSTED");
+    await rejects(call(bob, "startCall"), "RESOURCE_EXHAUSTED");
+  });
+
   test("a fresh token only for a call that's on, only for its two people", async () => {
     const {callId} = await call(alice, "startCall");
     await rejects(call(alice, "renewCallToken", {callId}), "FAILED_PRECONDITION");

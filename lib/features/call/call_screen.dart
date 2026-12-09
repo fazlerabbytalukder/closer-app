@@ -227,6 +227,12 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   _Phase _phase = _Phase.starting;
   bool _reconnecting = false;
 
+  /// Call time left today when the call started (null: no limit).
+  int? _limitMs;
+
+  /// Shown from this much time left, so the end doesn't come out of nowhere.
+  static const _limitWarning = Duration(minutes: 2);
+
   /// The partner's phone confirmed it rings (before that: "Calling…").
   bool _delivered = false;
   String? _callId;
@@ -314,6 +320,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       }
     }
     _callId = join.callId;
+    _limitMs = join.limitMs;
     unawaited(CallOnThisPhone.set(join.callId));
     CallScreen.current = join.callId;
     CallScreen._hangUps[join.callId] = _externalHangUp;
@@ -394,7 +401,16 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
         _phase = _Phase.live;
         _liveSince = DateTime.now();
       });
-      _tick = Timer.periodic(const Duration(seconds: 1), (_) => mounted ? setState(() {}) : null);
+      _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted) return;
+        final left = _timeLeft;
+        if (left != null && left <= Duration.zero) {
+          CallLog.step("call ${_callId ?? '-'}: today's call time is up");
+          unawaited(_hangUp(text: 'Today’s call time is up'));
+          return;
+        }
+        setState(() {});
+      });
       _beat();
       _alive = Timer.periodic(const Duration(seconds: 60), (_) => _beat());
     }
@@ -606,7 +622,20 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     _Phase.over => _overText,
   };
 
+  /// Call time left today, counted from when the call went live (null: no limit).
+  Duration? get _timeLeft {
+    final limit = _limitMs;
+    final since = _liveSince;
+    if (limit == null || since == null) return null;
+    return Duration(milliseconds: limit) - DateTime.now().difference(since);
+  }
+
   String get _elapsed {
+    final left = _timeLeft;
+    if (left != null && left <= _limitWarning) {
+      final s = left.isNegative ? 0 : left.inSeconds;
+      return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')} left today';
+    }
     final d = DateTime.now().difference(_liveSince ?? DateTime.now());
     final m = d.inMinutes;
     final s = (d.inSeconds % 60).toString().padLeft(2, '0');

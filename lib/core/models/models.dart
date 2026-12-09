@@ -3427,6 +3427,7 @@ class CallJoin {
     required this.uid,
     this.ringMs = 45000,
     this.answered = false,
+    this.limitMs,
   });
 
   factory CallJoin.fromJson(Map<String, dynamic> j) => CallJoin(
@@ -3436,6 +3437,7 @@ class CallJoin {
     uid: (j['uid'] as num?)?.toInt() ?? 0,
     ringMs: (j['ringMs'] as num?)?.toInt() ?? 45000,
     answered: j['answered'] == true,
+    limitMs: (j['limitMs'] as num?)?.toInt(),
   );
 
   final String callId;
@@ -3447,4 +3449,8 @@ class CallJoin {
   /// The partner was calling at the same moment: startCall picked up their
   /// call instead of starting a new one.
   final bool answered;
+
+  /// Call time the pair has left today (null: no limit, e.g. the local
+  /// backend). The server stops renewing the call's token after it.
+  final int? limitMs;
 }

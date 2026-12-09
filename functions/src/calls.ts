@@ -15,17 +15,26 @@
  *
  * Every finished call leaves one line in the chat ("call" event; its text
  * is the status and durationMs the length).
+ *
+ * A pair has [FREE.callMinutesPerDay] minutes of calls a day (Plus:
+ * [FREE.plusCallMinutesPerDay]), counted in pairs/{pairId}/callUsage/{day}
+ * (the pair's timezone, by the day the call was answered). The Agora token
+ * runs out with the time left, so a call can't go past it.
  */
 import {onCall} from "firebase-functions/v2/https";
 import {defineSecret} from "firebase-functions/params";
 import {RtcRole, RtcTokenBuilder} from "agora-token";
 import {
   CALLABLE_OPTS,
+  FREE,
   FieldValue,
+  PairDoc,
   Timestamp,
   db,
   firstName,
   getDevice,
+  isPremium,
+  localDateKey,
   logger,
   requireAuth,
   requirePair,
@@ -64,23 +73,59 @@ interface CallDoc {
   pickingUpAt?: Timestamp | null;
 }
 
+/** Slack on the token past the time left: the ring, and a minute's grace. */
+const TOKEN_SLACK_SECONDS = RING_MS / 1000 + 60;
+
+/** pairs/{pairId}/callUsage/{day}: {ms}, milliseconds talked that day. */
+function usageRef(pairRef: FirebaseFirestore.DocumentReference, pair: PairDoc | undefined, at: Date) {
+  return pairRef.collection("callUsage").doc(localDateKey(at, pair?.timezone ?? "UTC"));
+}
+
+export function callLimitMs(pair: PairDoc | undefined): number {
+  return (isPremium(pair) ? FREE.plusCallMinutesPerDay : FREE.callMinutesPerDay) * 60_000;
+}
+
+/**
+ * Milliseconds of calls left today: the day's limit, less what was talked
+ * and [ongoingMs] of the call that's on now.
+ */
+async function callTimeLeft(
+  pairRef: FirebaseFirestore.DocumentReference,
+  pair: PairDoc,
+  ongoingMs = 0,
+  now = new Date(),
+): Promise<number> {
+  const used = ((await usageRef(pairRef, pair, now).get()).get("ms") as number | undefined) ?? 0;
+  return callLimitMs(pair) - used - ongoingMs;
+}
+
+function callLimitError(pair: PairDoc) {
+  return isPremium(pair) ?
+    userError("resource-exhausted", "call-limit",
+      `You've talked ${FREE.plusCallMinutesPerDay / 60} hours today. Calls are back tomorrow.`) :
+    userError("resource-exhausted", "call-limit",
+      `You've used today's ${FREE.callMinutesPerDay} minutes of calls. Duosy Plus has unlimited calls.`);
+}
+
 /** Agora wants a number per person: 1 and 2, by place in the pair. */
 function agoraUid(memberIds: string[], uid: string): number {
   return memberIds.indexOf(uid) + 1;
 }
 
-function joinInfo(callId: string, uid: number) {
+/** Join details; the token lasts no longer than [leftMs] (time left today) and the slack. */
+function joinInfo(callId: string, uid: number, leftMs: number) {
   const appId = AGORA_APP_ID.value();
+  const seconds = Math.max(1, Math.min(TOKEN_SECONDS, Math.ceil(leftMs / 1000) + TOKEN_SLACK_SECONDS));
   const token = RtcTokenBuilder.buildTokenWithUid(
     appId,
     AGORA_APP_CERTIFICATE.value(),
     callId,
     uid,
     RtcRole.PUBLISHER,
-    TOKEN_SECONDS,
-    TOKEN_SECONDS,
+    seconds,
+    seconds,
   );
-  return {callId, appId, token, uid, ringMs: RING_MS};
+  return {callId, appId, token, uid, ringMs: RING_MS, limitMs: Math.max(0, leftMs)};
 }
 
 /**
@@ -125,6 +170,13 @@ async function finish(
       durationMs,
       ...(tried ? {answeredAt: FieldValue.serverTimestamp()} : {}),
     });
+    if (durationMs > 0 && call.answeredAt) {
+      tx.set(
+        usageRef(pairRef, pairSnap.data() as PairDoc | undefined, call.answeredAt.toDate()),
+        {ms: FieldValue.increment(durationMs), updatedAt: FieldValue.serverTimestamp()},
+        {merge: true},
+      );
+    }
     const ttl = String(pairSnap.data()?.chatTtl ?? "day");
     tx.create(pairRef.collection("messages").doc(), {
       senderId: call.callerId,
@@ -160,6 +212,8 @@ export const startCall = onCall(CALL_OPTS, async (req) => {
   const ctx = await requirePair(uid);
   const partnerUid = ctx.partnerUid;
   if (!partnerUid) throw userError("failed-precondition", "not-paired", "You're not connected to anyone yet.");
+  const left = await callTimeLeft(ctx.pairRef, ctx.pair);
+  if (left <= 0) throw callLimitError(ctx.pair);
   const calls = ctx.pairRef.collection("calls");
   const callRef = calls.doc();
   // One start at a time per pair (both write the lock), so two partners
@@ -199,7 +253,7 @@ export const startCall = onCall(CALL_OPTS, async (req) => {
     // As in answerCall: this person's other phones stop ringing for it.
     await pushCall(uid, {type: "call_answered", callId: started.answered, pairId: ctx.pairId}, RING_MS)
       .catch((e) => logger.warn("call_answered push failed", {e}));
-    return {...joinInfo(started.answered, agoraUid(ctx.pair.memberIds, uid)), answered: true};
+    return {...joinInfo(started.answered, agoraUid(ctx.pair.memberIds, uid), left), answered: true};
   }
   // What's left of earlier calls ends, so only the new one rings.
   for (const id of started.stale) {
@@ -217,7 +271,7 @@ export const startCall = onCall(CALL_OPTS, async (req) => {
     },
     RING_MS,
   );
-  return joinInfo(callRef.id, agoraUid(ctx.pair.memberIds, uid));
+  return joinInfo(callRef.id, agoraUid(ctx.pair.memberIds, uid), left);
 });
 
 /**
@@ -299,6 +353,13 @@ export const answerCall = onCall(CALL_OPTS, async (req) => {
   const callId = str(req.data?.callId, 64);
   if (!callId) throw userError("invalid-argument", "bad-call", "That call doesn't exist.");
   const callRef = ctx.pairRef.collection("calls").doc(callId);
+  const left = await callTimeLeft(ctx.pairRef, ctx.pair);
+  if (left <= 0) {
+    // Out of time since it started ringing (a call just before ended): the
+    // caller's phone stops ringing too.
+    await finish(ctx.pairId, callId, (c) => (c.status === "ringing" && c.calleeId === uid ? "missed" : null));
+    throw callLimitError(ctx.pair);
+  }
   const ok = await db.runTransaction(async (tx) => {
     const call = (await tx.get(callRef)).data() as CallDoc | undefined;
     if (!call || call.calleeId !== uid || call.status !== "ringing") return false;
@@ -308,12 +369,13 @@ export const answerCall = onCall(CALL_OPTS, async (req) => {
   if (!ok) throw userError("failed-precondition", "call-over", "This call has already ended.");
   // Your other phones stop ringing (the one that answered ignores it).
   await pushCall(uid, {type: "call_answered", callId, pairId: ctx.pairId}, RING_MS);
-  return joinInfo(callId, agoraUid(ctx.pair.memberIds, uid));
+  return joinInfo(callId, agoraUid(ctx.pair.memberIds, uid), left);
 });
 
 /**
  * A fresh Agora token for a call that is still on: the first one lasts
- * [TOKEN_SECONDS], and the app asks again just before it runs out.
+ * [TOKEN_SECONDS] (or the call time left), and the app asks again just
+ * before it runs out. Refused once today's call time is used up.
  */
 export const renewCallToken = onCall(CALL_OPTS, async (req) => {
   const uid = requireAuth(req);
@@ -324,7 +386,10 @@ export const renewCallToken = onCall(CALL_OPTS, async (req) => {
   if (!call || call.status !== "accepted" || (call.callerId !== uid && call.calleeId !== uid)) {
     throw userError("failed-precondition", "call-over", "This call has already ended.");
   }
-  return {token: joinInfo(callId, agoraUid(ctx.pair.memberIds, uid)).token};
+  const talked = call.answeredAt ? Date.now() - call.answeredAt.toMillis() : 0;
+  const left = await callTimeLeft(ctx.pairRef, ctx.pair, talked);
+  if (left <= 0) throw callLimitError(ctx.pair);
+  return {token: joinInfo(callId, agoraUid(ctx.pair.memberIds, uid), left).token};
 });
 
 export const endCall = onCall(CALL_OPTS, async (req) => {

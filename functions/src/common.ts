@@ -54,6 +54,10 @@ export const FREE = {
   tapCooldownMs: 10_000,
   /** Sanity cap even for Plus, against abuse. */
   plusSendsPerDay: 300,
+  /** Minutes of calls a pair has a day (both partners together). */
+  callMinutesPerDay: 15,
+  /** Sanity cap even for Plus, against abuse (calls are paid by the minute). */
+  plusCallMinutesPerDay: 180,
 } as const;
 
 export type PairMode = "couple" | "friends";
