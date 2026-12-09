@@ -179,6 +179,8 @@ abstract final class AppTheme {
 
   /// Emoji come from the bundled Noto Color Emoji, not the phone: Android 17
   /// ships its emoji font as sbix bitmaps, which Flutter draws as blanks.
+  /// The bundled font is the vector (COLRv1) build: the bitmap (CBDT) build
+  /// also drew blanks where the ARM app runs translated (x86 emulators).
   static const emojiFallback = ['NotoColorEmoji'];
 
   /// Date/time picker buttons: a matching pair of 44px pills (lavender

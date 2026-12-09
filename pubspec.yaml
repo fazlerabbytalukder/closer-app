@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+3
+version: 1.0.0+4
 
 environment:
   sdk: ^3.13.7
@@ -148,8 +148,10 @@ flutter:
     - family: FluentFilled
       fonts:
         - asset: assets/fonts/Fluent/FluentSystemIcons-Filled.ttf
-    # Noto Color Emoji (OFL, CBDT bitmaps) so emoji look the same on every
-    # phone: Android 17 ships its emoji as sbix, which Flutter can't draw.
+    # Noto Color Emoji (OFL, the vector COLRv1 build: Noto-COLRv1.ttf) so
+    # emoji look the same on every phone: Android 17 ships its emoji as sbix,
+    # which Flutter can't draw. The bitmap (CBDT) build drew blanks when the
+    # ARM app ran translated on an x86 emulator; the vector one draws there.
     # Used as the fallback of every text style (AppTheme.emojiFallback).
     - family: NotoColorEmoji
       fonts:

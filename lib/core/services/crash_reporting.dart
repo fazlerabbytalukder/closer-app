@@ -11,10 +11,20 @@ import 'package:flutter/foundation.dart';
 /// and emulator testing don't fill the dashboard (and debug builds keep
 /// Flutter's normal red-screen and console errors). Native crashes are
 /// caught by the Crashlytics SDK itself.
+///
+/// Never stops the app from starting: if Crashlytics itself fails (seen on
+/// the first launch after an update, when its plugin wasn't ready yet), the
+/// app runs without crash reports this time.
 Future<void> initCrashReporting() async {
-  final crashlytics = FirebaseCrashlytics.instance;
+  final FirebaseCrashlytics crashlytics;
   const enabled = !kDebugMode && !useFirebaseEmulator;
-  await crashlytics.setCrashlyticsCollectionEnabled(enabled);
+  try {
+    crashlytics = FirebaseCrashlytics.instance;
+    await crashlytics.setCrashlyticsCollectionEnabled(enabled);
+  } on Object catch (e) {
+    debugPrint('Crashlytics unavailable: $e');
+    return;
+  }
   if (!enabled) return;
 
   // Errors inside Flutter (build, layout, gestures).
