@@ -56,12 +56,12 @@ Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ
 | # | সমস্যা | কোথায় |
 |---|-----|--------|
 | ১২ | ~~রিলিজ build debug key দিয়ে sign হয়~~ ✅ | এখন `android/key.properties`-এর team keystore দিয়ে sign হয়। Play-তে এটাই upload key হবে |
-| ১৩ | ~~Privacy policy-তে placeholder~~ ✅ | `web/privacy.html`, `web/terms.html`, `web/delete-account.html` পূরণ করা (৯ ডিসেম্বর ২০২৬): যোগাযোগ iriduo.studio@gmail.com, বাংলাদেশের একক ডেভেলপার, Duosy Plus, RevenueCat, Agora, microphone সব আছে। Live করতে Hosting deploy বাকি |
+| ১৩ | ~~Privacy policy-তে placeholder~~ ✅ | `web/privacy.html`, `web/terms.html`, `web/delete-account.html` পূরণ করা (৯ ডিসেম্বর ২০২৬): যোগাযোগ iriduo.studio@gmail.com, বাংলাদেশের একক ডেভেলপার, Duosy Plus, RevenueCat, microphone (ভয়েস মেসেজ) সব আছে। লঞ্চে কল নেই, তাই Agora আর কলের কথা বাদ। Live করতে Hosting deploy বাকি |
 | ১৪ | ~~Terms-এ placeholder~~ ✅ | পূরণ করা, সাথে সাবস্ক্রিপশন, auto-renew, বাতিল আর refund-এর নিয়ম |
 | ১৫ | App Links-এ Play App Signing-এর SHA-256 নেই | `web/.well-known/assetlinks.json` | টিম keystore আর পুরনো debug key-এর SHA-256 আছে ✅। Play Console-এ App Signing চালু হলে Google-এর দেওয়া signing key-এর SHA-256-ও যোগ করতে হবে, আর Hosting deploy করতে হবে |
 | ১৬ | ~~ইনভাইট ডোমেইন `closer.app`~~ ✅ | `functions/src/pairing.ts`, `AndroidManifest.xml`, `lib/core/models/models.dart`, `settings_screens.dart` | এখন `duosy-f5bc2.web.app`। Hosting আর Functions deploy হলে তবেই লিঙ্ক কাজ করবে। `privacy@`/`support@closer.app` ইমেইল এখনো বদলানো বাকি (#১৩) |
 | ১৭ | ~~প্যাকেজ নাম `app.closer.widget`~~ ✅ | `android/app/build.gradle.kts` | এখন `com.duosy.app`, Firebase-এ এই নামেই রেজিস্টার করা |
-| ১৮ | Play Console অ্যাকাউন্ট, store listing, Data safety form | কোডের বাইরের কাজ। Data safety-তে microphone (call) আর ছবি বা ভয়েস আপলোডের কথা বলতে হবে |
+| ১৮ | Play Console অ্যাকাউন্ট, store listing, Data safety form | কোডের বাইরের কাজ। Data safety-তে microphone (ভয়েস মেসেজ) আর ছবি বা ভয়েস আপলোডের কথা বলতে হবে |
 | ১৮ক | App Check enforcement বন্ধ | `firebase_app_check` যোগ করা আছে, কিন্তু Firebase console-এ enforcement চালু করা হয়নি, আর debug token (`app_check.env.json`) এখনো বৈধ। Upload-এর আগে চালু করে debug token বাতিল করতে হবে |
 | ১৮খ | Public repo-তে secret | Agora certificate সহ সব secret public GitHub repo-তে আছে (মালিকের সিদ্ধান্ত)। Store-এ যাওয়ার আগে certificate বদলানো বা repo private করার কথা ভাবুন |
 
@@ -110,7 +110,7 @@ Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ
 
 | # | বিষয় |
 |---|-----|
-| ৩৭ | **আসল ফোনে পরীক্ষা:** lock screen-এ call, battery saver, Bluetooth headset, আর Samsung/Xiaomi-র মতো ফোন যারা background অ্যাপ বন্ধ করে দেয়। এখন পর্যন্ত সব পরীক্ষা emulator-এ |
+| ৩৭ | **আসল ফোনে পরীক্ষা:** battery saver, Bluetooth headset, আর Samsung/Xiaomi-র মতো ফোন যারা background অ্যাপ বন্ধ করে দেয়। এখন পর্যন্ত সব পরীক্ষা emulator-এ |
 | ৩৮ | Chat head বন্ধ থাকলে বা Android ১০ ও তার আগের ফোনে unsend-এর সাধারণ notification মুছে যায় কিনা |
 | ৩৯ | Chat বাটন একবার কাজ করেনি (২ ডিসেম্বর)। এরপর ২০ বারের বেশি চেষ্টায় আবার ঘটানো যায়নি |
 | ৪০ | আসল ফোনে timezone বদলালে (যেমন ভ্রমণে) pair doc-এর `memberTimezones` আপডেট হয় কিনা। `onUserTimezone`-এর ক্রম ভেঙে চলার অবস্থা emulator-এ ঘটানো যায় না, তাই এর আলাদা টেস্ট নেই |

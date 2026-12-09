@@ -15,8 +15,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// Duosy Plus paywall (plan section 11).
 ///
 /// Production: offerings from RevenueCat (`purchases_flutter`), products
-/// `closer_plus_monthly` / `closer_plus_yearly`, no free trial (calls are
-/// paid by the minute, so they come only with a subscription); the
+/// `closer_plus_monthly` / `closer_plus_yearly`, no free trial; the
 /// RevenueCat webhook writes `pairs/{pairId}.premium` so both partners get
 /// Plus. In demo mode the purchase toggles Plus locally.
 class PaywallScreen extends ConsumerStatefulWidget {
