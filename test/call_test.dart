@@ -1,4 +1,3 @@
-import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
@@ -65,36 +64,6 @@ void main() {
     expect(j.callId, 'abc');
     expect(j.uid, 2);
     expect(j.ringMs, 45000);
-  });
-
-  test('a weak connection shows only after two bad reports in a row', () {
-    final audio = CallAudio();
-    const good = QualityType.qualityGood;
-    const bad = QualityType.qualityBad;
-    audio.onQuality(2, bad, good);
-    expect(audio.weak.value, isNull);
-    audio.onQuality(2, bad, good);
-    expect(audio.weak.value, WeakLink.partner);
-    audio
-      ..onQuality(0, bad, bad)
-      ..onQuality(0, QualityType.qualityVbad, good);
-    expect(audio.weak.value, WeakLink.you);
-    // A bad downlink alone (no sound coming: a quiet or muted partner) isn't.
-    audio
-      ..onQuality(0, good, bad)
-      ..onQuality(2, good, bad)
-      ..onQuality(0, good, bad)
-      ..onQuality(2, good, bad);
-    expect(audio.weak.value, isNull);
-    audio
-      ..onQuality(0, good, good)
-      ..onQuality(2, good, good);
-    expect(audio.weak.value, isNull);
-    // Unknown (no data yet) isn't bad.
-    audio
-      ..onQuality(2, QualityType.qualityUnknown, QualityType.qualityUnknown)
-      ..onQuality(2, QualityType.qualityUnknown, QualityType.qualityUnknown);
-    expect(audio.weak.value, isNull);
   });
 
   test("Agora's audio routes map to what the Speaker button shows", () {

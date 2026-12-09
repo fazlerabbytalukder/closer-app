@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/call_log.dart';
@@ -44,29 +43,23 @@ enum AudioOutput {
   };
 }
 
-/// One call's audio: an Agora channel named after the call id.
+/// One call's audio. Calls are off for launch (AppConfig.callsEnabled), so the
+/// Agora SDK (about 40 MB of native code) is left out of the app and this
+/// joins nothing. The Agora version is in git history (commit e12ffc0,
+/// lib/core/services/calls.dart): bring it and agora_rtc_engine back to
+/// turn calls on.
 class CallAudio {
-  RtcEngine? _engine;
-
   /// The partner is in the channel (their audio is coming through).
   final partnerHere = ValueNotifier<bool>(false);
 
-  /// Why the partner last left: true when they left the channel themselves,
-  /// false when their connection dropped (crash, no network). Set before
-  /// [partnerHere] turns false.
+  /// Why the partner last left: true when they left the channel themselves.
   bool partnerQuit = false;
 
-  /// Audio from the partner has played at least once. Agora can list a
-  /// partner whose phone just died for a few seconds; without this, such a
-  /// call would count as one where people talked.
+  /// Audio from the partner has played at least once.
   bool heardPartner = false;
 
-  /// This phone is connected to the call (false while it has lost the
-  /// network and Agora is trying to get back).
+  /// This phone is connected to the call.
   final online = ValueNotifier<bool>(true);
-
-  /// Agora error codes already reported for this call.
-  final _reportedErrors = <ErrorCodeType>{};
 
   /// The partner tapped Mute (their silence isn't a bad line).
   final partnerMuted = ValueNotifier<bool>(false);
@@ -74,252 +67,21 @@ class CallAudio {
   /// Where the sound plays right now.
   final output = ValueNotifier<AudioOutput>(AudioOutput.phone);
 
-  /// A Bluetooth headset / wired headphones were in use during this call:
-  /// the Speaker button then offers a choice instead of on/off.
   bool bluetoothSeen = false;
   bool headphonesSeen = false;
 
   /// Whose network is bad right now (sound may break up): null when fine.
   final weak = ValueNotifier<WeakLink?>(null);
 
-  /// Agora reports every ~2 s; a blip isn't worth a warning, two in a row are.
-  final _badStreak = <bool, int>{true: 0, false: 0};
+  Future<void> join(CallJoin j) async => throw const CallProblem('Calls are not available in this version.');
 
-  @visibleForTesting
-  void onQuality(int uid, QualityType tx, QualityType rx) {
-    bool bad(QualityType q) => q.index >= QualityType.qualityBad.index && q.index <= QualityType.qualityDown.index;
-    final mine = uid == 0;
-    // Only uplinks: Agora reports both sides' (uid 0 is this phone). The
-    // downlink also reads "bad" whenever no sound comes down (the partner
-    // is quiet or muted), which would cry wolf.
-    _badStreak[mine] = bad(tx) ? _badStreak[mine]! + 1 : 0;
-    final next = _badStreak[true]! >= 2
-        ? WeakLink.you
-        : _badStreak[false]! >= 2
-        ? WeakLink.partner
-        : null;
-    if (weak.value != next) weak.value = next;
-  }
+  Future<void> ringback({required bool on}) async {}
 
-  /// [leave] was called: a [join] still on its way stops (the call ended
-  /// while the channel was being set up), so the mic never stays on.
-  bool _left = false;
+  Future<void> mute({required bool on}) async {}
 
-  Future<void> join(CallJoin j) async {
-    if (_left) return;
-    final engine = createAgoraRtcEngine();
-    _engine = engine;
-    bool gone() => _engine != engine;
-    await engine.initialize(
-      RtcEngineContext(
-        appId: j.appId,
-        channelProfile: ChannelProfileType.channelProfileCommunication,
-        // Agora keeps 5 log files of 2 MB each on the phone by default; we
-        // never read them, so keep them small and only warnings.
-        logConfig: const LogConfig(fileSizeInKB: 256, level: LogLevel.logLevelWarn),
-      ),
-    );
-    if (gone()) return;
-    engine.registerEventHandler(
-      RtcEngineEventHandler(
-        onJoinChannelSuccess: (_, _) {
-          _joined = true;
-          unawaited(_syncRingback());
-          // Mute / speaker pressed before the channel was ready.
-          unawaited(_apply());
-        },
-        onUserJoined: (_, _, _) {
-          CallLog.step('partner joined the audio');
-          partnerHere.value = true;
-        },
-        onNetworkQuality: (_, uid, tx, rx) => onQuality(uid, tx, rx),
-        onRemoteAudioStateChanged: (_, _, state, reason, _) {
-          if (state == RemoteAudioState.remoteAudioStateDecoding) heardPartner = true;
-          if (reason == RemoteAudioStateReason.remoteAudioReasonRemoteMuted) partnerMuted.value = true;
-          if (reason == RemoteAudioStateReason.remoteAudioReasonRemoteUnmuted) partnerMuted.value = false;
-        },
-        onAudioRoutingChanged: (routing) {
-          final o = AudioOutput.fromRouting(routing);
-          if (o == AudioOutput.bluetooth) bluetoothSeen = true;
-          if (o == AudioOutput.headphones) headphonesSeen = true;
-          // The headset chosen was unplugged / switched off: forget the
-          // choice, so Mute (which re-applies it) doesn't aim at it again.
-          final wanted = _wantedOutput;
-          if ((wanted == AudioOutput.bluetooth || wanted == AudioOutput.headphones) && o != wanted) {
-            _wantedOutput = null;
-          }
-          output.value = o;
-          // Louder on the loudspeaker, normal at the ear / in headphones,
-          // whoever moved the sound (the user, or a headset being plugged).
-          unawaited(_syncPlaybackVolume(o));
-        },
-        onUserOffline: (_, _, reason) {
-          CallLog.step('partner left the audio (${reason.name})');
-          partnerMuted.value = false;
-          // Their old reports say nothing about their next connection.
-          _badStreak[false] = 0;
-          if (weak.value == WeakLink.partner) weak.value = null;
-          partnerQuit = reason == UserOfflineReasonType.userOfflineQuit;
-          partnerHere.value = false;
-        },
-        onConnectionStateChanged: (_, state, reason) {
-          CallLog.step('connection ${state.name} (${reason.name})');
-          if (state == ConnectionStateType.connectionStateConnected) {
-            online.value = true;
-          } else if (state == ConnectionStateType.connectionStateReconnecting ||
-              state == ConnectionStateType.connectionStateFailed) {
-            online.value = false;
-          }
-        },
-        // The token lasts up to 4 hours, or the call time left today: get a
-        // fresh one just before it runs out (refused once the day's time is
-        // used up: then Agora drops the call).
-        onTokenPrivilegeWillExpire: (_, _) => unawaited(_renewToken(j.callId, engine)),
-        onError: (err, msg) {
-          // Agora can repeat an error every few seconds: one report each.
-          if (_reportedErrors.add(err)) CallLog.problem('agora', CallProblem('${err.name} $msg'));
-        },
-      ),
-    );
-    await engine.enableAudio();
-    if (gone()) return;
-    // Voice, not music: a speech profile, and AI noise suppression (fans,
-    // traffic, keyboard) from Agora's extension that ships with the app.
-    try {
-      await engine.setAudioProfile(profile: AudioProfileType.audioProfileSpeechStandard);
-      await engine.setAINSMode(enabled: true, mode: AudioAinsMode.ainsModeBalanced);
-    } on Object catch (e) {
-      CallLog.problem('audio quality setup', e);
-    }
-    if (gone()) return;
-    await engine.setDefaultAudioRouteToSpeakerphone(false);
-    if (gone()) return;
-    await engine.joinChannel(
-      token: j.token,
-      channelId: j.callId,
-      uid: j.uid,
-      options: const ChannelMediaOptions(
-        clientRoleType: ClientRoleType.clientRoleBroadcaster,
-        channelProfile: ChannelProfileType.channelProfileCommunication,
-        publishMicrophoneTrack: true,
-        autoSubscribeAudio: true,
-      ),
-    );
-  }
+  Future<void> useOutput(AudioOutput o) async => output.value = o;
 
-  /// Plays the ringback (a short marimba tune) for the caller while the
-  /// partner's phone rings. Only this phone hears it (loopback).
-  Future<void> ringback({required bool on}) async {
-    _wantRingback = on;
-    await _syncRingback();
-  }
-
-  bool _joined = false;
-  bool _wantRingback = false;
-  bool _ringbackOn = false;
-
-  Future<void> _syncRingback() async {
-    final engine = _engine;
-    if (engine == null || !_joined || _wantRingback == _ringbackOn) return;
-    _ringbackOn = _wantRingback;
-    try {
-      if (_ringbackOn) {
-        final path = await engine.getAssetAbsolutePath('assets/sounds/ringback.wav');
-        if (path == null || !_ringbackOn) return;
-        await engine.startAudioMixing(filePath: path, loopback: true, cycle: -1);
-      } else {
-        await engine.stopAudioMixing();
-      }
-    } on Object catch (e) {
-      debugPrint('ringback: $e');
-    }
-  }
-
-  bool _muteOn = false;
-
-  /// Chosen by the user (null: Agora's default, Bluetooth if connected).
-  AudioOutput? _wantedOutput;
-
-  Future<void> mute({required bool on}) async {
-    _muteOn = on;
-    if (_joined) await _apply();
-  }
-
-  /// Plays the call through [o] (phone earpiece, speaker, headphones,
-  /// Bluetooth).
-  Future<void> useOutput(AudioOutput o) async {
-    _wantedOutput = o;
-    output.value = o; // shown at once; Agora confirms with routing changes
-    if (_joined) await _apply();
-  }
-
-  Future<void> _apply() async {
-    final engine = _engine;
-    if (engine == null) return;
-    try {
-      await engine.muteLocalAudioStream(_muteOn);
-      // Not setEnableSpeakerphone: it can't move sound off a Bluetooth
-      // headset, and Agora says not to mix the two.
-      final o = _wantedOutput;
-      if (o != null) await engine.setRouteInCommunicationMode(o.route);
-    } on Object catch (e) {
-      CallLog.problem('mute/output', e);
-    }
-    // Right away for the chosen output; the routing callback confirms it.
-    await _syncPlaybackVolume(_wantedOutput ?? output.value);
-  }
-
-  int? _playbackVolume;
-
-  /// Sets the partner's playback volume for where the sound plays now.
-  Future<void> _syncPlaybackVolume(AudioOutput o) async {
-    final engine = _engine;
-    final volume = o.playbackVolume;
-    if (engine == null || volume == _playbackVolume) return;
-    _playbackVolume = volume;
-    try {
-      await engine.adjustPlaybackSignalVolume(volume);
-    } on Object catch (e) {
-      _playbackVolume = null;
-      CallLog.problem('playback volume', e);
-    }
-  }
-
-  Future<void> _renewToken(String callId, RtcEngine engine) async {
-    try {
-      final res = await FirebaseFunctions.instanceFor(
-        region: 'europe-west1',
-      ).httpsCallable('renewCallToken').call<Object?>({'callId': callId});
-      final data = res.data;
-      final token = data is Map ? data['token'] : null;
-      if (token is! String || token.isEmpty || _engine != engine) return;
-      await engine.renewToken(token);
-      CallLog.step('call $callId: token renewed');
-    } on Object catch (e) {
-      CallLog.problem('renew token', e);
-    }
-  }
-
-  Future<void> leave() async {
-    _left = true;
-    final engine = _engine;
-    _engine = null;
-    _joined = false;
-    _wantRingback = false;
-    _ringbackOn = false;
-    partnerHere.value = false;
-    if (engine == null) return;
-    try {
-      await engine.leaveChannel();
-    } on Object catch (e) {
-      debugPrint('Agora leave: $e');
-    }
-    try {
-      await engine.release();
-    } on Object catch (e) {
-      debugPrint('Agora release: $e');
-    }
-  }
+  Future<void> leave() async => partnerHere.value = false;
 }
 
 /// The phone's own call UI (Android full-screen ringing, the ongoing call
