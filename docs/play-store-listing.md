@@ -67,7 +67,11 @@ Questions or feedback? Write to iriduo.studio@gmail.com
 |---|---|
 | App icon | 512 × 512 PNG (`web/icon-512.png` ব্যবহার করতে পারেন) |
 | Feature graphic | 1024 × 500 PNG বা JPG |
-| Phone screenshots | অন্তত ২টা, ভালো হয় ৪–৮টা (হোম, উইজেট, চ্যাট, দৈনিক প্রশ্ন, কাউন্টডাউন) |
+| Phone screenshots | ৮টা, 1080 × 1920 (`docs/store/screens/`) |
+| 7-inch tablet screenshots | ৪টা, 1080 × 1920 (`docs/store/tablet-7/`) |
+| 10-inch tablet screenshots | ৪টা, 1440 × 2560 (`docs/store/tablet-10/`) |
+
+সব ছবি `docs/store/`-এ আছে (আইকন, feature graphic সহ)। স্ক্রিনশটগুলো অ্যাপের ডেমো বিল্ড (`--dart-define=CLOSER_BACKEND=local`) থেকে নেওয়া আসল স্ক্রিন, উপরে ছোট লেখা।
 
 ---
 
@@ -142,11 +146,19 @@ No username or password is needed beyond a Google account.
 
 ---
 
-## ৪. Closed testing
+## ৪. Internal আর Closed testing
 
-1. **Testing → Closed testing → Create track** (নাম দিন, যেমন "Friends")।
+প্রথম build: **version 1.0.0 (code 1)**। দুই ট্র্যাকেই "Duosy testers" লিস্ট আর "1.0.0 (1)" নামের রিলিজ ড্রাফট বানানো আছে।
+
+**Internal testing** (১০০ জন পর্যন্ত, Google-এর লম্বা রিভিউ ছাড়াই কয়েক মিনিটে পাওয়া যায়):
+1. **Test and release → Internal testing →** ড্রাফট রিলিজটা খুলে AAB আপলোড করুন।
+2. **Next → Save and publish**।
+3. Testers ট্যাবের "Copy link" টেস্টারদের পাঠান।
+
+**Closed testing** (Production-এ যেতে লাগবে):
+1. **Testing → Closed testing → Alpha** (বানানো আছে)।
 2. **Testers:** একটা email list বানিয়ে ১২ জন বা তার বেশি টেস্টারের Gmail দিন।
-3. **Create new release:** `build/app/outputs/bundle/release/app-release.aab` আপলোড করুন।
+3. **Create new release:** `build/app/outputs/bundle/release/app-release.aab` আপলোড করুন (Internal-এ আগে আপলোড করলে এখানে **Add from library** দিয়ে একই AAB বাছুন)।
    - Play App Signing চালু করতে বললে **রাজি হোন** (Google-এর সুপারিশ)।
 4. Release notes: `First test version of Duosy.`
 5. **Review and roll out**।
