@@ -513,10 +513,13 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   void _toPaywall() {
     CallLog.step('call: no Plus, paywall');
     _closing = true;
-    // After the first frame: _start runs from initState.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(GoRouter.of(context).pushReplacement('/paywall?from=calls'));
-    });
+    // After a frame (_start may run from initState), and make sure one
+    // comes: after the server's answer nothing else may be drawing.
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted) unawaited(GoRouter.of(context).pushReplacement('/paywall?from=calls'));
+      })
+      ..ensureVisualUpdate();
   }
 
   void _externalHangUp() {
