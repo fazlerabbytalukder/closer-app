@@ -17,11 +17,9 @@
  * (scheduledGames), taking turns on who it's about.
  */
 import {onCall} from "firebase-functions/v2/https";
-import {onSchedule} from "firebase-functions/v2/scheduler";
 import {DocumentReference, DocumentData} from "firebase-admin/firestore";
 import {
   CALLABLE_OPTS,
-  REGION,
   FieldValue,
   Timestamp,
   db,
@@ -422,41 +420,38 @@ function localWeekday(date: Date, tz: string): number {
  * have come. Skips a day while the last game is still being played, so
  * games don't pile up.
  */
-export const scheduledGames = onSchedule(
-  {schedule: "every 15 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
-  async () => {
-    const now = new Date();
-    const pairs = await db.collection("pairs").where("gameSchedule.enabled", "==", true).get();
-    let sent = 0;
-    for (const doc of pairs.docs) {
-      const pair = doc.data() as PairDoc & {gameSchedule?: GameSchedule};
-      const s = pair.gameSchedule;
-      if (!s || pair.status !== "active" || pair.memberIds.length !== 2) continue;
-      const tz = safeTz(s.timezone);
-      const today = localDateKey(now, tz);
-      if (s.lastRunKey === today || !s.days.includes(localWeekday(now, tz))) continue;
-      const z = zoned(now, tz);
-      if (z.hour * 60 + z.minute < s.hour * 60 + s.minute) continue;
-      try {
-        // A game left unplayed for 2 days doesn't hold the schedule up.
-        await expireStaleGames(doc.ref, now.getTime());
-        const open = await doc.ref.collection("games").where("status", "in", OPEN).limit(1).get();
-        // A game still going: try again on the next run today (once it's
-        // finished), instead of skipping today without a word.
-        if (!open.empty) continue;
-        const subject = s.nextSubjectUid && pair.memberIds.includes(s.nextSubjectUid) ? s.nextSubjectUid : pair.memberIds[0];
-        const guesser = pair.memberIds.find((m) => m !== subject)!;
-        const game = await createGame(doc.ref, subject, guesser, s.source, true);
-        await doc.ref.update({"gameSchedule.lastRunKey": today, "gameSchedule.nextSubjectUid": guesser});
-        await notifyTurn(game.id, doc.id, game.status, subject, guesser, true);
-        sent++;
-      } catch (e) {
-        logger.error("scheduled game failed", {pairId: doc.id, e});
-      }
+export async function runScheduledGames(): Promise<void> {
+  const now = new Date();
+  const pairs = await db.collection("pairs").where("gameSchedule.enabled", "==", true).get();
+  let sent = 0;
+  for (const doc of pairs.docs) {
+    const pair = doc.data() as PairDoc & {gameSchedule?: GameSchedule};
+    const s = pair.gameSchedule;
+    if (!s || pair.status !== "active" || pair.memberIds.length !== 2) continue;
+    const tz = safeTz(s.timezone);
+    const today = localDateKey(now, tz);
+    if (s.lastRunKey === today || !s.days.includes(localWeekday(now, tz))) continue;
+    const z = zoned(now, tz);
+    if (z.hour * 60 + z.minute < s.hour * 60 + s.minute) continue;
+    try {
+      // A game left unplayed for 2 days doesn't hold the schedule up.
+      await expireStaleGames(doc.ref, now.getTime());
+      const open = await doc.ref.collection("games").where("status", "in", OPEN).limit(1).get();
+      // A game still going: try again on the next run today (once it's
+      // finished), instead of skipping today without a word.
+      if (!open.empty) continue;
+      const subject = s.nextSubjectUid && pair.memberIds.includes(s.nextSubjectUid) ? s.nextSubjectUid : pair.memberIds[0];
+      const guesser = pair.memberIds.find((m) => m !== subject)!;
+      const game = await createGame(doc.ref, subject, guesser, s.source, true);
+      await doc.ref.update({"gameSchedule.lastRunKey": today, "gameSchedule.nextSubjectUid": guesser});
+      await notifyTurn(game.id, doc.id, game.status, subject, guesser, true);
+      sent++;
+    } catch (e) {
+      logger.error("scheduled game failed", {pairId: doc.id, e});
     }
-    if (sent > 0) logger.info("scheduledGames sent", {sent});
-  },
-);
+  }
+  if (sent > 0) logger.info("scheduledGames sent", {sent});
+}
 
 // --------------------------------------------------------------- reminders
 
@@ -467,56 +462,53 @@ export const GAME_REMINDER_MS = 12 * 3600 * 1000;
  * Hourly, for every pair: nudges whoever a game has been waiting on for
  * 12 hours (once per turn), and closes games left for 2 days.
  */
-export const gameReminders = onSchedule(
-  {schedule: "every 60 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
-  async () => {
-    const now = Date.now();
-    const open = await db.collectionGroup("games").where("status", "in", OPEN).get();
-    let reminded = 0;
-    let expired = 0;
-    // A game left open by a pair that has since split: closed, never nudged
-    // (it would reach an ex, maybe paired with someone else by now).
-    const active = new Map<string, Promise<boolean>>();
-    const isActive = (pairId: string) => {
-      if (!active.has(pairId)) {
-        active.set(pairId, db.doc(`pairs/${pairId}`).get().then((p) => p.get("status") === "active"));
-      }
-      return active.get(pairId)!;
-    };
-    for (const d of open.docs) {
-      const g = d.data() as {status: string; subjectUid: string; guesserUid: string; remindedFor?: string; updatedAt?: Timestamp};
-      const since = now - (g.updatedAt?.toMillis() ?? now);
-      const pairId = d.ref.parent.parent?.id;
-      if (!pairId) continue;
-      try {
-        if (since > GAME_EXPIRY_MS || !(await isActive(pairId))) {
-          if (await closeGame(d.ref, "expired")) expired++;
-          continue;
-        }
-        // One nudge per turn: remindedFor holds the status it was sent for.
-        if (since < GAME_REMINDER_MS || g.remindedFor === g.status) continue;
-        const waitingOn = g.status === "subjectTurn" ? g.subjectUid : g.guesserUid;
-        const otherUid = waitingOn === g.subjectUid ? g.guesserUid : g.subjectUid;
-        const [waiting, other] = await Promise.all([getUser(waitingOn), getUser(otherUid)]);
-        const name = firstName(other);
-        await d.ref.update({remindedFor: g.status});
-        await notify(waitingOn, {
-          nightQuiet: true,
-          channel: "game_turns",
-          type: "game_turn",
-          title: g.status === "subjectTurn" ? "Your game is waiting 🎲" : `${name} is waiting for your guesses 🎯`,
-          body: g.status === "subjectTurn" ?
-            `Answer about yourself so ${name} can guess.` :
-            `How well do you know ${name}? Finish the game.`,
-          data: {route: `/games/${d.id}`, pairId, gameId: d.id},
-          prefKey: "reminders",
-          user: waiting,
-        });
-        reminded++;
-      } catch (e) {
-        logger.error("game reminder failed", {pairId, gameId: d.id, e});
-      }
+export async function runGameReminders(): Promise<void> {
+  const now = Date.now();
+  const open = await db.collectionGroup("games").where("status", "in", OPEN).get();
+  let reminded = 0;
+  let expired = 0;
+  // A game left open by a pair that has since split: closed, never nudged
+  // (it would reach an ex, maybe paired with someone else by now).
+  const active = new Map<string, Promise<boolean>>();
+  const isActive = (pairId: string) => {
+    if (!active.has(pairId)) {
+      active.set(pairId, db.doc(`pairs/${pairId}`).get().then((p) => p.get("status") === "active"));
     }
-    if (reminded || expired) logger.info("gameReminders", {reminded, expired});
-  },
-);
+    return active.get(pairId)!;
+  };
+  for (const d of open.docs) {
+    const g = d.data() as {status: string; subjectUid: string; guesserUid: string; remindedFor?: string; updatedAt?: Timestamp};
+    const since = now - (g.updatedAt?.toMillis() ?? now);
+    const pairId = d.ref.parent.parent?.id;
+    if (!pairId) continue;
+    try {
+      if (since > GAME_EXPIRY_MS || !(await isActive(pairId))) {
+        if (await closeGame(d.ref, "expired")) expired++;
+        continue;
+      }
+      // One nudge per turn: remindedFor holds the status it was sent for.
+      if (since < GAME_REMINDER_MS || g.remindedFor === g.status) continue;
+      const waitingOn = g.status === "subjectTurn" ? g.subjectUid : g.guesserUid;
+      const otherUid = waitingOn === g.subjectUid ? g.guesserUid : g.subjectUid;
+      const [waiting, other] = await Promise.all([getUser(waitingOn), getUser(otherUid)]);
+      const name = firstName(other);
+      await d.ref.update({remindedFor: g.status});
+      await notify(waitingOn, {
+        nightQuiet: true,
+        channel: "game_turns",
+        type: "game_turn",
+        title: g.status === "subjectTurn" ? "Your game is waiting 🎲" : `${name} is waiting for your guesses 🎯`,
+        body: g.status === "subjectTurn" ?
+          `Answer about yourself so ${name} can guess.` :
+          `How well do you know ${name}? Finish the game.`,
+        data: {route: `/games/${d.id}`, pairId, gameId: d.id},
+        prefKey: "reminders",
+        user: waiting,
+      });
+      reminded++;
+    } catch (e) {
+      logger.error("game reminder failed", {pairId, gameId: d.id, e});
+    }
+  }
+  if (reminded || expired) logger.info("gameReminders", {reminded, expired});
+}

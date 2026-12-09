@@ -14,7 +14,6 @@
  */
 import {onDocumentCreated, onDocumentDeleted, onDocumentWritten} from "firebase-functions/v2/firestore";
 import {getStorage} from "firebase-admin/storage";
-import {onSchedule} from "firebase-functions/v2/scheduler";
 import {DocumentData, DocumentReference} from "firebase-admin/firestore";
 import {db, REGION, Timestamp, PairDoc, getUser, firstName, notify, safeTz, logger} from "./common";
 import {markActivity} from "./streaks";
@@ -121,28 +120,25 @@ export const onCapsuleCreated = onDocumentCreated(
 );
 
 /** Every 15 minutes: notify receivers of capsules that just unlocked. */
-export const capsuleUnlocks = onSchedule(
-  {schedule: "every 15 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
-  async () => {
-    const due = await db
-      .collectionGroup("capsules")
-      .where("notified", "==", false)
-      .where("unlockAt", "<=", Timestamp.now())
-      .limit(500)
-      .get();
-    let sent = 0;
-    for (const doc of due.docs) {
-      const pairId = doc.ref.parent.parent?.id;
-      if (!pairId) continue;
-      try {
-        if (await claimAndNotify(doc.ref, pairId)) sent++;
-      } catch (e) {
-        logger.error("capsule unlock notify failed", {path: doc.ref.path, e});
-      }
+export async function runCapsuleUnlocks(): Promise<void> {
+  const due = await db
+    .collectionGroup("capsules")
+    .where("notified", "==", false)
+    .where("unlockAt", "<=", Timestamp.now())
+    .limit(500)
+    .get();
+  let sent = 0;
+  for (const doc of due.docs) {
+    const pairId = doc.ref.parent.parent?.id;
+    if (!pairId) continue;
+    try {
+      if (await claimAndNotify(doc.ref, pairId)) sent++;
+    } catch (e) {
+      logger.error("capsule unlock notify failed", {path: doc.ref.path, e});
     }
-    logger.info("capsuleUnlocks", {due: due.size, sent});
-  },
-);
+  }
+  logger.info("capsuleUnlocks", {due: due.size, sent});
+}
 
 /** A photo of this pair's that nothing points at any more: deleted. */
 async function dropPhoto(pairId: string, path: unknown): Promise<void> {

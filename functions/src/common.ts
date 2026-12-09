@@ -527,3 +527,12 @@ export async function notifyChat(
 export async function notifyMany(uids: string[], n: Parameters<typeof notify>[1]): Promise<void> {
   await Promise.all(uids.filter(Boolean).map((u) => notify(u, {...n, user: undefined})));
 }
+
+/** Runs [jobs] side by side; one failing doesn't stop the others. */
+export async function runJobs(label: string, jobs: Record<string, () => Promise<unknown>>): Promise<void> {
+  const names = Object.keys(jobs);
+  const results = await Promise.allSettled(names.map((n) => jobs[n]()));
+  results.forEach((r, i) => {
+    if (r.status === "rejected") logger.error(`${label}: ${names[i]} failed`, {e: r.reason});
+  });
+}

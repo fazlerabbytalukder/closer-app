@@ -609,12 +609,12 @@ export function planTimedReminder(
 }
 
 /**
- * Every minute: send countdown reminders that have a time of day, e.g.
+ * Every 5 minutes: send countdown reminders that have a time of day, e.g.
  * "15 minutes to go" and "It's time!". The app writes nextRemindAt; this
  * job claims each due doc in a transaction, then advances it.
  */
 export const countdownTimedReminders = onSchedule(
-  {schedule: "every 1 minutes", region: REGION, timeoutSeconds: 120},
+  {schedule: "every 5 minutes", region: REGION, timeoutSeconds: 120},
   async () => {
     const now = new Date();
     const due = await db.collectionGroup("countdowns")

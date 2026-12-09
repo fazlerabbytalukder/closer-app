@@ -17,12 +17,10 @@
  * is the status and durationMs the length).
  */
 import {onCall} from "firebase-functions/v2/https";
-import {onSchedule} from "firebase-functions/v2/scheduler";
 import {defineSecret} from "firebase-functions/params";
 import {RtcRole, RtcTokenBuilder} from "agora-token";
 import {
   CALLABLE_OPTS,
-  REGION,
   FieldValue,
   Timestamp,
   db,
@@ -380,46 +378,43 @@ export function quietSince(answeredAtMs: number, inCallUntil: number[], now: num
 }
 
 /** Calls left open by phones that died mid-call. */
-export const callCleanup = onSchedule(
-  {schedule: "every 5 minutes", region: REGION, timeoutSeconds: 300, memory: "256MiB"},
-  async () => {
-    const now = Date.now();
-    const open = await db.collectionGroup("calls").where("status", "in", ["ringing", "accepted"]).get();
-    let closed = 0;
-    for (const d of open.docs) {
-      const c = d.data() as CallDoc;
-      const pairRef = d.ref.parent.parent;
-      if (!pairRef) continue;
-      const since = (c.answeredAt ?? c.createdAt)?.toMillis() ?? 0;
-      let endedAt: number | undefined;
-      if (c.status === "ringing") {
-        if (now - since <= 2 * RING_MS) continue;
-      } else {
-        const states = await pairRef.collection("chatState").get();
-        const marks = states.docs
-          .map((s) => {
-            const at = (s.get("inCallAt") as Timestamp | null | undefined)?.toMillis();
-            return at ? at + IN_CALL_MS : 0;
-          });
-        const quiet = quietSince(since, marks, now);
-        let neverLive = false;
-        if (quiet !== null) {
-          endedAt = quiet;
-        } else if (!marks.some((t) => t > since) && now - since > NEVER_LIVE_MS) {
-          // Answered, but neither phone ever said it was on the call (they
-          // do from the moment it connects): it died while "Connecting…".
-          // Nobody talked, so it isn't a call with a length.
-          neverLive = true;
-        } else if (marks.some((t) => t > since) || now - since <= TOKEN_SECONDS * 1000) {
-          continue;
-        }
-        if (neverLive) {
-          if (await finish(pairRef.id, d.id, () => "missed")) closed++;
-          continue;
-        }
+export async function runCallCleanup(): Promise<void> {
+  const now = Date.now();
+  const open = await db.collectionGroup("calls").where("status", "in", ["ringing", "accepted"]).get();
+  let closed = 0;
+  for (const d of open.docs) {
+    const c = d.data() as CallDoc;
+    const pairRef = d.ref.parent.parent;
+    if (!pairRef) continue;
+    const since = (c.answeredAt ?? c.createdAt)?.toMillis() ?? 0;
+    let endedAt: number | undefined;
+    if (c.status === "ringing") {
+      if (now - since <= 2 * RING_MS) continue;
+    } else {
+      const states = await pairRef.collection("chatState").get();
+      const marks = states.docs
+        .map((s) => {
+          const at = (s.get("inCallAt") as Timestamp | null | undefined)?.toMillis();
+          return at ? at + IN_CALL_MS : 0;
+        });
+      const quiet = quietSince(since, marks, now);
+      let neverLive = false;
+      if (quiet !== null) {
+        endedAt = quiet;
+      } else if (!marks.some((t) => t > since) && now - since > NEVER_LIVE_MS) {
+        // Answered, but neither phone ever said it was on the call (they
+        // do from the moment it connects): it died while "Connecting…".
+        // Nobody talked, so it isn't a call with a length.
+        neverLive = true;
+      } else if (marks.some((t) => t > since) || now - since <= TOKEN_SECONDS * 1000) {
+        continue;
       }
-      if (await finish(pairRef.id, d.id, (x) => (x.status === "accepted" ? "ended" : "missed"), endedAt)) closed++;
+      if (neverLive) {
+        if (await finish(pairRef.id, d.id, () => "missed")) closed++;
+        continue;
+      }
     }
-    if (closed > 0) logger.info("callCleanup closed calls", {closed});
-  },
-);
+    if (await finish(pairRef.id, d.id, (x) => (x.status === "accepted" ? "ended" : "missed"), endedAt)) closed++;
+  }
+  if (closed > 0) logger.info("callCleanup closed calls", {closed});
+}

@@ -11,7 +11,6 @@
 import {onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritten} from "firebase-functions/v2/firestore";
 import {DocumentData, DocumentReference, FieldValue, QueryDocumentSnapshot, Timestamp} from "firebase-admin/firestore";
 import {getStorage} from "firebase-admin/storage";
-import {onSchedule} from "firebase-functions/v2/scheduler";
 import {db, REGION, PairDoc, UserDoc, getUser, firstName, notify, notifyChat, localDateKey, localHour, logger, sendMulticast} from "./common";
 import {markActivity} from "./streaks";
 
@@ -196,45 +195,42 @@ const TTL_DAYS: Record<string, number> = {day: 1, week: 7, month: 30, year: 365}
  * messages are deleted by the app when the reader leaves the chat. A
  * message that was unsaved counts its time from the unsave (unsavedAt).
  */
-export const chatCleanup = onSchedule(
-  {schedule: "every 60 minutes", region: REGION, timeoutSeconds: 540, memory: "256MiB"},
-  async () => {
-    let deleted = 0;
-    for (const [ttl, days] of Object.entries(TTL_DAYS)) {
-      const cutoff = Timestamp.fromMillis(Date.now() - days * 86_400_000);
-      let last: QueryDocumentSnapshot | undefined;
-      for (;;) {
-        let query = db.collectionGroup("messages")
-          .where("ttl", "==", ttl)
-          .where("createdAt", "<", cutoff)
-          .orderBy("createdAt")
-          .limit(400);
-        if (last) query = query.startAfter(last);
-        const q = await query.get();
-        if (q.empty) break;
-        last = q.docs[q.docs.length - 1];
-        // Unsaved recently: its clock restarted, so it isn't due yet.
-        const due = q.docs.filter((d) => {
-          const unsavedAt = d.get("unsavedAt");
-          return !(unsavedAt instanceof Timestamp) || unsavedAt.toMillis() < cutoff.toMillis();
-        });
-        if (due.length > 0) {
-          const batch = db.batch();
-          due.forEach((d) => batch.delete(d.ref));
-          await batch.commit();
-          deleted += due.length;
-        }
-        if (q.size < 400) break;
+export async function runChatCleanup(): Promise<void> {
+  let deleted = 0;
+  for (const [ttl, days] of Object.entries(TTL_DAYS)) {
+    const cutoff = Timestamp.fromMillis(Date.now() - days * 86_400_000);
+    let last: QueryDocumentSnapshot | undefined;
+    for (;;) {
+      let query = db.collectionGroup("messages")
+        .where("ttl", "==", ttl)
+        .where("createdAt", "<", cutoff)
+        .orderBy("createdAt")
+        .limit(400);
+      if (last) query = query.startAfter(last);
+      const q = await query.get();
+      if (q.empty) break;
+      last = q.docs[q.docs.length - 1];
+      // Unsaved recently: its clock restarted, so it isn't due yet.
+      const due = q.docs.filter((d) => {
+        const unsavedAt = d.get("unsavedAt");
+        return !(unsavedAt instanceof Timestamp) || unsavedAt.toMillis() < cutoff.toMillis();
+      });
+      if (due.length > 0) {
+        const batch = db.batch();
+        due.forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+        deleted += due.length;
       }
+      if (q.size < 400) break;
     }
-    // A backstop (the app clears seen ones when the reader leaves the
-    // chat), and it reads every "after viewing" message still waiting to be
-    // seen: every 6 hours is enough.
-    if (new Date().getUTCHours() % 6 === 0) deleted += await cleanupSeenMessages();
-    deleted += await cleanupStuckUploads();
-    if (deleted > 0) logger.info("chatCleanup", {deleted});
-  },
-);
+  }
+  // A backstop (the app clears seen ones when the reader leaves the
+  // chat), and it reads every "after viewing" message still waiting to be
+  // seen: every 6 hours is enough.
+  if (new Date().getUTCHours() % 6 === 0) deleted += await cleanupSeenMessages();
+  deleted += await cleanupStuckUploads();
+  if (deleted > 0) logger.info("chatCleanup", {deleted});
+}
 
 /** An upload that hasn't finished in this long isn't coming. */
 /** Voice notes from before then (apps didn't mark them played) go once read. */

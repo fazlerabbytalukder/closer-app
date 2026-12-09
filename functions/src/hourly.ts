@@ -6,10 +6,11 @@
  */
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {QueryDocumentSnapshot} from "firebase-admin/firestore";
-import {db, REGION, PairDoc, logger, memberTimezonesOf} from "./common";
+import {db, REGION, PairDoc, logger, memberTimezonesOf, runJobs} from "./common";
+import {remindGoodnight, runChatCleanup} from "./chat";
+import {runGameReminders} from "./games";
 import {streakHour, countdownHour} from "./streaks";
 import {questionHour} from "./questions";
-import {remindGoodnight} from "./chat";
 
 /** Pairs worked on at the same time (one by one would not scale). */
 const PARALLEL = 10;
@@ -50,21 +51,25 @@ async function hourForPair(doc: QueryDocumentSnapshot, now: Date): Promise<numbe
  * Every hour on the hour: streaks (settle, news, the 20:00 nudge), the
  * daily question and its notices, the 21:00 goodnight reminder and the
  * 08:00 countdown / to-do reminders, each in the member's own timezone.
+ * Alongside: disappearing-message cleanup and game nudges, so the hour
+ * costs one run instead of three.
  */
 export const hourlyPairJobs = onSchedule(
   {schedule: "0 * * * *", region: REGION, timeoutSeconds: 540, memory: "512MiB"},
-  async () => {
-    const now = new Date();
-    const pairs = await db.collection("pairs").where("status", "==", "active").get();
-    let next = 0;
-    let failed = 0;
-    const worker = async () => {
-      while (next < pairs.docs.length) {
-        const doc = pairs.docs[next++];
-        failed += await hourForPair(doc, now);
-      }
-    };
-    await Promise.all(Array.from({length: Math.min(PARALLEL, pairs.size)}, worker));
-    logger.info("hourlyPairJobs", {pairs: pairs.size, failed});
-  },
+  () => runJobs("hourlyPairJobs", {pairs: runPairHour, chat: runChatCleanup, games: runGameReminders}),
 );
+
+async function runPairHour(): Promise<void> {
+  const now = new Date();
+  const pairs = await db.collection("pairs").where("status", "==", "active").get();
+  let next = 0;
+  let failed = 0;
+  const worker = async () => {
+    while (next < pairs.docs.length) {
+      const doc = pairs.docs[next++];
+      failed += await hourForPair(doc, now);
+    }
+  };
+  await Promise.all(Array.from({length: Math.min(PARALLEL, pairs.size)}, worker));
+  logger.info("hourlyPairJobs", {pairs: pairs.size, failed});
+}
