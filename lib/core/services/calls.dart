@@ -171,8 +171,9 @@ class CallAudio {
             online.value = false;
           }
         },
-        // The token lasts 4 hours: get a fresh one just before it runs out,
-        // or Agora drops a long call.
+        // The token lasts up to 4 hours, or the call time left today: get a
+        // fresh one just before it runs out (refused once the day's time is
+        // used up: then Agora drops the call).
         onTokenPrivilegeWillExpire: (_, _) => unawaited(_renewToken(j.callId, engine)),
         onError: (err, msg) {
           // Agora can repeat an error every few seconds: one report each.
