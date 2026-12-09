@@ -177,6 +177,10 @@ abstract final class AppTheme {
   /// Fredoka's weight axis for every heading style.
   static const displayVariations = [FontVariation('wght', 500)];
 
+  /// Emoji come from the bundled Noto Color Emoji, not the phone: Android 17
+  /// ships its emoji font as sbix bitmaps, which Flutter draws as blanks.
+  static const emojiFallback = ['NotoColorEmoji'];
+
   /// Date/time picker buttons: a matching pair of 44px pills (lavender
   /// Cancel, violet OK), at least 96 wide so a short "OK" never squeezes
   /// into a circle. The pickers only pad their button row by 8px, so each
@@ -284,13 +288,18 @@ abstract final class AppTheme {
       labelSmall: TextStyle(fontFamily: body, fontSize: 12, fontWeight: FontWeight.w600),
     );
     const controlShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Radii.control)));
-    final text = base.apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+    final text = base.apply(
+      bodyColor: scheme.onSurface,
+      displayColor: scheme.onSurface,
+      fontFamilyFallback: emojiFallback,
+    );
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
       fontFamily: fontFamily,
+      fontFamilyFallback: emojiFallback,
       textTheme: text,
       scaffoldBackgroundColor: scheme.surface,
       extensions: [cc],

@@ -45,8 +45,13 @@ abstract final class EmojiSupport {
     }
   }
 
+  /// Newer emoji the bundled Noto Color Emoji (AppTheme.emojiFallback) has
+  /// no picture for: the app can't draw them on any phone, so they are
+  /// always swapped (in this phone's notifications too, which is harmless).
+  static const _notInBundledFont = {0x1fac9};
+
   static void _use(String chars) {
     missing = chars;
-    setUndrawableEmoji({...chars.runes.where(newerEmojiSwaps.containsKey)});
+    setUndrawableEmoji({...chars.runes.where(newerEmojiSwaps.containsKey), ..._notInBundledFont});
   }
 }

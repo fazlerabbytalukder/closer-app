@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Note card styles (plan F3: "coloured card, a few bundled fonts and
@@ -142,7 +143,7 @@ abstract final class NoteRenderer {
               height: 1.2,
             ),
           )
-          ..pushStyle(ui.TextStyle(color: bg.ink))
+          ..pushStyle(ui.TextStyle(color: bg.ink, fontFamilyFallback: AppTheme.emojiFallback))
           ..addText(text);
     final paragraph = pb.build()..layout(ui.ParagraphConstraints(width: s - 48 * scale * 2));
     canvas.drawParagraph(paragraph, Offset(48 * scale, (s - paragraph.height) / 2));

@@ -30,6 +30,22 @@
           }
         },
         {
+          "client_id": "53294620585-nj2a8uc0bd4mkg5auct7johkt3mgcm5t.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.duosy.app",
+            "certificate_hash": "bdce7dba239a1173293aa036d3cdfba37a1dd453"
+          }
+        },
+        {
+          "client_id": "53294620585-pfbbkd220rjd314o4vuabnvmjgho4eo8.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.duosy.app",
+            "certificate_hash": "c53d5b62abb70bd8f1eb87342445bde730027d99"
+          }
+        },
+        {
           "client_id": "53294620585-rl5ip74e1ut2onncm552it2vvgb6hias.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
