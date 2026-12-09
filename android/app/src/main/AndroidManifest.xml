@@ -169,6 +169,13 @@
         <service
             android:name="com.hiennv.flutter_callkit_incoming.CallkitNotificationService"
             tools:node="remove" />
+        <!-- Its phone-call ConnectionService too (a phoneCall foreground
+             service type Play asks about). Without it the plugin's startup
+             phone-account registration fails quietly, as it already does
+             without MANAGE_OWN_CALLS. Restore it with calls. -->
+        <service
+            android:name="com.hiennv.flutter_callkit_incoming.CallkitConnectionService"
+            tools:node="remove" />
         <!-- geolocator's background-location service: Duosy only reads the
              location once, while the app is open. -->
         <service

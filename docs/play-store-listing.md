@@ -137,7 +137,8 @@ No username or password is needed beyond a Google account.
 - **Financial features:** None
 - **Health:** No
 - **News app:** No
-- **Foreground service / Exact alarm declaration** চাইলে: অ্যাপ ইভেন্টের রিমাইন্ডার ঠিক সময়ে বাজাতে exact alarm ব্যবহার করে (ইউজার নিজে রিমাইন্ডার সেট করলে)।
+- **Exact alarm** নিয়ে জিজ্ঞেস করলে: অ্যাপ ইভেন্টের রিমাইন্ডার ঠিক সময়ে বাজাতে exact alarm ব্যবহার করে (ইউজার নিজে রিমাইন্ডার সেট করলে)।
+- **Foreground service declaration** লাগার কথা না: লঞ্চের build-এ কোনো foreground service type নেই (কলের service সরানো)।
 
 ---
 
