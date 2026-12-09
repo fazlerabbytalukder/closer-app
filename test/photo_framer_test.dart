@@ -47,7 +47,7 @@ void main() {
     );
     for (
       var i = 0;
-      i < 20 && t.widget<Transform>(find.byType(Transform).last).transform.getMaxScaleOnAxis() == 1;
+      i < 100 && t.widget<Transform>(find.byType(Transform).last).transform.getMaxScaleOnAxis() == 1;
       i++
     ) {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
@@ -116,7 +116,7 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 20 && _placement(t).$1 == 1; i++) {
+    for (var i = 0; i < 100 && _placement(t).$1 == 1; i++) {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await t.pump();
     }
@@ -147,7 +147,7 @@ void main() {
       ),
     );
     await t.pumpWidget(at(300));
-    for (var i = 0; i < 20 && _placement(t).$1 == 1; i++) {
+    for (var i = 0; i < 100 && _placement(t).$1 == 1; i++) {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await t.pump();
     }

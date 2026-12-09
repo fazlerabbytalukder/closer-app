@@ -444,7 +444,7 @@ export function notificationTag(type: string, data?: Record<string, string>): st
 /**
  * Visible notification on a channel. Not sent when the matching preference
  * is off. In the user's quiet hours it waits for them to end
- * (sendDeferredNotices), except time-bound reminders, which are skipped.
+ * (runDeferredNotices, in quarterHourJobs), except time-bound reminders, which are skipped.
  */
 export async function notify(
   uid: string,
@@ -514,7 +514,7 @@ export async function notifyChat(
   if (prefs?.chat === false && n.data.callBack !== "1") return;
   if (inQuietHours(prefs, user.timezone)) {
     if (opts.deferInQuiet) {
-      // Sent by sendDeferredNotices through notifyChat again (kind "chat").
+      // Sent by runDeferredNotices through notifyChat again (kind "chat").
       await db.collection("deferredNotices").add({
         uid,
         kind: "chat",

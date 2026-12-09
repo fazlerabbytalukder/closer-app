@@ -14,7 +14,7 @@
  * first. Hidden answers wait in games/{id}/private/subject until the end.
  *
  * pair.gameSchedule sends a game on chosen weekdays at a local time
- * (scheduledGames), taking turns on who it's about.
+ * (runScheduledGames, in quarterHourJobs), taking turns on who it's about.
  */
 import {onCall} from "firebase-functions/v2/https";
 import {DocumentReference, DocumentData} from "firebase-admin/firestore";

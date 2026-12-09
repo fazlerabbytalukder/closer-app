@@ -63,7 +63,7 @@ flutter run --dart-define=CLOSER_BACKEND=firebase
   firebase deploy --only firestore:rules,firestore:indexes,storage,functions
   ```
   The new Firestore indexes take a few minutes to build. The hourly
-  `chatCleanup` job (disappearing messages) won't delete anything until they're ready.
+  disappearing-message cleanup (in `hourlyPairJobs`) won't delete anything until they're ready.
 - [ ] Test on **two real Android phones** with `--dart-define=CLOSER_BACKEND=firebase`:
   - [ ] Google sign-in and pairing with an invite code
   - [ ] Chat: text, photo, voice, reactions, reply, delete
