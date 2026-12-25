@@ -92,14 +92,14 @@ export const makeThumbnail = onObjectFinalized(
       try {
         const [buf] = await file.download();
         const img = sharp(buf, {failOn: "none"}).rotate();
-        const isPng = obj.contentType === "image/png";
-        const out = isPng ? await img.png().toBuffer() : await img.jpeg({quality: 90, mozjpeg: true}).toBuffer();
+        // Always a JPEG: older apps upload PNG renders, many times the size.
+        const out = await img.flatten({background: "#ffffff"}).jpeg({quality: 90, mozjpeg: true}).toBuffer();
         const keep: Record<string, string> = {closerSanitized: "true"};
         const token = obj.metadata?.firebaseStorageDownloadTokens;
         if (token) keep.firebaseStorageDownloadTokens = token;
         await file.save(out, {
           resumable: false,
-          contentType: isPng ? "image/png" : "image/jpeg",
+          contentType: "image/jpeg",
           metadata: {metadata: keep},
         });
       } catch (e) {

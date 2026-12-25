@@ -86,8 +86,8 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
     final pair = ref.watch(pairProvider).value;
     final name = ref.watch(partnerNameProvider);
     final latest = me == null ? null : pair?.latestItemByUser[pair.partnerOf(me)];
-    final items = ref.watch(itemsProvider).value ?? const <Item>[];
-    final item = latest == null ? null : items.where((i) => i.id == latest.itemId).firstOrNull;
+    // On its own when many were sent since, past the items that are loaded.
+    final item = latest == null ? null : ref.watch(itemByIdProvider(latest.itemId)).value;
     final image = ref.watch(imageUrlProvider(item?.storagePath ?? latest?.thumbPath)).value;
     final dark = Theme.of(context).brightness == Brightness.dark;
 

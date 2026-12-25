@@ -1103,6 +1103,7 @@ class _MemoryPicker extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(deepItemsProvider);
     final items = (ref.watch(itemsProvider).value ?? const <Item>[])
         .where((i) => i.saveToMemories && i.thumbPath != null && !exclude.contains(i.id))
         .toList();

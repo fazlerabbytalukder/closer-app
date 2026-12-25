@@ -119,6 +119,13 @@ type ItemFields = {
   secret: boolean;
 };
 
+/** The day's sends are used up. Only the free limit opens the paywall. */
+function sendsLimitError(premium: boolean, used: number, max: number): HttpsError {
+  return premium ?
+    userError("resource-exhausted", "sends-cap", `That's ${max} for today! You can send more tomorrow.`) :
+    limitError("sends", "You've used today's free sends.", {used, max});
+}
+
 async function deliverItem(
   uid: string,
   ctx: Awaited<ReturnType<typeof requirePair>>,
@@ -145,7 +152,7 @@ async function deliverItem(
   const bonus = Number(usageSnap.get("bonusSends") ?? 0);
   const max = premiumNow ? FREE.plusSendsPerDay : FREE.sendsPerDay + bonus;
   if (sends >= max) {
-    throw limitError("sends", "You've used today's free sends.", {used: sends, max});
+    throw sendsLimitError(premiumNow, sends, max);
   }
 
   let thumb: {thumbPath: string; thumbUrl: string};
@@ -187,7 +194,7 @@ async function deliverItem(
     const extra = Number(u.get("bonusSends") ?? 0);
     const premium = isPremium(pair);
     const limit = premium ? FREE.plusSendsPerDay : FREE.sendsPerDay + extra;
-    if (used >= limit) throw limitError("sends", "You've used today's free sends.", {used, max: limit});
+    if (used >= limit) throw sendsLimitError(premium, used, limit);
     tx.set(
       uRef,
       {

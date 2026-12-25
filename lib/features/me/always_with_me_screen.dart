@@ -267,6 +267,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
     final me = ref.watch(authUidProvider).value;
     final pair = ref.watch(pairProvider).value;
     final name = ref.watch(partnerNameProvider);
+    ref.watch(deepItemsProvider);
     final items = ref.watch(itemsProvider).value ?? const <Item>[];
     final tap = ref.watch(latestTapProvider).value;
     final now = DateTime.now();

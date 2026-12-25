@@ -9,6 +9,7 @@ import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
+import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:closer_bubbles/closer_bubbles.dart';
@@ -161,20 +162,30 @@ class LiveSync {
     final todayKey = dayKey(now);
     String? memoryId;
     String? memoryThumb;
-    final kept = prefs.getString(_kMemory)?.split('|');
-    if (kept != null && kept.length == 3 && kept[0] == todayKey) {
+    var kept = prefs.getString(_kMemory)?.split('|');
+    if (kept?.length != 3) kept = null;
+    final loaded = _ref.read(itemsProvider);
+    final count = loaded.value?.length ?? 0;
+    final window = _ref.read(itemsWindowProvider);
+    final picked = kept != null && kept[0] == todayKey;
+    // With the widget on the home screen, today's is picked from further back
+    // than the newest few (all of those are read again for it); this runs
+    // again once they're loaded. Until then: yesterday's.
+    final shown = !picked && await WidgetBridge.isInstalled(WidgetReceivers.alwaysWithMe);
+    final digging = loaded.isLoading || (shown && window < ItemsWindow.deep && count >= window);
+    if (kept != null && (picked || digging)) {
       memoryId = kept[1];
       memoryThumb = kept[2];
-    } else {
-      final memory = AlwaysWithMe.memoryOfTheDay(
-        _ref.read(itemsProvider).value ?? const [],
-        partnerUid: partnerUid,
-        now: now,
-      );
+    }
+    if (!picked && digging) {
+      if (shown) _ref.read(itemsWindowProvider.notifier).deepen(loaded: count);
+    } else if (!picked) {
+      final memory = AlwaysWithMe.memoryOfTheDay(loaded.value ?? const [], partnerUid: partnerUid, now: now);
       if (memory != null && memory.thumbPath != null) {
         memoryId = memory.id;
         memoryThumb = memory.thumbPath;
-        await prefs.setString(_kMemory, '$todayKey|${memory.id}|${memory.thumbPath}');
+        // Not kept without the widget: once it's added, one is picked for it.
+        if (shown) await prefs.setString(_kMemory, '$todayKey|${memory.id}|${memory.thumbPath}');
       }
     }
     final memoryImage = memoryThumb == null ? null : await backend.resolveImage(memoryThumb);

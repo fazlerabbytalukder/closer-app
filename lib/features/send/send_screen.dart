@@ -29,10 +29,21 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
-/// Captures a RepaintBoundary to a PNG file.
-Future<String> captureToFile(GlobalKey key, {double pixelRatio = 3}) async {
+/// Captures a RepaintBoundary to a PNG file. [opaque] puts white behind
+/// it: a picture that is sent goes up as a JPEG, which would turn anything
+/// see-through (a photo with a cut-out, a half-covered last row) black.
+Future<String> captureToFile(GlobalKey key, {double pixelRatio = 3, bool opaque = false}) async {
   final boundary = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  final image = await boundary.toImage(pixelRatio: pixelRatio);
+  var image = await boundary.toImage(pixelRatio: pixelRatio);
+  if (opaque) {
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder)
+      ..drawColor(Colors.white, BlendMode.src)
+      ..drawImage(image, Offset.zero, Paint());
+    final flat = await recorder.endRecording().toImage(image.width, image.height);
+    image.dispose();
+    image = flat;
+  }
   final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
   final dir = await getTemporaryDirectory();
   final file = File('${dir.path}/closer_send_${DateTime.now().millisecondsSinceEpoch}.png');
@@ -367,7 +378,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
     final name = ref.read(partnerNameProvider);
     var queued = false;
     final ok = await runAction(context, () async {
-      final path = await captureToFile(key);
+      final path = await captureToFile(key, opaque: true);
       try {
         await ref
             .read(backendProvider)

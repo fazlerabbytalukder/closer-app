@@ -116,8 +116,12 @@ final itemsProvider = StreamProvider<List<Item>>((ref) {
 /// app has been put away for a while (instead of every later reconnect
 /// re-reading all of it). Not at once: sharing a photo or the picker hides
 /// the app too, and the scroll position mustn't jump back.
+///
+/// [first] is read every time the app is opened, so it's small; what looks
+/// further back (insights, picking a memory) asks for [deep] with [deepen].
 class ItemsWindow extends Notifier<int> {
-  static const first = 200;
+  static const first = 60;
+  static const deep = 200;
   static const page = 200;
 
   @override
@@ -140,10 +144,28 @@ class ItemsWindow extends Notifier<int> {
 
   void grow() => state += page;
 
+  /// At least [deep] items, unless the [loaded] ones are all there are.
+  void deepen({required int loaded}) {
+    if (state < deep && loaded >= state) state = deep;
+  }
+
   void reset() {
     if (state > first) state = first;
   }
 }
+
+/// While watched, keeps at least [ItemsWindow.deep] items loaded, for a
+/// screen that looks further back than the newest few.
+final deepItemsProvider = Provider.autoDispose<void>((ref) {
+  ref.listen(itemsProvider, (_, items) {
+    final loaded = items.value?.length;
+    if (loaded == null || items.isLoading) return;
+    // Not while the list is still telling its listeners.
+    scheduleMicrotask(() {
+      if (ref.mounted) ref.read(itemsWindowProvider.notifier).deepen(loaded: loaded);
+    });
+  }, fireImmediately: true);
+});
 
 final itemsWindowProvider = NotifierProvider<ItemsWindow, int>(ItemsWindow.new);
 

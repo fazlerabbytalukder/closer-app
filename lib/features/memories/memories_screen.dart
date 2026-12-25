@@ -53,6 +53,9 @@ class MemoriesScreen extends ConsumerWidget {
 
     final top = MediaQuery.paddingOf(context).top;
     final entries = groups.entries.toList();
+    // Past the live window there may be older ones, even if none of the
+    // newest were kept as memories.
+    final older = (itemsAsync.value?.length ?? 0) >= window || (itemsAsync.isLoading && window > ItemsWindow.first);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -94,7 +97,7 @@ class MemoriesScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            if (items.isEmpty)
+            if (items.isEmpty && !older)
               SliverPadding(
                 // The bottom padding here includes the dock.
                 padding: EdgeInsets.fromLTRB(20, 22, 20, MediaQuery.paddingOf(context).bottom + 22),
@@ -134,8 +137,7 @@ class MemoriesScreen extends ConsumerWidget {
               ],
               // Past the live window: the next page loads as this comes into view.
               // A spinner while the next page loads too.
-              if ((itemsAsync.value?.length ?? 0) >= window || (itemsAsync.isLoading && window > ItemsWindow.first))
-                SliverToBoxAdapter(child: _LoadOlder(key: ValueKey(window))),
+              if (older) SliverToBoxAdapter(child: _LoadOlder(key: ValueKey(window))),
               const SliverToBoxAdapter(child: SizedBox(height: 120)),
             ],
           ],

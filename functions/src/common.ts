@@ -52,8 +52,8 @@ export const FREE = {
   rewardedGrantsPerDay: 1,
   countdowns: 3,
   tapCooldownMs: 10_000,
-  /** Sanity cap even for Plus, against abuse. */
-  plusSendsPerDay: 300,
+  /** Cap even for Plus: each send is stored for good and paid for. */
+  plusSendsPerDay: 100,
   /** Minutes of calls a free pair has a day: none, calls are Plus. */
   callMinutesPerDay: 0,
   /**

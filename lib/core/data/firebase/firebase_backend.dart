@@ -586,12 +586,22 @@ class FirebaseBackend implements CloserBackend {
   /// [itemId]: the server returns the existing item.
   Future<Item> _deliver(String pairId, String itemId, SendRequest request) async {
     final ref = _storage.ref('pairs/$pairId/raw/$itemId.jpg');
+    // The screens render a PNG, many times the size of the same photo as a
+    // JPEG, and it's stored and downloaded for as long as the pair keeps it.
+    var file = request.imagePath;
     try {
-      await ref.putFile(File(request.imagePath), SettableMetadata(contentType: _contentType(request.imagePath)));
+      file = await _shrinkPhoto(itemId, request.imagePath);
+    } on Object catch (e) {
+      debugPrint('item photo: $e'); // Goes up as it is.
+    }
+    try {
+      await ref.putFile(File(file), SettableMetadata(contentType: _contentType(file)));
     } on FirebaseException catch (e) {
       // A retry after the upload went through but sendItem didn't: the rules
       // don't allow overwriting, and the file being there means it's done.
       if (e.code != 'unauthorized' || !await _storedAlready(ref)) rethrow;
+    } finally {
+      if (file != request.imagePath) unawaited(_deleteQuietly(file));
     }
     final data = await _call('sendItem', {
       'pairId': pairId,

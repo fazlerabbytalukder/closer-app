@@ -267,6 +267,18 @@ abstract final class WidgetBridge {
     }
   }
 
+  /// Whether the widget of this [receiver] is on the home screen.
+  static Future<bool> isInstalled(String receiver) async {
+    if (!Platform.isAndroid) return false;
+    try {
+      // Android names it without the package: ".widgets.PlantWidgetReceiver".
+      final name = receiver.substring(receiver.lastIndexOf('.'));
+      return (await HomeWidget.getInstalledWidgets()).any((w) => w.androidClassName?.endsWith(name) ?? false);
+    } on Object {
+      return false;
+    }
+  }
+
   static Future<Uri?> initialLaunchUri() async {
     try {
       return await HomeWidget.initiallyLaunchedFromHomeWidget();

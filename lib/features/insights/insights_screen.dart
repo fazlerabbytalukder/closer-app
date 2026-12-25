@@ -208,6 +208,7 @@ class InsightsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(deepItemsProvider);
     final d = ref.watch(_insightsProvider);
     final name = ref.watch(partnerNameProvider);
     if (d == null) {
