@@ -793,7 +793,8 @@ InputDecoration softFieldDecoration(
                 padding: const EdgeInsets.only(right: 14),
                 child: Text('$length/$max', style: context.tt.labelSmall?.copyWith(color: context.cc.muted)),
               )),
-    suffixIconConstraints: const BoxConstraints(minHeight: 24, minWidth: 24),
+    // No minHeight for the count: a taller box pins its text to the top.
+    suffixIconConstraints: BoxConstraints(minHeight: clear == null ? 0 : 24, minWidth: 24),
   );
 }
 

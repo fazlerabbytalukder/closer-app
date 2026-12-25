@@ -1446,7 +1446,7 @@ class _NoteField extends StatelessWidget {
               style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
             ),
           ),
-          suffixIconConstraints: const BoxConstraints(minHeight: 20, minWidth: 20),
+          suffixIconConstraints: const BoxConstraints(minWidth: 20),
         ),
       ),
     );
