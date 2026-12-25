@@ -63,11 +63,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           b.hasTime ? b.date.hour * 60 + b.date.minute : -1,
         ),
       );
-    final upcoming = events.where((e) => !e.isPast(now) && e.daysLeft(now) <= 60).toList()
-      ..sort((a, b) => a.nextMoment(now).compareTo(b.nextMoment(now)));
+    final isToday = _isSameDay(_selected, now);
+    // Today's own plans are right above while today is picked.
+    final upcoming =
+        events.where((e) => !e.isPast(now) && e.daysLeft(now) <= 60 && !(isToday && e.occursOn(now))).toList()
+          ..sort((a, b) => a.nextMoment(now).compareTo(b.nextMoment(now)));
 
     final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final isToday = _isSameDay(_selected, now);
     // Our own design in the Figma style (no frame for this screen): light
     // header, countdown cards, a white month card with round day cells, the
     // picked day's plans, what's coming up, and a violet "Plan something"
@@ -721,12 +723,7 @@ class EventTile extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          e.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.tt.titleSmall?.copyWith(color: context.cs.onSurface),
-                        ),
+                        Text(e.title, style: context.tt.titleSmall?.copyWith(color: context.cs.onSurface)),
                         const SizedBox(height: 2),
                         Text(
                           [
@@ -734,15 +731,13 @@ class EventTile extends ConsumerWidget {
                             if (e.place.isNotEmpty) e.place,
                             if (e.isDate && e.isVirtual) 'online' else if (e.isDate) 'in person',
                           ].join(' · '),
-                          maxLines: 1,
+                          maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                         ),
                         if (theirs != null)
                           Text(
                             theirs,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: context.tt.bodySmall?.copyWith(
                               color: context.cs.primary,
                               fontWeight: FontWeight.w700,
@@ -757,7 +752,7 @@ class EventTile extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(999)),
                       child: Text(
-                        '${e.daysLeft(now)}d',
+                        e.daysLeft(now) == 0 ? 'Today' : '${e.daysLeft(now)}d',
                         style: context.tt.labelMedium?.copyWith(color: dark ? Colors.white : accent),
                       ),
                     ),

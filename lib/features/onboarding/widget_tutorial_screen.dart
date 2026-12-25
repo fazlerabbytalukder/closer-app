@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
@@ -555,14 +556,15 @@ class _RingPainter extends CustomPainter {
 }
 
 /// The photo widget with a made-up picture: the two mascots at sunset.
-class _SamplePhoto extends StatelessWidget {
+class _SamplePhoto extends ConsumerWidget {
   const _SamplePhoto({required this.name});
 
   final String name;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = paletteFor(WidgetThemes.classic);
+    final from = ref.watch(pairModeProvider) == PairMode.friends ? '👋' : '💌';
     const label = TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11);
     return WidgetPreviewBox(
       child: WidgetFrame(
@@ -581,7 +583,7 @@ class _SamplePhoto extends StatelessWidget {
           overlay: Row(
             children: [
               Expanded(
-                child: Text('💌 $name', maxLines: 1, overflow: TextOverflow.ellipsis, style: label),
+                child: Text('$from $name', maxLines: 1, overflow: TextOverflow.ellipsis, style: label),
               ),
               const SizedBox(width: 4),
               Text('now', style: label.copyWith(fontSize: 9.5, color: const Color(0xD1FFFFFF))),

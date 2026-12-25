@@ -83,6 +83,14 @@ bool _cut(WidgetTester tester, Finder text) => tester
     .renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText)).first)
     .didExceedMaxLines;
 
+/// Words in a box lower than they are, so their feet are cut off. (An emoji or
+/// a number in a circle only loses the empty space of its line.)
+List<String> _squeezed(WidgetTester tester) => [
+  for (final p in tester.allRenderObjects.whereType<RenderParagraph>())
+    if (p.textSize.height > p.size.height + 0.6 && RegExp('[a-zA-Z]{2}').hasMatch(p.text.toPlainText()))
+      '"${p.text.toPlainText()}" ${p.textSize.height} in ${p.size.height}',
+];
+
 void main() {
   setUpAll(_loadFonts);
   setUp(() {
@@ -502,6 +510,7 @@ void main() {
         testWidgets(name, (tester) async {
           await open(tester, page, mode: mode, width: width, height: height, text: text, brightness: brightness);
           expect(tester.takeException(), isNull);
+          expect(_squeezed(tester), isEmpty);
           // On to the end: lists build what comes into view.
           final list = tester
               .stateList<ScrollableState>(find.byType(Scrollable))
@@ -512,6 +521,7 @@ void main() {
             list.position.jumpTo((list.position.pixels + height / 2).clamp(0, list.position.maxScrollExtent));
             await tester.pump(const Duration(milliseconds: 500));
             expect(tester.takeException(), isNull, reason: 'at ${list.position.pixels}');
+            expect(_squeezed(tester), isEmpty, reason: 'at ${list.position.pixels}');
           }
           await close(tester);
         });
@@ -565,6 +575,20 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('a letter’s title', (tester) async {
+      await open(tester, const LettersScreen(), height: 1600);
+      expect(_cut(tester, find.textContaining('Open when you miss me')), isFalse);
+      await close(tester);
+    });
+
+    testWidgets('the place of a plan', (tester) async {
+      for (final page in [const CalendarScreen(), const DatePlannerScreen()]) {
+        await open(tester, page, height: 2400);
+        expect(_cut(tester, find.textContaining('7:30 PM · Luigi')), isFalse, reason: '$page');
+        await close(tester);
+      }
+    });
+
     testWidgets('names in the miss-o-meter’s past days', (tester) async {
       await open(tester, const MissMeterScreen(), width: 320, height: 1600, text: 1.5);
       final pills = find.textContaining('$_name 9');
@@ -572,6 +596,42 @@ void main() {
       expect(tester.getSize(pills.first).height, line);
       await close(tester);
     });
+  });
+
+  testWidgets('big text: today’s rituals and your partner’s time read whole', (tester) async {
+    await open(tester, const HomeScreen(), width: 320, height: 3200, text: 1.5);
+    for (final t in [
+      'Answer today’s question',
+      'Land on $_name’s home screen',
+      'A soft buzz that says “thinking of you”',
+    ]) {
+      expect(_cut(tester, find.text(t)), isFalse, reason: t);
+    }
+    await close(tester);
+    await open(tester, const CalendarScreen(), width: 320, height: 3200, text: 1.5);
+    expect(
+      _cut(tester, find.descendant(of: find.byType(EventTile), matching: find.textContaining('Dinner at'))),
+      isFalse,
+    );
+    final times = find.textContaining('for $_name');
+    expect(times, findsWidgets);
+    for (var i = 0; i < times.evaluate().length; i++) {
+      expect(_cut(tester, times.at(i)), isFalse);
+    }
+    await close(tester);
+  });
+
+  testWidgets('today’s plans are not listed again under "Coming up"', (tester) async {
+    await open(tester, const CalendarScreen(), height: 2400);
+    final birthday = find.widgetWithText(EventTile, 'Mum’s birthday');
+    expect(birthday, findsOneWidget);
+    expect(tester.getRect(birthday).top, lessThan(tester.getRect(find.text('Coming up')).top));
+    // Another day picked: today's are still to come.
+    await tester.tap(find.text('${now.day == 15 ? 16 : 15}'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(birthday, findsOneWidget);
+    expect(tester.getRect(birthday).top, greaterThan(tester.getRect(find.text('Coming up')).top));
+    await close(tester);
   });
 
   testWidgets('your own answer has your initial, not the one of "You"', (tester) async {
@@ -610,11 +670,12 @@ void main() {
     for (final (page, preview) in <(Widget, Type)>[
       (const AlwaysWithMeScreen(), AlwaysWidgetPreview),
       (const WidgetsScreen(), CountdownWidgetPreview),
+      (const WidgetsScreen(), PhotoWidgetPreview),
     ]) {
       for (final mode in PairMode.values) {
         await open(tester, page, mode: mode, height: 3000);
         expect(find.byType(preview), findsWidgets);
-        final hearts = find.textContaining(RegExp('💕|💞|💗'));
+        final hearts = find.textContaining(RegExp('💕|💞|💗|💌'));
         expect(hearts, mode == PairMode.couple ? findsWidgets : findsNothing, reason: '$page, $mode');
         await close(tester);
       }

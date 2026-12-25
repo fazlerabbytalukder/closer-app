@@ -114,8 +114,10 @@ class PartnerPhotoWidget : GlanceAppWidget() {
 
         if (bitmap == null && caption.isEmpty()) {
             val name = partner.ifEmpty { context.getString(R.string.widget_partner_fallback) }
+            val friends = prefs.isFriends()
+            val waiting = if (friends) R.string.widget_waiting_first_friends else R.string.widget_waiting_first
             WidgetContainer(palette, onClick) {
-                WidgetMessage(palette, context.getString(R.string.widget_waiting_first, name), emoji = "💌")
+                WidgetMessage(palette, context.getString(waiting, name), emoji = if (friends) "📸" else "💌")
             }
             return
         }
@@ -214,17 +216,18 @@ class PartnerPhotoWidget : GlanceAppWidget() {
         }
     }
 
-    /** "💌 Sam" · "2m ago". */
+    /** "💌 Sam" ("👋 Sam" for best friends) · "2m ago". */
     @Composable
     private fun FromRow(item: Item, fg: ColorProvider, muted: ColorProvider) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = "💌 ${item.partner}",
+                text = "${if (item.friends) "👋" else "💌"} ${item.partner}",
                 maxLines = 1,
                 modifier = GlanceModifier.defaultWeight(),
                 style = TextStyle(color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold),
             )
             if (item.time.isNotEmpty()) {
+                Spacer(GlanceModifier.width(6.dp))
                 Text(text = item.time, maxLines = 1, style = TextStyle(color = muted, fontSize = 11.sp))
             }
         }

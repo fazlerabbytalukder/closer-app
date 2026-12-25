@@ -715,7 +715,7 @@ class _LatestCard extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('💌', style: TextStyle(fontSize: 40)),
+              Text(ref.watch(pairModeProvider) == PairMode.friends ? '📸' : '💌', style: const TextStyle(fontSize: 40)),
               const SizedBox(height: Space.s),
               Text('Waiting for $name’s first photo', textAlign: TextAlign.center, style: context.tt.titleMedium),
               const SizedBox(height: Space.xs),
@@ -997,10 +997,10 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
 
   /// "I can't stop thinking about you" one-tap messages.
   Widget _kindChips(bool dark, Color pink) {
-    return SizedBox(
-      height: 40,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
+    // As high as the text needs, not a fixed row: big text was cut.
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
         children: [
           for (final k in TapKind.choicesFor(ref.watch(pairModeProvider)))
             Padding(
@@ -1011,9 +1011,16 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                 child: InkWell(
                   customBorder: const StadiumBorder(),
                   onTap: () => _tap(k),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                    child: Text(k.label, style: context.tt.labelMedium),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 40),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(k.label, style: context.tt.labelMedium),
+                      ),
+                    ),
                   ),
                 ),
               ),

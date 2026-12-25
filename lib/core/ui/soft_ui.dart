@@ -299,8 +299,6 @@ class RitualTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: context.tt.titleSmall?.copyWith(
                           fontSize: 15.5,
                           decoration: done ? TextDecoration.lineThrough : null,
@@ -310,7 +308,7 @@ class RitualTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        maxLines: 2,
+                        maxLines: 4,
                         overflow: TextOverflow.ellipsis,
                         style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, fontSize: 13.5),
                       ),

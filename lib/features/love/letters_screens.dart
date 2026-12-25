@@ -284,12 +284,7 @@ class _PinkLetterCard extends StatelessWidget {
                     child: AppIcon(ready ? AppIcons.mail : AppIcons.lock, size: 18, color: _letterPink),
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.tt.titleLarge?.copyWith(color: Brand.ink, fontSize: 19, height: 1.2),
-                  ),
+                  Text(title, style: context.tt.titleLarge?.copyWith(color: Brand.ink, fontSize: 19, height: 1.2)),
                   const SizedBox(height: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

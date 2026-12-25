@@ -302,6 +302,7 @@ class PhotoWidgetPreview extends ConsumerWidget {
     final name = ref.watch(partnerNameProvider);
     final latest = me == null ? null : pair?.latestItemByUser[pair.partnerOf(me)];
     final image = ref.watch(imageUrlProvider(latest?.thumbPath)).value;
+    final friends = ref.watch(pairModeProvider) == PairMode.friends;
     return WidgetPreviewBox(
       child: WidgetFrame(
         palette: p,
@@ -310,7 +311,7 @@ class PhotoWidgetPreview extends ConsumerWidget {
             ? Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  WidgetEmojiBubble('💌', palette: p, size: 40),
+                  WidgetEmojiBubble(friends ? '📸' : '💌', palette: p, size: 40),
                   const SizedBox(height: 8),
                   Text(
                     'Waiting for $name’s first photo',
@@ -323,7 +324,7 @@ class PhotoWidgetPreview extends ConsumerWidget {
             : WidgetPhoto(
                 palette: p,
                 url: image,
-                placeholder: '💌',
+                placeholder: friends ? '📸' : '💌',
                 badge: const WidgetHeartBadge(),
                 overlay: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,8 +335,14 @@ class PhotoWidgetPreview extends ConsumerWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text('💌 $name', maxLines: 1, overflow: TextOverflow.ellipsis, style: _onPhoto),
+                          child: Text(
+                            '${friends ? '👋' : '💌'} $name',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _onPhoto,
+                          ),
                         ),
+                        const SizedBox(width: 4),
                         Text(timeAgo(latest.sentAt), style: _onPhotoMuted),
                       ],
                     ),

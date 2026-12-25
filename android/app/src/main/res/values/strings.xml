@@ -11,6 +11,7 @@
 
     <string name="widget_not_paired">Open Duosy to connect</string>
     <string name="widget_waiting_first">Waiting for %1$s\'s first photo 💌</string>
+    <string name="widget_waiting_first_friends">Waiting for %1$s\'s first photo 📸</string>
     <string name="widget_partner_fallback">your person</string>
     <string name="widget_countdown_empty">Add a date in Duosy</string>
     <string name="widget_countdown_chip">💕 Next date</string>
