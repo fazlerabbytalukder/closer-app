@@ -732,7 +732,7 @@ class LocalBackend implements CloserBackend {
     final pairId = _pairId;
     final last = _col('lastTap')[_me] as int? ?? 0;
     if (_now - last < FreeLimits.tapCooldown.inMilliseconds) {
-      throw const CloserException('Easy there! One tap every 10 seconds 💗');
+      throw const CloserException('Easy there! One tap every 10 seconds ⏳');
     }
     _col('lastTap')[_me] = _now;
     final k = TapKind.byId(kind);

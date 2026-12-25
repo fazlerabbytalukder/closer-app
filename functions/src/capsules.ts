@@ -15,13 +15,15 @@
 import {onDocumentCreated, onDocumentDeleted, onDocumentWritten} from "firebase-functions/v2/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {DocumentData, DocumentReference} from "firebase-admin/firestore";
-import {db, REGION, Timestamp, PairDoc, getUser, firstName, notify, safeTz, logger} from "./common";
+import {
+  db, REGION, Timestamp, PairDoc, PairMode, getUser, firstName, notify, safeTz, logger, warmEmoji, postEmoji,
+} from "./common";
 import {markActivity} from "./streaks";
 
 /** Treat capsules unlocking within this window as "now". */
 const NOW_SLACK_MS = 60_000;
 
-async function notifyUnlocked(pairId: string, id: string, d: DocumentData): Promise<void> {
+async function notifyUnlocked(pairId: string, id: string, d: DocumentData, mode?: PairMode): Promise<void> {
   const forUid = String(d.forUid ?? "");
   if (!forUid) return;
   const author = await getUser(String(d.authorId ?? ""));
@@ -32,7 +34,7 @@ async function notifyUnlocked(pairId: string, id: string, d: DocumentData): Prom
       await notify(forUid, {
         ...base,
         type: "reason_unlocked",
-        title: `A new reason from ${name} 💗`,
+        title: `A new reason from ${name} ${warmEmoji(mode)}`,
         body: "Today's reason is ready. Tap to read it.",
         data: {...base.data, route: "/reasons"},
       });
@@ -41,7 +43,7 @@ async function notifyUnlocked(pairId: string, id: string, d: DocumentData): Prom
       await notify(forUid, {
         ...base,
         type: "letter_unlocked",
-        title: `A letter from ${name} just opened 💌`,
+        title: `A letter from ${name} just opened ${postEmoji(mode)}`,
         body: d.title ? `“${d.title}” — tap to read it` : "Tap to read it",
         data: {...base.data, route: `/letters/${id}`},
       });
@@ -69,7 +71,7 @@ async function claimAndNotify(ref: DocumentReference, pairId: string): Promise<b
   const pair = (await db.doc(`pairs/${pairId}`).get()).data() as PairDoc | undefined;
   if (!pair || pair.status !== "active") return false;
   try {
-    await notifyUnlocked(pairId, ref.id, claimed);
+    await notifyUnlocked(pairId, ref.id, claimed, pair.mode);
   } catch (e) {
     // Not told: let the 15-minute job try again instead of never.
     await ref.update({notified: false}).catch(() => undefined);
@@ -100,7 +102,10 @@ export const onCapsuleCreated = onDocumentCreated(
     }
     // A sealed letter: tell them one is waiting (but not what it says).
     if (d.kind === "letter" && d.forUid) {
-      const [author, receiver] = await Promise.all([getUser(authorId), getUser(String(d.forUid))]);
+      const [author, receiver, pair] = await Promise.all([
+        getUser(authorId), getUser(String(d.forUid)), db.doc(`pairs/${pairId}`).get(),
+      ]);
+      const mode = pair.get("mode") as PairMode | undefined;
       const when = new Intl.DateTimeFormat("en-GB", {
         day: "numeric",
         month: "long",
@@ -110,7 +115,7 @@ export const onCapsuleCreated = onDocumentCreated(
       await notify(String(d.forUid), {
         channel: "partner_items",
         type: "letter_sealed",
-        title: `${firstName(author)} wrote you a letter 💌`,
+        title: `${firstName(author)} wrote you a letter ${postEmoji(mode)}`,
         body: `It opens on ${when}. No peeking!`,
         data: {route: "/letters", pairId, capsuleId: snap.id},
         user: receiver,

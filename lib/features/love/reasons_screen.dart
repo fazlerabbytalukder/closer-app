@@ -254,7 +254,7 @@ class _ProgressHeader extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         n == null
-                            ? '$name has more to write 💌'
+                            ? '$name has more to write ✍️'
                             : '${total - revealed} waiting · next ${opensIn(n, now).replaceFirst('Opens ', '')}',
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
@@ -720,7 +720,7 @@ class _ByMe extends ConsumerWidget {
     if (ok) unawaited(_saveDraft(uid, id, ''));
     if (ok && context.mounted) {
       hapticMedium();
-      showToast(context, '${opensIn(unlockAt, now)} for ${ref.read(partnerNameProvider)} 💗');
+      showToast(context, '${opensIn(unlockAt, now)} for ${ref.read(partnerNameProvider)} ${ref.read(pairModeProvider).warm}');
     }
   }
 

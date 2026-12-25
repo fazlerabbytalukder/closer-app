@@ -166,14 +166,24 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                     const SizedBox(height: 12),
                     Text('You & $shownName', style: context.tt.titleLarge?.copyWith(fontSize: 24)),
                     const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AppIcon(AppIcons.favorite, size: 14, color: context.cc.muted),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            [
+                    // The icon is part of the line: it stays by the first word when
+                    // the line wraps.
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 4),
+                              child: AppIcon(
+                                couple ? AppIcons.favorite : AppIcons.people,
+                                size: 14,
+                                color: context.cc.muted,
+                              ),
+                            ),
+                          ),
+                          TextSpan(
+                            text: [
                               if (myLabel != null) myLabel.title else if (couple) 'Couple' else 'Best friends',
                               if (days == 0)
                                 '${couple ? 'together' : 'friends'} since today'
@@ -182,11 +192,11 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                               else
                                 'connected ${DateFormat('d MMM yyyy').format(pair.pairedAt)}',
                             ].join(' · '),
-                            textAlign: TextAlign.center,
-                            style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
+                      style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                     ),
                   ],
                 ),
@@ -251,7 +261,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                     textCapitalization: TextCapitalization.words,
                     decoration: softFieldDecoration(
                       context,
-                      hint: 'What do you call $realName?',
+                      hint: 'Their nickname',
                       max: 24,
                       length: _nick.text.length,
                       clear: nick.isEmpty

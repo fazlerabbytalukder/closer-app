@@ -327,14 +327,14 @@ class _FilterPill extends StatelessWidget {
 }
 
 /// Pink-to-violet card: how many ideas are waiting and how many you did.
-class _SummaryCard extends StatelessWidget {
+class _SummaryCard extends ConsumerWidget {
   const _SummaryCard({required this.open, required this.done});
 
   final int open;
   final int done;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final white = Colors.white.withValues(alpha: 0.85);
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -371,7 +371,7 @@ class _SummaryCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            done == 0 ? 'Pick one and make it happen 💫' : '$done done together so far 💞',
+                            done == 0 ? 'Pick one and make it happen 💫' : '$done done together so far ${ref.watch(pairModeProvider).emoji}',
                             style: context.tt.bodySmall?.copyWith(fontSize: 13, color: white, height: 1.35),
                           ),
                         ],

@@ -424,7 +424,7 @@ void checkCapsule(Capsule env, CapsuleContent content, {required int reasonsWrit
         throw const CloserException('Keep it under ${CapsuleContent.maxReason} characters');
       }
       if (reasonsWritten >= Capsule.maxReasons) {
-        throw const CloserException('You’ve written all 100 reasons 💗');
+        throw const CloserException('You’ve written all 100 reasons 🎉');
       }
     case CapsuleKind.letter:
       if (text.isEmpty) throw const CloserException('Write your letter first');

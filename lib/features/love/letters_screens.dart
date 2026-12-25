@@ -105,7 +105,7 @@ class LettersScreen extends ConsumerWidget {
                           child: _LetterRow(
                             title: c.title.isEmpty ? 'A letter for $name' : c.title,
                             subtitle: c.openedAt != null
-                                ? '$name read it ${DateFormat('d MMM').format(c.openedAt!)} 💗'
+                                ? '$name read it ${DateFormat('d MMM').format(c.openedAt!)} ${ref.watch(pairModeProvider).warm}'
                                 : c.isUnlocked(now)
                                 ? 'Delivered — waiting for $name to open it'
                                 : opensIn(
@@ -528,7 +528,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
       hapticMedium();
       // "Opens tomorrow at 8:00 AM" → "opens tomorrow at 8:00 AM".
       final opens = opensIn(at, DateTime.now(), readerZone: otherZone(ref.read(partnerProvider).value?.timezone));
-      showToast(context, 'Sealed 💌 ${opens[0].toLowerCase()}${opens.substring(1)}');
+      showToast(context, 'Sealed ${ref.read(pairModeProvider).post} ${opens[0].toLowerCase()}${opens.substring(1)}');
       context.pop();
     }
   }

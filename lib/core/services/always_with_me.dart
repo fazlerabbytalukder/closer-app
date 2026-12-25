@@ -36,7 +36,7 @@ abstract final class AlwaysWithMe {
   static String message({required PairMode mode, required DateTime now, String partnerName = '', Tap? partnerTap}) {
     if (partnerTap != null && now.difference(partnerTap.createdAt) < tapShownFor) {
       final who = partnerName.isEmpty ? 'Your person' : partnerName;
-      return '$who ${partnerTap.info.message} ${partnerTap.info.emoji}';
+      return '$who ${partnerTap.info.line(mode)}';
     }
     final lines = mode == PairMode.couple ? _couple : _friends;
     return lines[_dayIndex(now) % lines.length];

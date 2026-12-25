@@ -304,7 +304,7 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
       id: 1001, // the running app's slot for this notification too
       channelId: CloserChannels.partnerItems,
       title: '$name sent you $what',
-      body: caption.isNotEmpty ? caption : "It's on your home screen 💞",
+      body: caption.isNotEmpty ? caption : "It's on your home screen ${(await _mode()).emoji}",
       bigPicturePath: file.existsSync() ? file.path : null,
       // Soft: default importance, no vibration.
       vibrate: false,
@@ -345,7 +345,8 @@ Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async
   final until = DateTime.now().add(const Duration(hours: 1));
   await HomeWidget.saveWidgetData<String>(WidgetKeys.heartUntil, '${until.millisecondsSinceEpoch}');
   final kind = TapKind.byId('${data['kind'] ?? 'heart'}');
-  await HomeWidget.saveWidgetData<String>(WidgetKeys.tapEmoji, kind.emoji);
+  final mode = await _mode();
+  await HomeWidget.saveWidgetData<String>(WidgetKeys.tapEmoji, kind.emojiFor(mode));
   final senderName = '${data['senderName'] ?? ''}';
   // Only when the widget has no name yet: over a secret admirer's photo it
   // shows "Secret admirer", and a tap mustn't give that away.
@@ -360,7 +361,7 @@ Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async
       ? shown
       : (senderName.isEmpty ? 'Your person' : senderName);
   final sentAt = int.tryParse('${data['sentAt'] ?? ''}') ?? DateTime.now().millisecondsSinceEpoch;
-  await HomeWidget.saveWidgetData<String>(WidgetKeys.alwaysMessage, '$who ${kind.message} ${kind.emoji}');
+  await HomeWidget.saveWidgetData<String>(WidgetKeys.alwaysMessage, '$who ${kind.line(mode)}');
   await HomeWidget.saveWidgetData<String>(
     WidgetKeys.alwaysMessageUntil,
     '${sentAt + AlwaysWithMe.tapShownFor.inMilliseconds}',
@@ -371,7 +372,7 @@ Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async
     await _show(
       id: 1002, // one tap notification at a time, the running app's slot too
       channelId: CloserChannels.taps,
-      title: '$name ${kind.message} ${kind.emoji}',
+      title: '$name ${kind.line(mode)}',
       body: 'Tap back to let them know.',
       importance: Importance.high,
       vibrationPattern: Int64List.fromList([0, 80, 120, 80]),
@@ -610,6 +611,9 @@ Future<void> _ensurePlugin() async {
   _pluginReady = true;
 }
 
+/// Couple or best friends, as the app last told the widgets.
+Future<PairMode> _mode() async => PairMode.parse(await _read(WidgetKeys.mode));
+
 /// Sets this phone's calendar alarms and pop-ups from the pair's events, with the
 /// app closed (the partner added or moved one).
 Future<void> _syncEventAlarms(String pairId) async {
@@ -620,7 +624,7 @@ Future<void> _syncEventAlarms(String pairId) async {
     await EventAlarms.sync(
       [for (final d in q.docs) Countdown.fromJson(d.id, d.data())],
       await SharedPreferences.getInstance(),
-      mode: PairMode.parse(await _read(WidgetKeys.mode)),
+      mode: await _mode(),
     );
   } on Object catch (e) {
     debugPrint('Duosy FCM: event alarms failed: $e');

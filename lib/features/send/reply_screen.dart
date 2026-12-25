@@ -26,7 +26,14 @@ class ReplyScreen extends ConsumerStatefulWidget {
 class _ReplyScreenState extends ConsumerState<ReplyScreen> {
   String? _sending;
 
-  static const _quick = ['Love it 😍', 'Miss you 💕', 'Haha 😂', 'Call me? 📞', 'Aww 🥺', 'Same! ✨'];
+  List<String> get _quick => [
+    'Love it 😍',
+    if (ref.read(pairModeProvider) == PairMode.friends) 'Miss you 🤗' else 'Miss you 💕',
+    'Haha 😂',
+    'Call me? 📞',
+    'Aww 🥺',
+    'Same! ✨',
+  ];
 
   /// Pastel fill per quick reply (Figma "memory detail screen").
   static const _chipTones = [
@@ -65,7 +72,10 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
     setState(() => _sending = null);
     if (ok) {
       hapticMedium();
-      showToast(context, queued ? const SendQueuedException().message : 'Sent to $name 💌');
+      showToast(
+        context,
+        queued ? const SendQueuedException().message : 'Sent to $name ${ref.read(pairModeProvider).post}',
+      );
       context.pop();
     }
   }
@@ -92,8 +102,8 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                 children: [
                   if (latest == null)
-                    const EmptyState(
-                      emoji: '💌',
+                    EmptyState(
+                      emoji: ref.watch(pairModeProvider).post,
                       title: 'Nothing yet',
                       body: 'When they send something, it shows up here and on your widget.',
                     )
@@ -185,7 +195,9 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                     onPressed: () async {
                       hapticMedium();
                       final ok = await runAction(context, () => ref.read(backendProvider).sendTap());
-                      if (ok && context.mounted) showToast(context, '$name will feel that 💗');
+                      if (ok && context.mounted) {
+                        showToast(context, '$name will feel that ${ref.read(pairModeProvider).warm}');
+                      }
                     },
                   ),
                 ],

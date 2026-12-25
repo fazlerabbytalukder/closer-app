@@ -662,7 +662,7 @@ class _KissRain extends StatelessWidget {
           for (var i = 0; i < 7; i++)
             Align(
               alignment: Alignment(-0.9 + i * 0.3, 1),
-              child: Text(i.isEven ? _kissEmoji(friends: friends) : '💗', style: const TextStyle(fontSize: 22))
+              child: Text(i.isEven ? _kissEmoji(friends: friends) : (friends ? '✨' : '💗'), style: const TextStyle(fontSize: 22))
                   .animate(onPlay: loopUnlessStill(context), delay: (i * 260).ms)
                   .moveY(begin: 0, end: -80, duration: 2400.ms, curve: Curves.easeOut)
                   .fadeOut(delay: 1200.ms, duration: 1200.ms),

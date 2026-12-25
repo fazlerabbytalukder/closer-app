@@ -178,7 +178,7 @@ void main() {
   testWidgets('My widgets: the cards follow their title, with no empty band', (tester) async {
     await _open(tester, const WidgetsScreen(), size: const Size(411, 2400));
     final title = tester.getBottomLeft(find.text('Add a widget')).dy;
-    final cards = tester.getTopLeft(find.descendant(of: find.byType(GridView), matching: find.byType(Container)).first);
+    final cards = tester.getTopLeft(find.byWidgetPredicate((w) => '${w.runtimeType}' == '_WidgetCard').first);
     expect(cards.dy - title, lessThan(40));
     await _close(tester);
   });

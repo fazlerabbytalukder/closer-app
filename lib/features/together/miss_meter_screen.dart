@@ -394,7 +394,7 @@ class _Waiting extends StatelessWidget {
 }
 
 /// Two gauges filling up side by side, numbers counting, then the verdict.
-class _Reveal extends StatelessWidget {
+class _Reveal extends ConsumerWidget {
   const _Reveal({required this.meter, required this.me, required this.name});
 
   final MissMeter meter;
@@ -402,12 +402,12 @@ class _Reveal extends StatelessWidget {
   final String name;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final mine = meter.values[me] ?? meter.myValue ?? 0;
     final theirs = meter.values.entries.where((e) => e.key != me).map((e) => e.value).firstOrNull ?? 0;
     final diff = (mine - theirs).abs();
     final verdict = diff <= 5
-        ? 'Perfectly in sync 💞 You miss each other just the same.'
+        ? 'Perfectly in sync ${ref.watch(pairModeProvider).emoji} You miss each other just the same.'
         : mine > theirs
         ? 'You win this round — you miss $name more 🥺'
         : '$name misses you more today 🥺';

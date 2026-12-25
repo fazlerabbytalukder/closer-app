@@ -229,7 +229,7 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
       tx.update(meRef, {pairId: previous.id, ...clearPending});
       tx.update(themRef, {pairId: previous.id, ...clearPending});
       retire();
-      return {pairId: previous.id, created: false, restored: true, inviterUid};
+      return {pairId: previous.id, created: false, restored: true, inviterUid, mode};
     }
     const pairRef = db.collection("pairs").doc();
     const timezone = safeTz((them.data() as UserDoc).timezone ?? (me.data() as UserDoc).timezone);
@@ -269,7 +269,7 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
     tx.update(meRef, {pairId: pairRef.id, ...fresh});
     tx.update(themRef, {pairId: pairRef.id, ...fresh});
     retire();
-    return {pairId: pairRef.id, created: true, restored: false, inviterUid};
+    return {pairId: pairRef.id, created: true, restored: false, inviterUid, mode};
   });
 
   if (result.restored) {
@@ -277,7 +277,7 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
     await notify(result.inviterUid, {
       channel: "account",
       type: "paired",
-      title: "You're back together 💞",
+      title: result.mode === "friends" ? "You're connected again 👯" : "You're back together 💞",
       body: `${firstName(me)} reconnected. All your memories are still here.`,
       data: {route: "/home", pairId: result.pairId},
     });
@@ -292,7 +292,7 @@ export const acceptInvite = onCall<{code?: string}>(CALLABLE_OPTS, async (req) =
     await notify(result.inviterUid, {
       channel: "account",
       type: "paired",
-      title: "You're connected 💞",
+      title: `You're connected ${result.mode === "friends" ? "👯" : "💞"}`,
       body: `${firstName(me)} joined you on Duosy.`,
       data: {route: "/home", pairId: result.pairId},
       ignoreQuiet: false,

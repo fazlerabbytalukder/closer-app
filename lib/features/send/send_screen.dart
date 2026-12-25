@@ -398,7 +398,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             ? const SendQueuedException().message
             : _secret && _type != ItemType.location
             ? 'Sent anonymously 🕵️ Reveal it from Memories when you’re ready'
-            : 'Sent to $name’s widget 💌',
+            : 'Sent to $name’s widget ${ref.read(pairModeProvider).post}',
         icon: queued ? AppIcons.scheduleSend : AppIcons.checkCircleFilled,
       );
       final onSent = widget.onSent;
@@ -419,7 +419,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('💌', style: TextStyle(fontSize: 48)),
+              Text(ref.read(pairModeProvider).post, style: const TextStyle(fontSize: 48)),
               const SizedBox(height: Space.s),
               Text('You’ve sent ${math.max(sent, FreeLimits.sendsPerDay)} today', style: ctx.tt.titleLarge),
               const SizedBox(height: Space.s),

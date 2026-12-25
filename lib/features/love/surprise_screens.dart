@@ -129,7 +129,7 @@ class SurprisesScreen extends ConsumerWidget {
                   _OpenedTile(
                     capsule: c,
                     label: c.openedAt != null
-                        ? '$name unwrapped it 💗'
+                        ? '$name unwrapped it ${ref.watch(pairModeProvider).warm}'
                         : c.isUnlocked(now)
                         ? 'Delivered ${dateAndTime('d MMM', c.unlockAt)}'
                         : 'Arrives as a surprise ${opensIn(c.unlockAt, now).replaceFirst('Opens ', '')}',
@@ -436,7 +436,10 @@ class _UnwrapViewState extends ConsumerState<_UnwrapView> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text('From $name 💗', style: context.tt.titleMedium?.copyWith(color: context.cc.muted)),
+                            Text(
+                              'From $name ${ref.watch(pairModeProvider).warm}',
+                              style: context.tt.titleMedium?.copyWith(color: context.cc.muted),
+                            ),
                             const SizedBox(height: Space.m),
                             CapsuleBody(
                               capsule: widget.capsule,
@@ -691,28 +694,31 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
           ],
         },
         const PageSectionTitle('When?', top: 22),
-        Row(
-          children: [
-            Expanded(
-              child: _WhenOption(
-                icon: AppIcons.boltFilled,
-                tone: SoftTone.violet,
-                label: 'Right now',
-                selected: !_later,
-                onTap: () => setState(() => _later = false),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _WhenOption(
+                  icon: AppIcons.boltFilled,
+                  tone: SoftTone.violet,
+                  label: 'Right now',
+                  selected: !_later,
+                  onTap: () => setState(() => _later = false),
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _WhenOption(
-                icon: AppIcons.casino,
-                tone: SoftTone.yellow,
-                label: 'Surprise them',
-                selected: _later,
-                onTap: () => setState(() => _later = true),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _WhenOption(
+                  icon: AppIcons.casino,
+                  tone: SoftTone.yellow,
+                  label: 'Surprise them',
+                  selected: _later,
+                  onTap: () => setState(() => _later = true),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         const SizedBox(height: 10),
         Padding(
@@ -871,12 +877,7 @@ class _WhenOption extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 14.5),
-                  ),
+                  Text(label, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 14.5)),
                 ],
               ),
             ),

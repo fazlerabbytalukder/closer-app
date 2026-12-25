@@ -203,7 +203,7 @@ class LiveSync {
         streak: pair.streak.count,
         plantStage: pair.plant.stage,
         plantHealth: pair.plant.health,
-        tapEmoji: partnerTap?.info.emoji ?? '',
+        tapEmoji: partnerTap?.info.emojiFor(pair.mode) ?? '',
         lastMetAt: pair.lastMetAt,
         memoryImage: memoryImage,
         memoryId: memoryId,
@@ -268,7 +268,7 @@ class LiveSync {
         };
         await notif.show(
           channel: Channels.partnerItems,
-          title: latest.secret ? 'A secret admirer sent you $what 🕵️' : '$name sent you $what 💌',
+          title: latest.secret ? 'A secret admirer sent you $what 🕵️' : '$name sent you $what ${pair.mode.post}',
           body: latest.caption.isEmpty ? 'It’s on your home screen now' : latest.caption,
           imagePath: image != null && !image.startsWith('http') ? image : null,
           route: '/reply',
@@ -282,7 +282,7 @@ class LiveSync {
       if (prefsN.taps && !quiet) {
         await notif.show(
           channel: Channels.taps,
-          title: '$name ${partnerTap.info.message} ${partnerTap.info.emoji}',
+          title: '$name ${partnerTap.info.line(pair.mode)}',
           body: 'Tap to send one back',
           route: '/home',
           id: 1002,
@@ -343,12 +343,12 @@ class LiveSync {
           final c = unseen.first;
           final (title, body, route) = switch (c.kind) {
             CapsuleKind.reason => (
-              'A new reason from $name 💗',
+              'A new reason from $name ${pair.mode.warm}',
               'Today’s reason is ready. Tap to read it.',
               '/reasons',
             ),
             CapsuleKind.letter => (
-              'A letter from $name just opened 💌',
+              'A letter from $name just opened ${pair.mode.post}',
               c.title.isEmpty ? 'Tap to read it' : '“${c.title}”',
               '/letters/${c.id}',
             ),

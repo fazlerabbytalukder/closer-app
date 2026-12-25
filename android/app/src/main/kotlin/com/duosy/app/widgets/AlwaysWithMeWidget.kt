@@ -147,7 +147,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
                     Box(modifier = ScrimModifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 16.dp, bottom = 8.dp)) {
                         Text(
                             text = s.since,
-                            maxLines = 1,
+                            maxLines = 2,
                             style = TextStyle(color = OnPhoto, fontSize = 12.sp, fontWeight = FontWeight.Bold),
                         )
                     }
@@ -188,7 +188,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
                 }
                 Text(
                     text = s.since,
-                    maxLines = 1,
+                    maxLines = 2,
                     style = TextStyle(color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold),
                 )
             }

@@ -35,6 +35,12 @@ enum PairMode {
   /// The two of you as an emoji. Best friends get no couple hearts.
   String get emoji => this == friends ? '👯' : '💞';
 
+  /// Ends a warm line ("Sam unwrapped it 💗").
+  String get warm => this == friends ? '✨' : '💗';
+
+  /// A letter, or something else on its way.
+  String get post => this == friends ? '📬' : '💌';
+
   static PairMode parse(Object? v) => v == 'friends' ? PairMode.friends : PairMode.couple;
 }
 
@@ -913,6 +919,11 @@ class TapKind {
   ];
 
   static TapKind byId(String? id) => all.firstWhere((k) => k.id == id, orElse: () => heart);
+
+  /// "is thinking of you 💗". Between best friends the plain tap has no heart.
+  String line(PairMode mode) => '$message ${emojiFor(mode)}';
+
+  String emojiFor(PairMode mode) => id == heart.id ? mode.warm : emoji;
 }
 
 /// Emoji people can react to photos, notes and doodles with.

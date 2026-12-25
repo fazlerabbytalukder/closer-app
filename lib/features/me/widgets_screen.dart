@@ -81,6 +81,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     ];
 
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final perRow = (MediaQuery.sizeOf(context).width - 40) / context.textGrowth < 240 ? 1 : 2;
 
     return Scaffold(
       body: ClockFade(
@@ -158,20 +159,27 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                   const SizedBox(height: Space.l),
                   const _Heading(icon: AppIcons.addToHomeScreen, title: 'Add a widget'),
                   const SizedBox(height: Space.s),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    // Without this the status bar's height comes in above it.
-                    padding: EdgeInsets.zero,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: Space.s + 4,
-                    crossAxisSpacing: Space.s + 4,
-                    childAspectRatio: 0.6,
-                    children: [
-                      for (final (i, w) in widgets.indexed)
-                        _WidgetCard(info: w).animate().fadeIn(delay: (60 * i).ms, duration: 300.ms).slideY(begin: 0.08),
-                    ],
-                  ),
+                  // Two in a row, as high as the taller one's text needs. One in a row
+                  // when the text is too big for two.
+                  for (var i = 0; i < widgets.length; i += perRow) ...[
+                    if (i > 0) const SizedBox(height: Space.s + 4),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (j, w) in widgets.skip(i).take(perRow).indexed) ...[
+                            if (j > 0) const SizedBox(width: Space.s + 4),
+                            Expanded(
+                              child: _WidgetCard(
+                                info: w,
+                                wide: perRow == 1,
+                              ).animate().fadeIn(delay: (60 * (i + j)).ms, duration: 300.ms).slideY(begin: 0.08),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: Space.m),
                   const AdBanner(),
                 ],
@@ -273,16 +281,62 @@ class _WidgetInfo {
 }
 
 /// A widget in the gallery: live preview, name, sizes and an Add button.
+/// [wide]: the preview beside the text instead of above it.
 class _WidgetCard extends StatelessWidget {
-  const _WidgetCard({required this.info});
+  const _WidgetCard({required this.info, this.wide = false});
 
   final _WidgetInfo info;
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Figma: white card, preview filling the width, title + size chip,
-    // two-line description and a solid violet "+ Add" pill.
+    // description and a solid violet "+ Add" pill.
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          // The sizes go under the name when they don't fit beside it.
+          child: SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                Text(info.title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.15)),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: SoftTone.violet.fill(context),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    info.sizes,
+                    style: context.tt.labelSmall?.copyWith(
+                      color: SoftTone.violet.ink(context),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 3),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(info.subtitle, style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.25)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        PillButton(label: 'Add', icon: AppIcons.add, height: 36, glow: false, onPressed: info.onAdd),
+      ],
+    );
     return Container(
       decoration: BoxDecoration(
         color: context.cc.card,
@@ -296,58 +350,21 @@ class _WidgetCard extends StatelessWidget {
           onTap: info.onAdd,
           child: Padding(
             padding: const EdgeInsets.all(8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                info.preview,
-                const SizedBox(height: 10),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            child: wide
+                ? Row(
                     children: [
-                      Expanded(
-                        child: Text(
-                          info.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.15),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: SoftTone.violet.fill(context),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          info.sizes,
-                          style: context.tt.labelSmall?.copyWith(
-                            color: SoftTone.violet.ink(context),
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
+                      SizedBox(width: 112, child: info.preview),
+                      const SizedBox(width: 8),
+                      Expanded(child: words),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      info.preview,
+                      const SizedBox(height: 10),
+                      Expanded(child: words),
                     ],
                   ),
-                ),
-                const SizedBox(height: 3),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(
-                      info.subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.25),
-                    ),
-                  ),
-                ),
-                PillButton(label: 'Add', icon: AppIcons.add, height: 36, glow: false, onPressed: info.onAdd),
-              ],
-            ),
           ),
         ),
       ),
@@ -371,10 +388,8 @@ class _AlwaysMini extends ConsumerWidget {
         child: WidgetPhoto(
           palette: p,
           placeholder: ref.watch(pairModeProvider).emoji,
-          overlay: const Text(
+          overlay: const FitText(
             'Saw each other 3 h ago',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 10),
           ),
         ),

@@ -576,7 +576,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                     await SharePlus.instance.share(
                       ShareParams(
                         text:
-                            'Join me on Duosy 💌 so we can send things to each other’s home screen: ${fresh.link} (code ${fresh.code})',
+                            'Join me on Duosy 👋 so we can send things to each other’s home screen: ${fresh.link} (code ${fresh.code})',
                       ),
                     );
                   },

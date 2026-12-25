@@ -129,7 +129,7 @@ class PartnerPhotoWidget : GlanceAppWidget() {
             partner = partner,
             time = WidgetUtils.relativeTime(sentAt),
             heart = (prefs.long(WidgetKeys.HEART_UNTIL) ?: 0L) > System.currentTimeMillis(),
-            heartEmoji = prefs.str(WidgetKeys.TAP_EMOJI).ifEmpty { "❤️" },
+            heartEmoji = prefs.str(WidgetKeys.TAP_EMOJI).ifEmpty { if (prefs.isFriends()) "✨" else "❤️" },
             mood = prefs.str(WidgetKeys.PARTNER_MOOD),
             friends = prefs.isFriends(),
             imageDescription = context.getString(

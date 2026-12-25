@@ -4,6 +4,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/home/home_screen.dart';
 import 'package:closer_app/features/insights/insights_screen.dart';
@@ -17,13 +18,17 @@ import 'package:closer_app/features/me/always_with_me_screen.dart';
 import 'package:closer_app/features/me/me_screen.dart';
 import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:closer_app/features/me/relationship_screen.dart';
+import 'package:closer_app/features/me/settings_screens.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:closer_app/features/me/widgets_screen.dart';
 import 'package:closer_app/features/memories/memories_screen.dart';
+import 'package:closer_app/features/onboarding/onboarding_screens.dart';
 import 'package:closer_app/features/plan/calendar_screens.dart';
 import 'package:closer_app/features/plan/date_planner_screen.dart';
 import 'package:closer_app/features/plan/todo_screen.dart';
 import 'package:closer_app/features/plan/wishlist_screens.dart';
+import 'package:closer_app/features/premium/paywall_screen.dart';
+import 'package:closer_app/features/send/reply_screen.dart';
 import 'package:closer_app/features/together/game_screens.dart';
 import 'package:closer_app/features/together/game_setup_screens.dart';
 import 'package:closer_app/features/together/miss_meter_screen.dart';
@@ -89,6 +94,14 @@ List<String> _squeezed(WidgetTester tester) => [
   for (final p in tester.allRenderObjects.whereType<RenderParagraph>())
     if (p.textSize.height > p.size.height + 0.6 && RegExp('[a-zA-Z]{2}').hasMatch(p.text.toPlainText()))
       '"${p.text.toPlainText()}" ${p.textSize.height} in ${p.size.height}',
+];
+
+/// Words too long for their line, so they go on halfway in the next one.
+List<String> _broken(WidgetTester tester, Finder within) => [
+  for (final e in find.descendant(of: within, matching: find.byType(RichText)).evaluate())
+    if (e.renderObject! case final RenderParagraph p
+        when p.maxLines == null && p.getMinIntrinsicWidth(double.infinity) > p.size.width + 0.6)
+      '"${p.text.toPlainText()}" ${p.getMinIntrinsicWidth(double.infinity)} in ${p.size.width}',
 ];
 
 void main() {
@@ -183,6 +196,7 @@ void main() {
     cap('l2', CapsuleKind.letter, 'them', -1, title: 'Open on your birthday'),
     cap('l3', CapsuleKind.letter, 'them', -9, title: 'Open when you’re sad', opened: true),
     cap('l4', CapsuleKind.letter, 'me', 200, title: 'Open when you can’t sleep'),
+    cap('l5', CapsuleKind.letter, 'me', -6, title: 'For your first day', opened: true),
     cap('s1', CapsuleKind.surprise, 'them', -1, s: SurpriseType.gift),
     cap('s2', CapsuleKind.surprise, 'them', 3, s: SurpriseType.photo),
     cap('s3', CapsuleKind.surprise, 'me', -3, s: SurpriseType.compliment, opened: true),
@@ -621,6 +635,66 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('big text: the widget gallery has whole names and lines', (tester) async {
+    for (final (width, text) in [(360.0, 1.0), (360.0, 1.3), (320.0, 1.5)]) {
+      await open(tester, const WidgetsScreen(), width: width, height: 3600, text: text);
+      final cards = find.byWidgetPredicate((w) => '${w.runtimeType}' == '_WidgetCard');
+      expect(cards, findsNWidgets(4));
+      expect(_broken(tester, cards), isEmpty, reason: '$width, $text');
+      expect(_squeezed(tester), isEmpty, reason: '$width, $text');
+      for (final t in [
+        'Countdown',
+        'Always with me',
+        '$_name’s latest photo, note or doodle',
+        'Days until you’re together',
+        'Your shared plant and streak',
+        'A memory, a sweet line, time apart',
+        'Saw each other 3 h ago',
+      ]) {
+        expect(_cut(tester, find.text(t)), isFalse, reason: '$t at $width, $text');
+      }
+      // Side by side they're as high as each other; one in a row on the
+      // smallest phone with the biggest text.
+      final (first, second) = (tester.getRect(cards.at(0)), tester.getRect(cards.at(1)));
+      expect(first.top == second.top, width == 360, reason: '$width, $text');
+      if (width == 360) expect(first.height, second.height);
+      await close(tester);
+    }
+  });
+
+  // (The "Chat heads" row is the same, but is only there on Android.)
+  testWidgets('big text: a notification setting isn’t squeezed by the tag beside it', (tester) async {
+    for (final (text, under) in [(1.0, false), (1.3, true)]) {
+      await open(tester, const SettingsScreen(), height: 3600, text: text);
+      final words = tester.getRect(find.text('Always delivered to your widget. Change the sound in Android settings.'));
+      expect(tester.getRect(find.text('Always on')).top > words.bottom, under, reason: '$text');
+      if (under) expect(words.width, greaterThan(200));
+      await close(tester);
+    }
+  });
+
+  testWidgets('big text: both times for a surprise read whole', (tester) async {
+    await open(tester, const NewSurpriseScreen(type: SurpriseType.note), width: 320, height: 1600, text: 1.5);
+    final (now, later) = (find.text('Right now'), find.text('Surprise them'));
+    expect(_cut(tester, later), isFalse);
+    double height(Finder f) =>
+        tester.getSize(find.ancestor(of: f, matching: find.byType(AnimatedContainer)).first).height;
+    expect(height(now), height(later));
+    await close(tester);
+  });
+
+  testWidgets('big text: the relationship line keeps its icon, and the nickname’s hint is whole', (tester) async {
+    for (final mode in PairMode.values) {
+      await open(tester, const RelationshipScreen(), mode: mode, width: 320, height: 1600, text: 1.5);
+      final line = find.byWidgetPredicate((w) => w is RichText && w.text.toPlainText().contains(' for 800 days'));
+      expect(line, findsOneWidget);
+      final icon = find.descendant(of: line, matching: find.byType(AppIcon));
+      expect(tester.widget<AppIcon>(icon).icon, mode == PairMode.couple ? AppIcons.favorite : AppIcons.people);
+      expect(_cut(tester, find.text('Their nickname')), isFalse);
+      await close(tester);
+    }
+  });
+
   testWidgets('today’s plans are not listed again under "Coming up"', (tester) async {
     await open(tester, const CalendarScreen(), height: 2400);
     final birthday = find.widgetWithText(EventTile, 'Mum’s birthday');
@@ -666,16 +740,28 @@ void main() {
     }
   });
 
-  testWidgets('best friends’ widget pages have no couple hearts', (tester) async {
+  test('a tap between best friends has no heart, a chosen one keeps its emoji', () {
+    expect(TapKind.heart.line(PairMode.couple), 'is thinking of you 💗');
+    expect(TapKind.heart.line(PairMode.friends), 'is thinking of you ✨');
+    expect(TapKind.byId('hug').line(PairMode.friends), 'sent you a big warm hug 🤗');
+  });
+
+  testWidgets('best friends’ pages have no couple hearts', (tester) async {
     for (final (page, preview) in <(Widget, Type)>[
       (const AlwaysWithMeScreen(), AlwaysWidgetPreview),
       (const WidgetsScreen(), CountdownWidgetPreview),
       (const WidgetsScreen(), PhotoWidgetPreview),
+      (const LettersScreen(), LettersScreen),
+      (const SurprisesScreen(), SurprisesScreen),
+      (const WishlistScreen(), WishlistScreen),
+      (const NotificationsPermissionScreen(), NotificationsPermissionScreen),
+      (const PaywallScreen(trigger: 'me'), PaywallScreen),
+      (const ReplyScreen(), ReplyScreen),
     ]) {
       for (final mode in PairMode.values) {
         await open(tester, page, mode: mode, height: 3000);
         expect(find.byType(preview), findsWidgets);
-        final hearts = find.textContaining(RegExp('💕|💞|💗|💌'));
+        final hearts = find.textContaining(RegExp('💕|💞|💗|💌|💖'));
         expect(hearts, mode == PairMode.couple ? findsWidgets : findsNothing, reason: '$page, $mode');
         await close(tester);
       }

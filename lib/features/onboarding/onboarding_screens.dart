@@ -1173,14 +1173,14 @@ class NotificationsPermissionScreen extends ConsumerWidget {
 
 /// Violet hero for the notifications screen: a white bell badge that rings,
 /// with two sample notifications from the partner floating around it.
-class _NotifyHero extends StatelessWidget {
+class _NotifyHero extends ConsumerWidget {
   const _NotifyHero({required this.height, required this.name});
 
   final double height;
   final String name;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final top = MediaQuery.paddingOf(context).top;
     final mid = top + (height - top) / 2;
     return SizedBox(
@@ -1240,7 +1240,12 @@ class _NotifyHero extends StatelessWidget {
             top: mid + 70,
             child: Transform.rotate(
               angle: 0.04,
-              child: SampleNotice(icon: AppIcons.favorite, tone: SoftTone.violet, title: name, text: 'Heart tap 💗'),
+              child: SampleNotice(
+                icon: AppIcons.favorite,
+                tone: SoftTone.violet,
+                title: name,
+                text: 'Heart tap ${ref.watch(pairModeProvider).warm}',
+              ),
             ).animate().fadeIn(delay: 450.ms, duration: 450.ms).slideX(begin: 0.15, end: 0),
           ),
         ],

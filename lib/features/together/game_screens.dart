@@ -710,7 +710,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     final guesserName = g.guesserUid == me ? 'You' : name;
     final share = g.questions.isEmpty ? 0.0 : g.score / g.questions.length;
     final verdict = switch (share) {
-      1.0 => 'Soulmates! 💞',
+      1.0 => 'Soulmates! ${ref.watch(pairModeProvider).emoji}',
       >= 0.8 => 'Nearly perfect ✨',
       >= 0.6 => 'Pretty close 😊',
       >= 0.4 => 'Room to learn 😅',

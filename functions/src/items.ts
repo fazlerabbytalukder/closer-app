@@ -459,7 +459,7 @@ export const sendTap = onCall<{pairId?: string; kind?: string}>(CALLABLE_OPTS, a
     }
     const last = pair.lastTapByUser?.[uid];
     if (last && now.toMillis() - last.toMillis() < FREE.tapCooldownMs) {
-      throw limitError("taps", "Easy there, wait a few seconds 💗", {
+      throw limitError("taps", "Easy there, wait a few seconds ⏳", {
         retryAfterMs: FREE.tapCooldownMs - (now.toMillis() - last.toMillis()),
       });
     }

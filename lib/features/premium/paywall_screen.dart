@@ -1,5 +1,6 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
+import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -32,10 +33,15 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   bool _yearly = true;
   bool _busy = false;
 
-  static const _features = [
+  // Best friends don't have the Spicy pack.
+  static List<(IconData, SoftTone, String)> _features(PairMode mode) => [
     if (AppConfig.callsEnabled) (AppIcons.callFilled, SoftTone.mint, '1 hour of calls a day'),
     (AppIcons.photoLibrary, SoftTone.pink, 'Unlimited photos, notes & doodles'),
-    (AppIcons.nightlight, SoftTone.violet, 'All question packs — deep talk, long distance, spicy'),
+    (
+      AppIcons.nightlight,
+      SoftTone.violet,
+      'All question packs — deep talk, long distance${mode == PairMode.couple ? ', spicy' : ''}',
+    ),
     (AppIcons.event, SoftTone.blue, 'Unlimited countdowns'),
     (AppIcons.photoCamera, SoftTone.mint, 'Every memory, forever'),
     (AppIcons.palette, SoftTone.yellow, 'All widget themes & sticker packs'),
@@ -148,7 +154,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                           ),
                           child: Column(
                             children: [
-                              for (final (icon, tone, text) in _features)
+                              for (final (icon, tone, text) in _features(ref.watch(pairModeProvider)))
                                 Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                                   child: Row(
@@ -209,7 +215,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 children: [
                   if (plus) ...[
                     Text(
-                      'You and $name have Duosy Plus 💖',
+                      'You and $name have Duosy Plus ${ref.watch(pairModeProvider) == PairMode.friends ? '✨' : '💖'}',
                       textAlign: TextAlign.center,
                       style: context.tt.titleMedium,
                     ),

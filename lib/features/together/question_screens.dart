@@ -76,8 +76,9 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   }
 
   Future<void> _share() async {
+    final post = ref.read(pairModeProvider).post;
     final path = await captureToFile(_shareKey, pixelRatio: 2.5);
-    await SharePlus.instance.share(ShareParams(files: [XFile(path)], text: 'Our question of the day on Duosy 💌'));
+    await SharePlus.instance.share(ShareParams(files: [XFile(path)], text: 'Our question of the day on Duosy $post'));
   }
 
   @override
@@ -303,7 +304,9 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                       icon: AppIcons.notificationsActive,
                       onPressed: () async {
                         final ok = await runAction(context, () => ref.read(backendProvider).sendTap());
-                        if (ok && context.mounted) showToast(context, 'Nudged $name 💗');
+                        if (ok && context.mounted) {
+                          showToast(context, 'Nudged $name ${ref.read(pairModeProvider).warm}');
+                        }
                       },
                     ),
                   ] else ...[

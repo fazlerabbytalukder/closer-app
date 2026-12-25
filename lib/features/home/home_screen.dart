@@ -463,7 +463,7 @@ List<_Ritual> _ritualsFor(BuildContext context, WidgetRef ref, AppUser me, Pair 
       onTap: () async {
         hapticMedium();
         final ok = await runAction(context, () => ref.read(backendProvider).sendTap());
-        if (ok && context.mounted) showToast(context, '$name will feel that 💗');
+        if (ok && context.mounted) showToast(context, '$name will feel that ${pair.mode.warm}');
       },
     ),
   ];
@@ -904,7 +904,9 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
     if (ok && mounted) {
       showToast(
         context,
-        kind == TapKind.heart ? '${widget.name} will feel that 💗' : 'Sent “${kind.label}” ${kind.emoji}',
+        kind == TapKind.heart
+            ? '${widget.name} will feel that ${ref.read(pairModeProvider).warm}'
+            : 'Sent “${kind.label}” ${kind.emoji}',
       );
     }
   }
@@ -971,7 +973,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                             if (fromPartner)
                               _Bubble(
                                 text:
-                                    '${widget.name} ${tap.info.message} ${tap.info.emoji} · ${timeAgo(tap.createdAt)}',
+                                    '${widget.name} ${tap.info.line(ref.watch(pairModeProvider))} · ${timeAgo(tap.createdAt)}',
                               ).animate().fadeIn(duration: 300.ms).slideX(begin: -0.1, end: 0, curve: Curves.easeOutBack)
                             else
                               Text(

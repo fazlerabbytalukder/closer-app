@@ -66,6 +66,13 @@ export const FREE = {
 
 export type PairMode = "couple" | "friends";
 
+/**
+ * The emoji that ends a warm notification, and the one for a letter. Best
+ * friends get no hearts. Same as PairMode.warm and .post in the app.
+ */
+export const warmEmoji = (mode?: PairMode): string => (mode === "friends" ? "✨" : "💗");
+export const postEmoji = (mode?: PairMode): string => (mode === "friends" ? "📬" : "💌");
+
 export interface NotificationPrefs {
   taps?: boolean;
   questions?: boolean;

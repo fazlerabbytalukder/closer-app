@@ -616,7 +616,8 @@ class _RateCard extends ConsumerWidget {
                   hapticMedium();
                   final ok = await runAction(context, () => ref.read(backendProvider).rateDate(event.id, v));
                   if (ok && context.mounted) {
-                    showToast(context, v >= 4 ? 'Sounds like a great one 💞' : 'Thanks! Noted for next time');
+                    final emoji = ref.read(pairModeProvider) == PairMode.friends ? '🎉' : '💞';
+                    showToast(context, v >= 4 ? 'Sounds like a great one $emoji' : 'Thanks! Noted for next time');
                   }
                 },
               ),

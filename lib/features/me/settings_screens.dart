@@ -129,7 +129,7 @@ class SettingsScreen extends ConsumerWidget {
                       tone: SoftTone.blue,
                       title: 'Photos, notes & doodles',
                       subtitle: 'Always delivered to your widget. Change the sound in Android settings.',
-                      trailing: _SmallTag('Always on'),
+                      aside: _SmallTag('Always on'),
                     ),
                   ],
                 ),
@@ -1151,11 +1151,8 @@ class _ChatHeadsTileState extends ConsumerState<_ChatHeadsTile> with WidgetsBind
               : _allowed
               ? 'Messages float over other apps · tap to chat'
               : 'Bubbles are off for Duosy · tap “Allow”',
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (on && !_allowed) ...[
-                Material(
+          aside: on && !_allowed
+              ? Material(
                   color: SoftTone.violet.fill(context),
                   shape: const StadiumBorder(),
                   child: InkWell(
@@ -1169,12 +1166,9 @@ class _ChatHeadsTileState extends ConsumerState<_ChatHeadsTile> with WidgetsBind
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              SoftSwitch(value: on, onChanged: set),
-            ],
-          ),
+                )
+              : null,
+          trailing: SoftSwitch(value: on, onChanged: set),
           onTap: () => set(!on),
         ),
       ],
@@ -1237,6 +1231,7 @@ class _SettingsRow extends StatelessWidget {
     required this.tone,
     required this.title,
     this.subtitle,
+    this.aside,
     this.trailing,
     this.onTap,
     this.titleColor,
@@ -1246,12 +1241,17 @@ class _SettingsRow extends StatelessWidget {
   final SoftTone tone;
   final String title;
   final String? subtitle;
+
+  /// A tag or small button beside the text; under it when the text is big,
+  /// so the text isn't squeezed into a thin column.
+  final Widget? aside;
   final Widget? trailing;
   final VoidCallback? onTap;
   final Color? titleColor;
 
   @override
   Widget build(BuildContext context) {
+    final under = context.textGrowth > 1.15;
     return InkWell(
       onTap: onTap,
       child: ConstrainedBox(
@@ -1279,9 +1279,11 @@ class _SettingsRow extends StatelessWidget {
                       const SizedBox(height: 1),
                       Text(subtitle!, style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.35)),
                     ],
+                    if (under && aside != null) ...[const SizedBox(height: 8), aside!],
                   ],
                 ),
               ),
+              if (!under && aside != null) ...[const SizedBox(width: 10), aside!],
               if (trailing != null) ...[const SizedBox(width: 10), trailing!],
             ],
           ),
