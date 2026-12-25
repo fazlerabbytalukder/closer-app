@@ -1,9 +1,13 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:closer_app/app/nav_dock.dart';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/note_renderer.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/insights/insights_screen.dart';
@@ -11,8 +15,13 @@ import 'package:closer_app/features/love/goodnight_screen.dart';
 import 'package:closer_app/features/love/letters_screens.dart';
 import 'package:closer_app/features/love/timeline_screens.dart';
 import 'package:closer_app/features/me/widgets_screen.dart';
+import 'package:closer_app/features/memories/memories_screen.dart';
+import 'package:closer_app/features/plan/wishlist_screens.dart';
+import 'package:closer_app/features/send/doodle_canvas.dart';
+import 'package:closer_app/features/send/send_screen.dart';
 import 'package:closer_app/features/together/game_screens.dart';
 import 'package:closer_app/features/together/game_setup_screens.dart';
+import 'package:closer_app/features/together/question_screens.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,13 +85,21 @@ Future<void> _open(
   Widget page, {
   PairMode mode = PairMode.friends,
   TextScaler text = TextScaler.noScaling,
+  double width = 411,
   double height = 914,
+  Brightness brightness = Brightness.light,
   DateTime? pairedAt,
   List<Goodnight> nights = const [],
+  List<Wish> wishes = const [],
+  List<Capsule> capsules = const [],
 }) async {
   tester.view.devicePixelRatio = 1;
-  tester.view.physicalSize = Size(411, height);
-  tester.view.padding = const FakeViewPadding(top: 52, bottom: 24);
+  tester.view.physicalSize = Size(width, height);
+  // The small phone has a smaller camera hole.
+  final bars = FakeViewPadding(top: width < 400 ? 35 : 52, bottom: 24);
+  tester.view
+    ..padding = bars
+    ..viewPadding = bars;
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -104,9 +121,14 @@ Future<void> _open(
         timelineProvider.overrideWith((_) => Stream.value(const [])),
         gamesProvider.overrideWith((_) => Stream.value(const [])),
         myQuestionsProvider.overrideWith((_) => Stream.value(const [])),
+        itemsProvider.overrideWith((_) => Stream.value(const [])),
+        eventsProvider.overrideWith((_) => Stream.value(const [])),
+        todayQuestionProvider.overrideWith((_) => Stream.value(null)),
+        wishesProvider.overrideWith((_) => Stream.value(wishes)),
+        capsulesProvider.overrideWith((_) => Stream.value(capsules)),
       ],
       child: MaterialApp(
-        theme: AppTheme.build(Brightness.light, mode),
+        theme: AppTheme.build(brightness, mode),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: true, textScaler: text),
           child: StatusBarIcons(child: child!),
@@ -118,6 +140,23 @@ Future<void> _open(
   await tester.pump();
   await tester.pump(const Duration(seconds: 1));
   await tester.pump(const Duration(seconds: 1));
+}
+
+/// [page] as a tab of the app, with the dock over its end.
+Widget _inShell(Widget page) => Scaffold(
+  extendBody: true,
+  body: page,
+  bottomNavigationBar: NavDock(selected: 2, onSelect: (_) {}),
+);
+
+/// The part of the screen the dock's bar leaves free (its Send button sticks
+/// out above it).
+double _dockTop(WidgetTester tester) => tester.getRect(find.byType(NavDock)).top;
+
+/// How well [a] stands out on [b]: 1 is not at all, 3 is enough for an icon.
+double _contrast(Color a, Color b) {
+  final (x, y) = (a.computeLuminance(), b.computeLuminance());
+  return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
 }
 
 Future<void> _close(WidgetTester tester) async {
@@ -302,6 +341,180 @@ void main() {
       expect(find.text('on Duosy'), findsOneWidget);
       await _close(tester);
     });
+  });
+
+  group('small phone', () {
+    const phones = [
+      (name: 'a small phone', width: 360.0, height: 640.0, text: TextScaler.noScaling),
+      (name: 'a long narrow phone', width: 360.0, height: 780.0, text: TextScaler.noScaling),
+      (name: 'a normal phone', width: 411.0, height: 914.0, text: TextScaler.noScaling),
+      (name: 'a small phone with big text', width: 360.0, height: 640.0, text: _PhoneText.large),
+      (name: 'a normal phone with the biggest text', width: 411.0, height: 914.0, text: _PhoneText.largest),
+    ];
+    for (final p in phones) {
+      for (final tab in [true, false]) {
+        final where = '${p.name}${tab ? '' : ', opened over the app'}';
+        Future<void> open(WidgetTester tester) => _open(
+          tester,
+          tab ? _inShell(const SendScreen(inTab: true)) : const SendScreen(),
+          width: p.width,
+          height: p.height,
+          text: p.text,
+        );
+        // Between the kinds on top and the Send button.
+        void onView(WidgetTester tester, Finder f) {
+          final r = tester.getRect(f);
+          expect(r.top, greaterThanOrEqualTo(tester.getRect(find.byType(TabBarView)).top - 0.5));
+          expect(r.bottom, lessThanOrEqualTo(tester.getRect(find.byType(TabBarView)).bottom + 0.5));
+        }
+
+        testWidgets('Send has its photo buttons in view on $where', (tester) async {
+          await open(tester);
+          expect(tester.takeException(), isNull);
+          onView(tester, find.widgetWithText(InkWell, 'Camera'));
+          onView(tester, find.widgetWithText(InkWell, 'Gallery'));
+          if (tab) {
+            final send = tester.getRect(find.widgetWithText(PillButton, 'Send to App’s widget'));
+            expect(send.bottom, lessThan(_dockTop(tester)));
+            expect(send.bottom, greaterThan(_dockTop(tester) - 30));
+          }
+          // The options are there, if need be after a scroll.
+          final secret = find.text('Send as a secret admirer 🕵️');
+          if (secret.evaluate().isEmpty) {
+            final list = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable));
+            await tester.scrollUntilVisible(secret, 60, scrollable: list.first);
+          }
+          await tester.ensureVisible(secret);
+          await tester.pump();
+          expect(secret.hitTestable(), findsOneWidget);
+          await _close(tester);
+        });
+
+        testWidgets('there is room to write a note on $where', (tester) async {
+          await open(tester);
+          await tester.tap(find.text('Note'));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(tester.takeException(), isNull);
+          if (p.text == TextScaler.noScaling) onView(tester, find.byType(TextField));
+          // Shown smaller where it has to be, but sent at its full size.
+          expect(tester.renderObject<RenderBox>(find.byType(NoteCard)).size, Size.square(p.width - 84));
+          await _close(tester);
+        });
+
+        testWidgets('Location has its camera button in view on $where', (tester) async {
+          await open(tester);
+          await tester.tap(find.text('Location'));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(tester.takeException(), isNull);
+          if (p.text == TextScaler.noScaling) onView(tester, find.byType(PillButton).first);
+          expect(find.text('Send as a secret admirer 🕵️'), findsNothing);
+          await _close(tester);
+        });
+
+        testWidgets('there is room to draw on $where', (tester) async {
+          await open(tester);
+          await tester.tap(find.text('Doodle'));
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(tester.takeException(), isNull);
+          final canvas = tester.getRect(find.byType(DoodleCanvas));
+          expect(canvas.width, greaterThanOrEqualTo(140));
+          onView(tester, find.byType(DoodleCanvas));
+          // Drawing downwards draws; it doesn't scroll the page.
+          await tester.timedDragFrom(
+            canvas.topCenter + const Offset(0, 20),
+            const Offset(0, 90),
+            const Duration(milliseconds: 300),
+          );
+          await tester.pump();
+          expect(tester.getRect(find.byType(DoodleCanvas)), canvas);
+          expect(tester.widget<DoodleCanvas>(find.byType(DoodleCanvas)).controller.strokes, hasLength(1));
+          await _close(tester);
+        });
+      }
+    }
+
+    testWidgets('every question pack can be seen', (tester) async {
+      await _open(tester, const QuestionPacksScreen(), width: 360, height: 640);
+      expect(tester.getRect(find.text('Best friends')).bottom, lessThan(640 - 24));
+      await _close(tester);
+      await _open(tester, const QuestionPacksScreen());
+      expect(tester.getRect(find.byType(PeekingMascots)).bottom, 914);
+      await _close(tester);
+    });
+
+    testWidgets('the wishlist button covers nothing', (tester) async {
+      await _open(tester, const WishlistScreen(), width: 360, height: 640);
+      expect(find.text('Add a wish'), findsOneWidget);
+      expect(tester.getRect(find.widgetWithText(PillButton, 'Add a wish')).bottom, lessThan(640 - 24));
+      await tester.ensureVisible(find.text('Other'));
+      await tester.pump();
+      await tester.tap(find.text('Gifts'));
+      await tester.pumpAndSettle();
+      expect(find.text('Add a gift wish'), findsOneWidget);
+      await _close(tester);
+
+      const wish = Wish(id: 'w', title: 'See the sea', createdBy: 'me');
+      await _open(tester, const WishlistScreen(), width: 360, height: 640, wishes: const [wish]);
+      expect(find.text('Add a wish'), findsOneWidget);
+      expect(find.byType(PillButton), findsNothing);
+      await _close(tester);
+    });
+
+    for (final (width, height) in [(360.0, 640.0), (411.0, 914.0)]) {
+      testWidgets('the dock leaves the empty Memories button free at $height', (tester) async {
+        await _open(tester, _inShell(const MemoriesScreen()), width: width, height: height);
+        expect(tester.takeException(), isNull);
+        expect(tester.getRect(find.byType(PillButton)).bottom, lessThan(_dockTop(tester)));
+        await _close(tester);
+      });
+    }
+  });
+
+  testWidgets('one button to write a letter', (tester) async {
+    await _open(tester, const LettersScreen());
+    expect(find.text('Write a letter'), findsOneWidget);
+    await _close(tester);
+    final letter = Capsule(
+      id: 'c',
+      kind: CapsuleKind.letter,
+      authorId: 'me',
+      forUid: 'them',
+      createdAt: DateTime(2026, 12),
+      unlockAt: DateTime(2030),
+    );
+    await _open(tester, const LettersScreen(), capsules: [letter]);
+    expect(find.text('Write a letter'), findsOneWidget);
+    await _close(tester);
+  });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('the "connected" icon stands out in $brightness', (tester) async {
+      Color icon() =>
+          tester.widget<AppIcon>(find.byWidgetPredicate((w) => w is AppIcon && w.icon == AppIcons.smartphone)).color!;
+      for (final page in const [InsightsScreen(), TimelineScreen()]) {
+        await _open(tester, page, brightness: brightness, height: 2400);
+        final card = Theme.of(tester.element(find.byType(Scaffold).first)).extension<CloserColors>()!.card;
+        expect(_contrast(icon(), card), greaterThan(3), reason: '$page');
+        await _close(tester);
+      }
+    });
+  }
+
+  testWidgets('best friends read no "love" where a couple does', (tester) async {
+    for (final mode in PairMode.values) {
+      final couple = mode == PairMode.couple;
+      await _open(tester, const InsightsScreen(), mode: mode, height: 6000);
+      expect(find.textContaining('love tap'), couple ? findsWidgets : findsNothing);
+      expect(find.textContaining('heart tap'), couple ? findsNothing : findsWidgets);
+      expect(find.textContaining('love notes'), couple ? findsOneWidget : findsNothing);
+      await _close(tester);
+      await _open(tester, const WidgetsScreen(), mode: mode, height: 2400);
+      expect(find.textContaining('Love'), couple ? findsNWidgets(2) : findsNothing);
+      await _close(tester);
+    }
   });
 
   testWidgets('game days start on Sunday', (tester) async {

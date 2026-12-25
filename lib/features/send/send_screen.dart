@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:closer_app/app/nav_dock.dart';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
@@ -46,6 +47,9 @@ class _Sticker {
   Offset offset;
   double scale = 1;
 }
+
+/// The first pack for best friends, in place of 'Love'.
+const _friendStickers = ('Besties', false, ['💛', '👯', '🙌', '🥳', '😎', '🌻', '🍕', '🏆']);
 
 const _stickerPacks = <(String, bool, List<String>)>[
   ('Love', false, ['💗', '💕', '💌', '😘', '🥰', '💋', '🌹', '💍']),
@@ -287,6 +291,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
 
   Future<void> _pickStickers() async {
     final plus = ref.read(isPlusProvider);
+    final friends = ref.read(pairModeProvider) == PairMode.friends;
     final emoji = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -294,7 +299,10 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
           children: [
-            for (final (name, isPlus, list) in _stickerPacks) ...[
+            for (final (name, isPlus, list) in [
+              if (friends) _friendStickers else _stickerPacks.first,
+              ..._stickerPacks.skip(1),
+            ]) ...[
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: Space.s),
                 child: Row(
@@ -473,6 +481,66 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
     return widget.inTab ? page : DiscardGuard(isDirty: () => _hasDraft, child: page);
   }
 
+  /// How tall the two option cards are together, in normal text.
+  static const _optionsHeight = 148.0;
+
+  /// The room a kind has between the header and the Send button. Taken from
+  /// the whole screen: opening the keyboard must not move the options.
+  double _roomFor(BuildContext context) {
+    final view = MediaQueryData.fromView(View.of(context));
+    const header = 156.0;
+    const sendButton = 14.0 + 56 + 14;
+    return MediaQuery.sizeOf(context).height -
+        view.viewPadding.vertical -
+        header -
+        30 * (context.textGrowth - 1) -
+        sendButton -
+        (widget.inTab ? NavDock.barHeight : 0);
+  }
+
+  /// A small phone, or big text: with the options in the way there is too
+  /// little left to draw on or to show the photo buttons. They then come at
+  /// the end of each kind's list, and only the Send button stays put.
+  bool _short(BuildContext context) => _roomFor(context) - _optionsHeight * context.textGrowth < 280;
+
+  /// "Also save to Memories" and "Send as a secret admirer".
+  Widget _options(String name) => Column(
+    children: [
+      _OptionCard(
+        title: 'Also save to Memories',
+        value: _saveToMemories,
+        onChanged: (v) => setState(() => _saveToMemories = v),
+      ),
+      // A stamped location gives the sender away, so no secrets there.
+      if (_type != ItemType.location) ...[
+        const SizedBox(height: 10),
+        _OptionCard(
+          title: 'Send as a secret admirer 🕵️',
+          subtitle: '$name won’t see it’s from you until you reveal it',
+          value: _secret,
+          onChanged: (v) => setState(() => _secret = v),
+        ),
+      ],
+    ],
+  );
+
+  /// The end of a kind's list on a short screen; nothing on a taller one.
+  Widget _optionsInList(BuildContext context) => _short(context)
+      ? Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 14), child: _options(ref.watch(partnerNameProvider)))
+      : const SizedBox.shrink();
+
+  /// Height of the pink start card of Photo and Location: up to [most], but
+  /// with the options below it still in view, or at least their top edge so
+  /// it's clear there is more. Never under [least].
+  double _startCard(BuildContext context, double room, {required double most, required double least, int options = 2}) {
+    var height = room - 32;
+    if (_short(context)) {
+      final whole = height - _optionsHeight * options / 2 * context.textGrowth;
+      height = whole >= least ? whole : height - 26;
+    }
+    return height.clamp(least, math.max(least, most));
+  }
+
   Widget _page(BuildContext context, String name, int? left) {
     return Scaffold(
       body: Column(
@@ -531,25 +599,11 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
           SafeArea(
             top: false,
             child: Padding(
-              // As a tab, clear the floating dock below.
-              padding: EdgeInsets.fromLTRB(20, 0, 20, widget.inTab ? 84 : 14),
+              // As a tab, the safe area includes the dock.
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
               child: Column(
                 children: [
-                  _OptionCard(
-                    title: 'Also save to Memories',
-                    value: _saveToMemories,
-                    onChanged: (v) => setState(() => _saveToMemories = v),
-                  ),
-                  // A stamped location gives the sender away, so no secrets there.
-                  if (_type != ItemType.location) ...[
-                    const SizedBox(height: 10),
-                    _OptionCard(
-                      title: 'Send as a secret admirer 🕵️',
-                      subtitle: '$name won’t see it’s from you until you reveal it',
-                      value: _secret,
-                      onChanged: (v) => setState(() => _secret = v),
-                    ),
-                  ],
+                  if (!_short(context)) _options(name),
                   const SizedBox(height: 14),
                   PillButton(
                     label: 'Send to $name’s widget',
@@ -656,11 +710,16 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
           // Pink "Share a moment" card with the mascot (Figma).
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            // Square, but no taller than the room above the options (the
-            // Send tab leaves space for the dock).
+            // Square, but no taller than the room there is.
             child: SizedBox(
-              height: math.max(260, math.min(MediaQuery.sizeOf(context).width - 40, room - 32)),
+              height: _startCard(
+                context,
+                room,
+                most: MediaQuery.sizeOf(context).width - 40,
+                least: 180 * math.min(context.textGrowth, 1.3),
+              ),
               child: Container(
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFF9CCB),
                   borderRadius: BorderRadius.circular(32),
@@ -672,26 +731,33 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     // Whole mascot (the progress one is cropped to peek from a card edge).
-                    Image.asset('assets/together/streak_mascot.png', width: 112, height: 124),
+                    _GivesWay(child: Image.asset('assets/together/streak_mascot.png', width: 112, height: 124)),
                     const SizedBox(height: 10),
-                    Text('Share a moment', style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 24)),
+                    FitText(
+                      'Share a moment',
+                      style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 24),
+                      alignment: Alignment.center,
+                    ),
                     const SizedBox(height: 18),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _SourceButton(
-                          icon: AppIcons.photoCamera,
-                          label: 'Camera',
-                          primary: true,
-                          onTap: () => _pick(ImageSource.camera),
-                        ),
-                        const SizedBox(width: 10),
-                        _SourceButton(
-                          icon: AppIcons.image,
-                          label: 'Gallery',
-                          onTap: () => _pick(ImageSource.gallery),
-                        ),
-                      ],
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _SourceButton(
+                            icon: AppIcons.photoCamera,
+                            label: 'Camera',
+                            primary: true,
+                            onTap: () => _pick(ImageSource.camera),
+                          ),
+                          const SizedBox(width: 10),
+                          _SourceButton(
+                            icon: AppIcons.image,
+                            label: 'Gallery',
+                            onTap: () => _pick(ImageSource.gallery),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -747,11 +813,17 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             ),
           ),
         ],
+        _optionsInList(context),
       ],
     );
   }
 
   Widget _noteTab() {
+    // The note is drawn at its full size and shown smaller when the field
+    // below it would be out of sight.
+    final full = MediaQuery.sizeOf(context).width - 64;
+    final room = _roomFor(context) - (_short(context) ? 0 : _optionsHeight * context.textGrowth);
+    final side = math.min(full, math.max(150, room - 40 - 60 * context.textGrowth)).toDouble();
     return ListView(
       // The violet header already covers the status bar.
       padding: EdgeInsets.zero,
@@ -760,22 +832,31 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
         // screen"). Only the note square inside is captured and sent.
         Padding(
           padding: const EdgeInsets.fromLTRB(32, 22, 32, 18),
-          child: Transform.rotate(
-            angle: -0.035,
-            child: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: context.cc.card,
-                borderRadius: BorderRadius.circular(26),
-                boxShadow: Theme.of(context).brightness == Brightness.dark ? null : softCardShadow,
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(18),
-                child: RepaintBoundary(
-                  key: _noteKey,
-                  child: NoteCard(
-                    text: _note.text,
-                    style: NoteStyle(bg: _noteBg, font: _noteFont),
+          child: Center(
+            child: Transform.rotate(
+              angle: -0.035,
+              child: Container(
+                width: side,
+                height: side,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: context.cc.card,
+                  borderRadius: BorderRadius.circular(26),
+                  boxShadow: Theme.of(context).brightness == Brightness.dark ? null : softCardShadow,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: FittedBox(
+                    child: SizedBox.square(
+                      dimension: full - 20,
+                      child: RepaintBoundary(
+                        key: _noteKey,
+                        child: NoteCard(
+                          text: _note.text,
+                          style: NoteStyle(bg: _noteBg, font: _noteFont),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -806,6 +887,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             ],
           ),
         ),
+        _optionsInList(context),
       ],
     );
   }
@@ -822,120 +904,121 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
     ];
     final photo = _doodlePhoto;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    // No scrolling here: drags on the canvas must draw. The colours and
-    // tools keep their natural height and the square canvas takes whatever
-    // room is left (Expanded + AspectRatio), so nothing can overflow.
-    return LayoutBuilder(
-      builder: (context, c) {
-        return Column(
-          children: [
-            // White drawing card (Figma "send doodle screen"); only the square
-            // inside is captured.
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
-                child: Center(
-                  child: AspectRatio(
-                    aspectRatio: 1,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: dark ? null : softCardShadow,
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(28),
-                        child: RepaintBoundary(
-                          key: _doodleKey,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              if (photo != null)
-                                Image.file(File(photo), fit: BoxFit.cover)
-                              else
-                                const ColoredBox(color: Colors.white),
-                              DoodleCanvas(controller: _doodle),
-                            ],
-                          ),
-                        ),
-                      ),
+    // White drawing card (Figma "send doodle screen"); only the square inside
+    // is captured.
+    final canvas = DecoratedBox(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), boxShadow: dark ? null : softCardShadow),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: RepaintBoundary(
+          key: _doodleKey,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (photo != null) Image.file(File(photo), fit: BoxFit.cover) else const ColoredBox(color: Colors.white),
+              DoodleCanvas(controller: _doodle),
+            ],
+          ),
+        ),
+      ),
+    );
+    final tools = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (final c in colors)
+                _PenSwatch(color: c, selected: !_doodle.eraser && _doodle.color == c, onTap: () => _doodle.setColor(c)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          // Tools in one white pill: size, pen / eraser, undo, photo.
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
+            decoration: BoxDecoration(
+              color: context.cc.card,
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: dark ? null : softCardShadow,
+            ),
+            child: Row(
+              children: [
+                AppIcon(AppIcons.notes, size: 21, color: context.cs.onSurface),
+                Expanded(
+                  child: SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      trackHeight: 5,
+                      activeTrackColor: Brand.royal,
+                      inactiveTrackColor: dark ? context.cs.surfaceContainerHigh : const Color(0xFFE4DDFB),
+                      thumbColor: Brand.royal,
+                      overlayColor: Brand.royal.withValues(alpha: 0.12),
+                      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+                      trackShape: const RoundedRectSliderTrackShape(),
+                    ),
+                    child: Slider(
+                      value: _doodle.width,
+                      min: 3,
+                      max: 24,
+                      onChanged: _doodle.setWidth,
+                      label: 'Pen size',
                     ),
                   ),
                 ),
-              ),
+                _ToolButton(
+                  tooltip: 'Eraser',
+                  icon: _doodle.eraser ? AppIcons.autoFixHigh : AppIcons.edit,
+                  active: _doodle.eraser,
+                  onTap: _doodle.toggleEraser,
+                ),
+                _ToolButton(tooltip: 'Undo', icon: AppIcons.undo, onTap: _doodle.isEmpty ? null : _doodle.undo),
+                _ToolButton(
+                  tooltip: photo == null ? 'Draw over a photo' : 'Remove photo',
+                  icon: photo == null ? AppIcons.image : AppIcons.hideImage,
+                  onTap: () =>
+                      photo == null ? _pick(ImageSource.gallery, forDoodle: true) : setState(() => _doodlePhoto = null),
+                ),
+              ],
             ),
+          ),
+          const SizedBox(height: 14),
+        ],
+      ),
+    );
+    const around = EdgeInsets.fromLTRB(20, 16, 20, 14);
+    return LayoutBuilder(
+      builder: (context, c) {
+        // The colours and tools keep their natural height and the square
+        // canvas takes whatever room is left, so nothing can overflow.
+        if (!_short(context)) {
+          return Column(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: around,
+                  child: Center(child: AspectRatio(aspectRatio: 1, child: canvas)),
+                ),
+              ),
+              tools,
+            ],
+          );
+        }
+        // Too short for that: a canvas big enough to draw on, and the rest
+        // scrolls (the canvas keeps the drags that start on it).
+        final side = (c.maxHeight - 182).clamp(200.0, math.max<double>(200, c.maxWidth - 40));
+        return ListView(
+          // The violet header already covers the status bar.
+          padding: EdgeInsets.zero,
+          children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      for (final c in colors)
-                        _PenSwatch(
-                          color: c,
-                          selected: !_doodle.eraser && _doodle.color == c,
-                          onTap: () => _doodle.setColor(c),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  // Tools in one white pill: size, pen / eraser, undo, photo.
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
-                    decoration: BoxDecoration(
-                      color: context.cc.card,
-                      borderRadius: BorderRadius.circular(999),
-                      boxShadow: dark ? null : softCardShadow,
-                    ),
-                    child: Row(
-                      children: [
-                        AppIcon(AppIcons.notes, size: 21, color: context.cs.onSurface),
-                        Expanded(
-                          child: SliderTheme(
-                            data: SliderTheme.of(context).copyWith(
-                              trackHeight: 5,
-                              activeTrackColor: Brand.royal,
-                              inactiveTrackColor: dark ? context.cs.surfaceContainerHigh : const Color(0xFFE4DDFB),
-                              thumbColor: Brand.royal,
-                              overlayColor: Brand.royal.withValues(alpha: 0.12),
-                              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
-                              trackShape: const RoundedRectSliderTrackShape(),
-                            ),
-                            child: Slider(
-                              value: _doodle.width,
-                              min: 3,
-                              max: 24,
-                              onChanged: _doodle.setWidth,
-                              label: 'Pen size',
-                            ),
-                          ),
-                        ),
-                        _ToolButton(
-                          tooltip: 'Eraser',
-                          icon: _doodle.eraser ? AppIcons.autoFixHigh : AppIcons.edit,
-                          active: _doodle.eraser,
-                          onTap: _doodle.toggleEraser,
-                        ),
-                        _ToolButton(
-                          tooltip: 'Undo',
-                          icon: AppIcons.undo,
-                          onTap: _doodle.isEmpty ? null : _doodle.undo,
-                        ),
-                        _ToolButton(
-                          tooltip: photo == null ? 'Draw over a photo' : 'Remove photo',
-                          icon: photo == null ? AppIcons.image : AppIcons.hideImage,
-                          onTap: () => photo == null
-                              ? _pick(ImageSource.gallery, forDoodle: true)
-                              : setState(() => _doodlePhoto = null),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                ],
+              padding: around,
+              child: Center(
+                child: SizedBox.square(dimension: side, child: canvas),
               ),
             ),
+            tools,
+            _optionsInList(context),
           ],
         );
       },
@@ -945,81 +1028,94 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   Widget _locationTab() {
     final photo = _locPhoto;
     if (photo == null) {
-      return ListView(
-        // The violet header already covers the status bar.
-        padding: EdgeInsets.zero,
-        children: [
-          // Pink card with the mascot and a pin badge (Figma "send location").
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            child: AspectRatio(
-              aspectRatio: 0.92,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF9CCB),
-                  borderRadius: BorderRadius.circular(32),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x40FF5C9E), blurRadius: 30, offset: Offset(0, 16), spreadRadius: -12),
-                  ],
+      return LayoutBuilder(
+        builder: (context, c) => ListView(
+          // The violet header already covers the status bar.
+          padding: EdgeInsets.zero,
+          children: [
+            // Pink card with the mascot and a pin badge (Figma "send location").
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              child: SizedBox(
+                height: _startCard(
+                  context,
+                  c.maxHeight,
+                  most: (c.maxWidth - 40) / 0.92,
+                  least: 216 * context.textGrowth,
+                  options: 1,
                 ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 140,
-                      height: 128,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        alignment: Alignment.center,
-                        children: [
-                          Image.asset('assets/together/streak_mascot.png', width: 104, height: 115),
-                          Positioned(
-                            right: 6,
-                            top: 0,
-                            child: Container(
-                              width: 42,
-                              height: 42,
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: [BoxShadow(color: Color(0x33C2185B), blurRadius: 10, offset: Offset(0, 4))],
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF9CCB),
+                    borderRadius: BorderRadius.circular(32),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x40FF5C9E), blurRadius: 30, offset: Offset(0, 16), spreadRadius: -12),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _GivesWay(
+                        child: SizedBox(
+                          width: 140,
+                          height: 128,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            alignment: Alignment.center,
+                            children: [
+                              Image.asset('assets/together/streak_mascot.png', width: 104, height: 115),
+                              Positioned(
+                                right: 6,
+                                top: 0,
+                                child: Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    boxShadow: [
+                                      BoxShadow(color: Color(0x33C2185B), blurRadius: 10, offset: Offset(0, 4)),
+                                    ],
+                                  ),
+                                  child: AppIcon(AppIcons.locationOn, size: 23, color: SoftTone.pink.ink(context)),
+                                ),
                               ),
-                              child: AppIcon(AppIcons.locationOn, size: 23, color: SoftTone.pink.ink(context)),
-                            ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Show where you are',
-                      textAlign: TextAlign.center,
-                      style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 24),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Snap a photo — we’ll stamp it with your place and time.',
-                      textAlign: TextAlign.center,
-                      style: context.tt.bodyMedium?.copyWith(color: Brand.ink.withValues(alpha: 0.85)),
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: 190,
-                      child: PillButton(
-                        label: 'Open camera',
-                        icon: AppIcons.photoCamera,
-                        height: 50,
-                        loading: _locating,
-                        onPressed: _captureLocation,
+                      const SizedBox(height: 12),
+                      Text(
+                        'Show where you are',
+                        textAlign: TextAlign.center,
+                        style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 24),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      Text(
+                        'Snap a photo — we’ll stamp it with your place and time.',
+                        textAlign: TextAlign.center,
+                        style: context.tt.bodyMedium?.copyWith(color: Brand.ink.withValues(alpha: 0.85)),
+                      ),
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        width: 190,
+                        child: PillButton(
+                          label: 'Open camera',
+                          icon: AppIcons.photoCamera,
+                          height: 50,
+                          loading: _locating,
+                          onPressed: _captureLocation,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+            _optionsInList(context),
+          ],
+        ),
       );
     }
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -1086,9 +1182,26 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             ],
           ),
         ),
+        _optionsInList(context),
       ],
     );
   }
+}
+
+/// The mascot on a start card: it shrinks when the card is short, so the
+/// words and buttons always fit, and goes when it would be tiny.
+class _GivesWay extends StatelessWidget {
+  const _GivesWay({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Flexible(
+    child: LayoutBuilder(
+      builder: (_, room) =>
+          room.maxHeight < 40 ? const SizedBox.shrink() : FittedBox(fit: BoxFit.scaleDown, child: child),
+    ),
+  );
 }
 
 /// Place stamp under a location photo: pink pin tile, place, coordinates
@@ -1542,12 +1655,14 @@ class _FontPicker extends StatelessWidget {
                           const AppIcon(AppIcons.check, size: 17, color: Colors.white),
                           const SizedBox(width: 4),
                         ],
-                        Text(
-                          label,
-                          style: context.tt.labelLarge?.copyWith(
-                            fontFamily: family,
-                            fontWeight: FontWeight.w700,
-                            color: selected == id ? Colors.white : context.cs.onSurface,
+                        Flexible(
+                          child: FitText(
+                            label,
+                            style: context.tt.labelLarge?.copyWith(
+                              fontFamily: family,
+                              fontWeight: FontWeight.w700,
+                              color: selected == id ? Colors.white : context.cs.onSurface,
+                            ),
                           ),
                         ),
                       ],

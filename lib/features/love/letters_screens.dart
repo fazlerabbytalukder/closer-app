@@ -53,7 +53,8 @@ class LettersScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      floatingActionButton: _WriteButton(onTap: () => context.push('/letters/write')),
+      // With no letters yet, the button is on the card.
+      floatingActionButton: letters.isEmpty ? null : _WriteButton(onTap: () => context.push('/letters/write')),
       body: Column(
         children: [
           const PlainPageHeader(title: 'Letters from the future', boxed: true),

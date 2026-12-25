@@ -337,10 +337,10 @@ class _MomentRow extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: context.cc.card,
-                    border: Border.all(color: _timelinePink, width: 2),
+                    border: Border.all(color: inkOn(context, _timelinePink), width: 2),
                   ),
                   child: icon != null
-                      ? AppIcon(icon, size: 20, color: _timelinePink)
+                      ? AppIcon(icon, size: 20, color: inkOn(context, _timelinePink))
                       : Text(m.emoji, style: const TextStyle(fontSize: 18)),
                 ),
                 if (!last)
@@ -861,7 +861,7 @@ class _DateCard extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(15)),
-                child: const AppIcon(AppIcons.calendarToday, size: 20, color: _timelinePink),
+                child: AppIcon(AppIcons.calendarToday, size: 20, color: inkOn(context, _timelinePink)),
               ),
               const SizedBox(width: 12),
               Expanded(

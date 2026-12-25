@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 class Stroke {
@@ -69,10 +70,17 @@ class DoodleCanvas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
+    return RawGestureDetector(
       behavior: HitTestBehavior.opaque,
-      onPanStart: enabled ? (d) => controller.start(d.localPosition) : null,
-      onPanUpdate: enabled ? (d) => controller.extend(d.localPosition) : null,
+      gestures: {
+        if (enabled)
+          _DrawRecognizer: GestureRecognizerFactoryWithHandlers<_DrawRecognizer>(
+            _DrawRecognizer.new,
+            (r) => r
+              ..onStart = ((d) => controller.start(d.localPosition))
+              ..onUpdate = ((d) => controller.extend(d.localPosition)),
+          ),
+      },
       child: ListenableBuilder(
         listenable: controller,
         builder: (_, _) => CustomPaint(
@@ -82,6 +90,14 @@ class DoodleCanvas extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Takes a drag sooner than a list does: on a short screen the canvas sits in
+/// one, and drawing downwards must not scroll it.
+class _DrawRecognizer extends PanGestureRecognizer {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) =>
+      globalDistanceMoved.abs() > 2;
 }
 
 class _DoodlePainter extends CustomPainter {

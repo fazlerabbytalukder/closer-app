@@ -14,10 +14,12 @@
     <string name="widget_partner_fallback">your person</string>
     <string name="widget_countdown_empty">Add a date in Duosy</string>
     <string name="widget_countdown_chip">💕 Next date</string>
+    <string name="widget_countdown_chip_friends">🎉 Next up</string>
     <string name="widget_countdown_today">Today! 🎉</string>
     <string name="widget_streak">🔥 %1$s day streak</string>
     <string name="widget_streak_start">Start your streak today 🌱</string>
     <string name="widget_plant_chip">🌱 Our love plant</string>
+    <string name="widget_plant_chip_friends">🌱 Our streak plant</string>
     <string name="widget_plant_wilted">Needs some love 💧</string>
     <string name="widget_photo_cd">Latest photo from %1$s</string>
     <string name="widget_plant_cd">Your shared plant</string>

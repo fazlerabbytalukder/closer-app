@@ -100,7 +100,9 @@ class CountdownWidget : GlanceAppWidget() {
                     EmojiBubble(emoji, palette, size = 68.dp, emojiSize = 32.sp)
                     Spacer(GlanceModifier.width(14.dp))
                     Column(modifier = GlanceModifier.defaultWeight()) {
-                        Chip(context.getString(R.string.widget_countdown_chip), palette)
+                        val friends = prefs.str(WidgetKeys.MODE) == "friends"
+                        val chip = if (friends) R.string.widget_countdown_chip_friends else R.string.widget_countdown_chip
+                        Chip(context.getString(chip), palette)
                         Row(verticalAlignment = Alignment.Bottom) {
                             BigNumber(days, palette, 44)
                             Spacer(GlanceModifier.width(6.dp))

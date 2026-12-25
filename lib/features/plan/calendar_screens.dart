@@ -831,6 +831,18 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     '📅',
   ];
 
+  /// Best friends get no couple and no ring.
+  List<String> get _emojisForUs => ref.read(pairModeProvider) == PairMode.friends
+      ? [
+          for (final e in _emojis)
+            switch (e) {
+              '💑' => '👯',
+              '💍' => '🏆',
+              _ => e,
+            },
+        ]
+      : _emojis;
+
   /// Reminder presets, in minutes before the moment.
   static const _remindPresets = [0, 5, 15, 30, 60, 120, 1440, 2880, 4320, 10080];
 
@@ -1278,7 +1290,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                       child: ListView(
                         scrollDirection: Axis.horizontal,
                         children: [
-                          for (final e in _emojis)
+                          for (final e in _emojisForUs)
                             GestureDetector(
                               onTap: () => setState(() => _emoji = e),
                               child: Container(

@@ -96,7 +96,8 @@ class MemoriesScreen extends ConsumerWidget {
             ),
             if (items.isEmpty)
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 130),
+                // The bottom padding here includes the dock.
+                padding: EdgeInsets.fromLTRB(20, 22, 20, MediaQuery.paddingOf(context).bottom + 22),
                 sliver: SliverToBoxAdapter(child: _EmptyScrapbook(onSend: () => context.go('/compose'))),
               )
             else ...[
@@ -287,6 +288,10 @@ class _EmptyScrapbook extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final mq = MediaQuery.of(context);
+    // On a short screen the picture gives way, so the button isn't left
+    // behind the dock. 354 is everything else, from the status bar down.
+    final picture = (mq.size.height - mq.padding.vertical - 354 - 12).clamp(108.0, 178.0);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 22),
       decoration: BoxDecoration(
@@ -297,29 +302,33 @@ class _EmptyScrapbook extends StatelessWidget {
       child: Column(
         children: [
           Container(
-            height: 178,
+            height: picture,
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(vertical: 8),
             decoration: BoxDecoration(
               color: dark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF3EEFF),
               borderRadius: BorderRadius.circular(22),
             ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _SampleNote(
-                  text: 'Haha I love this 😂',
-                  colors: [Color(0xFFC4F0CD), Color(0xFF86D197)],
-                  ink: Color(0xFF143F20),
-                  tilt: -0.07,
-                ),
-                SizedBox(width: 6),
-                _SampleNote(
-                  text: 'Love it 😍',
-                  colors: [Color(0xFFFFD0DB), Color(0xFFFF9FB6)],
-                  ink: Color(0xFF5A0F2A),
-                  tilt: 0.06,
-                  reaction: '😘',
-                ),
-              ],
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                children: [
+                  _SampleNote(
+                    text: 'Haha I love this 😂',
+                    colors: [Color(0xFFC4F0CD), Color(0xFF86D197)],
+                    ink: Color(0xFF143F20),
+                    tilt: -0.07,
+                  ),
+                  SizedBox(width: 6),
+                  _SampleNote(
+                    text: 'Love it 😍',
+                    colors: [Color(0xFFFFD0DB), Color(0xFFFF9FB6)],
+                    ink: Color(0xFF5A0F2A),
+                    tilt: 0.06,
+                    reaction: '😘',
+                  ),
+                ],
+              ),
             ),
           ).animate().fadeIn(duration: 400.ms).moveY(begin: 10, end: 0, curve: Curves.easeOutCubic),
           const SizedBox(height: 22),

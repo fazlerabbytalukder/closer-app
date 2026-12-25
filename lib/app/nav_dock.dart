@@ -18,6 +18,9 @@ class NavDock extends StatefulWidget {
   /// The Send button's slot.
   static const sendSlot = 2;
 
+  /// Without the phone's own bar below it.
+  static const barHeight = _Dims.height;
+
   static const _tabs = [
     _Tab(AppIcons.home, AppIcons.homeFilled, 'Home'),
     _Tab(AppIcons.favorite, AppIcons.favoriteFilled, 'Together'),

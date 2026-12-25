@@ -241,6 +241,7 @@ class InsightsScreen extends ConsumerWidget {
                   streak: d.pair.streak.count,
                   best: d.pair.streak.best,
                   taps: d.pair.stats.tapsSent,
+                  friends: !couple,
                 ),
                 _Milestones(d: d, name: name),
                 const _SectionTitle('Time together, week by week'),
@@ -324,12 +325,19 @@ class _Panel extends StatelessWidget {
 /// Pink hero: the day count, streak and love-tap pills, and the mascot
 /// peeking in from the bottom right.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.tally, required this.streak, required this.best, required this.taps});
+  const _Hero({
+    required this.tally,
+    required this.streak,
+    required this.best,
+    required this.taps,
+    required this.friends,
+  });
 
   final DayTally tally;
   final int streak;
   final int best;
   final int taps;
+  final bool friends;
 
   @override
   Widget build(BuildContext context) {
@@ -379,7 +387,7 @@ class _Hero extends StatelessWidget {
                     _HeroPill(
                       icon: AppIcons.favoriteFilled,
                       iconColor: const Color(0xFFC2185B),
-                      label: '$taps love tap${taps == 1 ? '' : 's'}',
+                      label: '$taps ${friends ? 'heart' : 'love'} tap${taps == 1 ? '' : 's'}',
                     ),
                   ],
                 ),
@@ -576,7 +584,7 @@ class _MilestoneCard extends StatelessWidget {
                 child: AppIcon(
                   icon,
                   size: 20,
-                  color: reached ? pink : (dark ? Colors.white70 : Brand.grey700),
+                  color: reached ? inkOn(context, pink) : (dark ? Colors.white70 : Brand.grey700),
                   twoTone: true,
                 ),
               ),
@@ -683,7 +691,7 @@ class _WeeklyChart extends StatelessWidget {
             ),
           const SizedBox(height: 2),
           Text(
-            'Photos, notes, messages, love notes, goodnights and finished to-dos',
+            'Photos, notes, messages, ${d.pair.mode == PairMode.friends ? 'letters' : 'love notes'}, goodnights and finished to-dos',
             style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: context.cc.muted),
           ),
           const SizedBox(height: 18),
@@ -1071,7 +1079,7 @@ class _Numbers extends StatelessWidget {
     final missThem = avgMiss(d.partner);
     final tiles = [
       (AppIcons.photoCamera, SoftTone.pink, '${s.itemsSent}', 'photos, notes & doodles'),
-      (AppIcons.favorite, SoftTone.pink, '${s.tapsSent}', 'love taps'),
+      (AppIcons.favorite, SoftTone.pink, '${s.tapsSent}', d.pair.mode == PairMode.friends ? 'heart taps' : 'love taps'),
       (AppIcons.wbSunny, SoftTone.yellow, '${s.questionsAnswered}', 'questions answered together'),
       (
         AppIcons.trackChanges,

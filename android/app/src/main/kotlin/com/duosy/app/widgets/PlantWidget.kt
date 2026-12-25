@@ -110,7 +110,9 @@ class PlantWidget : GlanceAppWidget() {
                     }
                     Spacer(GlanceModifier.width(14.dp))
                     Column(modifier = GlanceModifier.defaultWeight()) {
-                        Chip(context.getString(R.string.widget_plant_chip), palette)
+                        val friends = prefs.str(WidgetKeys.MODE) == "friends"
+                        val chip = if (friends) R.string.widget_plant_chip_friends else R.string.widget_plant_chip
+                        Chip(context.getString(chip), palette)
                         Spacer(GlanceModifier.height(6.dp))
                         Text(
                             text = streakText,

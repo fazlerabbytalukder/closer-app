@@ -185,11 +185,8 @@ class _MyShrine extends ConsumerWidget {
     final name = ref.watch(partnerNameProvider);
     if (me == null) return const SizedBox.shrink();
     final shrine = ref.watch(shrinesProvider).value?[me] ?? Shrine(ownerUid: me);
-    return _ShrineView(
-      shrine: shrine,
-      heading: shrine.title.isEmpty ? 'For $name, with love' : shrine.title,
-      editable: true,
-    );
+    final heading = ref.watch(pairModeProvider) == PairMode.friends ? 'For $name, my bestie' : 'For $name, with love';
+    return _ShrineView(shrine: shrine, heading: shrine.title.isEmpty ? heading : shrine.title, editable: true);
   }
 }
 

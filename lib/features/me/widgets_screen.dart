@@ -1,5 +1,6 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
+import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
@@ -35,6 +36,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     final plus = ref.watch(isPlusProvider);
     final canPin = ref.watch(_canPinProvider).value ?? false;
     final name = ref.watch(partnerNameProvider);
+    final friends = ref.watch(pairModeProvider) == PairMode.friends;
     final current = ref.watch(myWidgetThemeProvider);
     final shown = _preview ?? current;
 
@@ -49,7 +51,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
 
     final widgets = [
       _WidgetInfo(
-        title: 'Love photo',
+        title: friends ? 'Latest photo' : 'Love photo',
         subtitle: '$name’s latest photo, note or doodle',
         sizes: 'S · M · L',
         preview: PhotoWidgetPreview(themeId: shown),
@@ -63,7 +65,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
         onAdd: () => pin(WidgetReceivers.countdown),
       ),
       _WidgetInfo(
-        title: 'Love plant',
+        title: friends ? 'Streak plant' : 'Love plant',
         subtitle: 'Your shared plant and streak',
         sizes: 'S · M',
         preview: PlantWidgetPreview(themeId: shown),

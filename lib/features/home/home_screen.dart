@@ -953,7 +953,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    'Love tap',
+                                    ref.watch(pairModeProvider) == PairMode.friends ? 'Heart tap' : 'Love tap',
                                     style: context.tt.labelMedium?.copyWith(
                                       color: inkOn(context, const Color(0xFFB0124F)),
                                     ),

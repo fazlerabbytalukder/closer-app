@@ -185,7 +185,7 @@ class PartnerProfileScreen extends ConsumerWidget {
                             ),
                           _Action(
                             icon: AppIcons.favorite,
-                            label: 'Send love',
+                            label: ref.watch(pairModeProvider) == PairMode.friends ? 'Send a snap' : 'Send love',
                             tone: SoftTone.pink,
                             onTap: () => context.go('/compose'),
                           ),

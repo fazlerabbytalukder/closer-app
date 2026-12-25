@@ -676,40 +676,49 @@ class QuestionPacksScreen extends ConsumerWidget {
         children: [
           const PlainPageHeader(title: 'Question packs'),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              children: [
+            child: CustomScrollView(
+              slivers: [
                 // All packs in one white card, split by hairlines.
-                Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: context.cc.card,
-                    borderRadius: BorderRadius.circular(26),
-                    boxShadow: dark ? null : softCardShadow,
-                  ),
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: Column(
-                      children: [
-                        for (final (i, p) in packs.indexed) ...[
-                          if (i > 0) Divider(height: 1, color: context.cs.outlineVariant.withValues(alpha: 0.5)),
-                          _PackRow(
-                            pack: p,
-                            look: _look(p.id),
-                            selected: current == p.id,
-                            progress: pair?.packProgress(p.id, perYear: p.questions.length),
-                            locked: p.plus && !plus,
-                            onTap: () => choose(p, locked: p.plus && !plus),
-                          ),
-                        ],
-                      ],
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                  sliver: SliverToBoxAdapter(
+                    child: Container(
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        color: context.cc.card,
+                        borderRadius: BorderRadius.circular(26),
+                        boxShadow: dark ? null : softCardShadow,
+                      ),
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: Column(
+                          children: [
+                            for (final (i, p) in packs.indexed) ...[
+                              if (i > 0) Divider(height: 1, color: context.cs.outlineVariant.withValues(alpha: 0.5)),
+                              _PackRow(
+                                pack: p,
+                                look: _look(p.id),
+                                selected: current == p.id,
+                                progress: pair?.packProgress(p.id, perYear: p.questions.length),
+                                locked: p.plus && !plus,
+                                onTap: () => choose(p, locked: p.plus && !plus),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
+                ),
+                // At the bottom of the screen, or after the last pack when
+                // the packs need all the room.
+                const SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Align(alignment: Alignment.bottomCenter, child: PeekingMascots()),
                 ),
               ],
             ),
           ),
-          const PeekingMascots(),
         ],
       ),
     );

@@ -39,13 +39,16 @@ void _openLink(String url) {
 ///
 /// Our own design in the app's Figma style (no frame for this screen):
 /// light header, a white pill tab switch, tinted category pills, white wish
-/// cards with tinted action pills, and a floating "Add a wish" pill.
+/// cards with tinted action pills, and a floating "Add a wish" pill (on the
+/// card itself while there are no shared wishes).
 class WishlistScreen extends ConsumerWidget {
   const WishlistScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(wishesProvider).hasValue) return const SkeletonScaffold(title: 'Wishlist');
+    // An empty list has the button on its card.
+    final empty = ref.watch(wishesProvider).requireValue.every((w) => w.isGift);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     return DefaultTabController(
       length: 2,
@@ -69,6 +72,7 @@ class WishlistScreen extends ConsumerWidget {
                     animation: tabs,
                     builder: (ctx, _) {
                       final gifts = tabs.index == 1;
+                      if (empty && !gifts) return const SizedBox.shrink();
                       return _AddWishButton(
                         gifts: gifts,
                         onTap: () => ctx.push('/wishlist/edit${gifts ? '?category=gift' : ''}').ignore(),
@@ -150,7 +154,8 @@ class _TogetherState extends ConsumerState<_Together> {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return ListView(
-      padding: EdgeInsets.fromLTRB(0, 8, 0, bottomInset + 100),
+      // Below the last card there's room for the floating button, if it's there.
+      padding: EdgeInsets.fromLTRB(0, 8, 0, bottomInset + (wishes.isEmpty ? 24 : 100)),
       children: [
         if (wishes.isNotEmpty) ...[
           SizedBox(
@@ -599,8 +604,15 @@ class _EmptyTogether extends StatelessWidget {
               textAlign: TextAlign.center,
               style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.4),
             ),
-            const SizedBox(height: 20),
-            Text('Start with…', style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cc.muted)),
+            const SizedBox(height: 18),
+            PillButton(
+              label: 'Add a wish',
+              icon: AppIcons.add,
+              height: 52,
+              onPressed: () => context.push('/wishlist/edit'),
+            ),
+            const SizedBox(height: 18),
+            Text('Or start with…', style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cc.muted)),
             const SizedBox(height: 10),
             Wrap(
               alignment: WrapAlignment.center,
