@@ -11,6 +11,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsAnimation
 import com.duosy.app.work.WidgetRefreshWorker
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -27,6 +30,29 @@ class MainActivity : FlutterActivity() {
         // Keep the periodic + midnight widget refresh armed (idempotent, KEEP policy).
         WidgetRefreshWorker.schedule(this)
         ensureCallChannel()
+        refreshInsetsAfterKeyboard()
+    }
+
+    /**
+     * When a keyboard animation ends, Flutter puts back the insets it saved
+     * for it. Coming back from Home with the keyboard up, those are old ones,
+     * with the keyboard still in them, so its space stayed empty on every
+     * screen. Asking for the real ones once more puts that right.
+     */
+    private fun refreshInsetsAfterKeyboard() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val content = findViewById<View>(android.R.id.content) ?: return
+        content.setWindowInsetsAnimationCallback(
+            object : WindowInsetsAnimation.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                override fun onProgress(insets: WindowInsets, running: MutableList<WindowInsetsAnimation>) = insets
+
+                override fun onEnd(animation: WindowInsetsAnimation) {
+                    if (animation.typeMask and WindowInsets.Type.ime() == 0) return
+                    // Posted: this is told before Flutter's own view is.
+                    content.post { content.requestApplyInsets() }
+                }
+            },
+        )
     }
 
     /**

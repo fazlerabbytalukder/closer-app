@@ -163,6 +163,10 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- Pushes Android shows by itself: without it, the launcher icon turns into a plain dot. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_closer" />
         <!-- Calls are off for the launch: no call service (with calls back:
              android:foregroundServiceType="phoneCall|microphone" and
              tools:replace="android:foregroundServiceType" instead). -->
