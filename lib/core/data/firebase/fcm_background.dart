@@ -182,6 +182,8 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
         // App open: LiveSync sets them from the events it watches.
         if (!foreground) await _syncEventAlarms('${data['pairId'] ?? ''}');
       default:
+        // They planned something: set its pop-up here, with the app closed.
+        if (!foreground && data.containsKey('eventId')) await _syncEventAlarms('${data['pairId'] ?? ''}');
         // Notification messages are shown by Android in the background. In
         // the foreground Android shows nothing, so hand them to the app.
         final title = message.notification?.title;
@@ -608,15 +610,12 @@ Future<void> _ensurePlugin() async {
   _pluginReady = true;
 }
 
-/// Sets this phone's calendar alarms from the pair's alarm events, with the
+/// Sets this phone's calendar alarms and pop-ups from the pair's events, with the
 /// app closed (the partner added or moved one).
 Future<void> _syncEventAlarms(String pairId) async {
   if (pairId.isEmpty || FirebaseAuth.instance.currentUser == null) return;
   try {
-    final q = await FirebaseFirestore.instance
-        .collection('pairs/$pairId/countdowns')
-        .where('alarm', isEqualTo: true)
-        .get();
+    final q = await FirebaseFirestore.instance.collection('pairs/$pairId/countdowns').get();
     await _ensurePlugin();
     await EventAlarms.sync([
       for (final d in q.docs) Countdown.fromJson(d.id, d.data()),

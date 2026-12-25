@@ -956,7 +956,7 @@ describe("emoji older phones can't draw", () => {
 });
 
 describe("calendar alarms", () => {
-  test("only writes that move an alarm wake the phones", () => {
+  test("only writes that move an alarm or a pop-up wake the phones", () => {
     const {alarmChanged} = require("../lib/shared.js");
     const e = {title: "Dinner", alarm: true, date: 1, remindMinutesBefore: 30};
     assert.equal(alarmChanged(undefined, e), true);
@@ -965,7 +965,12 @@ describe("calendar alarms", () => {
     assert.equal(alarmChanged(e, {...e, alarm: false}), true);
     // A note or a rating changes no alarm.
     assert.equal(alarmChanged(e, {...e, note: "bring flowers"}), false);
-    assert.equal(alarmChanged({...e, alarm: false}, {...e, alarm: false, date: 2}), false);
+    // Without an alarm it still opens a pop-up at its time.
+    const quiet = {...e, alarm: false};
+    assert.equal(alarmChanged(quiet, {...quiet, date: 2}), true);
+    assert.equal(alarmChanged(undefined, quiet), true);
+    assert.equal(alarmChanged(quiet, {...quiet, place: "Luigi's"}), true);
+    assert.equal(alarmChanged(quiet, {...quiet, ratings: {a: 5}}), false);
   });
 });
 

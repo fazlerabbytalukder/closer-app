@@ -167,6 +167,9 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
         } else if (uri.scheme == 'closer' && uri.host == 'chat') {
           // Chat-head notification / "Open in Duosy" from the bubble.
           open('/chat');
+        } else if (uri.scheme == 'closer' && uri.host == 'moment') {
+          // "Open Duosy" on an event's pop-up.
+          open('/calendar');
         }
       }
 

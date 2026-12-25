@@ -14,6 +14,7 @@ import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/me/partner_profile_screen.dart';
+import 'package:closer_app/features/plan/event_popup_notice.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,6 +60,7 @@ class HomeScreen extends ConsumerWidget {
                 children: [
                   const _FailedBanner(),
                   const _QueuedBanner(),
+                  const EventPopupNotice(),
                   _ProgressCard(me: me, pair: pair, name: name),
                   _Rituals(me: me, pair: pair, name: name),
                   const _LoveInbox(),

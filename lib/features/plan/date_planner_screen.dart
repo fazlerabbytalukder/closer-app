@@ -7,6 +7,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/plan/calendar_screens.dart';
+import 'package:closer_app/features/plan/event_popup_notice.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -198,6 +199,7 @@ class DatePlannerScreen extends ConsumerWidget {
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset + 100),
                   children: [
+                    const EventPopupNotice(),
                     _GoalCard(goal: goal, events: events, now: now, onEdit: () => _setGoal(context, ref, goal)),
                     const SizedBox(height: 14),
                     IntrinsicHeight(

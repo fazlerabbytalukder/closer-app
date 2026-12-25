@@ -38,11 +38,9 @@ final liveSyncProvider = Provider<LiveSync>((ref) {
     ..listen(messagesProvider, (_, _) => sync.syncMedia(), fireImmediately: true)
     ..listen(goodnightsProvider, (_, _) => sync.onChange())
     ..listen(widgetThemeTrialProvider, (_, _) => sync.onChange())
-    // Calendar reminders that ring as an alarm, set on this phone. Only
-    // once loaded: an empty list while loading would cancel them all.
-    ..listen(eventsProvider, (_, next) {
-      final events = next.value;
-      if (next.hasValue && events != null) unawaited(EventAlarms.sync(events, ref.read(prefsProvider)));
+    // Calendar pop-ups, and reminders that ring as an alarm, set on this phone.
+    ..listen(eventsToRingProvider, (_, events) {
+      if (events != null) unawaited(EventAlarms.sync(events, ref.read(prefsProvider)));
     }, fireImmediately: true)
     // Left this pair (unpaired, paired again, signed out, another account):
     // the chat head and its conversation shortcut with that person go, and
@@ -71,6 +69,19 @@ final liveSyncProvider = Provider<LiveSync>((ref) {
   });
   ref.onDispose(timer.cancel);
   return sync;
+});
+
+/// The events whose pop-ups and alarms this phone has set. Null until it's
+/// known who's in and what they planned: [eventsProvider] is empty while that
+/// loads, and that would stop an alarm that's ringing or was put off.
+final eventsToRingProvider = Provider<List<Countdown>?>((ref) {
+  final me = ref.watch(meProvider).value;
+  if (me == null) return null;
+  if (me.pairId == null) return const [];
+  return switch (ref.watch(eventsProvider)) {
+    AsyncData(:final value, isLoading: false) => value,
+    _ => null,
+  };
 });
 
 class LiveSync {

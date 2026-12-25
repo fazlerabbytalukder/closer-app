@@ -59,20 +59,22 @@ export const onEventCreated = onDocumentCreated(
   },
 );
 
-/** What decides when a calendar alarm rings, and what it says. */
-const ALARM_FIELDS = ["alarm", "date", "dateKey", "hasTime", "remindMinutesBefore", "repeatsYearly", "done", "title", "emoji"];
+/** What decides when an event's alarm and pop-up come, and what they say. */
+const ALARM_FIELDS = [
+  "alarm", "date", "dateKey", "hasTime", "remindMinutesBefore", "repeatsYearly", "done", "title", "emoji",
+  "category", "place", "isVirtual",
+];
 
-/** Whether an event write changes either phone's alarms. */
+/** Whether an event write changes either phone's alarms or pop-ups. */
 export function alarmChanged(before: DocumentData | undefined, after: DocumentData | undefined): boolean {
-  if (before?.alarm !== true && after?.alarm !== true) return false;
   if (!before || !after) return true;
   return ALARM_FIELDS.some((k) => JSON.stringify(before[k] ?? null) !== JSON.stringify(after[k] ?? null));
 }
 
 /**
- * An event that rings as an alarm was added, moved or removed: both phones
- * set their alarms again (a silent push, so it works with the app closed;
- * fcm_background.dart reads the pair's alarm events).
+ * An event was added, moved or removed: both phones set their alarms and
+ * pop-ups again (a silent push, so it works with the app closed;
+ * fcm_background.dart reads the pair's events).
  */
 export const onEventAlarmWritten = onDocumentWritten(
   {document: "pairs/{pairId}/countdowns/{eventId}", region: REGION},

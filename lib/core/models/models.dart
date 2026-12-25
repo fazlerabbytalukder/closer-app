@@ -1412,6 +1412,23 @@ class Countdown {
     return null;
   }
 
+  /// When it begins, for the pop-up at its moment: the next time, or one that
+  /// began up to [late] ago (all-day ones at [alarmHourAllDay]). Null when
+  /// it's done, or a one-off has passed.
+  DateTime? beginsAt(DateTime now, {Duration late = Duration.zero}) {
+    if (done) return null;
+    final from = now.subtract(late);
+    // The year after, for a yearly one that has passed today.
+    for (final base in [from, if (repeatsYearly) DateTime(from.year + 1, from.month, from.day)]) {
+      final day = nextOccurrence(base);
+      final at = hasTime
+          ? DateTime(day.year, day.month, day.day, date.hour, date.minute)
+          : DateTime(day.year, day.month, day.day, alarmHourAllDay);
+      if (at.isAfter(from)) return at;
+    }
+    return null;
+  }
+
   bool get isDate => category == EventCategory.date;
 
   /// Whether the event covers [day] (date only), including yearly repeats

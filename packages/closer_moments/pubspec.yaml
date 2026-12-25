@@ -1,0 +1,19 @@
+name: closer_moments
+description: On-screen pop-ups and alarms for Duosy's calendar events, over other apps and the lock screen.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.13.7
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: app.closer.moments
+        pluginClass: CloserMomentsPlugin

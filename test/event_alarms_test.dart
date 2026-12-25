@@ -1,6 +1,32 @@
+import 'dart:async';
+
+import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/event_alarms.dart';
+import 'package:closer_app/core/services/event_popups.dart';
+import 'package:closer_app/core/services/live_sync.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+class _Backend implements CloserBackend {
+  _Backend(this.users, this.lists);
+
+  final Stream<AppUser?> users;
+  final Stream<List<Countdown>> lists;
+
+  @override
+  Stream<String?> authState() => Stream.value('me');
+
+  @override
+  Stream<AppUser?> watchUser(String uid) => users;
+
+  @override
+  Stream<List<Countdown>> watchCountdowns(String pairId) => lists;
+
+  @override
+  dynamic noSuchMethod(Invocation i) => throw UnimplementedError('${i.memberName}');
+}
 
 void main() {
   final now = DateTime(2026, 12, 7, 12);
@@ -56,26 +82,78 @@ void main() {
     });
   });
 
-  test('only alarms within the horizon are set, soonest first, ids stable', () {
-    final plan = EventAlarms.plan([
-      event(id: 'later', date: DateTime(2026, 12, 20, 9)),
-      event(id: 'soon'),
-      event(id: 'far', date: DateTime(2027, 6, 1, 9)),
-      event(id: 'off', alarm: false),
-    ], now);
-    expect([for (final p in plan) p.$3.id], ['soon', 'later']);
-    expect(plan.first.$1, EventAlarms.idFor('soon'));
-    expect(EventAlarms.idFor('soon'), isNot(EventAlarms.idFor('later')));
+  group('what this phone is given to ring', () {
+    test('every event still on with an alarm, however far ahead', () {
+      final plan = EventAlarms.plan([
+        event(id: 'soon'),
+        event(id: 'far', date: DateTime(2027, 6, 1, 9)),
+        event(id: 'off', alarm: false),
+        event(id: 'done', done: true),
+        event(id: 'old', date: DateTime(2026, 12, 2)),
+      ], now);
+      expect([for (final a in plan) a.moment.split('@').first], ['soon', 'far']);
+      expect(plan.first.at, DateTime(2026, 12, 7, 18, 30));
+      expect(plan.first.begins, DateTime(2026, 12, 7, 19));
+      expect(plan.first.backup, isFalse);
+      // The same key as its pop-up: turned off as it begins, both are answered.
+      expect(plan.first.moment, EventPopups.plan([event(id: 'soon')], now).single.key);
+    });
+
+    test('it can be put off up to the event itself, never past it', () {
+      expect(EventAlarms.plan([event()], now).single.until, DateTime(2026, 12, 7, 19));
+      final day = event(date: DateTime(2026, 12, 12), hasTime: false, remind: Countdown.minutesPerDay);
+      final alarm = EventAlarms.plan([day], now).single;
+      expect(alarm.at, DateTime(2026, 12, 11, Countdown.alarmHourAllDay));
+      expect(alarm.begins, DateTime(2026, 12, 12, Countdown.alarmHourAllDay));
+      expect(alarm.until, DateTime(2026, 12, 12, 23, 59));
+      expect(alarm.allDay, isTrue);
+    });
+
+    test('after its reminder it stays listed, so putting it off keeps working', () {
+      final late = EventAlarms.plan([event()], DateTime(2026, 12, 7, 18, 40)).single;
+      // Rings as it begins, unless the reminder did ring.
+      expect(late.at, DateTime(2026, 12, 7, 19));
+      expect(late.backup, isTrue);
+      final begun = EventAlarms.plan([event()], DateTime(2026, 12, 7, 19, 5)).single;
+      expect(begun.at, isNull);
+      expect(begun.moment, late.moment);
+      expect(begun.toMap().containsKey('at'), isFalse);
+      expect(EventAlarms.plan([event(remind: 0)], now).single.backup, isFalse);
+    });
+
+    test('a yearly one is listed for today and for next year', () {
+      final birthday = event(date: DateTime(2020, 12, 7, 11, 30), yearly: true);
+      final plan = EventAlarms.plan([birthday], now);
+      expect([for (final a in plan) (a.at, a.begins)], [
+        (DateTime(2027, 12, 7, 11), DateTime(2027, 12, 7, 11, 30)),
+        (null, DateTime(2026, 12, 7, 11, 30)),
+      ]);
+    });
   });
 
-  test('the alarm says when it starts', () {
-    // intl puts a narrow space before PM.
-    expect(EventAlarms.describe(event(), DateTime(2026, 12, 7, 18, 30)).replaceAll(' ', ' '), 'Starts at 7:00 PM');
-    expect(EventAlarms.describe(event(remind: 0), DateTime(2026, 12, 7, 19)), 'Starting now');
-    expect(
-      EventAlarms.describe(event(hasTime: false, remind: Countdown.minutesPerDay), DateTime(2026, 12, 6, 9)),
-      'Tomorrow',
-    );
+  test('while the app starts, nothing is cleared until the events are known', () async {
+    final users = StreamController<AppUser?>();
+    final lists = StreamController<List<Countdown>>();
+    final backend = _Backend(users.stream, lists.stream);
+    final c = ProviderContainer(overrides: [backendProvider.overrideWithValue(backend)]);
+    addTearDown(c.dispose);
+    final seen = <List<Countdown>?>[];
+    c.listen(eventsToRingProvider, (_, next) => seen.add(next), fireImmediately: true);
+    AppUser me(String? pairId) => AppUser(uid: 'me', displayName: 'Me', createdAt: now, pairId: pairId);
+    Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
+
+    await settle();
+    expect(seen, [null]);
+    users.add(me('p'));
+    await settle();
+    expect(seen, [null], reason: 'paired, but its events are still loading');
+    lists.add([event()]);
+    await settle();
+    expect(seen.last?.single.title, 'Dinner');
+    // Left the pair: its alarms go.
+    users.add(me(null));
+    await settle();
+    expect(seen.last, isEmpty);
   });
 
   test('a reminder picked as a date and time reads naturally', () {

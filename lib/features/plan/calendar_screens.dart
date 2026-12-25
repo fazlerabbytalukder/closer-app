@@ -11,6 +11,7 @@ import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/features/plan/event_popup_notice.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -39,14 +40,6 @@ class CalendarScreen extends ConsumerStatefulWidget {
   ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
 }
 
-/// Exact alarms allowed on this phone (asked again when the app comes back
-/// from the settings page).
-final _ringsOnTimeProvider = FutureProvider.autoDispose<bool>((ref) {
-  final listener = AppLifecycleListener(onResume: ref.invalidateSelf);
-  ref.onDispose(listener.dispose);
-  return EventAlarms.canRingOnTime();
-});
-
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   late DateTime _selected = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
@@ -55,13 +48,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Allowed just now: set this phone's alarms again, on the minute.
-    ref.listen(_ringsOnTimeProvider, (prev, next) {
-      final events = ref.read(eventsProvider).value;
-      if (prev?.value == false && next.value == true && events != null) {
-        unawaited(EventAlarms.sync(events, ref.read(prefsProvider)));
-      }
-    });
     if (!ref.watch(eventsProvider).hasValue || !ref.watch(countdownsProvider).hasValue) {
       return const SkeletonScaffold(title: 'Our calendar');
     }
@@ -106,12 +92,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       ),
                       const SizedBox(height: 16),
                     ],
-                    // An event rings as an alarm here too (your partner may have set
-                    // it), but this phone hasn't allowed alarms on the minute.
-                    if (upcoming.any((e) => e.alarm) && ref.watch(_ringsOnTimeProvider).value == false) ...[
-                      _AlarmNotice(onTap: () => unawaited(EventAlarms.requestPermissions())),
-                      const SizedBox(height: 16),
-                    ],
+                    const EventPopupNotice(),
                     _CalendarCard(
                       child: _MonthGrid(
                         month: _month,
@@ -258,48 +239,6 @@ class _CalendarCard extends StatelessWidget {
         boxShadow: dark ? null : softCardShadow,
       ),
       child: child,
-    );
-  }
-}
-
-/// Yellow notice when this phone hasn't allowed exact alarms.
-class _AlarmNotice extends StatelessWidget {
-  const _AlarmNotice({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: SoftTone.yellow.fill(context),
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
-          child: Row(
-            children: [
-              const IconTile(icon: AppIcons.alarm, tone: SoftTone.yellow, size: 42),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Allow alarms', style: context.tt.titleSmall),
-                    const SizedBox(height: 2),
-                    Text(
-                      'So they ring right on time on this phone. Tap to allow.',
-                      style: context.tt.bodySmall?.copyWith(height: 1.35, color: context.cc.muted),
-                    ),
-                  ],
-                ),
-              ),
-              AppIcon(AppIcons.chevronRight, color: SoftTone.yellow.ink(context)),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -1036,7 +975,9 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     );
     if (!mounted) return;
     setState(() => _busy = false);
-    if (ok) context.pop();
+    if (!ok) return;
+    await askForEventPopups(context, ref, alarm: _alarm);
+    if (mounted) context.pop();
   }
 
   /// "Remind us" choices as a soft bottom sheet: one card per option, the
@@ -1261,7 +1202,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                                   ),
                                 ),
                               ),
-                              suffixIconConstraints: const BoxConstraints(minHeight: 20, minWidth: 20),
+                              suffixIconConstraints: const BoxConstraints(minWidth: 20),
                             ),
                             onChanged: (_) => setState(() {}),
                           ),
@@ -1546,12 +1487,20 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                   const SizedBox(height: 10),
                   Text(
                     _alarm
-                        ? 'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at ${Countdown.alarmHourAllDay} AM' : 'at the time') : '${Countdown.describeRemind(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}${_isAllDay && !_atClock ? ' at ${Countdown.alarmHourAllDay} AM' : ''}'}, even with no internet.'
+                        ? 'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at ${Countdown.alarmHourAllDay} AM' : 'at the time') : '${Countdown.describeRemind(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}${_isAllDay && !_atClock ? ' at ${Countdown.alarmHourAllDay} AM' : ''}'}, even with no internet. Turn it off on the lock screen, or have it ring again later.'
                         : remind == 0
                         ? 'You both get a notification ${_isAllDay ? 'on the day' : 'at the time'}.'
                         : 'You both get a notification ${Countdown.describeRemind(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}, and again ${_isAllDay ? 'on the day' : 'at the time'}.',
                     style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
                   ),
+                  // An alarm at that very moment opens instead, with its sound.
+                  if (!_alarm || remind != 0) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      '${_isAllDay ? 'On the day at ${Countdown.alarmHourAllDay} AM' : 'At its time'} it also opens on both your screens by itself, without a sound.',
+                      style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   PillButton(
                     label: editing ? 'Save' : 'Add to our calendar',
@@ -1754,7 +1703,7 @@ class _FieldCard extends StatelessWidget {
               style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
             ),
           ),
-          suffixIconConstraints: const BoxConstraints(minHeight: 20, minWidth: 20),
+          suffixIconConstraints: const BoxConstraints(minWidth: 20),
         ),
       ),
     );

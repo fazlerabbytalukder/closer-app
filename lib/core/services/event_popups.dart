@@ -1,0 +1,97 @@
+import 'dart:async';
+
+import 'package:closer_app/core/models/models.dart';
+import 'package:closer_moments/closer_moments.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:intl/intl.dart';
+
+/// What the phone hasn't allowed yet for pop-ups to open at their time.
+enum PopupNeed {
+  /// "Display over other apps": without it only a notification comes.
+  onTop,
+
+  /// "Alarms & reminders": without it they may open minutes late.
+  exact,
+}
+
+/// The pop-up at every calendar event's own time: a silent card that opens
+/// by itself on both phones, over other apps and the lock screen, and stays
+/// until it's answered. Set on the phone, so it needs no internet; the
+/// reminder before the event and its alarm are separate (event_alarms.dart).
+abstract final class EventPopups {
+  /// A pop-up this old still opens (the phone was off). As MomentStore.KEEP_MS.
+  static const late = Duration(hours: 12);
+
+  @visibleForTesting
+  static List<MomentPopup> plan(List<Countdown> events, DateTime now) => [
+    for (final e in events)
+      if (e.beginsAt(now, late: late) case final at?)
+        MomentPopup(
+          key: keyOf(e, at),
+          at: at,
+          emoji: e.emoji,
+          headline: headline(e),
+          lateHeadline: e.hasTime ? 'This began at ${DateFormat.jm().format(at)}' : headline(e),
+          title: e.title,
+          detail: detail(e, at),
+        ),
+  ];
+
+  /// The event and its beginning (MomentStore.java reads the time back).
+  static String keyOf(Countdown e, DateTime begins) => '${e.id}@${begins.millisecondsSinceEpoch}';
+
+  @visibleForTesting
+  static String headline(Countdown e) => switch (e.category) {
+    EventCategory.date => e.hasTime ? 'It’s time for your date!' : 'Your date is today!',
+    EventCategory.meetup => e.hasTime ? 'It’s time to meet up!' : 'You’re meeting up today!',
+    EventCategory.trip => e.hasTime ? 'It’s time for your trip!' : 'Your trip starts today!',
+    EventCategory.call => e.hasTime ? 'It’s time for your call!' : 'Your call is today!',
+    EventCategory.birthday => 'It’s a birthday today!',
+    EventCategory.anniversary => 'It’s your anniversary!',
+    EventCategory.other => e.hasTime ? 'It’s time!' : 'It’s today!',
+  };
+
+  /// "Friday 11 December, 7:00 PM · Online", then where.
+  static String detail(Countdown e, DateTime at) => [
+    [
+      DateFormat('EEEE d MMMM').format(at) + (e.hasTime ? ', ${DateFormat.jm().format(at)}' : ''),
+      if (e.isDate && e.isVirtual) 'Online',
+      if (e.isDate && !e.isVirtual) 'In person',
+    ].join(' · '),
+    if (e.place.trim().isNotEmpty) '📍 ${e.place.trim()}',
+  ].join('\n');
+
+  /// Sets this phone's pop-ups to match [events].
+  static Future<void> sync(List<Countdown> events, {DateTime? now}) =>
+      MomentPopups.set(plan(events, now ?? DateTime.now()));
+
+  /// What to ask the user for next; null when pop-ups just work.
+  static Future<PopupNeed?> missing() async {
+    if (!await MomentPopups.canOpenOnTop()) return PopupNeed.onTop;
+    if (!await MomentPopups.canBeExact()) return PopupNeed.exact;
+    return null;
+  }
+
+  /// Opens the settings page for what's missing, then (back in the app) the
+  /// next one if there is another.
+  static Future<void> request() async {
+    final need = await missing();
+    if (need == null) return;
+    if (need == PopupNeed.exact) {
+      await MomentPopups.openExactSettings();
+      return;
+    }
+    final back = Completer<void>();
+    final listener = AppLifecycleListener(
+      onResume: () {
+        if (!back.isCompleted) back.complete();
+      },
+    );
+    if (await MomentPopups.openOnTopSettings()) {
+      await back.future;
+      if (await missing() == PopupNeed.exact) await MomentPopups.openExactSettings();
+    }
+    listener.dispose();
+  }
+}
