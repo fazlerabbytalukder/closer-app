@@ -2455,11 +2455,8 @@ class DateGoal {
 
   String get label => '$count date${count == 1 ? '' : 's'} a ${perMonth ? 'month' : 'week'}';
 
-  /// Start of the current goal period (Monday, or the 1st of the month).
-  DateTime periodStart(DateTime now) {
-    final today = DateTime(now.year, now.month, now.day);
-    return perMonth ? DateTime(now.year, now.month) : today.subtract(Duration(days: now.weekday - 1));
-  }
+  /// Start of the current goal period (Sunday, or the 1st of the month).
+  DateTime periodStart(DateTime now) => perMonth ? DateTime(now.year, now.month) : startOfWeek(now);
 
   DateTime periodEnd(DateTime now) {
     final s = periodStart(now);

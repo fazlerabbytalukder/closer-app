@@ -13,6 +13,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:closer_app/features/plan/event_popup_notice.dart';
 import 'package:flutter/services.dart';
@@ -44,42 +45,44 @@ class HomeScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: RefreshIndicator(
-        onRefresh: () async {
-          ref.invalidate(_installedWidgetsProvider);
-          await WidgetBridge.updateAll();
-        },
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            _Hero(me: me, partner: partner, pair: pair, name: name),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 130),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const _FailedBanner(),
-                  const _QueuedBanner(),
-                  const EventPopupNotice(),
-                  _ProgressCard(me: me, pair: pair, name: name),
-                  _Rituals(me: me, pair: pair, name: name),
-                  const _LoveInbox(),
-                  const _GoodnightCard(),
-                  if (installed == 0) ...[
-                    const SizedBox(height: 16),
-                    _WidgetNudge(onTap: () => context.push('/widgets')),
+      body: ClockFade(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            ref.invalidate(_installedWidgetsProvider);
+            await WidgetBridge.updateAll();
+          },
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              _Hero(me: me, partner: partner, pair: pair, name: name),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 24, 20, 130),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _FailedBanner(),
+                    const _QueuedBanner(),
+                    const EventPopupNotice(),
+                    _ProgressCard(me: me, pair: pair, name: name),
+                    _Rituals(me: me, pair: pair, name: name),
+                    const _LoveInbox(),
+                    const _GoodnightCard(),
+                    if (installed == 0) ...[
+                      const SizedBox(height: 16),
+                      _WidgetNudge(onTap: () => context.push('/widgets')),
+                    ],
+                    _Title('Latest from $name'),
+                    _LatestCard(latest: latest, name: name),
+                    const SizedBox(height: 18),
+                    _HeartTap(name: name),
+                    const SizedBox(height: 18),
+                    const _QuestionCard(),
+                    const _OnThisDay(),
                   ],
-                  _Title('Latest from $name'),
-                  _LatestCard(latest: latest, name: name),
-                  const SizedBox(height: 18),
-                  _HeartTap(name: name),
-                  const SizedBox(height: 18),
-                  const _QuestionCard(),
-                  const _OnThisDay(),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -201,7 +204,8 @@ class _Hero extends ConsumerWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Positioned(left: 0, right: 0, top: 0, height: top + 247, child: const HeroBackdrop()),
+        // Ends halfway down the stat tiles, however tall the text above makes it.
+        const Positioned(left: 0, right: 0, top: 0, bottom: 76, child: HeroBackdrop()),
         // Mascots peek out on the right, just behind the stat tiles.
         Positioned(
           right: -6,
@@ -235,15 +239,7 @@ class _Hero extends ConsumerWidget {
                               size: 32,
                               ring: Colors.white,
                             ),
-                            const SizedBox(width: 10),
-                            Flexible(
-                              child: Text(
-                                'You & $name',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.tt.labelLarge?.copyWith(color: Colors.white, fontSize: 15),
-                              ),
-                            ),
+                            Flexible(child: _CoupleName(name)),
                           ],
                         ),
                       ),
@@ -267,10 +263,10 @@ class _Hero extends ConsumerWidget {
                   const _ChatButton(),
                 ],
               ),
-              SizedBox(
-                height: 119,
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 119),
                 child: Padding(
-                  padding: const EdgeInsets.only(right: 120),
+                  padding: const EdgeInsets.fromLTRB(0, 10, 120, 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -294,7 +290,8 @@ class _Hero extends ConsumerWidget {
                           if (mood == null && (status == null || status.text.isEmpty))
                             'Ready for a good day with $name?',
                         ].join(' · '),
-                        maxLines: 2,
+                        // The header grows with it.
+                        maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? 5 : 3,
                         overflow: TextOverflow.ellipsis,
                         style: context.tt.bodyLarge?.copyWith(
                           color: Colors.white,
@@ -349,6 +346,54 @@ class _Hero extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// "You & Sagor Khan" beside the two photos: the first name alone when both
+/// don't fit, and nothing rather than a cut "Y…" when that doesn't either.
+class _CoupleName extends StatelessWidget {
+  const _CoupleName(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = context.tt.labelLarge?.copyWith(color: Colors.white, fontSize: 15);
+    final scaler = MediaQuery.textScalerOf(context);
+    double width(String text) {
+      final p = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textScaler: scaler,
+        textDirection: Directionality.of(context),
+        maxLines: 1,
+      )..layout();
+      final w = p.width;
+      p.dispose();
+      return w;
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        final room = box.maxWidth - 10;
+        final first = name.trim().split(RegExp(r'\s+')).first;
+        for (final text in ['You & $name', 'You & $first']) {
+          if (width(text) <= room) {
+            return Padding(
+              padding: const EdgeInsets.only(left: 10),
+              child: Text(text, maxLines: 1, softWrap: false, style: style),
+            );
+          }
+        }
+        // A long first name: cut it, as long as enough of it shows.
+        if (room >= width('You & Abc…')) {
+          return Padding(
+            padding: const EdgeInsets.only(left: 10),
+            child: Text('You & $first', maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+          );
+        }
+        return const SizedBox.shrink();
+      },
     );
   }
 }
@@ -659,19 +704,21 @@ class _LatestCard extends ConsumerWidget {
     final image = ref.watch(imageUrlProvider(l?.thumbPath)).value;
     if (l == null) {
       return CloserCard(
-        child: SizedBox(
-          height: 180,
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('💌', style: TextStyle(fontSize: 40)),
-                const SizedBox(height: Space.s),
-                Text('Waiting for $name’s first photo', style: context.tt.titleMedium),
-                const SizedBox(height: Space.xs),
-                Text('Why not send one first?', style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
-              ],
-            ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 180),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text('💌', style: TextStyle(fontSize: 40)),
+              const SizedBox(height: Space.s),
+              Text('Waiting for $name’s first photo', textAlign: TextAlign.center, style: context.tt.titleMedium),
+              const SizedBox(height: Space.xs),
+              Text(
+                'Why not send one first?',
+                textAlign: TextAlign.center,
+                style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+              ),
+            ],
           ),
         ),
       );
@@ -706,26 +753,37 @@ class _LatestCard extends ConsumerWidget {
                   Positioned(
                     top: 14,
                     left: 14,
-                    child: _GlassChip(
-                      children: [
-                        Container(
-                          width: 24,
-                          height: 24,
-                          alignment: Alignment.center,
-                          decoration: const BoxDecoration(shape: BoxShape.circle, color: Brand.purple),
-                          child: Text(
-                            l.secret ? '🕵️' : (name.isEmpty ? '?' : name.characters.first.toUpperCase()),
-                            style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                    right: 14,
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: _GlassChip(
+                        children: [
+                          Container(
+                            width: 24,
+                            height: 24,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(shape: BoxShape.circle, color: Brand.purple),
+                            child: Text(
+                              l.secret ? '🕵️' : (name.isEmpty ? '?' : name.characters.first.toUpperCase()),
+                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 6),
-                        const SizedBox(width: 2),
-                        Text(who, style: context.tt.labelMedium?.copyWith(color: Brand.ink, fontSize: 13)),
-                        Text(
-                          '  ·  ${timeAgo(l.sentAt)}',
-                          style: context.tt.labelMedium?.copyWith(color: Brand.grey700, fontSize: 13),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          const SizedBox(width: 2),
+                          Flexible(
+                            child: Text(
+                              who,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.tt.labelMedium?.copyWith(color: Brand.ink, fontSize: 13),
+                            ),
+                          ),
+                          Text(
+                            '  ·  ${timeAgo(l.sentAt)}',
+                            style: context.tt.labelMedium?.copyWith(color: Brand.grey700, fontSize: 13),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   Positioned(
@@ -885,7 +943,12 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  AppIcon(AppIcons.mail, size: 15, color: inkOn(context, const Color(0xFFB0124F)), twoTone: true),
+                                  AppIcon(
+                                    AppIcons.mail,
+                                    size: 15,
+                                    color: inkOn(context, const Color(0xFFB0124F)),
+                                    twoTone: true,
+                                  ),
                                   const SizedBox(width: 6),
                                   Text(
                                     'Love tap',
@@ -1120,7 +1183,10 @@ class _QuestionCard extends ConsumerWidget {
                       children: [
                         AppIcon(AppIcons.wbSunny, size: 15, color: inkOn(context, Brand.purple)),
                         const SizedBox(width: 6),
-                        Text('Question of the day', style: context.tt.labelMedium?.copyWith(color: inkOn(context, Brand.purple))),
+                        Text(
+                          'Question of the day',
+                          style: context.tt.labelMedium?.copyWith(color: inkOn(context, Brand.purple)),
+                        ),
                       ],
                     ),
                   ),
@@ -1226,10 +1292,9 @@ class _GoodnightCard extends ConsumerWidget {
         gradient: const LinearGradient(colors: [Color(0xFF2D2760), Color(0xFF5A3F84)]),
         child: Row(
           children: [
-            const Text(
-              '🌙',
-              style: TextStyle(fontSize: 34),
-            ).animate(onPlay: loopUnlessStill(context, reverse: true)).rotate(begin: -0.03, end: 0.03, duration: 1500.ms),
+            const Text('🌙', style: TextStyle(fontSize: 34))
+                .animate(onPlay: loopUnlessStill(context, reverse: true))
+                .rotate(begin: -0.03, end: 0.03, duration: 1500.ms),
             const SizedBox(width: Space.m),
             Expanded(
               child: Column(

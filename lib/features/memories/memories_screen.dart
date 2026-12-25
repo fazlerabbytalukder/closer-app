@@ -12,6 +12,7 @@ import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/reactions.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,85 +56,89 @@ class MemoriesScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: CustomScrollView(
-        slivers: [
-          // Violet header with the title and mascots (Figma "memories-screen");
-          // the first month pill sits on its rounded bottom edge.
-          SliverToBoxAdapter(
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(left: 0, right: 0, top: 0, height: top + 110, child: const HeroBackdrop(radius: 32)),
-                Positioned(
-                  right: -8,
-                  top: top - 14,
-                  child: Image.asset('assets/together/header_mascots.png', width: 112, height: 124)
-                      .animate(onPlay: loopUnlessStill(context, reverse: true))
-                      .moveY(begin: 0, end: -5, duration: 1800.ms, curve: Curves.easeInOut),
-                ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(20, top + 22, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Memories',
-                        style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
-                      ),
-                      const SizedBox(height: 22),
-                      // With nothing saved yet, this month's pill still sits
-                      // on the header edge, as in the Figma.
-                      _MonthPill(entries.isEmpty ? DateFormat('MMMM yyyy').format(DateTime.now()) : entries.first.key),
-                    ],
+      body: ClockFade(
+        child: CustomScrollView(
+          slivers: [
+            // Violet header with the title and mascots (Figma "memories-screen");
+            // the first month pill sits on its rounded bottom edge.
+            SliverToBoxAdapter(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned(left: 0, right: 0, top: 0, height: top + 110, child: const HeroBackdrop(radius: 32)),
+                  Positioned(
+                    right: -8,
+                    top: top - 14,
+                    child: Image.asset('assets/together/header_mascots.png', width: 112, height: 124)
+                        .animate(onPlay: loopUnlessStill(context, reverse: true))
+                        .moveY(begin: 0, end: -5, duration: 1800.ms, curve: Curves.easeInOut),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(20, top + 22, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Memories',
+                          style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
+                        ),
+                        const SizedBox(height: 22),
+                        // With nothing saved yet, this month's pill still sits
+                        // on the header edge, as in the Figma.
+                        _MonthPill(
+                          entries.isEmpty ? DateFormat('MMMM yyyy').format(DateTime.now()) : entries.first.key,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (items.isEmpty)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(20, 22, 20, 130),
+                sliver: SliverToBoxAdapter(child: _EmptyScrapbook(onSend: () => context.go('/compose'))),
+              )
+            else ...[
+              const SliverPadding(
+                padding: EdgeInsets.fromLTRB(20, Space.s, 20, 0),
+                sliver: SliverToBoxAdapter(child: AdBanner()),
+              ),
+              for (final (g, e) in entries.indexed) ...[
+                if (g > 0)
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                    sliver: SliverToBoxAdapter(
+                      child: Align(alignment: Alignment.centerLeft, child: _MonthPill(e.key)),
+                    ),
+                  ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                  sliver: SliverGrid.builder(
+                    // Figma: 163 × 183 frames, 17 apart across and down.
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 17,
+                      crossAxisSpacing: 17,
+                      childAspectRatio: 163 / 183,
+                    ),
+                    itemCount: e.value.length,
+                    itemBuilder: (context, i) {
+                      final item = e.value[i];
+                      final locked = !plus && item.createdAt.isBefore(cutoff);
+                      return _Tile(item: item, locked: locked, tilt: _tilts[i % _tilts.length]);
+                    },
                   ),
                 ),
               ],
-            ),
-          ),
-          if (items.isEmpty)
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 22, 20, 130),
-              sliver: SliverToBoxAdapter(child: _EmptyScrapbook(onSend: () => context.go('/compose'))),
-            )
-          else ...[
-            const SliverPadding(
-              padding: EdgeInsets.fromLTRB(20, Space.s, 20, 0),
-              sliver: SliverToBoxAdapter(child: AdBanner()),
-            ),
-            for (final (g, e) in entries.indexed) ...[
-              if (g > 0)
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
-                  sliver: SliverToBoxAdapter(
-                    child: Align(alignment: Alignment.centerLeft, child: _MonthPill(e.key)),
-                  ),
-                ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                sliver: SliverGrid.builder(
-                  // Figma: 163 × 183 frames, 17 apart across and down.
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 17,
-                    crossAxisSpacing: 17,
-                    childAspectRatio: 163 / 183,
-                  ),
-                  itemCount: e.value.length,
-                  itemBuilder: (context, i) {
-                    final item = e.value[i];
-                    final locked = !plus && item.createdAt.isBefore(cutoff);
-                    return _Tile(item: item, locked: locked, tilt: _tilts[i % _tilts.length]);
-                  },
-                ),
-              ),
+              // Past the live window: the next page loads as this comes into view.
+              // A spinner while the next page loads too.
+              if ((itemsAsync.value?.length ?? 0) >= window || (itemsAsync.isLoading && window > ItemsWindow.first))
+                SliverToBoxAdapter(child: _LoadOlder(key: ValueKey(window))),
+              const SliverToBoxAdapter(child: SizedBox(height: 120)),
             ],
-            // Past the live window: the next page loads as this comes into view.
-            // A spinner while the next page loads too.
-            if ((itemsAsync.value?.length ?? 0) >= window || (itemsAsync.isLoading && window > ItemsWindow.first))
-              SliverToBoxAdapter(child: _LoadOlder(key: ValueKey(window))),
-            const SliverToBoxAdapter(child: SizedBox(height: 120)),
           ],
-        ],
+        ),
       ),
     );
   }

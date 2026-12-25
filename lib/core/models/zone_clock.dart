@@ -39,6 +39,11 @@ DateTime wallClockIn(String timezone, [DateTime? at]) {
 int daysBetween(DateTime from, DateTime to) =>
     DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
+/// The Sunday [day]'s week starts on, at midnight. Weeks start on Sunday
+/// everywhere in the app (calendar, streak, date goals, insights), as they do
+/// in the date picker.
+DateTime startOfWeek(DateTime day) => DateTime(day.year, day.month, day.day - day.weekday % 7);
+
 /// yyyy-mm-dd of [d]'s fields.
 String dayKey(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';

@@ -7,6 +7,7 @@ import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/plant_art.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -71,54 +72,56 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 120),
-        children: [
-          // Violet header with the title and mascots; the streak card
-          // overlaps its rounded bottom edge.
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(left: 0, right: 0, top: 0, height: top + 160, child: const HeroBackdrop()),
-              Positioned(
-                right: -8,
-                top: top - 10,
-                child: Image.asset('assets/together/header_mascots.png', width: 112, height: 124)
-                    .animate(onPlay: loopUnlessStill(context, reverse: true))
-                    .moveY(begin: 0, end: -5, duration: 1800.ms, curve: Curves.easeInOut),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, top + 22, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Together',
-                      style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
-                    ),
-                    SizedBox(height: pair != null ? 22 : 70),
-                    if (pair != null) _StreakCard(streak: pair.streak, timezone: pair.timezone),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: ClockFade(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 120),
+          children: [
+            // Violet header with the title and mascots; the streak card
+            // overlaps its rounded bottom edge.
+            Stack(
+              clipBehavior: Clip.none,
               children: [
-                _SectionSwitch(selected: _section, loveBadge: fresh, onSelect: _select),
-                const SizedBox(height: 16),
-                ...switch (_section) {
-                  _Section.play => _play(context, me),
-                  _Section.love => _love(context, me),
-                  _Section.plan => _plan(context, pair),
-                },
+                Positioned(left: 0, right: 0, top: 0, height: top + 160, child: const HeroBackdrop()),
+                Positioned(
+                  right: -8,
+                  top: top - 10,
+                  child: Image.asset('assets/together/header_mascots.png', width: 112, height: 124)
+                      .animate(onPlay: loopUnlessStill(context, reverse: true))
+                      .moveY(begin: 0, end: -5, duration: 1800.ms, curve: Curves.easeInOut),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20, top + 22, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Together',
+                        style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
+                      ),
+                      SizedBox(height: pair != null ? 22 : 70),
+                      if (pair != null) _StreakCard(streak: pair.streak, timezone: pair.timezone),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SectionSwitch(selected: _section, loveBadge: fresh, onSelect: _select),
+                  const SizedBox(height: 16),
+                  ...switch (_section) {
+                    _Section.play => _play(context, me),
+                    _Section.love => _love(context, me),
+                    _Section.plan => _plan(context, pair),
+                  },
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -538,7 +541,14 @@ class _Tile extends StatelessWidget {
                   color: dark ? context.cc.card : Colors.white,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: leading ?? AppIcon(icon, color: dark ? Color.lerp(tone.icon, Colors.white, 0.45)! : tone.icon, size: 22, twoTone: true),
+                child:
+                    leading ??
+                    AppIcon(
+                      icon,
+                      color: dark ? Color.lerp(tone.icon, Colors.white, 0.45)! : tone.icon,
+                      size: 22,
+                      twoTone: true,
+                    ),
               ),
               const SizedBox(width: 13),
               Expanded(
@@ -557,10 +567,7 @@ class _Tile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              if (badge != null)
-                _CountBadge(badge!)
-              else
-                AppIcon(AppIcons.chevronRight, color: context.cs.onSurface),
+              if (badge != null) _CountBadge(badge!) else AppIcon(AppIcons.chevronRight, color: context.cs.onSurface),
             ],
           ),
         ),
@@ -638,8 +645,9 @@ class _StreakCard extends StatelessWidget {
     final counted = streak.countedDays();
     bool done(DateTime d) => counted.contains(dayKey(d));
 
-    // Week starting Sunday, in calendar days (not 24-hour steps).
-    final week = [for (var i = 0; i < 7; i++) DateTime(today.year, today.month, today.day - today.weekday % 7 + i)];
+    // In calendar days, not 24-hour steps.
+    final sunday = startOfWeek(today);
+    final week = [for (var i = 0; i < 7; i++) DateTime(sunday.year, sunday.month, sunday.day + i)];
     const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     final hot = streak.count > 0;
     final dark = Theme.of(context).brightness == Brightness.dark;

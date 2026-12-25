@@ -520,6 +520,7 @@ class _ShrineView extends ConsumerWidget {
 
     final photoGrid = GridView.count(
       crossAxisCount: 3,
+      padding: EdgeInsets.zero,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 8,
@@ -638,20 +639,11 @@ class _ShrineView extends ConsumerWidget {
           const _SectionTitle('Photos'),
           if (shrine.photos.isEmpty) const _EmptySlot(icon: AppIcons.image, text: 'No photos yet') else photoGrid,
           const _SectionTitle('Favourite things'),
-          if (favorites.isEmpty)
-            const _EmptySlot(icon: AppIcons.favorite, text: 'Nothing here yet')
-          else
-            ...favorites,
+          if (favorites.isEmpty) const _EmptySlot(icon: AppIcons.favorite, text: 'Nothing here yet') else ...favorites,
           const _SectionTitle('Messages'),
-          if (messages.isEmpty)
-            const _EmptySlot(icon: AppIcons.chatBubble, text: 'No messages yet')
-          else
-            ...messages,
+          if (messages.isEmpty) const _EmptySlot(icon: AppIcons.chatBubble, text: 'No messages yet') else ...messages,
           const _SectionTitle('Shared memories'),
-          if (pinned.isEmpty)
-            const _EmptySlot(icon: AppIcons.place, text: 'No memories pinned yet')
-          else
-            memories,
+          if (pinned.isEmpty) const _EmptySlot(icon: AppIcons.place, text: 'No memories pinned yet') else memories,
         ],
       ],
     );

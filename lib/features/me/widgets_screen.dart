@@ -8,6 +8,7 @@ import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -80,94 +81,98 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: Space.xl),
-        children: [
-          const VioletPageHeader(title: 'My widgets', backdropHeight: 76),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Keep $name on your home screen 💞', style: context.tt.headlineSmall?.copyWith(fontSize: 24)),
-                const SizedBox(height: 4),
-                Text(
-                  'Everything you two send shows up here instantly, no app to open.',
-                  style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
-                ),
-                const SizedBox(height: Space.m),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 300),
-                  child: FakeHomeScreen(key: ValueKey(shown), themeId: shown),
-                ),
-                const SizedBox(height: Space.l),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-                  decoration: BoxDecoration(
-                    color: context.cc.card,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: dark ? null : softCardShadow,
+      body: ClockFade(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: Space.xl),
+          children: [
+            const VioletPageHeader(title: 'My widgets', backdropHeight: 76),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Keep $name on your home screen 💞', style: context.tt.headlineSmall?.copyWith(fontSize: 24)),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Everything you two send shows up here instantly, no app to open.',
+                    style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _Heading(icon: AppIcons.palette, title: 'Theme', trailing: paletteFor(shown).name),
-                      const SizedBox(height: Space.s),
-                      SizedBox(
-                        height: 80,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: WidgetThemes.all.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 4),
-                          itemBuilder: (context, i) {
-                            final id = WidgetThemes.all[i];
-                            return _ThemeSwatch(
-                              palette: paletteFor(id),
-                              selected: current == id,
-                              previewing: _preview == id && _preview != current,
-                              locked: WidgetThemes.plus.contains(id) && !plus,
-                              onTap: () {
-                                HapticFeedback.selectionClick().ignore();
-                                setState(() => _preview = id == current ? null : id);
-                              },
-                            );
-                          },
+                  const SizedBox(height: Space.m),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    child: FakeHomeScreen(key: ValueKey(shown), themeId: shown),
+                  ),
+                  const SizedBox(height: Space.l),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+                    decoration: BoxDecoration(
+                      color: context.cc.card,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: dark ? null : softCardShadow,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _Heading(icon: AppIcons.palette, title: 'Theme', trailing: paletteFor(shown).name),
+                        const SizedBox(height: Space.s),
+                        SizedBox(
+                          height: 80,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: WidgetThemes.all.length,
+                            separatorBuilder: (_, _) => const SizedBox(width: 4),
+                            itemBuilder: (context, i) {
+                              final id = WidgetThemes.all[i];
+                              return _ThemeSwatch(
+                                palette: paletteFor(id),
+                                selected: current == id,
+                                previewing: _preview == id && _preview != current,
+                                locked: WidgetThemes.plus.contains(id) && !plus,
+                                onTap: () {
+                                  HapticFeedback.selectionClick().ignore();
+                                  setState(() => _preview = id == current ? null : id);
+                                },
+                              );
+                            },
+                          ),
                         ),
-                      ),
+                      ],
+                    ),
+                  ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
+                    child: _preview != null && _preview != current
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: Space.s),
+                            child: _applyButton(_preview!, plus),
+                          )
+                        : const SizedBox(width: double.infinity),
+                  ),
+                  const SizedBox(height: Space.l),
+                  const _Heading(icon: AppIcons.addToHomeScreen, title: 'Add a widget'),
+                  const SizedBox(height: Space.s),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    // Without this the status bar's height comes in above it.
+                    padding: EdgeInsets.zero,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: Space.s + 4,
+                    crossAxisSpacing: Space.s + 4,
+                    childAspectRatio: 0.6,
+                    children: [
+                      for (final (i, w) in widgets.indexed)
+                        _WidgetCard(info: w).animate().fadeIn(delay: (60 * i).ms, duration: 300.ms).slideY(begin: 0.08),
                     ],
                   ),
-                ),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
-                  child: _preview != null && _preview != current
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: Space.s),
-                          child: _applyButton(_preview!, plus),
-                        )
-                      : const SizedBox(width: double.infinity),
-                ),
-                const SizedBox(height: Space.l),
-                const _Heading(icon: AppIcons.addToHomeScreen, title: 'Add a widget'),
-                const SizedBox(height: Space.s),
-                GridView.count(
-                  crossAxisCount: 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: Space.s + 4,
-                  crossAxisSpacing: Space.s + 4,
-                  childAspectRatio: 0.6,
-                  children: [
-                    for (final (i, w) in widgets.indexed)
-                      _WidgetCard(info: w).animate().fadeIn(delay: (60 * i).ms, duration: 300.ms).slideY(begin: 0.08),
-                  ],
-                ),
-                const SizedBox(height: Space.m),
-                const AdBanner(),
-              ],
+                  const SizedBox(height: Space.m),
+                  const AdBanner(),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -441,11 +446,13 @@ class _ThemeSwatch extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                palette.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.tt.labelSmall?.copyWith(fontWeight: ring ? FontWeight.w700 : FontWeight.w500),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  palette.name,
+                  maxLines: 1,
+                  style: context.tt.labelSmall?.copyWith(fontWeight: ring ? FontWeight.w700 : FontWeight.w500),
+                ),
               ),
             ],
           ),

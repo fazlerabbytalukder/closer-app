@@ -11,6 +11,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/call/call_screen.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -84,174 +85,177 @@ class PartnerProfileScreen extends ConsumerWidget {
     final since = days != null && pair.anniversary != null ? pair.anniversary! : pair.pairedAt;
 
     return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 40),
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              // The violet header ends halfway down the action card.
-              const Positioned(left: 0, right: 0, top: 0, bottom: 50, child: HeroBackdrop(radius: 32)),
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, top + 12, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Transform.translate(
-                          offset: const Offset(-8, 0),
-                          child: HeaderIconButton(
-                            icon: AppIcons.arrowBack,
-                            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                            onTap: () => Navigator.of(context).maybePop(),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text('Profile', style: context.tt.headlineSmall?.copyWith(color: Colors.white, fontSize: 24)),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Center(
-                      child: Semantics(
-                        button: photo != null && photo.isNotEmpty,
-                        label: 'Profile photo',
-                        child: GestureDetector(
-                          onTap: photo == null || photo.isEmpty ? null : () => _showPhoto(context, photo),
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white,
-                              boxShadow: [BoxShadow(color: Color(0x40311A8C), blurRadius: 22, offset: Offset(0, 10))],
-                            ),
-                            child: Avatar(name: realName.isEmpty ? shownName : realName, photo: photo, size: 104),
-                          ),
-                        ),
-                      ).animate().scale(duration: 550.ms, curve: Curves.easeOutBack),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      shownName,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.tt.headlineSmall?.copyWith(color: Colors.white, fontSize: 26, height: 1.15),
-                    ),
-                    // The nickname is shown above: their own name too.
-                    if (nick.isNotEmpty && realName.isNotEmpty && nick != realName)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          realName,
-                          textAlign: TextAlign.center,
-                          style: context.tt.bodyMedium?.copyWith(
-                            color: Colors.white.withValues(alpha: 0.85),
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        if (myLabel != null) _GlassChip('${myLabel.emoji} Your ${myLabel.title.toLowerCase()}'),
-                        if (theirLabel != null) _GlassChip('Calls you their ${theirLabel.title.toLowerCase()}'),
-                        if (myLabel == null && theirLabel == null) _GlassChip(couple ? '💞 Couple' : '✨ Best friends'),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-                    _ActionCard(
-                      children: [
-                        _Action(
-                          icon: AppIcons.chatBubble,
-                          label: 'Message',
-                          tone: SoftTone.violet,
-                          onTap: () => context.push('/chat'),
-                        ),
-                        if (AppConfig.callsEnabled)
-                          _Action(
-                            icon: AppIcons.call,
-                            label: 'Call',
-                            tone: SoftTone.mint,
-                            onTap: () => CallScreen.start(context, ref),
-                          ),
-                        _Action(
-                          icon: AppIcons.favorite,
-                          label: 'Send love',
-                          tone: SoftTone.pink,
-                          onTap: () => context.go('/compose'),
-                        ),
-                      ],
-                    ).animate().fadeIn(delay: 120.ms, duration: 450.ms).slideY(begin: 0.12, end: 0),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: ClockFade(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 40),
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
               children: [
-                _SectionTitle('How $shownName is'),
-                IntrinsicHeight(
-                  child: Row(
+                // The violet header ends halfway down the action card.
+                const Positioned(left: 0, right: 0, top: 0, bottom: 50, child: HeroBackdrop(radius: 32)),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20, top + 12, 20, 0),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Expanded(
-                        child: _InfoTile(
-                          tone: SoftTone.yellow,
-                          leading: mood == null
-                              ? const AppIcon(AppIcons.sentimentSatisfiedAltFilled)
-                              : Text(mood.emoji, style: const TextStyle(fontSize: 22)),
-                          title: mood == null ? 'No mood today' : mood.label,
-                          subtitle: mood == null ? 'Hasn’t set one yet' : 'Set ${timeAgo(mood.updatedAt, now)}',
-                        ),
+                      Row(
+                        children: [
+                          Transform.translate(
+                            offset: const Offset(-8, 0),
+                            child: HeaderIconButton(
+                              icon: AppIcons.arrowBack,
+                              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                              onTap: () => Navigator.of(context).maybePop(),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text('Profile', style: context.tt.headlineSmall?.copyWith(color: Colors.white, fontSize: 24)),
+                        ],
                       ),
-                      if (partner != null) ...[
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _TheirTime(timezone: partner.timezone, now: now),
+                      const SizedBox(height: 10),
+                      Center(
+                        child: Semantics(
+                          button: photo != null && photo.isNotEmpty,
+                          label: 'Profile photo',
+                          child: GestureDetector(
+                            onTap: photo == null || photo.isEmpty ? null : () => _showPhoto(context, photo),
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.white,
+                                boxShadow: [BoxShadow(color: Color(0x40311A8C), blurRadius: 22, offset: Offset(0, 10))],
+                              ),
+                              child: Avatar(name: realName.isEmpty ? shownName : realName, photo: photo, size: 104),
+                            ),
+                          ),
+                        ).animate().scale(duration: 550.ms, curve: Curves.easeOutBack),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        shownName,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.tt.headlineSmall?.copyWith(color: Colors.white, fontSize: 26, height: 1.15),
+                      ),
+                      // The nickname is shown above: their own name too.
+                      if (nick.isNotEmpty && realName.isNotEmpty && nick != realName)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            realName,
+                            textAlign: TextAlign.center,
+                            style: context.tt.bodyMedium?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
-                      ],
+                      const SizedBox(height: 10),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (myLabel != null) _GlassChip('${myLabel.emoji} Your ${myLabel.title.toLowerCase()}'),
+                          if (theirLabel != null) _GlassChip('Calls you their ${theirLabel.title.toLowerCase()}'),
+                          if (myLabel == null && theirLabel == null)
+                            _GlassChip(couple ? '💞 Couple' : '✨ Best friends'),
+                        ],
+                      ),
+                      const SizedBox(height: 22),
+                      _ActionCard(
+                        children: [
+                          _Action(
+                            icon: AppIcons.chatBubble,
+                            label: 'Message',
+                            tone: SoftTone.violet,
+                            onTap: () => context.push('/chat'),
+                          ),
+                          if (AppConfig.callsEnabled)
+                            _Action(
+                              icon: AppIcons.call,
+                              label: 'Call',
+                              tone: SoftTone.mint,
+                              onTap: () => CallScreen.start(context, ref),
+                            ),
+                          _Action(
+                            icon: AppIcons.favorite,
+                            label: 'Send love',
+                            tone: SoftTone.pink,
+                            onTap: () => context.go('/compose'),
+                          ),
+                        ],
+                      ).animate().fadeIn(delay: 120.ms, duration: 450.ms).slideY(begin: 0.12, end: 0),
                     ],
                   ),
-                ).animate().fadeIn(delay: 180.ms, duration: 450.ms),
-                if (status != null && status.text.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  _StatusCard(text: status.text, when: timeAgo(status.updatedAt, now)),
-                ],
-                const _SectionTitle('You two'),
-                _TogetherCard(
-                  big: days != null ? '$days' : null,
-                  title: days != null
-                      ? 'day${days == 1 ? '' : 's'} ${couple ? 'together' : 'as friends'}'
-                      : 'Connected on Duosy',
-                  since: 'Since ${DateFormat('d MMMM yyyy').format(since)}',
-                  pills: [
-                    (
-                      AppIcons.localFireDepartment,
-                      '${pair.streak.count} day streak · ${pair.streak.best > pair.streak.count ? 'best ${pair.streak.best}' : 'your best yet'}',
-                    ),
-                    if (pair.lastMetAt case final met?)
-                      (AppIcons.people, 'Last together ${DateFormat('d MMM yyyy').format(met)}'),
-                  ],
-                ).animate().fadeIn(delay: 240.ms, duration: 450.ms).slideY(begin: 0.06, end: 0),
-                const SizedBox(height: 16),
-                _TintRow(
-                  icon: AppIcons.edit,
-                  tone: SoftTone.violet,
-                  title: 'Nickname & what you call each other',
-                  subtitle: 'In relationship settings',
-                  onTap: () => context.push('/relationship'),
                 ),
               ],
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SectionTitle('How $shownName is'),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _InfoTile(
+                            tone: SoftTone.yellow,
+                            leading: mood == null
+                                ? const AppIcon(AppIcons.sentimentSatisfiedAltFilled)
+                                : Text(mood.emoji, style: const TextStyle(fontSize: 22)),
+                            title: mood == null ? 'No mood today' : mood.label,
+                            subtitle: mood == null ? 'Hasn’t set one yet' : 'Set ${timeAgo(mood.updatedAt, now)}',
+                          ),
+                        ),
+                        if (partner != null) ...[
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: _TheirTime(timezone: partner.timezone, now: now),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ).animate().fadeIn(delay: 180.ms, duration: 450.ms),
+                  if (status != null && status.text.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    _StatusCard(text: status.text, when: timeAgo(status.updatedAt, now)),
+                  ],
+                  const _SectionTitle('You two'),
+                  _TogetherCard(
+                    big: days != null ? '$days' : null,
+                    title: days != null
+                        ? 'day${days == 1 ? '' : 's'} ${couple ? 'together' : 'as friends'}'
+                        : 'Connected on Duosy',
+                    since: 'Since ${DateFormat('d MMMM yyyy').format(since)}',
+                    pills: [
+                      (
+                        AppIcons.localFireDepartment,
+                        '${pair.streak.count} day streak · ${pair.streak.best > pair.streak.count ? 'best ${pair.streak.best}' : 'your best yet'}',
+                      ),
+                      if (pair.lastMetAt case final met?)
+                        (AppIcons.people, 'Last together ${DateFormat('d MMM yyyy').format(met)}'),
+                    ],
+                  ).animate().fadeIn(delay: 240.ms, duration: 450.ms).slideY(begin: 0.06, end: 0),
+                  const SizedBox(height: 16),
+                  _TintRow(
+                    icon: AppIcons.edit,
+                    tone: SoftTone.violet,
+                    title: 'Nickname & what you call each other',
+                    subtitle: 'In relationship settings',
+                    onTap: () => context.push('/relationship'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

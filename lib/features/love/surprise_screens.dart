@@ -543,7 +543,11 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
         unlockAt: at,
       );
       // Before the upload: nothing is put in storage for one that's refused.
-      checkCapsule(envelope, CapsuleContent(text: _text.text.trim(), photoPath: _photo, giftId: _gift), reasonsWritten: 0);
+      checkCapsule(
+        envelope,
+        CapsuleContent(text: _text.text.trim(), photoPath: _photo, giftId: _gift),
+        reasonsWritten: 0,
+      );
       final photo = _photo == null ? null : await backend.uploadPhoto(_photo!);
       await backend.sendCapsule(envelope, CapsuleContent(text: _text.text.trim(), photoPath: photo, giftId: _gift));
     });
@@ -636,6 +640,7 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
           SurpriseType.gift => [
             GridView.count(
               crossAxisCount: 4,
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               mainAxisSpacing: 8,

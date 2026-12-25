@@ -9,6 +9,7 @@ import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/me/settings_screens.dart' show confirmDeleteAccount, confirmSignOut;
 import 'package:confetti/confetti.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
@@ -463,155 +464,157 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: CustomScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Stack(
-                    children: [
-                      const Positioned.fill(child: HeroBackdrop(radius: 32)),
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(24, top + (canBack ? 12 : 28), 24, 92),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (canBack) ...[
-                              Transform.translate(
-                                offset: const Offset(-8, 0),
-                                child: HeaderIconButton(
-                                  icon: AppIcons.arrowBack,
-                                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                                  onTap: () => Navigator.of(context).maybePop(),
+        body: ClockFade(
+          child: CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Stack(
+                      children: [
+                        const Positioned.fill(child: HeroBackdrop(radius: 32)),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(24, top + (canBack ? 12 : 28), 24, 92),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (canBack) ...[
+                                Transform.translate(
+                                  offset: const Offset(-8, 0),
+                                  child: HeaderIconButton(
+                                    icon: AppIcons.arrowBack,
+                                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                                    onTap: () => Navigator.of(context).maybePop(),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 16),
-                            ],
-                            Text(
-                              widget.editing ? 'Edit profile' : 'What should your person call you?',
-                              style: const TextStyle(
-                                fontFamily: AppTheme.displayFamily,
-                                fontVariations: AppTheme.displayVariations,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 26,
-                                height: 1.25,
-                                color: Colors.white,
-                              ),
-                            ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.15, end: 0),
-                            const SizedBox(height: 8),
-                            Text(
-                              'This shows on their widget.',
-                              style: TextStyle(
-                                fontFamily: AppTheme.fontFamily,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 15,
-                                height: 1.45,
-                                color: Colors.white.withValues(alpha: 0.82),
-                              ),
-                            ).animate().fadeIn(delay: 100.ms, duration: 450.ms),
-                            const SizedBox(height: 26),
-                            Center(
-                              child: _PhotoPicker(
-                                name: _name.text,
-                                photo: _photo ?? me?.photoUrl,
-                                onTap: _pick,
-                              ).animate().scale(delay: 150.ms, duration: 600.ms, curve: Curves.easeOutBack),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  // White card over the header's rounded edge.
-                  Transform.translate(
-                    offset: const Offset(0, -62),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Container(
-                        padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-                        decoration: BoxDecoration(
-                          color: context.cc.card,
-                          borderRadius: BorderRadius.circular(28),
-                          boxShadow: dark ? null : softCardShadow,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Padding(
-                              padding: const EdgeInsets.only(left: 4, bottom: 8),
-                              child: Text(
-                                'Your name',
+                                const SizedBox(height: 16),
+                              ],
+                              Text(
+                                widget.editing ? 'Edit profile' : 'What should your person call you?',
+                                style: const TextStyle(
+                                  fontFamily: AppTheme.displayFamily,
+                                  fontVariations: AppTheme.displayVariations,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 26,
+                                  height: 1.25,
+                                  color: Colors.white,
+                                ),
+                              ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.15, end: 0),
+                              const SizedBox(height: 8),
+                              Text(
+                                'This shows on their widget.',
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 14,
-                                  color: context.cs.onSurface,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 15,
+                                  height: 1.45,
+                                  color: Colors.white.withValues(alpha: 0.82),
+                                ),
+                              ).animate().fadeIn(delay: 100.ms, duration: 450.ms),
+                              const SizedBox(height: 26),
+                              Center(
+                                child: _PhotoPicker(
+                                  name: _name.text,
+                                  photo: _photo ?? me?.photoUrl,
+                                  onTap: _pick,
+                                ).animate().scale(delay: 150.ms, duration: 600.ms, curve: Curves.easeOutBack),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    // White card over the header's rounded edge.
+                    Transform.translate(
+                      offset: const Offset(0, -62),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                          decoration: BoxDecoration(
+                            color: context.cc.card,
+                            borderRadius: BorderRadius.circular(28),
+                            boxShadow: dark ? null : softCardShadow,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(left: 4, bottom: 8),
+                                child: Text(
+                                  'Your name',
+                                  style: TextStyle(
+                                    fontFamily: AppTheme.fontFamily,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 14,
+                                    color: context.cs.onSurface,
+                                  ),
                                 ),
                               ),
-                            ),
-                            TextField(
-                              controller: _name,
-                              textCapitalization: TextCapitalization.words,
-                              maxLength: 24,
-                              decoration: softFieldDecoration(
-                                context,
-                                hint: 'e.g. Jamie',
-                                max: 24,
-                                length: _name.text.length,
+                              TextField(
+                                controller: _name,
+                                textCapitalization: TextCapitalization.words,
+                                maxLength: 24,
+                                decoration: softFieldDecoration(
+                                  context,
+                                  hint: 'e.g. Jamie',
+                                  max: 24,
+                                  length: _name.text.length,
+                                ),
+                                onChanged: (_) => setState(() {}),
                               ),
-                              onChanged: (_) => setState(() {}),
-                            ),
-                            if (!widget.editing) ...[
-                              const SizedBox(height: 12),
-                              _AgeConfirmRow(value: _age, onChanged: (v) => setState(() => _age = v)),
-                            ],
-                            const SizedBox(height: 18),
-                            PillButton(
-                              label: widget.editing ? 'Save' : 'Continue',
-                              loading: _busy,
-                              onPressed: valid ? _save : null,
-                            ),
-                            // Signed in with the wrong account, or not 18:
-                            // a way out instead of being stuck here.
-                            if (!widget.editing) ...[
-                              const SizedBox(height: 6),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: TextButton(
-                                      onPressed: () => confirmSignOut(context, ref),
-                                      style: TextButton.styleFrom(foregroundColor: context.cc.muted),
-                                      child: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w700)),
-                                    ),
-                                  ),
-                                  Container(width: 1, height: 16, color: context.cs.outlineVariant),
-                                  Expanded(
-                                    child: TextButton(
-                                      onPressed: () => confirmDeleteAccount(context, ref),
-                                      style: TextButton.styleFrom(foregroundColor: SoftTone.red.icon),
-                                      child: const Text(
-                                        'Delete account',
-                                        style: TextStyle(fontWeight: FontWeight.w700),
+                              if (!widget.editing) ...[
+                                const SizedBox(height: 12),
+                                _AgeConfirmRow(value: _age, onChanged: (v) => setState(() => _age = v)),
+                              ],
+                              const SizedBox(height: 18),
+                              PillButton(
+                                label: widget.editing ? 'Save' : 'Continue',
+                                loading: _busy,
+                                onPressed: valid ? _save : null,
+                              ),
+                              // Signed in with the wrong account, or not 18:
+                              // a way out instead of being stuck here.
+                              if (!widget.editing) ...[
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: TextButton(
+                                        onPressed: () => confirmSignOut(context, ref),
+                                        style: TextButton.styleFrom(foregroundColor: context.cc.muted),
+                                        child: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w700)),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
+                                    Container(width: 1, height: 16, color: context.cs.outlineVariant),
+                                    Expanded(
+                                      child: TextButton(
+                                        onPressed: () => confirmDeleteAccount(context, ref),
+                                        style: TextButton.styleFrom(foregroundColor: SoftTone.red.icon),
+                                        child: const Text(
+                                          'Delete account',
+                                          style: TextStyle(fontWeight: FontWeight.w700),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ],
-                          ],
+                          ),
                         ),
-                      ),
-                    ).animate().fadeIn(delay: 250.ms, duration: 450.ms).slideY(begin: 0.1, end: 0),
-                  ),
-                  const Spacer(),
-                  const PeekingMascots(),
-                ],
+                      ).animate().fadeIn(delay: 250.ms, duration: 450.ms).slideY(begin: 0.1, end: 0),
+                    ),
+                    const Spacer(),
+                    const PeekingMascots(),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -867,101 +870,103 @@ class _PairedScreenState extends ConsumerState<PairedScreen> {
       child: Scaffold(
         body: Stack(
           children: [
-            CustomScrollView(
-              slivers: [
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Stack(
-                        children: [
-                          const Positioned.fill(child: HeroBackdrop(radius: 32)),
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(24, top + 28, 24, 92),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'You and $name are connected!',
-                                  style: const TextStyle(
-                                    fontFamily: AppTheme.displayFamily,
-                                    fontVariations: AppTheme.displayVariations,
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 26,
-                                    height: 1.25,
-                                    color: Colors.white,
-                                  ),
-                                ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.15, end: 0),
-                                const SizedBox(height: 28),
-                                Center(
-                                  child: _ConnectedAvatars(
-                                    me: me?.displayName ?? '',
-                                    partner: partner?.displayName ?? '',
-                                    mePhoto: me?.photoUrl,
-                                    partnerPhoto: partner?.photoUrl,
-                                  ).animate().scale(delay: 150.ms, duration: 700.ms, curve: Curves.elasticOut),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      // White card over the header's rounded edge.
-                      Transform.translate(
-                        offset: const Offset(0, -62),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          child: Container(
-                            padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-                            decoration: BoxDecoration(
-                              color: context.cc.card,
-                              borderRadius: BorderRadius.circular(28),
-                              boxShadow: dark ? null : softCardShadow,
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Row(
-                                  children: [
-                                    const IconTile(
-                                      icon: AppIcons.widgets,
-                                      tone: SoftTone.violet,
-                                      filled: true,
-                                      size: 48,
+            ClockFade(
+              child: CustomScrollView(
+                slivers: [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Stack(
+                          children: [
+                            const Positioned.fill(child: HeroBackdrop(radius: 32)),
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(24, top + 28, 24, 92),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'You and $name are connected!',
+                                    style: const TextStyle(
+                                      fontFamily: AppTheme.displayFamily,
+                                      fontVariations: AppTheme.displayVariations,
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 26,
+                                      height: 1.25,
+                                      color: Colors.white,
                                     ),
-                                    const SizedBox(width: 14),
-                                    Expanded(
-                                      child: Text(
-                                        'Now add the Duosy widget so their photos land right on your home screen.',
-                                        style: TextStyle(
-                                          fontFamily: AppTheme.fontFamily,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 14.5,
-                                          height: 1.4,
-                                          color: context.cs.onSurface,
+                                  ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.15, end: 0),
+                                  const SizedBox(height: 28),
+                                  Center(
+                                    child: _ConnectedAvatars(
+                                      me: me?.displayName ?? '',
+                                      partner: partner?.displayName ?? '',
+                                      mePhoto: me?.photoUrl,
+                                      partnerPhoto: partner?.photoUrl,
+                                    ).animate().scale(delay: 150.ms, duration: 700.ms, curve: Curves.elasticOut),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        // White card over the header's rounded edge.
+                        Transform.translate(
+                          offset: const Offset(0, -62),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: Container(
+                              padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+                              decoration: BoxDecoration(
+                                color: context.cc.card,
+                                borderRadius: BorderRadius.circular(28),
+                                boxShadow: dark ? null : softCardShadow,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const IconTile(
+                                        icon: AppIcons.widgets,
+                                        tone: SoftTone.violet,
+                                        filled: true,
+                                        size: 48,
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Text(
+                                          'Now add the Duosy widget so their photos land right on your home screen.',
+                                          style: TextStyle(
+                                            fontFamily: AppTheme.fontFamily,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 14.5,
+                                            height: 1.4,
+                                            color: context.cs.onSurface,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 18),
-                                PillButton(
-                                  label: 'Set up my widget',
-                                  icon: AppIcons.addToHomeScreen,
-                                  onPressed: () => context.go('/widget-tutorial'),
-                                ),
-                              ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 18),
+                                  PillButton(
+                                    label: 'Set up my widget',
+                                    icon: AppIcons.addToHomeScreen,
+                                    onPressed: () => context.go('/widget-tutorial'),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ).animate().fadeIn(delay: 300.ms, duration: 450.ms).slideY(begin: 0.1, end: 0),
-                      ),
-                      const Spacer(),
-                      const PeekingMascots(),
-                    ],
+                          ).animate().fadeIn(delay: 300.ms, duration: 450.ms).slideY(begin: 0.1, end: 0),
+                        ),
+                        const Spacer(),
+                        const PeekingMascots(),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             Align(
               alignment: Alignment.topCenter,
@@ -1132,7 +1137,9 @@ class NotificationsPermissionScreen extends ConsumerWidget {
                                   final android = defaultTargetPlatform == TargetPlatform.android;
                                   if (allowed || !android) {
                                     unawaited(
-                                      ref.read(backendProvider).registerDevice(askPermission: !android).catchError((Object e) {
+                                      ref.read(backendProvider).registerDevice(askPermission: !android).catchError((
+                                        Object e,
+                                      ) {
                                         debugPrint('registerDevice: $e');
                                       }),
                                     );
@@ -1233,12 +1240,7 @@ class _NotifyHero extends StatelessWidget {
             top: mid + 70,
             child: Transform.rotate(
               angle: 0.04,
-              child: SampleNotice(
-                icon: AppIcons.favorite,
-                tone: SoftTone.violet,
-                title: name,
-                text: 'Heart tap 💗',
-              ),
+              child: SampleNotice(icon: AppIcons.favorite, tone: SoftTone.violet, title: name, text: 'Heart tap 💗'),
             ).animate().fadeIn(delay: 450.ms, duration: 450.ms).slideX(begin: 0.15, end: 0),
           ),
         ],

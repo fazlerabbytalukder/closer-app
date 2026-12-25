@@ -10,6 +10,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/send/send_screen.dart' show captureToFile;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -99,237 +100,238 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: Space.xl),
-        children: [
-          VioletPageHeader(
-            title: '${pack.emoji} ${pack.title}',
-            actions: [
-              HeaderIconButton(
-                icon: AppIcons.style,
-                tooltip: 'Question packs',
-                onTap: () => context.push('/packs'),
-              ),
-              HeaderIconButton(
-                icon: AppIcons.history,
-                tooltip: 'History',
-                onTap: () => context.push('/question/history'),
-              ),
-            ],
-            // Pink question card on the header edge (Figma "everyday
-            // question"). It is also the card that gets shared.
-            child: RepaintBoundary(
-              key: _shareKey,
-              child: Container(
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF9CCB),
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: const [
-                    BoxShadow(color: Color(0x40FF5C9E), blurRadius: 30, offset: Offset(0, 16), spreadRadius: -12),
-                  ],
+      body: ClockFade(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: Space.xl),
+          children: [
+            VioletPageHeader(
+              title: '${pack.emoji} ${pack.title}',
+              actions: [
+                HeaderIconButton(icon: AppIcons.style, tooltip: 'Question packs', onTap: () => context.push('/packs')),
+                HeaderIconButton(
+                  icon: AppIcons.history,
+                  tooltip: 'History',
+                  onTap: () => context.push('/question/history'),
                 ),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: 6,
-                      top: q.revealed ? 8 : null,
-                      bottom: q.revealed ? null : 6,
-                      child: Image.asset('assets/together/streak_mascot.png', width: 76, height: 84),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
-                            child: Text(
-                              // Nobody (or only one of them) answered it yesterday,
-                              // so it came back: say so, or it looks like a repeat.
-                              q.carried ? 'STILL OPEN FROM YESTERDAY' : 'QUESTION OF THE DAY',
-                              style: context.tt.labelSmall?.copyWith(
-                                color: const Color(0xFFC2185B),
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 0.6,
+              ],
+              // Pink question card on the header edge (Figma "everyday
+              // question"). It is also the card that gets shared.
+              child: RepaintBoundary(
+                key: _shareKey,
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF9CCB),
+                    borderRadius: BorderRadius.circular(28),
+                    boxShadow: const [
+                      BoxShadow(color: Color(0x40FF5C9E), blurRadius: 30, offset: Offset(0, 16), spreadRadius: -12),
+                    ],
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        right: 6,
+                        top: q.revealed ? 8 : null,
+                        bottom: q.revealed ? null : 6,
+                        child: Image.asset('assets/together/streak_mascot.png', width: 76, height: 84),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
+                              child: Text(
+                                // Nobody (or only one of them) answered it yesterday,
+                                // so it came back: say so, or it looks like a repeat.
+                                q.carried ? 'STILL OPEN FROM YESTERDAY' : 'QUESTION OF THE DAY',
+                                style: context.tt.labelSmall?.copyWith(
+                                  color: const Color(0xFFC2185B),
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.6,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          Padding(
-                            padding: const EdgeInsets.only(right: 80),
-                            child: Text(
-                              q.text,
-                              style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 22, height: 1.25),
-                            ),
-                          ),
-                          if (journey.isNotEmpty) ...[
-                            const SizedBox(height: 8),
+                            const SizedBox(height: 10),
                             Padding(
                               padding: const EdgeInsets.only(right: 80),
                               child: Text(
-                                journey,
+                                q.text,
+                                style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 22, height: 1.25),
+                              ),
+                            ),
+                            if (journey.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Padding(
+                                padding: const EdgeInsets.only(right: 80),
+                                child: Text(
+                                  journey,
+                                  style: context.tt.labelMedium?.copyWith(
+                                    color: const Color(0xFF7A1640),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                            if (q.revealed) ...[
+                              const SizedBox(height: 14),
+                              _AnswerBubble(
+                                name: me.displayName,
+                                text: q.answers[me.uid] ?? q.myAnswer ?? '',
+                                mine: true,
+                              ),
+                              const SizedBox(height: 10),
+                              _AnswerBubble(
+                                name: name,
+                                text: q.answers[partnerUid] ?? '',
+                              ).animate().flipV(begin: -0.5, duration: 600.ms, curve: Curves.easeOutBack),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Duosy',
                                 style: context.tt.labelMedium?.copyWith(
                                   color: const Color(0xFF7A1640),
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
-                            ),
+                            ] else
+                              const SizedBox(height: 8),
                           ],
-                          if (q.revealed) ...[
-                            const SizedBox(height: 14),
-                            _AnswerBubble(
-                              name: me.displayName,
-                              text: q.answers[me.uid] ?? q.myAnswer ?? '',
-                              mine: true,
-                            ),
-                            const SizedBox(height: 10),
-                            _AnswerBubble(
-                              name: name,
-                              text: q.answers[partnerUid] ?? '',
-                            ).animate().flipV(begin: -0.5, duration: 600.ms, curve: Curves.easeOutBack),
-                            const SizedBox(height: 12),
-                            Text(
-                              'Duosy',
-                              style: context.tt.labelMedium?.copyWith(
-                                color: const Color(0xFF7A1640),
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ] else
-                            const SizedBox(height: 8),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (!answered || editing) ...[
-                  if (partnerAnswered && !editing) ...[
-                    _LockedAnswer(
-                      label: q.answeredEarlier.contains(partnerUid)
-                          ? '$name answered this earlier — answer to unlock'
-                          : '$name answered — answer to unlock',
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                    decoration: BoxDecoration(
-                      color: context.cc.card,
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: dark ? null : softCardShadow,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        TextField(
-                          controller: _ctrl,
-                          maxLines: 4,
-                          minLines: 2,
-                          maxLength: 280,
-                          textCapitalization: TextCapitalization.sentences,
-                          style: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-                          decoration: InputDecoration(
-                            hintText: 'Your answer… only revealed when you both answer',
-                            hintStyle: context.tt.bodyLarge?.copyWith(
-                              color: context.cc.muted,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            counterText: '',
-                            filled: false,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                          ),
-                          onChanged: (_) => setState(() {}),
-                        ),
-                        Text(
-                          '${_ctrl.text.length}/280',
-                          style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  PillButton(
-                    label: editing ? 'Update my answer' : 'Lock in my answer',
-                    icon: editing ? AppIcons.check : AppIcons.lock,
-                    loading: _busy,
-                    onPressed: _ctrl.text.trim().isEmpty ? null : _submit,
-                  ),
-                  if (editing)
-                    TextButton(onPressed: () => setState(() => _editing = false), child: const Text('Cancel')),
-                ] else if (!q.revealed) ...[
-                  _AnswerBubble(name: 'You', text: q.myAnswer!, mine: true, onPage: true),
-                  // Changeable until $name answers; then both are revealed as they are.
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: () => setState(() {
-                        _editing = true;
-                        _ctrl
-                          ..text = q.myAnswer!
-                          ..selection = TextSelection.collapsed(offset: q.myAnswer!.length);
-                      }),
-                      icon: const AppIcon(AppIcons.edit, size: 18),
-                      label: const Text('Edit my answer'),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  _LockedAnswer(label: 'Waiting for $name', icon: AppIcons.hourglassTop),
-                  const SizedBox(height: 14),
-                  PillButton(
-                    label: 'Nudge $name',
-                    icon: AppIcons.notificationsActive,
-                    onPressed: () async {
-                      final ok = await runAction(context, () => ref.read(backendProvider).sendTap());
-                      if (ok && context.mounted) showToast(context, 'Nudged $name 💗');
-                    },
-                  ),
-                ] else ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (final (i, e) in ['😍', '😂', '🥺', '🔥', '🤯'].indexed) ...[
-                        if (i > 0) const SizedBox(width: 10),
-                        _ReactionTile(
-                          emoji: e,
-                          onTap: () async {
-                            hapticSoft();
-                            final ok = await runAction(context, () => ref.read(backendProvider).sendTap(kind: e));
-                            if (ok && context.mounted) showToast(context, 'Reacted $e');
-                          },
-                        ),
-                      ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (!answered || editing) ...[
+                    if (partnerAnswered && !editing) ...[
+                      _LockedAnswer(
+                        label: q.answeredEarlier.contains(partnerUid)
+                            ? '$name answered this earlier — answer to unlock'
+                            : '$name answered — answer to unlock',
+                      ),
+                      const SizedBox(height: 12),
                     ],
-                  ),
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                      decoration: BoxDecoration(
+                        color: context.cc.card,
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: dark ? null : softCardShadow,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          TextField(
+                            controller: _ctrl,
+                            maxLines: 4,
+                            minLines: 2,
+                            maxLength: 280,
+                            textCapitalization: TextCapitalization.sentences,
+                            style: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
+                            decoration: InputDecoration(
+                              hintText: 'Your answer… only revealed when you both answer',
+                              hintStyle: context.tt.bodyLarge?.copyWith(
+                                color: context.cc.muted,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              counterText: '',
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                            ),
+                            onChanged: (_) => setState(() {}),
+                          ),
+                          Text(
+                            '${_ctrl.text.length}/280',
+                            style: context.tt.labelSmall?.copyWith(
+                              color: context.cc.muted,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    PillButton(
+                      label: editing ? 'Update my answer' : 'Lock in my answer',
+                      icon: editing ? AppIcons.check : AppIcons.lock,
+                      loading: _busy,
+                      onPressed: _ctrl.text.trim().isEmpty ? null : _submit,
+                    ),
+                    if (editing)
+                      TextButton(onPressed: () => setState(() => _editing = false), child: const Text('Cancel')),
+                  ] else if (!q.revealed) ...[
+                    _AnswerBubble(name: 'You', text: q.myAnswer!, mine: true, onPage: true),
+                    // Changeable until $name answers; then both are revealed as they are.
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () => setState(() {
+                          _editing = true;
+                          _ctrl
+                            ..text = q.myAnswer!
+                            ..selection = TextSelection.collapsed(offset: q.myAnswer!.length);
+                        }),
+                        icon: const AppIcon(AppIcons.edit, size: 18),
+                        label: const Text('Edit my answer'),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    _LockedAnswer(label: 'Waiting for $name', icon: AppIcons.hourglassTop),
+                    const SizedBox(height: 14),
+                    PillButton(
+                      label: 'Nudge $name',
+                      icon: AppIcons.notificationsActive,
+                      onPressed: () async {
+                        final ok = await runAction(context, () => ref.read(backendProvider).sendTap());
+                        if (ok && context.mounted) showToast(context, 'Nudged $name 💗');
+                      },
+                    ),
+                  ] else ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (final (i, e) in ['😍', '😂', '🥺', '🔥', '🤯'].indexed) ...[
+                          if (i > 0) const SizedBox(width: 10),
+                          _ReactionTile(
+                            emoji: e,
+                            onTap: () async {
+                              hapticSoft();
+                              final ok = await runAction(context, () => ref.read(backendProvider).sendTap(kind: e));
+                              if (ok && context.mounted) showToast(context, 'Reacted $e');
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    PillButton(label: 'Share this card', icon: AppIcons.iosShare, onPressed: _share),
+                  ],
                   const SizedBox(height: 16),
-                  PillButton(label: 'Share this card', icon: AppIcons.iosShare, onPressed: _share),
+                  Text(
+                    partner == null
+                        ? ''
+                        : q.carried && !q.revealed
+                        ? 'Unanswered questions stay open for a few days.'
+                        : 'A new question arrives every morning.',
+                    textAlign: TextAlign.center,
+                    style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
+                  ),
                 ],
-                const SizedBox(height: 16),
-                Text(
-                  partner == null
-                      ? ''
-                      : q.carried && !q.revealed
-                      ? 'Unanswered questions stay open for a few days.'
-                      : 'A new question arrives every morning.',
-                  textAlign: TextAlign.center,
-                  style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

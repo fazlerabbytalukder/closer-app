@@ -5,6 +5,7 @@ import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:closer_app/features/me/settings_screens.dart';
 import 'package:closer_app/features/onboarding/onboarding_screens.dart';
@@ -53,137 +54,139 @@ class MeScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 120),
-        children: [
-          // Figma: the violet header is 245 tall (status bar included) and
-          // the mood pill overlaps its rounded bottom edge by 28.
-          Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(left: 0, right: 0, top: 0, height: top + 201, child: const HeroBackdrop(radius: 32)),
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, top + 18, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Me',
-                      style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
-                    ),
-                    const SizedBox(height: 14),
-                    _ProfileRow(
-                      name: me.displayName,
-                      photo: me.photoUrl,
-                      subtitle: subtitle,
-                      onEdit: () => _editProfile(context),
-                    ),
-                    const SizedBox(height: 33),
-                    _MoodCard(
-                      emoji: me.mood?.emoji,
-                      title: me.mood?.label ?? 'Set your mood',
-                      subtitle: me.status?.text.isNotEmpty ?? false ? me.status!.text : 'Add a status for $name',
-                      onTap: () => context.push('/mood'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      body: ClockFade(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 120),
+          children: [
+            // Figma: the violet header is 245 tall (status bar included) and
+            // the mood pill overlaps its rounded bottom edge by 28.
+            Stack(
+              clipBehavior: Clip.none,
               children: [
-                if (AppConfig.monetizationEnabled) ...[const SizedBox(height: 16), _PlusCard(plus: plus, name: name)],
-                const _SectionTitle('Widgets'),
-                _WhiteGroup(
-                  children: [
-                    _GroupRow(
-                      icon: AppIcons.dashboardCustomize,
-                      tone: SoftTone.violet,
-                      title: 'My widgets & themes',
-                      onTap: () => context.push('/widgets'),
-                    ),
-                    _GroupRow(
-                      icon: AppIcons.build,
-                      tone: SoftTone.yellow,
-                      title: 'Widget not updating?',
-                      onTap: () => context.push('/widget-help'),
-                    ),
-                  ],
-                ),
-                const _SectionTitle('Settings'),
-                if (pair != null)
-                  _TintRow(
-                    icon: AppIcons.person,
-                    tone: SoftTone.violet,
-                    title: '$name’s profile',
-                    onTap: () => openPartnerProfile(context),
-                  ),
-                _TintRow(
-                  icon: AppIcons.favorite,
-                  tone: SoftTone.pink,
-                  title: 'Relationship',
-                  onTap: () => context.push('/relationship'),
-                ),
-                _TintRow(
-                  icon: AppIcons.showChart,
-                  tone: SoftTone.mint,
-                  title: 'Our insights',
-                  onTap: () => context.push('/insights'),
-                ),
-                _TintRow(
-                  icon: AppIcons.tune,
-                  tone: SoftTone.blue,
-                  title: 'Notifications & appearance',
-                  onTap: () => context.push('/settings'),
-                ),
-                _TintRow(
-                  icon: AppIcons.shield,
-                  tone: SoftTone.violet,
-                  title: 'Privacy & data',
-                  onTap: () => context.push('/privacy'),
-                ),
-                _TintRow(
-                  icon: AppIcons.help,
-                  tone: SoftTone.yellow,
-                  title: 'Help & feedback',
-                  onTap: () => context.push('/help'),
-                ),
-                const SizedBox(height: 12),
-                // Away from the settings: a white card with a red tile.
-                _WhiteGroup(
-                  children: [
-                    _GroupRow(
-                      icon: AppIcons.logout,
-                      tone: SoftTone.red,
-                      title: 'Sign out',
-                      chevron: false,
-                      onTap: () => confirmSignOut(context, ref),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 22),
-                Center(
-                  child: FutureBuilder<PackageInfo>(
-                    future: _packageInfo,
-                    builder: (context, snap) {
-                      final version = snap.data?.version;
-                      return Text(
-                        [
-                          if (version == null) 'Duosy' else 'Duosy $version',
-                          if (backend.isSimulated) 'demo mode (on-device)',
-                        ].join(' · '),
-                        style: context.tt.bodySmall?.copyWith(fontSize: 13, color: context.cc.muted),
-                      );
-                    },
+                Positioned(left: 0, right: 0, top: 0, height: top + 201, child: const HeroBackdrop(radius: 32)),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20, top + 18, 20, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Me',
+                        style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
+                      ),
+                      const SizedBox(height: 14),
+                      _ProfileRow(
+                        name: me.displayName,
+                        photo: me.photoUrl,
+                        subtitle: subtitle,
+                        onEdit: () => _editProfile(context),
+                      ),
+                      const SizedBox(height: 33),
+                      _MoodCard(
+                        emoji: me.mood?.emoji,
+                        title: me.mood?.label ?? 'Set your mood',
+                        subtitle: me.status?.text.isNotEmpty ?? false ? me.status!.text : 'Add a status for $name',
+                        onTap: () => context.push('/mood'),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (AppConfig.monetizationEnabled) ...[const SizedBox(height: 16), _PlusCard(plus: plus, name: name)],
+                  const _SectionTitle('Widgets'),
+                  _WhiteGroup(
+                    children: [
+                      _GroupRow(
+                        icon: AppIcons.dashboardCustomize,
+                        tone: SoftTone.violet,
+                        title: 'My widgets & themes',
+                        onTap: () => context.push('/widgets'),
+                      ),
+                      _GroupRow(
+                        icon: AppIcons.build,
+                        tone: SoftTone.yellow,
+                        title: 'Widget not updating?',
+                        onTap: () => context.push('/widget-help'),
+                      ),
+                    ],
+                  ),
+                  const _SectionTitle('Settings'),
+                  if (pair != null)
+                    _TintRow(
+                      icon: AppIcons.person,
+                      tone: SoftTone.violet,
+                      title: '$name’s profile',
+                      onTap: () => openPartnerProfile(context),
+                    ),
+                  _TintRow(
+                    icon: AppIcons.favorite,
+                    tone: SoftTone.pink,
+                    title: 'Relationship',
+                    onTap: () => context.push('/relationship'),
+                  ),
+                  _TintRow(
+                    icon: AppIcons.showChart,
+                    tone: SoftTone.mint,
+                    title: 'Our insights',
+                    onTap: () => context.push('/insights'),
+                  ),
+                  _TintRow(
+                    icon: AppIcons.tune,
+                    tone: SoftTone.blue,
+                    title: 'Notifications & appearance',
+                    onTap: () => context.push('/settings'),
+                  ),
+                  _TintRow(
+                    icon: AppIcons.shield,
+                    tone: SoftTone.violet,
+                    title: 'Privacy & data',
+                    onTap: () => context.push('/privacy'),
+                  ),
+                  _TintRow(
+                    icon: AppIcons.help,
+                    tone: SoftTone.yellow,
+                    title: 'Help & feedback',
+                    onTap: () => context.push('/help'),
+                  ),
+                  const SizedBox(height: 12),
+                  // Away from the settings: a white card with a red tile.
+                  _WhiteGroup(
+                    children: [
+                      _GroupRow(
+                        icon: AppIcons.logout,
+                        tone: SoftTone.red,
+                        title: 'Sign out',
+                        chevron: false,
+                        onTap: () => confirmSignOut(context, ref),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  Center(
+                    child: FutureBuilder<PackageInfo>(
+                      future: _packageInfo,
+                      builder: (context, snap) {
+                        final version = snap.data?.version;
+                        return Text(
+                          [
+                            if (version == null) 'Duosy' else 'Duosy $version',
+                            if (backend.isSimulated) 'demo mode (on-device)',
+                          ].join(' · '),
+                          style: context.tt.bodySmall?.copyWith(fontSize: 13, color: context.cc.muted),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -311,7 +314,8 @@ class _MoodCard extends StatelessWidget {
                             AppIcons.sentimentSatisfiedAlt,
                             color: _isDark(context) ? Colors.white : tone.icon,
                             size: 24,
-                          twoTone: true,)
+                            twoTone: true,
+                          )
                         : Text(emoji!, style: const TextStyle(fontSize: 23)),
                   ),
                   const SizedBox(width: 14),
@@ -389,7 +393,8 @@ class _PlusCard extends StatelessWidget {
                       AppIcons.workspacePremiumFilled,
                       size: 22,
                       color: plus ? SoftTone.yellow.icon : Colors.white,
-                    twoTone: true,),
+                      twoTone: true,
+                    ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(

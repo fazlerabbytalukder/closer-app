@@ -84,10 +84,12 @@ void main() {
   group('Date goal', () {
     final now = DateTime(2026, 11, 18, 12); // a Wednesday
 
-    test('weekly periods start on Monday', () {
+    test('weekly periods start on Sunday', () {
       const g = DateGoal(count: 1);
-      expect(g.periodStart(now), DateTime(2026, 11, 16));
-      expect(g.periodEnd(now), DateTime(2026, 11, 23));
+      expect(g.periodStart(now), DateTime(2026, 11, 15));
+      expect(g.periodEnd(now), DateTime(2026, 11, 22));
+      expect(g.periodStart(DateTime(2026, 11, 15)), DateTime(2026, 11, 15));
+      expect(g.periodStart(DateTime(2026, 11, 21, 23, 59)), DateTime(2026, 11, 15));
       expect(g.label, '1 date a week');
     });
 

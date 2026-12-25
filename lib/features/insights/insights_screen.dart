@@ -97,14 +97,17 @@ class InsightData {
   }
 }
 
-/// The chart's weeks, oldest first: [start, end) from Monday to Monday.
+/// The chart's weeks, oldest first: [start, end) from Sunday to Sunday.
 List<(DateTime, DateTime)> chartWeeks(DateTime now, {int weeks = InsightsScreen.chartWeeks}) {
   // Calendar days, not 24-hour steps: a daylight-saving week is 167 or 169
   // hours long.
-  final monday = now.day - (now.weekday - 1);
+  final sunday = startOfWeek(now);
   return [
     for (var w = weeks - 1; w >= 0; w--)
-      (DateTime(now.year, now.month, monday - 7 * w), DateTime(now.year, now.month, monday - 7 * w + 7)),
+      (
+        DateTime(sunday.year, sunday.month, sunday.day - 7 * w),
+        DateTime(sunday.year, sunday.month, sunday.day - 7 * w + 7),
+      ),
   ];
 }
 
@@ -536,7 +539,12 @@ class _MilestoneCard extends StatelessWidget {
                   color: reached ? (dark ? Colors.white12 : Colors.white) : SoftTone.violet.fill(context),
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: AppIcon(icon, size: 20, color: reached ? pink : (dark ? Colors.white70 : Brand.grey700), twoTone: true),
+                child: AppIcon(
+                  icon,
+                  size: 20,
+                  color: reached ? pink : (dark ? Colors.white70 : Brand.grey700),
+                  twoTone: true,
+                ),
               ),
               const Spacer(),
               Text(

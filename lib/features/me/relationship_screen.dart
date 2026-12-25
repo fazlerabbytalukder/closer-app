@@ -9,6 +9,7 @@ import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -115,10 +116,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
     final myLabel = ref.watch(myLabelForPartnerProvider);
     final theirLabel = ref.watch(partnerLabelForMeProvider);
     if (pair == null || me == null) {
-      return const HeaderPage(
-        title: 'Relationship',
-        body: SkeletonPage(),
-      );
+      return const HeaderPage(title: 'Relationship', body: SkeletonPage());
     }
     final realName = (partner?.displayName.isNotEmpty ?? false) ? partner!.displayName : 'your person';
     final nick = pair.nicknames[me.uid] ?? '';
@@ -141,241 +139,243 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: Space.xl),
-        children: [
-          // ------------------------------------------------------ header
-          VioletPageHeader(
-            title: 'Relationship',
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
-              decoration: BoxDecoration(
-                color: context.cc.card,
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: dark ? null : softCardShadow,
-              ),
-              child: Column(
-                children: [
-                  AvatarPair(
-                    me: me.displayName,
-                    partner: realName,
-                    mePhoto: me.photoUrl,
-                    partnerPhoto: partner?.photoUrl,
-                    size: 56,
-                    ring: context.cc.card,
-                  ),
-                  const SizedBox(height: 12),
-                  Text('You & $shownName', style: context.tt.titleLarge?.copyWith(fontSize: 24)),
-                  const SizedBox(height: 4),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      AppIcon(AppIcons.favorite, size: 14, color: context.cc.muted),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          [
-                            if (myLabel != null) myLabel.title else if (couple) 'Couple' else 'Best friends',
-                            if (days != null)
-                              '${couple ? 'together' : 'friends'} for $days day${days == 1 ? '' : 's'}'
-                            else
-                              'connected ${DateFormat('d MMM yyyy').format(pair.pairedAt)}',
-                          ].join(' · '),
-                          textAlign: TextAlign.center,
-                          style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // ------------------------------------------------- type
-                const PageSectionTitle('Relationship type'),
-                Row(
+      body: ClockFade(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: Space.xl),
+          children: [
+            // ------------------------------------------------------ header
+            VioletPageHeader(
+              title: 'Relationship',
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
+                decoration: BoxDecoration(
+                  color: context.cc.card,
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: dark ? null : softCardShadow,
+                ),
+                child: Column(
                   children: [
-                    Expanded(
-                      child: _TypeTile(
-                        icon: AppIcons.favorite,
-                        tone: SoftTone.violet,
-                        title: 'Couple',
-                        selected: couple,
-                        onTap: () => _changeMode(pair, PairMode.couple, realName),
-                      ),
+                    AvatarPair(
+                      me: me.displayName,
+                      partner: realName,
+                      mePhoto: me.photoUrl,
+                      partnerPhoto: partner?.photoUrl,
+                      size: 56,
+                      ring: context.cc.card,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _TypeTile(
-                        icon: AppIcons.people,
-                        tone: SoftTone.mint,
-                        title: 'Best friends',
-                        selected: !couple,
-                        onTap: () => _changeMode(pair, PairMode.friends, realName),
-                      ),
+                    const SizedBox(height: 12),
+                    Text('You & $shownName', style: context.tt.titleLarge?.copyWith(fontSize: 24)),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        AppIcon(AppIcons.favorite, size: 14, color: context.cc.muted),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            [
+                              if (myLabel != null) myLabel.title else if (couple) 'Couple' else 'Best friends',
+                              if (days != null)
+                                '${couple ? 'together' : 'friends'} for $days day${days == 1 ? '' : 's'}'
+                              else
+                                'connected ${DateFormat('d MMM yyyy').format(pair.pairedAt)}',
+                            ].join(' · '),
+                            textAlign: TextAlign.center,
+                            style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-                const SizedBox(height: Space.s),
-                _Hint(
-                  'Shared with $realName. It sets the colours, the question packs and how Duosy talks about you two.',
-                ),
-
-                // ------------------------------------------------- labels
-                PageSectionTitle('$realName is my…'),
-                _LabelChips(
-                  mode: pair.mode,
-                  selected: myLabel?.id,
-                  onSelected: (id) {
-                    if (id != myLabel?.id) unawaited(_update(label: id, done: 'Saved'));
-                  },
-                ),
-                const SizedBox(height: Space.s),
-                _Hint(
-                  theirLabel == null
-                      ? '$realName hasn’t picked what you are to them yet.'
-                      : '$realName calls you their ${theirLabel.title.toLowerCase()} ${theirLabel.emoji}',
-                ),
-
-                // ----------------------------------------------- nickname
-                const PageSectionTitle('Nickname'),
-                TextField(
-                  controller: _nick,
-                  maxLength: 24,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: softFieldDecoration(
-                    context,
-                    hint: 'What do you call $realName?',
-                    max: 24,
-                    length: _nick.text.length,
-                    clear: nick.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Remove nickname',
-                            icon: const AppIcon(AppIcons.close),
-                            onPressed: () {
-                              _nick.clear();
-                              unawaited(_update(nickname: '', done: 'Nickname removed'));
-                            },
-                          ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // ------------------------------------------------- type
+                  const PageSectionTitle('Relationship type'),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _TypeTile(
+                          icon: AppIcons.favorite,
+                          tone: SoftTone.violet,
+                          title: 'Couple',
+                          selected: couple,
+                          onTap: () => _changeMode(pair, PairMode.couple, realName),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _TypeTile(
+                          icon: AppIcons.people,
+                          tone: SoftTone.mint,
+                          title: 'Best friends',
+                          selected: !couple,
+                          onTap: () => _changeMode(pair, PairMode.friends, realName),
+                        ),
+                      ),
+                    ],
                   ),
-                  onChanged: (_) => setState(() {}),
-                  onSubmitted: (v) => _update(nickname: v, done: 'Nickname saved'),
-                ),
-                if (_nick.text.trim() != nick)
-                  Padding(
-                    padding: const EdgeInsets.only(top: Space.s),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: FilledButton(
-                        onPressed: () {
-                          FocusScope.of(context).unfocus();
-                          unawaited(_update(nickname: _nick.text, done: 'Nickname saved'));
-                        },
-                        child: const Text('Save nickname'),
+                  const SizedBox(height: Space.s),
+                  _Hint(
+                    'Shared with $realName. It sets the colours, the question packs and how Duosy talks about you two.',
+                  ),
+
+                  // ------------------------------------------------- labels
+                  PageSectionTitle('$realName is my…'),
+                  _LabelChips(
+                    mode: pair.mode,
+                    selected: myLabel?.id,
+                    onSelected: (id) {
+                      if (id != myLabel?.id) unawaited(_update(label: id, done: 'Saved'));
+                    },
+                  ),
+                  const SizedBox(height: Space.s),
+                  _Hint(
+                    theirLabel == null
+                        ? '$realName hasn’t picked what you are to them yet.'
+                        : '$realName calls you their ${theirLabel.title.toLowerCase()} ${theirLabel.emoji}',
+                  ),
+
+                  // ----------------------------------------------- nickname
+                  const PageSectionTitle('Nickname'),
+                  TextField(
+                    controller: _nick,
+                    maxLength: 24,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: softFieldDecoration(
+                      context,
+                      hint: 'What do you call $realName?',
+                      max: 24,
+                      length: _nick.text.length,
+                      clear: nick.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Remove nickname',
+                              icon: const AppIcon(AppIcons.close),
+                              onPressed: () {
+                                _nick.clear();
+                                unawaited(_update(nickname: '', done: 'Nickname removed'));
+                              },
+                            ),
+                    ),
+                    onChanged: (_) => setState(() {}),
+                    onSubmitted: (v) => _update(nickname: v, done: 'Nickname saved'),
+                  ),
+                  if (_nick.text.trim() != nick)
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.s),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FilledButton(
+                          onPressed: () {
+                            FocusScope.of(context).unfocus();
+                            unawaited(_update(nickname: _nick.text, done: 'Nickname saved'));
+                          },
+                          child: const Text('Save nickname'),
+                        ),
                       ),
                     ),
-                  ),
-                const SizedBox(height: Space.s),
-                const _Hint('Only you see it. It replaces their name in your app and on your widget.'),
-
-                // ------------------------------------------- anniversary
-                PageSectionTitle(couple ? 'Together since' : 'Friends since'),
-                _ToneCard(
-                  tone: SoftTone.mint,
-                  onTap: () => _pickDate(pair),
-                  child: Row(
-                    children: [
-                      const IconTile(icon: AppIcons.favorite, tone: SoftTone.mint),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Text(
-                          pair.anniversary == null
-                              ? 'Add the date you got together'
-                              : DateFormat('EEEE d MMMM yyyy').format(pair.anniversary!),
-                          style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      if (pair.anniversary != null)
-                        IconButton(
-                          tooltip: 'Remove date',
-                          icon: const AppIcon(AppIcons.close),
-                          onPressed: () => _update(clearAnniversary: true, done: 'Date removed'),
-                        )
-                      else
-                        const Padding(
-                          padding: EdgeInsets.only(right: 4),
-                          child: AppIcon(AppIcons.calendarToday, size: 20),
-                        ),
-                    ],
-                  ),
-                ),
-                if (pair.anniversary != null && !hasAnnivCountdown) ...[
                   const SizedBox(height: Space.s),
-                  CloserButton(
-                    label: couple ? 'Count down to our anniversary' : 'Count down to our friendiversary',
-                    icon: AppIcons.eventRepeat,
-                    kind: CloserButtonKind.secondary,
-                    onPressed: () => _addAnniversaryCountdown(pair),
+                  const _Hint('Only you see it. It replaces their name in your app and on your widget.'),
+
+                  // ------------------------------------------- anniversary
+                  PageSectionTitle(couple ? 'Together since' : 'Friends since'),
+                  _ToneCard(
+                    tone: SoftTone.mint,
+                    onTap: () => _pickDate(pair),
+                    child: Row(
+                      children: [
+                        const IconTile(icon: AppIcons.favorite, tone: SoftTone.mint),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Text(
+                            pair.anniversary == null
+                                ? 'Add the date you got together'
+                                : DateFormat('EEEE d MMMM yyyy').format(pair.anniversary!),
+                            style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        if (pair.anniversary != null)
+                          IconButton(
+                            tooltip: 'Remove date',
+                            icon: const AppIcon(AppIcons.close),
+                            onPressed: () => _update(clearAnniversary: true, done: 'Date removed'),
+                          )
+                        else
+                          const Padding(
+                            padding: EdgeInsets.only(right: 4),
+                            child: AppIcon(AppIcons.calendarToday, size: 20),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (pair.anniversary != null && !hasAnnivCountdown) ...[
+                    const SizedBox(height: Space.s),
+                    CloserButton(
+                      label: couple ? 'Count down to our anniversary' : 'Count down to our friendiversary',
+                      icon: AppIcons.eventRepeat,
+                      kind: CloserButtonKind.secondary,
+                      onPressed: () => _addAnniversaryCountdown(pair),
+                    ),
+                  ],
+                  const SizedBox(height: Space.s),
+                  _Hint('Connected in Duosy on ${DateFormat('d MMMM yyyy').format(pair.pairedAt)}.'),
+
+                  // ---------------------------------------------- unpair
+                  const PageSectionTitle('Connection'),
+                  _ToneCard(
+                    tone: SoftTone.red,
+                    onTap: () async {
+                      final yes = await confirm(
+                        context,
+                        title: 'Unpair from $realName?',
+                        body:
+                            'Your shared memories, questions, countdowns and plant are deleted after 7 days. '
+                            'Until then you can both still export them, or pair again with each other to keep everything. '
+                            '$realName will be notified.',
+                        ok: 'Unpair',
+                        destructive: true,
+                      );
+                      if (!yes || !context.mounted) return;
+                      final ok = await runAction(context, ref.read(backendProvider).unpair);
+                      if (ok) await WidgetBridge.clear();
+                    },
+                    child: Row(
+                      children: [
+                        const IconTile(icon: AppIcons.linkOff, tone: SoftTone.red),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Unpair from $realName',
+                                style: context.tt.titleSmall?.copyWith(
+                                  color: SoftTone.red.icon,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Deletes your shared memories, questions, countdowns and plant',
+                                style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
-                const SizedBox(height: Space.s),
-                _Hint('Connected in Duosy on ${DateFormat('d MMMM yyyy').format(pair.pairedAt)}.'),
-
-                // ---------------------------------------------- unpair
-                const PageSectionTitle('Connection'),
-                _ToneCard(
-                  tone: SoftTone.red,
-                  onTap: () async {
-                    final yes = await confirm(
-                      context,
-                      title: 'Unpair from $realName?',
-                      body:
-                          'Your shared memories, questions, countdowns and plant are deleted after 7 days. '
-                          'Until then you can both still export them, or pair again with each other to keep everything. '
-                          '$realName will be notified.',
-                      ok: 'Unpair',
-                      destructive: true,
-                    );
-                    if (!yes || !context.mounted) return;
-                    final ok = await runAction(context, ref.read(backendProvider).unpair);
-                    if (ok) await WidgetBridge.clear();
-                  },
-                  child: Row(
-                    children: [
-                      const IconTile(icon: AppIcons.linkOff, tone: SoftTone.red),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Unpair from $realName',
-                              style: context.tt.titleSmall?.copyWith(
-                                color: SoftTone.red.icon,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Deletes your shared memories, questions, countdowns and plant',
-                              style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -467,7 +467,10 @@ class _LabelPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (selected) ...[AppIcon(AppIcons.check, size: 16, color: tone.ink(context)), const SizedBox(width: 4)],
+                if (selected) ...[
+                  AppIcon(AppIcons.check, size: 16, color: tone.ink(context)),
+                  const SizedBox(width: 4),
+                ],
                 Text(label, style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
               ],
             ),

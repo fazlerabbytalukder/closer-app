@@ -6,6 +6,7 @@ import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -81,115 +82,121 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                // Violet header: close button, the mascot and the headline.
-                Stack(
-                  children: [
-                    const Positioned.fill(child: HeroBackdrop(radius: 32)),
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(24, top + 12, 24, 28),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: HeaderIconButton(
-                              icon: AppIcons.close,
-                              tooltip: 'Close',
-                              onTap: () => context.pop(),
-                            ),
-                          ),
-                          Center(
-                            child: Image.asset('assets/together/streak_mascot.png', width: 112, height: 122)
-                                .animate(onPlay: loopUnlessStill(context, reverse: true))
-                                .moveY(begin: 0, end: -6, duration: 1800.ms, curve: Curves.easeInOut),
-                          ),
-                          const SizedBox(height: 10),
-                          Center(child: _PlusTag(active: plus)),
-                          const SizedBox(height: 10),
-                          Text(
-                            _headline,
-                            textAlign: TextAlign.center,
-                            style: context.tt.headlineMedium?.copyWith(color: Colors.white, fontSize: 30, height: 1.15),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            'One subscription for both you and $name.',
-                            textAlign: TextAlign.center,
-                            style: context.tt.bodyLarge?.copyWith(
-                              color: Colors.white.withValues(alpha: 0.85),
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: ClockFade(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                children: [
+                  // Violet header: close button, the mascot and the headline.
+                  Stack(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        decoration: BoxDecoration(
-                          color: context.cc.card,
-                          borderRadius: BorderRadius.circular(30),
-                          boxShadow: dark ? null : softCardShadow,
-                        ),
+                      const Positioned.fill(child: HeroBackdrop(radius: 32)),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(24, top + 12, 24, 28),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (final (icon, tone, text) in _features)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                                child: Row(
-                                  children: [
-                                    IconTile(icon: icon, tone: tone, size: 38, filled: true),
-                                    const SizedBox(width: 13),
-                                    Expanded(
-                                      child: Text(
-                                        text,
-                                        style: context.tt.titleSmall?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          height: 1.3,
-                                        ),
-                                      ),
-                                    ),
-                                    AppIcon(AppIcons.check, size: 18, color: SoftTone.mint.ink(context)),
-                                  ],
-                                ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: HeaderIconButton(
+                                icon: AppIcons.close,
+                                tooltip: 'Close',
+                                onTap: () => context.pop(),
                               ),
+                            ),
+                            Center(
+                              child: Image.asset('assets/together/streak_mascot.png', width: 112, height: 122)
+                                  .animate(onPlay: loopUnlessStill(context, reverse: true))
+                                  .moveY(begin: 0, end: -6, duration: 1800.ms, curve: Curves.easeInOut),
+                            ),
+                            const SizedBox(height: 10),
+                            Center(child: _PlusTag(active: plus)),
+                            const SizedBox(height: 10),
+                            Text(
+                              _headline,
+                              textAlign: TextAlign.center,
+                              style: context.tt.headlineMedium?.copyWith(
+                                color: Colors.white,
+                                fontSize: 30,
+                                height: 1.15,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              'One subscription for both you and $name.',
+                              textAlign: TextAlign.center,
+                              style: context.tt.bodyLarge?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      if (!plus) ...[
-                        const SizedBox(height: 18),
-                        _Plan(
-                          title: 'Yearly',
-                          price: r'$29.99',
-                          per: '/ year',
-                          note: r'$2.50 / month · save 50%',
-                          selected: _yearly,
-                          badge: 'Best value',
-                          onTap: () => setState(() => _yearly = true),
-                        ),
-                        const SizedBox(height: 10),
-                        _Plan(
-                          title: 'Monthly',
-                          price: r'$4.99',
-                          per: '/ month',
-                          note: 'Cancel anytime',
-                          selected: !_yearly,
-                          onTap: () => setState(() => _yearly = false),
-                        ),
-                      ],
                     ],
                   ),
-                ),
-              ],
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          decoration: BoxDecoration(
+                            color: context.cc.card,
+                            borderRadius: BorderRadius.circular(30),
+                            boxShadow: dark ? null : softCardShadow,
+                          ),
+                          child: Column(
+                            children: [
+                              for (final (icon, tone, text) in _features)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                                  child: Row(
+                                    children: [
+                                      IconTile(icon: icon, tone: tone, size: 38, filled: true),
+                                      const SizedBox(width: 13),
+                                      Expanded(
+                                        child: Text(
+                                          text,
+                                          style: context.tt.titleSmall?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            height: 1.3,
+                                          ),
+                                        ),
+                                      ),
+                                      AppIcon(AppIcons.check, size: 18, color: SoftTone.mint.ink(context)),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (!plus) ...[
+                          const SizedBox(height: 18),
+                          _Plan(
+                            title: 'Yearly',
+                            price: r'$29.99',
+                            per: '/ year',
+                            note: r'$2.50 / month · save 50%',
+                            selected: _yearly,
+                            badge: 'Best value',
+                            onTap: () => setState(() => _yearly = true),
+                          ),
+                          const SizedBox(height: 10),
+                          _Plan(
+                            title: 'Monthly',
+                            price: r'$4.99',
+                            per: '/ month',
+                            note: 'Cancel anytime',
+                            selected: !_yearly,
+                            onTap: () => setState(() => _yearly = false),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           SafeArea(

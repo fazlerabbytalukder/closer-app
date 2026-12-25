@@ -29,25 +29,28 @@ class HeroBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StatusBarIcons.onDark(
-      child: ClipRRect(
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
-        child: const ColoredBox(
-          color: Brand.royal,
-          child: Stack(
-            children: [
-              Positioned.fill(child: DuosyPattern(color: Color(0x29FFFFFF))),
-              Positioned(
-                right: -140,
-                top: -20,
-                width: 440,
-                height: 440,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(colors: [Color(0xBFFF9AD5), Color(0x00FF9AD5)], stops: [0, 0.66]),
+      child: CustomPaint(
+        painter: ClockFade.headerMeter(context),
+        child: ClipRRect(
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
+          child: const ColoredBox(
+            color: Brand.royal,
+            child: Stack(
+              children: [
+                Positioned.fill(child: DuosyPattern(color: Color(0x29FFFFFF))),
+                Positioned(
+                  right: -140,
+                  top: -20,
+                  width: 440,
+                  height: 440,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(colors: [Color(0xBFFF9AD5), Color(0x00FF9AD5)], stops: [0, 0.66]),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -90,7 +93,14 @@ class DuosyPattern extends StatelessWidget {
                 for (var i = 0; i < 12; i++)
                   Transform.translate(
                     offset: Offset(i.isEven ? 0 : -100, 0),
-                    child: Text('Duosy Duosy Duosy Duosy Duosy', maxLines: 1, softWrap: false, style: style),
+                    child: Text(
+                      'Duosy Duosy Duosy Duosy Duosy',
+                      maxLines: 1,
+                      softWrap: false,
+                      // A pattern, not something to read: big text leaves it be.
+                      textScaler: TextScaler.noScaling,
+                      style: style,
+                    ),
                   ),
               ],
             ),
@@ -340,6 +350,25 @@ class StatTile extends StatelessWidget {
   final String unit;
   final VoidCallback? onTap;
 
+  /// One line that shrinks to fit when the phone's text is big, rather than
+  /// being cut ("of 8 g…"). Only a really long one (an event's name) is.
+  /// The line stays as tall as the ones that fit, so the tiles match.
+  Widget _line(BuildContext context, String text, TextStyle? style) => Stack(
+    alignment: Alignment.center,
+    children: [
+      ExcludeSemantics(
+        child: Opacity(opacity: 0, child: Text(' ', style: style)),
+      ),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: MediaQuery.textScalerOf(context).scale(112)),
+          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+        ),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -366,16 +395,15 @@ class StatTile extends StatelessWidget {
                   child: AppIcon(icon, size: 21, color: inkOn(context, iconColor), twoTone: true),
                 ),
                 const SizedBox(height: 8),
-                Text(label, style: context.tt.labelMedium?.copyWith(color: context.cc.muted)),
+                _line(context, label, context.tt.labelMedium?.copyWith(color: context.cc.muted)),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(value, style: context.tt.headlineMedium?.copyWith(height: 1.15)),
                 ),
-                Text(
+                _line(
+                  context,
                   unit,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
+                  context.tt.bodyMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -421,7 +449,7 @@ class SoftHeader extends StatelessWidget {
 /// backdrop. An optional [child] card overlaps the rounded bottom edge.
 ///
 /// Use it as the first item of a scroll view in a Scaffold without an
-/// AppBar; it pads for the status bar itself.
+/// AppBar, inside a [ClockFade]; it pads for the status bar itself.
 class VioletPageHeader extends StatelessWidget {
   const VioletPageHeader({
     required this.title,

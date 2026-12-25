@@ -210,6 +210,7 @@ class SkeletonGrid extends StatelessWidget {
           const SizedBox(height: Space.m),
           GridView.count(
             crossAxisCount: columns,
+            padding: EdgeInsets.zero,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 8,

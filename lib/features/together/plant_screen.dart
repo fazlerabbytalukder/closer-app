@@ -9,6 +9,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/plant_art.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -69,185 +70,192 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
     final dark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: Space.xl),
-        children: [
-          PlainPageHeader(
-            title: 'Your plant',
-            actions: [
-              CircleIconButton(
-                icon: AppIcons.info,
-                tooltip: 'How it works',
-                onTap: () => _showGuide(context, plus: plus, partner: name, plant: plant),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Mint hero card: plant, streak and what it takes to grow.
-                Container(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
-                  decoration: BoxDecoration(
-                    color: SoftTone.mint.fill(context),
-                    borderRadius: BorderRadius.circular(32),
-                  ),
-                  child: Column(
-                    children: [
-                      _StagePill(plant: plant, years: s.years),
-                      AnimatedBuilder(
-                        animation: _sway,
-                        builder: (_, _) => PlantArt(
-                          stage: plant.stage,
-                          health: plant.health,
-                          size: 200,
-                          sway: reduceMotion || wilted ? 0 : math.sin(_sway.value * math.pi * 2) * 0.6,
-                        ),
-                      ),
-                      Text(
-                        '🔥 ${s.count} day streak',
-                        textAlign: TextAlign.center,
-                        style: context.tt.headlineSmall?.copyWith(fontSize: 28),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        _goalText(s, plant),
-                        textAlign: TextAlign.center,
-                        style: context.tt.bodyMedium?.copyWith(
-                          color: dark ? context.cc.muted : const Color(0xFF2E5E57),
-                          fontWeight: FontWeight.w600,
-                          height: 1.4,
-                        ),
-                      ),
-                      if (!wilted) ...[const SizedBox(height: 16), _GoalBar(streak: s, plant: plant)],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                for (final b in _banners(
-                  s,
-                  plant,
-                  today,
-                  now,
-                  untilMidnightIn(pair.timezone, now),
-                  meActive: meActive,
-                  partnerActive: partnerActive,
-                  partner: name,
-                ))
-                  Padding(padding: const EdgeInsets.only(bottom: 12), child: b),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _Stat(label: 'Best streak', value: '${s.best}'),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _Stat(label: 'Stage', value: '${plant.stage}/${Plant.maxStage}'),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _Stat(label: 'Freezes left', value: '${s.freezesLeft}/$monthly'),
-                    ),
-                  ],
-                ),
-                const PageSectionTitle('Today'),
-                _WhiteCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      _Check(done: meActive, text: 'You interacted'),
-                      Divider(height: 1, color: context.cs.outlineVariant.withValues(alpha: 0.5)),
-                      _Check(done: partnerActive, text: '$name interacted'),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  'Sending something, a heart tap, or answering the daily question all count. '
-                  'A day counts when you both show up before midnight.',
-                  style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
-                ),
-                const PageSectionTitle('Streak freezes'),
-                _WhiteCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          for (var i = 0; i < monthly; i++)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: Opacity(
-                                opacity: i < s.freezesLeft ? 1 : 0.35,
-                                child: Container(
-                                  width: 38,
-                                  height: 38,
-                                  decoration: BoxDecoration(
-                                    color: SoftTone.violet.fill(context),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: AppIcon(AppIcons.viewInAr, size: 20, color: SoftTone.violet.ink(context), twoTone: true),
-                                ),
-                              ),
-                            ),
-                          const Spacer(),
-                          Text(
-                            'Refills ${DateFormat('d MMM').format(DateTime(now.year, now.month + 1))}',
-                            style: context.tt.labelLarge?.copyWith(
-                              color: context.cc.muted,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'You get $monthly freeze${monthly == 1 ? '' : 's'} a month${plus ? '' : ' (3 with Plus)'}. '
-                        'If a day is missed, one is used automatically and your streak is kept. '
-                        'Unused freezes don’t carry over.',
-                        style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.4),
-                      ),
-                    ],
-                  ),
-                ),
-                if (!plus) ...[
-                  const SizedBox(height: Space.m),
-                  CloserButton(
-                    label: 'Get more freezes with Plus',
-                    kind: CloserButtonKind.secondary,
-                    onPressed: () => context.push('/paywall?from=freezes'),
-                  ),
-                ],
-                const PageSectionTitle('Milestones'),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 10,
-                  children: [
-                    for (final m in Plant.milestones)
-                      _MilestonePill(label: m == 365 ? '1 year' : '$m day${m == 1 ? '' : 's'}', done: s.best >= m),
-                    // Bloom years keep going after the plant is fully grown.
-                    for (var y = 2; y <= math.max(2, s.best ~/ 365 + 1); y++)
-                      _MilestonePill(label: '🌸 $y years', done: s.best >= y * 365, bloom: true),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Center(
-                  child: TextButton.icon(
-                    onPressed: () => _showGuide(context, plus: plus, partner: name, plant: plant),
-                    icon: AppIcon(AppIcons.help, size: 20, color: context.cs.primary),
-                    label: Text(
-                      'How does the plant work?',
-                      style: context.tt.titleSmall?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w700),
-                    ),
-                  ),
+      body: ClockFade(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: Space.xl),
+          children: [
+            PlainPageHeader(
+              title: 'Your plant',
+              actions: [
+                CircleIconButton(
+                  icon: AppIcons.info,
+                  tooltip: 'How it works',
+                  onTap: () => _showGuide(context, plus: plus, partner: name, plant: plant),
                 ),
               ],
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Mint hero card: plant, streak and what it takes to grow.
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+                    decoration: BoxDecoration(
+                      color: SoftTone.mint.fill(context),
+                      borderRadius: BorderRadius.circular(32),
+                    ),
+                    child: Column(
+                      children: [
+                        _StagePill(plant: plant, years: s.years),
+                        AnimatedBuilder(
+                          animation: _sway,
+                          builder: (_, _) => PlantArt(
+                            stage: plant.stage,
+                            health: plant.health,
+                            size: 200,
+                            sway: reduceMotion || wilted ? 0 : math.sin(_sway.value * math.pi * 2) * 0.6,
+                          ),
+                        ),
+                        Text(
+                          '🔥 ${s.count} day streak',
+                          textAlign: TextAlign.center,
+                          style: context.tt.headlineSmall?.copyWith(fontSize: 28),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _goalText(s, plant),
+                          textAlign: TextAlign.center,
+                          style: context.tt.bodyMedium?.copyWith(
+                            color: dark ? context.cc.muted : const Color(0xFF2E5E57),
+                            fontWeight: FontWeight.w600,
+                            height: 1.4,
+                          ),
+                        ),
+                        if (!wilted) ...[const SizedBox(height: 16), _GoalBar(streak: s, plant: plant)],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  for (final b in _banners(
+                    s,
+                    plant,
+                    today,
+                    now,
+                    untilMidnightIn(pair.timezone, now),
+                    meActive: meActive,
+                    partnerActive: partnerActive,
+                    partner: name,
+                  ))
+                    Padding(padding: const EdgeInsets.only(bottom: 12), child: b),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _Stat(label: 'Best streak', value: '${s.best}'),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _Stat(label: 'Stage', value: '${plant.stage}/${Plant.maxStage}'),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _Stat(label: 'Freezes left', value: '${s.freezesLeft}/$monthly'),
+                      ),
+                    ],
+                  ),
+                  const PageSectionTitle('Today'),
+                  _WhiteCard(
+                    padding: EdgeInsets.zero,
+                    child: Column(
+                      children: [
+                        _Check(done: meActive, text: 'You interacted'),
+                        Divider(height: 1, color: context.cs.outlineVariant.withValues(alpha: 0.5)),
+                        _Check(done: partnerActive, text: '$name interacted'),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Sending something, a heart tap, or answering the daily question all count. '
+                    'A day counts when you both show up before midnight.',
+                    style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
+                  ),
+                  const PageSectionTitle('Streak freezes'),
+                  _WhiteCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            for (var i = 0; i < monthly; i++)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 8),
+                                child: Opacity(
+                                  opacity: i < s.freezesLeft ? 1 : 0.35,
+                                  child: Container(
+                                    width: 38,
+                                    height: 38,
+                                    decoration: BoxDecoration(
+                                      color: SoftTone.violet.fill(context),
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: AppIcon(
+                                      AppIcons.viewInAr,
+                                      size: 20,
+                                      color: SoftTone.violet.ink(context),
+                                      twoTone: true,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            const Spacer(),
+                            Text(
+                              'Refills ${DateFormat('d MMM').format(DateTime(now.year, now.month + 1))}',
+                              style: context.tt.labelLarge?.copyWith(
+                                color: context.cc.muted,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          'You get $monthly freeze${monthly == 1 ? '' : 's'} a month${plus ? '' : ' (3 with Plus)'}. '
+                          'If a day is missed, one is used automatically and your streak is kept. '
+                          'Unused freezes don’t carry over.',
+                          style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.4),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!plus) ...[
+                    const SizedBox(height: Space.m),
+                    CloserButton(
+                      label: 'Get more freezes with Plus',
+                      kind: CloserButtonKind.secondary,
+                      onPressed: () => context.push('/paywall?from=freezes'),
+                    ),
+                  ],
+                  const PageSectionTitle('Milestones'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 10,
+                    children: [
+                      for (final m in Plant.milestones)
+                        _MilestonePill(label: m == 365 ? '1 year' : '$m day${m == 1 ? '' : 's'}', done: s.best >= m),
+                      // Bloom years keep going after the plant is fully grown.
+                      for (var y = 2; y <= math.max(2, s.best ~/ 365 + 1); y++)
+                        _MilestonePill(label: '🌸 $y years', done: s.best >= y * 365, bloom: true),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: () => _showGuide(context, plus: plus, partner: name, plant: plant),
+                      icon: AppIcon(AppIcons.help, size: 20, color: context.cs.primary),
+                      label: Text(
+                        'How does the plant work?',
+                        style: context.tt.titleSmall?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

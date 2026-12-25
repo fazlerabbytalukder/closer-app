@@ -6,6 +6,7 @@ import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,85 +58,91 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final partnerMood = partner?.mood;
     return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: Space.xl),
-        children: [
-          VioletPageHeader(
-            title: 'Mood & status',
-            child: partnerMood == null
-                ? null
-                : _PartnerMoodCard(
-                    emoji: partnerMood.emoji,
-                    title: '$name’s mood: ${partnerMood.label}',
-                    status: partner!.status?.text ?? '',
+      body: ClockFade(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: Space.xl),
+          children: [
+            VioletPageHeader(
+              title: 'Mood & status',
+              child: partnerMood == null
+                  ? null
+                  : _PartnerMoodCard(
+                      emoji: partnerMood.emoji,
+                      title: '$name’s mood: ${partnerMood.label}',
+                      status: partner!.status?.text ?? '',
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const PageSectionTitle('How are you feeling?'),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: context.cc.card,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: dark ? null : softCardShadow,
+                    ),
+                    child: GridView.count(
+                      crossAxisCount: 3,
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 1.05,
+                      children: [
+                        for (final m in moodOptions)
+                          _MoodTile(
+                            emoji: m.$1,
+                            label: m.$2,
+                            selected: _mood == m,
+                            onTap: () => setState(() => _mood = m),
+                          ),
+                      ],
+                    ),
                   ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const PageSectionTitle('How are you feeling?'),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: context.cc.card,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: dark ? null : softCardShadow,
+                  const PageSectionTitle('Status'),
+                  TextField(
+                    controller: _status,
+                    maxLength: 40,
+                    decoration: softFieldDecoration(
+                      context,
+                      hint: 'What are you up to?',
+                      max: 40,
+                      length: _status.text.length,
+                      clear: _status.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear',
+                              icon: const AppIcon(AppIcons.close),
+                              onPressed: () => setState(_status.clear),
+                            ),
+                    ),
+                    onChanged: (_) => setState(() {}),
                   ),
-                  child: GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    padding: EdgeInsets.zero,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 1.05,
+                  const SizedBox(height: 14),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 10,
                     children: [
-                      for (final m in moodOptions)
-                        _MoodTile(
-                          emoji: m.$1,
-                          label: m.$2,
-                          selected: _mood == m,
-                          onTap: () => setState(() => _mood = m),
+                      for (final s in statusPresets)
+                        _StatusChip(
+                          label: s,
+                          selected: _status.text == s,
+                          onTap: () => setState(() => _status.text = s),
                         ),
                     ],
                   ),
-                ),
-                const PageSectionTitle('Status'),
-                TextField(
-                  controller: _status,
-                  maxLength: 40,
-                  decoration: softFieldDecoration(
-                    context,
-                    hint: 'What are you up to?',
-                    max: 40,
-                    length: _status.text.length,
-                    clear: _status.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Clear',
-                            icon: const AppIcon(AppIcons.close),
-                            onPressed: () => setState(_status.clear),
-                          ),
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 10,
-                  children: [
-                    for (final s in statusPresets)
-                      _StatusChip(label: s, selected: _status.text == s, onTap: () => setState(() => _status.text = s)),
-                  ],
-                ),
-                const SizedBox(height: 28),
-                PillButton(label: 'Share with $name', onPressed: _save),
-              ],
+                  const SizedBox(height: 28),
+                  PillButton(label: 'Share with $name', onPressed: _save),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
