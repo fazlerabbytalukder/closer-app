@@ -27,10 +27,11 @@ export const STORAGE_REGION = "us-east1";
 setGlobalOptions({region: REGION, maxInstances: 20});
 
 /**
- * Flip to true once App Check (Play Integrity) is configured in the app and
- * enforcement is turned on in the console (plan section 12).
+ * Callable functions reject requests without a valid App Check token, like
+ * Firestore, Storage and Auth (enforced in the console). Off in the local
+ * emulators: the app and the tests send no token there.
  */
-export const ENFORCE_APP_CHECK = false;
+export const ENFORCE_APP_CHECK = process.env.FUNCTIONS_EMULATOR !== "true";
 
 /**
  * Scheduled jobs: a fraction of a vCPU (by memory, as on 1st gen) instead of

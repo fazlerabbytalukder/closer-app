@@ -73,9 +73,9 @@ Future<void> initCloserFirebase() async {
 
 /// App Check proves requests come from the real Duosy app: Play Integrity in
 /// release builds, a registered debug token in debug builds. Firestore,
-/// Storage and Functions only reject requests without a valid token once
-/// enforcement is switched on (Console, and ENFORCE_APP_CHECK in
-/// functions/src/common.ts). The emulators don't check tokens.
+/// Storage, Auth and Functions reject requests without a valid token
+/// (Console, and ENFORCE_APP_CHECK in functions/src/common.ts). The emulators
+/// don't check tokens.
 Future<void> _activateAppCheck() async {
   if (useFirebaseEmulator || _appCheckActive) return;
   _appCheckActive = true;
@@ -88,7 +88,7 @@ Future<void> _activateAppCheck() async {
           : const AndroidDebugProvider(debugToken: _appCheckDebugToken),
     );
   } on Object catch (e) {
-    // Never block start-up: without enforcement requests still go through.
+    // Never block start-up: saved data still shows, only requests are refused.
     debugPrint('App Check activation failed: $e');
   }
 }

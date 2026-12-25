@@ -62,7 +62,7 @@ Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ
 | ১৬ | ~~ইনভাইট ডোমেইন `closer.app`~~ ✅ | `functions/src/pairing.ts`, `AndroidManifest.xml`, `lib/core/models/models.dart`, `settings_screens.dart` | এখন `duosy-f5bc2.web.app`। Hosting আর Functions deploy হলে তবেই লিঙ্ক কাজ করবে। `privacy@`/`support@closer.app` ইমেইল এখনো বদলানো বাকি (#১৩) |
 | ১৭ | ~~প্যাকেজ নাম `app.closer.widget`~~ ✅ | `android/app/build.gradle.kts` | এখন `com.duosy.app`, Firebase-এ এই নামেই রেজিস্টার করা |
 | ১৮ | Play Console অ্যাকাউন্ট, store listing, Data safety form | কোডের বাইরের কাজ। Data safety-তে microphone (ভয়েস মেসেজ) আর ছবি বা ভয়েস আপলোডের কথা বলতে হবে |
-| ১৮ক | App Check enforcement বন্ধ | `firebase_app_check` যোগ করা আছে, কিন্তু Firebase console-এ enforcement চালু করা হয়নি, আর debug token (`app_check.env.json`) এখনো বৈধ। Upload-এর আগে চালু করে debug token বাতিল করতে হবে |
+| ১৮ক | ~~App Check enforcement বন্ধ~~ ✅ | Firestore, Storage, Auth আর Functions-এ চালু (২৫ ডিসেম্বর ২০২৬)। Debug token (`app_check.env.json`) এখনো বৈধ, তাই public repo থেকে কেউ সেটা নিলে App Check পেরোতে পারবে |
 | ১৮খ | Public repo-তে secret | Agora certificate সহ সব secret public GitHub repo-তে আছে (মালিকের সিদ্ধান্ত)। Store-এ যাওয়ার আগে certificate বদলানো বা repo private করার কথা ভাবুন |
 
 ---
@@ -86,7 +86,7 @@ Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ
 | # | সমস্যা | বিস্তারিত |
 |---|-----|---------|
 | ২৬ | **অনুবাদ (de/fr/es)** | `supportedLocales`-এ English, German, French, Spanish আছে (`lib/app/app.dart:124`), কিন্তু সব লেখা সরাসরি ইংরেজিতে কোডে বসানো। ARB/l10n ফাইল নেই। **বাংলাও নেই** |
-| ২৭ | **Analytics / Remote Config** | Crashlytics ✅ আর App Check ✅ (enforcement বন্ধ, #১৮ক) যোগ করা। Analytics আর Remote Config এখনো নেই |
+| ২৭ | **Analytics / Remote Config** | Crashlytics ✅ আর App Check ✅ (চালু, #১৮ক) যোগ করা। Analytics আর Remote Config এখনো নেই |
 | ২৮ | **লগইনের অপশন** | শুধু Google sign-in। Email, phone বা Apple sign-in নেই |
 | ২৯ | **ভিডিও** | Snap-এ ছোট ভিডিও (১৫ সেকেন্ড) পাঠানো যায় ✅। Video call নেই (Agora-র video module ইচ্ছা করে APK থেকে বাদ দেওয়া, `android/app/build.gradle.kts`) |
 | ৩০ | ডেমো মোডে chat head আর মূল অ্যাপের ডেটা মেলে না | শুধু ডেমো মোডের সমস্যা, Firebase মোডে হবে না |
@@ -142,7 +142,7 @@ Emulator টেস্টের জন্য Java 21+ লাগে। Windows-এ
 ১. দুইটা আসল ফোনে পুরো অ্যাপ পরীক্ষা (#৩৭)
 ২. Privacy policy, terms আর ইমেইল ঠিক করা (#১৩, #১৪)
 ৩. Play Console-এ অ্যাপ বানানো → Play App Signing-এর SHA Firebase আর `assetlinks.json`-এ যোগ (#১০, #১৫)
-৪. App Check enforcement চালু, debug token বাতিল, secret-এর সিদ্ধান্ত (#১৮ক, #১৮খ)
+৪. App Check-এর debug token বাতিল, secret-এর সিদ্ধান্ত (#১৮ক, #১৮খ)
 ৫. Store listing আর Data safety form (#১৮)
 ৬. পরে: RevenueCat + AdMob + SSV (#১৯–২৩), অনুবাদ, iOS
 

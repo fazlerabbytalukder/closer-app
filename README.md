@@ -67,10 +67,12 @@ Done so far (project `duosy-f5bc2`, still on the Spark plan): Google sign-in ena
 
 App Check proves requests come from the real app. Release builds use Play Integrity (registered for `com.duosy.app`). Debug builds use the debug provider with the shared token committed in `app_check.env.json`, registered in Firebase Console > App Check > Apps > Manage debug tokens as `team-shared`. Run with `--dart-define-from-file=app_check.env.json` (VS Code and the Android Studio note above).
 
-- This repo is public, so anyone can read the token and pass App Check with it. Before turning enforcement on, delete `team-shared` in the Console (or make the repo private), otherwise enforcement protects nothing.
+- This repo is public, so anyone can read the token and pass App Check with it. Until `team-shared` is deleted in the Console (or the repo is private), enforcement only stops callers who don't use that token.
 - To use a personal token instead: delete `app_check.env.json`, run `dart run tool/app_check_token.dart`, and register the token it prints.
-- A debug build run without the file still works while enforcement is off, but its requests show up as unverified.
-- Enforcement is **off** for Firestore, Storage, Auth and Functions (`ENFORCE_APP_CHECK` in `functions/src/common.ts`). Turn it on after the Play Store release, once Console > App Check > APIs shows nearly all requests as verified; from then on, builds without a valid token are rejected.
+- A debug build run without the file can't sign in or load anything: its requests are rejected.
+- Enforcement is **on** since 25 Dec 2026. Firestore, Storage and Auth: Console > App Check > APIs (**Unenforce** there turns it off again, and a change can take 15 minutes). Functions: `ENFORCE_APP_CHECK` in `functions/src/common.ts`, then deploy every callable function. The local emulators don't check tokens.
+- Photo links that carry their own download token open without App Check, so widgets and notifications can fetch them.
+- Play Integrity allows 10,000 calls a day by default. Past that, phones can't get a token and are rejected, so raise the limit in Play Console or the token lifetime (Console > App Check > Apps, 1 hour by default, up to 7 days) before the app grows to a few thousand people a day.
 
 ## Local backend (Firebase Emulator Suite)
 
@@ -135,7 +137,7 @@ Then wire RevenueCat and AdMob.
 
 - **RevenueCat** (`purchases_flutter`) and **AdMob** (`google_mobile_ads` + UMP consent). Both need real API keys and ad unit ids. The paywall and ad slots exist behind `lib/core/services/ads.dart` and `paywall_screen.dart`.
 - **German, French and Spanish translations.** Strings are currently English and inline. The Material localization delegates are already set up.
-- **Analytics and Remote Config.** App Check is set up but not enforced yet (see [App Check](#app-check)). Crashlytics is on: release builds report Flutter and native crashes (`crash_reporting.dart`); debug and emulator runs don't.
+- **Analytics and Remote Config.** App Check is enforced (see [App Check](#app-check)). Crashlytics is on: release builds report Flutter and native crashes (`crash_reporting.dart`); debug and emulator runs don't.
 
 ## Tests
 
