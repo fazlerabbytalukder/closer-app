@@ -219,7 +219,10 @@ class _OptionChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (correct) ...[AppIcon(AppIcons.check, size: 14, color: tone.ink(context), twoTone: true), const SizedBox(width: 4)],
+          if (correct) ...[
+            AppIcon(AppIcons.check, size: 14, color: tone.ink(context), twoTone: true),
+            const SizedBox(width: 4),
+          ],
           Text(
             text,
             style: context.tt.labelMedium?.copyWith(
@@ -376,9 +379,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
           PlainPageHeader(
             title: editing ? 'Edit question' : 'New question',
             boxed: true,
-            actions: [
-              if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: _delete),
-            ],
+            actions: [if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: _delete)],
           ),
           Expanded(
             child: ListView(
@@ -392,7 +393,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
                     runSpacing: 6,
                     children: [
                       for (final (text, options) in _examples)
-                        ActionChip(label: Text(text), onPressed: () => _useExample(text, options)),
+                        ActionChip(label: FitText(text), onPressed: () => _useExample(text, options)),
                     ],
                   ),
                   const SizedBox(height: Space.m),
@@ -570,7 +571,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                           spacing: 6,
                           runSpacing: 6,
                           children: [
-                            for (final d in const [6, 0, 1, 2, 3, 4, 5])
+                            for (var d = 0; d < 7; d++)
                               FilterChip(
                                 label: Text(GameSchedule.dayNames[d]),
                                 selected: s.days.contains(d),

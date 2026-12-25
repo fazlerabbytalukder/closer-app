@@ -34,10 +34,17 @@ class ReasonsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(capsulesProvider).hasValue) {
       return Scaffold(
-        body: Column(children: [PlainPageHeader(
-          title: ref.watch(pairModeProvider) == PairMode.couple ? '100 reasons I love you' : '100 reasons you’re special',
-          titleSize: 22,
-        ), const Expanded(child: SkeletonList())]),
+        body: Column(
+          children: [
+            PlainPageHeader(
+              title: ref.watch(pairModeProvider) == PairMode.couple
+                  ? '100 reasons I love you'
+                  : '100 reasons you’re special',
+              titleSize: 22,
+            ),
+            const Expanded(child: SkeletonList()),
+          ],
+        ),
       );
     }
     final name = ref.watch(partnerNameProvider);
@@ -72,8 +79,9 @@ class _SoftTabs extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: TabBar(
-        tabs: [for (final l in labels) Tab(text: l, height: 44)],
+        tabs: [for (final l in labels) Tab(height: 44, child: FitText(l, alignment: Alignment.center))],
         dividerColor: Colors.transparent,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 8),
         labelColor: context.cs.primary,
         unselectedLabelColor: context.cs.onSurface.withValues(alpha: 0.8),
         labelStyle: style,
@@ -638,7 +646,11 @@ class _ByMe extends ConsumerWidget {
       if (raw == null) return null;
       final m = jsonDecode(raw);
       if (m is Map && m['id'] is String && m['text'] is String) {
-        return (id: m['id'] as String, text: m['text'] as String, tried: m['tried'] is String ? m['tried'] as String : null);
+        return (
+          id: m['id'] as String,
+          text: m['text'] as String,
+          tried: m['tried'] is String ? m['tried'] as String : null,
+        );
       }
     } on Object catch (e) {
       debugPrint('reason draft: $e');

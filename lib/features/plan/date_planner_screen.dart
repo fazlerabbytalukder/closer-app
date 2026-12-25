@@ -496,10 +496,8 @@ class _Stat extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
+          FitText(
             label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
           ),
         ],
@@ -528,11 +526,7 @@ class _Hearts extends StatelessWidget {
               child: Semantics(
                 button: onTap != null,
                 label: '$i heart${i == 1 ? '' : 's'}',
-                child: AppIcon(
-                  i <= value ? AppIcons.favoriteFilled : AppIcons.favorite,
-                  size: size,
-                  color: Brand.pink,
-                ),
+                child: AppIcon(i <= value ? AppIcons.favoriteFilled : AppIcons.favorite, size: size, color: Brand.pink),
               ),
             ),
           ),

@@ -998,7 +998,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
       child: ListView(
         scrollDirection: Axis.horizontal,
         children: [
-          for (final k in TapKind.all.where((k) => k != TapKind.heart))
+          for (final k in TapKind.choicesFor(ref.watch(pairModeProvider)))
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Material(

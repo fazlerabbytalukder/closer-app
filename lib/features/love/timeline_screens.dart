@@ -89,7 +89,10 @@ class TimelineScreen extends ConsumerWidget {
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset + 100),
                   children: [
-                    if (stored == 0) ...[const _IntroCard(), const SizedBox(height: 14)],
+                    if (stored == 0) ...[
+                      _IntroCard(friends: pair?.mode == PairMode.friends),
+                      const SizedBox(height: 14),
+                    ],
                     for (final (i, m) in moments.indexed) ...[
                       if (i == 0 || moments[i - 1].date.year != m.date.year) _YearMarker(year: m.date.year),
                       _MomentRow(moment: m, last: i == moments.length - 1)
@@ -122,7 +125,9 @@ const _railPink = Color(0xFFF3C6DB);
 /// Pink card explaining the timeline, with the mascot peeking in from the
 /// bottom-right corner (cut off by the card's edge, as in the Figma).
 class _IntroCard extends StatelessWidget {
-  const _IntroCard();
+  const _IntroCard({required this.friends});
+
+  final bool friends;
 
   @override
   Widget build(BuildContext context) {
@@ -154,7 +159,9 @@ class _IntroCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 19, 84, 17),
                   child: Text(
-                    'Add the moments that matter: your first conversation, first date, trips, the day everything changed. Both of you can add and edit them.',
+                    friends
+                        ? 'Add the moments that matter: the day you met, your first trip, the nights you still laugh about. Both of you can add and edit them.'
+                        : 'Add the moments that matter: your first conversation, first date, trips, the day everything changed. Both of you can add and edit them.',
                     style: context.tt.bodyMedium?.copyWith(height: 1.5, color: Brand.ink),
                   ),
                 ),
@@ -426,14 +433,20 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
   final _title = TextEditingController();
   final _note = TextEditingController();
   DateTime _date = DateTime.now();
-  String _emoji = '💞';
+
+  /// The emoji tapped (or saved before); the first of the row until then.
+  String? _picked;
+  String get _emoji => _picked ?? _emojis.first;
   String? _storedPhoto;
   String? _newPhoto;
   bool _removePhoto = false;
   bool _loaded = false;
   bool _busy = false;
 
-  static const _emojis = ['💞', '💬', '☕', '💋', '✈️', '🏡', '💍', '🎂', '🌟', '🎉', '🌅', '🐶', '🎓', '🎄'];
+  List<String> get _emojis => ref.read(pairModeProvider) == PairMode.friends ? _friendEmojis : _coupleEmojis;
+
+  static const _friendEmojis = ['🤝', '💬', '📸', '🎉', '✈️', '🏡', '🎓', '🎂', '🌟', '☕', '🌅', '🐶', '😂', '🎄'];
+  static const _coupleEmojis = ['💞', '💬', '☕', '💋', '✈️', '🏡', '💍', '🎂', '🌟', '🎉', '🌅', '🐶', '🎓', '🎄'];
 
   @override
   void dispose() {
@@ -455,14 +468,14 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
       _title.text = e.title;
       _note.text = e.note;
       _date = e.date;
-      _emoji = e.emoji;
+      _picked = e.emoji;
       _storedPhoto = e.photoPath;
     }
     _initial = _snapshot;
   }
 
   /// What's on the form, to tell whether anything changed since it opened.
-  String get _snapshot => [_title.text.trim(), _note.text.trim(), _date, _emoji, _newPhoto, _removePhoto].join('|');
+  String get _snapshot => [_title.text.trim(), _note.text.trim(), _date, _picked, _newPhoto, _removePhoto].join('|');
   String? _initial;
   bool get _dirty => !_busy && _initial != null && _snapshot != _initial;
 
@@ -546,9 +559,7 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
             PlainPageHeader(
               title: editing ? 'Edit moment' : 'New moment',
               titleSize: 22,
-              actions: [
-                if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: _delete),
-              ],
+              actions: [if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: _delete)],
             ),
             Expanded(
               child: ListView(
@@ -559,14 +570,14 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final (i, (e, t)) in TimelineEntry.presets.indexed)
+                        for (final (i, (e, t)) in TimelineEntry.presetsFor(ref.watch(pairModeProvider)).indexed)
                           _PresetChip(
                             emoji: e,
                             label: t,
                             tone: _presetTones[i % _presetTones.length],
                             selected: _title.text.trim() == t,
                             onTap: () => setState(() {
-                              _emoji = e;
+                              _picked = e;
                               _title.text = t;
                             }),
                           ),
@@ -582,7 +593,13 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
                     onChanged: () => setState(() {}),
                   ),
                   const SizedBox(height: 10),
-                  _EmojiRow(emojis: _emojis, selected: _emoji, onPick: (e) => setState(() => _emoji = e)),
+                  _EmojiRow(
+                    // A moment keeps the emoji it was given, also one that
+                    // isn't offered any more (couple → best friends).
+                    emojis: [if (_existing?.emoji case final was? when !_emojis.contains(was)) was, ..._emojis],
+                    selected: _emoji,
+                    onPick: (e) => setState(() => _picked = e),
+                  ),
                   const SizedBox(height: 12),
                   _DateCard(date: _date, onTap: _pickDate),
                   const SizedBox(height: 14),
@@ -851,10 +868,8 @@ class _DateCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    FitText(
                       DateFormat('EEEE d MMMM yyyy').format(date),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: context.tt.labelLarge?.copyWith(color: context.cs.onSurface, height: 1.3),
                     ),
                     const SizedBox(height: 2),

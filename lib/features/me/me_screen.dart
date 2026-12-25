@@ -47,7 +47,7 @@ class MeScreen extends ConsumerWidget {
             else
               '${modeLabel(pair.mode)} with $name',
             if (pair.daysTogether(DateTime.now()) case final d?)
-              '$d days'
+              if (d == 0) 'since today' else '$d day${d == 1 ? '' : 's'}'
             else
               'since ${DateFormat('d MMM yyyy').format(pair.pairedAt)}',
           ].join(' · ');

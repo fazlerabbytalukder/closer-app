@@ -903,6 +903,12 @@ class TapKind {
     TapKind('love', '❤️', 'Love you', 'loves you'),
   ];
 
+  /// The messages offered on Home. Best friends aren't offered a kiss.
+  static List<TapKind> choicesFor(PairMode mode) => [
+    for (final k in all)
+      if (k != heart && !(mode == PairMode.friends && k.id == 'kiss')) k,
+  ];
+
   static TapKind byId(String? id) => all.firstWhere((k) => k.id == id, orElse: () => heart);
 }
 
@@ -1346,7 +1352,13 @@ class Countdown {
   /// across a daylight-saving change), the rest as minutes.
   static DateTime _before(DateTime m, int minutes) {
     final days = minutes ~/ minutesPerDay;
-    return DateTime(m.year, m.month, m.day - days, m.hour, m.minute).subtract(Duration(minutes: minutes % minutesPerDay));
+    return DateTime(
+      m.year,
+      m.month,
+      m.day - days,
+      m.hour,
+      m.minute,
+    ).subtract(Duration(minutes: minutes % minutesPerDay));
   }
 
   /// The picked clock time on its day before [day], by the calendar (a
@@ -1356,6 +1368,7 @@ class Countdown {
     final clock = days * minutesPerDay - remindMinutesBefore;
     return DateTime(day.year, day.month, day.day - days, clock ~/ 60, clock % 60);
   }
+
   final String createdBy;
 
   final EventCategory category;
@@ -1526,10 +1539,11 @@ class Countdown {
     final first = nextMoment(now);
     final moments = [
       first,
-      if (repeatsYearly) () {
-        final next = _onYear(first.year + 1);
-        return DateTime(next.year, next.month, next.day, first.hour, first.minute);
-      }(),
+      if (repeatsYearly)
+        () {
+          final next = _onYear(first.year + 1);
+          return DateTime(next.year, next.month, next.day, first.hour, first.minute);
+        }(),
     ];
     for (final m in moments) {
       final before = _before(m, remindMinutesBefore);
@@ -1784,7 +1798,7 @@ class GameSchedule {
     if (days.length == 2 && days.containsAll(const {0, 6})) return 'Weekends';
     if (days.length == 5 && !days.contains(0) && !days.contains(6)) return 'Weekdays';
     return [
-      for (final d in [1, 2, 3, 4, 5, 6, 0])
+      for (var d = 0; d < 7; d++)
         if (days.contains(d)) dayNames[d],
     ].join(', ');
   }
@@ -2191,11 +2205,8 @@ class Capsule {
 class CapsuleContent {
   const CapsuleContent({this.text = '', this.photoPath, this.giftId});
 
-  factory CapsuleContent.fromJson(Map<String, dynamic> j) => CapsuleContent(
-    text: _typed(j['text']),
-    photoPath: j['photoPath'] as String?,
-    giftId: j['giftId'] as String?,
-  );
+  factory CapsuleContent.fromJson(Map<String, dynamic> j) =>
+      CapsuleContent(text: _typed(j['text']), photoPath: j['photoPath'] as String?, giftId: j['giftId'] as String?);
 
   static const maxText = 2000;
   static const maxReason = 200;
@@ -2291,7 +2302,22 @@ class TimelineEntry {
     return day.difference(when).inHours.abs() > 36 ? when : day;
   }
 
-  static const presets = [
+  /// Ideas for a new moment: best friends get none about kisses or rings.
+  static List<(String, String)> presetsFor(PairMode mode) => mode == PairMode.friends ? _friendPresets : _couplePresets;
+
+  static const _friendPresets = [
+    ('💬', 'Our first conversation'),
+    ('🤝', 'The day we met'),
+    ('📸', 'Our first photo together'),
+    ('🎉', 'Our first party'),
+    ('✈️', 'Our first trip'),
+    ('🏡', 'We became roommates'),
+    ('🎓', 'We graduated'),
+    ('🎂', 'A birthday to remember'),
+    ('🌟', 'An unforgettable day'),
+  ];
+
+  static const _couplePresets = [
     ('💬', 'Our first conversation'),
     ('☕', 'Our first date'),
     ('💋', 'Our first kiss'),
@@ -3232,8 +3258,7 @@ class ChatState {
 
   static DateTime? _later(DateTime? a, DateTime? b) => a == null ? b : (b == null || a.isAfter(b) ? a : b);
 
-  bool isTyping(DateTime now) =>
-      _later(typingUntil, typingAt?.add(const Duration(seconds: 6)))?.isAfter(now) ?? false;
+  bool isTyping(DateTime now) => _later(typingUntil, typingAt?.add(const Duration(seconds: 6)))?.isAfter(now) ?? false;
   bool isInChat(DateTime now) => _later(openUntil, openAt?.add(const Duration(seconds: 90)))?.isAfter(now) ?? false;
 
   Map<String, dynamic> toJson() => {

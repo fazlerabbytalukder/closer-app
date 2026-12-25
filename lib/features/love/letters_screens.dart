@@ -178,9 +178,11 @@ class _SoftChip extends StatelessWidget {
                   AppIcon(icon, size: 16, color: dark ? Colors.white : Brand.royal),
                   const SizedBox(width: 6),
                 ],
-                Text(
-                  label,
-                  style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: fg),
+                Flexible(
+                  child: FitText(
+                    label,
+                    style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700, color: fg),
+                  ),
                 ),
               ],
             ),
@@ -278,11 +280,7 @@ class _PinkLetterCard extends StatelessWidget {
                     width: 34,
                     height: 34,
                     decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                    child: AppIcon(
-                      ready ? AppIcons.mail : AppIcons.lock,
-                      size: 18,
-                      color: _letterPink,
-                    ),
+                    child: AppIcon(ready ? AppIcons.mail : AppIcons.lock, size: 18, color: _letterPink),
                   ),
                   const SizedBox(height: 14),
                   Text(
@@ -415,11 +413,13 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
   bool _busy = false;
   bool get _dirty => !_busy && (_title.text.trim().isNotEmpty || _text.text.trim().isNotEmpty || _photo != null);
 
-  static const _titles = [
+  bool get _friends => ref.watch(pairModeProvider) == PairMode.friends;
+
+  List<String> get _titles => [
     'Open when you miss me',
     'Open when you’re sad',
     'Open when you can’t sleep',
-    'Open on our anniversary',
+    if (_friends) 'Open on our friendiversary' else 'Open on our anniversary',
     'Open when you need a laugh',
     'Open on your birthday',
   ];
@@ -457,7 +457,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
     if (a != null) {
       var next = onDay(n.year, a.month, a.day);
       if (!next.isAfter(now)) next = onDay(n.year + 1, a.month, a.day);
-      out.add((label: 'Our anniversary 💞', at: next));
+      out.add((label: _friends ? 'Our friendiversary 👯' : 'Our anniversary 💞', at: next));
     }
     for (final c in countdowns.take(3)) {
       final d = c.nextOccurrence(now);

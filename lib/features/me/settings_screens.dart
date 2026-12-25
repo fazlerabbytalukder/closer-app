@@ -73,7 +73,10 @@ class SettingsScreen extends ConsumerWidget {
                       '💑 Couple'
                     else
                       '👯 Best friends',
-                    'Nickname, together since',
+                    if (ref.watch(pairModeProvider) == PairMode.friends)
+                      'Nickname, friends since'
+                    else
+                      'Nickname, together since',
                   ].join(' · '),
                   onTap: () => context.push('/relationship'),
                 ),

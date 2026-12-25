@@ -28,11 +28,15 @@ const _soft = Color(0xB3F4F1FF);
 /// Gold of the moon and the twinkling stars.
 const _gold = Color(0xFFFFC94D);
 
+/// What [GoodnightEntry.kiss] looks like.
+String _kissEmoji({required bool friends}) => friends ? '🤗' : '💋';
+
 /// Hot pink of the "Say goodnight" button and the kiss.
 const _hotPink = Color(0xFFFF5C9E);
 
 /// Goodnight ritual (F10): each night you both send a goodnight message,
-/// the best moment of your day, an optional voice note and a kiss.
+/// the best moment of your day, an optional voice note and a kiss (a hug
+/// between best friends).
 class GoodnightScreen extends ConsumerWidget {
   const GoodnightScreen({super.key});
 
@@ -54,6 +58,7 @@ class GoodnightScreen extends ConsumerWidget {
     final me = ref.watch(authUidProvider).value;
     final partnerUid = ref.watch(partnerUidProvider);
     final name = ref.watch(partnerNameProvider);
+    final friends = ref.watch(pairModeProvider) == PairMode.friends;
     final tonight = ref.watch(tonightProvider);
     final history = (ref.watch(goodnightsProvider).value ?? const <Goodnight>[])
         .where((g) => g.night != tonight?.night)
@@ -77,7 +82,7 @@ class GoodnightScreen extends ConsumerWidget {
                 ),
               ),
             ),
-            const Positioned.fill(child: _Stars()),
+            Positioned.fill(top: top + 64, child: const _EdgeStars()),
             Column(
               children: [
                 // Header: frosted round back button and white title.
@@ -125,10 +130,13 @@ class GoodnightScreen extends ConsumerWidget {
                         ),
                       ),
                       const SizedBox(height: 22),
-                      if (mine == null) const _GoodnightForm() else _EntryCard(title: 'You', entry: mine),
+                      if (mine == null)
+                        const _GoodnightForm()
+                      else
+                        _EntryCard(title: 'You', entry: mine, friends: friends),
                       const SizedBox(height: 22),
                       if (theirs != null)
-                        _EntryCard(title: name, entry: theirs)
+                        _EntryCard(title: name, entry: theirs, friends: friends)
                       else
                         _GlassCard(
                           padding: const EdgeInsets.all(12),
@@ -155,7 +163,7 @@ class GoodnightScreen extends ConsumerWidget {
                             ],
                           ),
                         ),
-                      if (complete) const _KissRain(),
+                      if (complete) _KissRain(friends: friends),
                       if (history.isNotEmpty) ...[
                         const SizedBox(height: 24),
                         Text(
@@ -163,7 +171,8 @@ class GoodnightScreen extends ConsumerWidget {
                           style: context.tt.titleMedium?.copyWith(color: _ink, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 10),
-                        for (final g in history) _PastNight(night: g, me: me, partnerUid: partnerUid, name: name),
+                        for (final g in history)
+                          _PastNight(night: g, me: me, partnerUid: partnerUid, name: name, friends: friends),
                       ],
                     ],
                   ),
@@ -177,59 +186,94 @@ class GoodnightScreen extends ConsumerWidget {
   }
 }
 
-/// Gold crescent moon beside the white mascot, both floating gently.
+/// Gold crescent moon beside the white mascot, both floating gently, with
+/// stars in the sky on either side.
 class _NightHero extends StatelessWidget {
   const _NightHero();
 
   @override
   Widget build(BuildContext context) {
+    final r = math.Random(7);
     return SizedBox(
       height: 116,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
+      child: Stack(
         children: [
-          Padding(
-                padding: const EdgeInsets.only(bottom: 18),
-                child: Transform.rotate(
-                  angle: -0.5,
-                  child: const AppIcon(AppIcons.nightlightFilled, size: 46, color: _gold),
-                ),
-              )
-              .animate(onPlay: loopUnlessStill(context, reverse: true))
-              .moveY(begin: 0, end: -5, duration: 2.seconds, curve: Curves.easeInOut),
-          const SizedBox(width: 2),
-          Image.asset('assets/together/streak_mascot.png', width: 96, height: 106)
-              .animate(onPlay: loopUnlessStill(context, reverse: true))
-              .moveY(begin: 0, end: -4, duration: 2400.ms, curve: Curves.easeInOut),
+          for (var i = 0; i < 12; i++)
+            Align(
+              alignment: Alignment((i.isEven ? -1 : 1) * (0.55 + r.nextDouble() * 0.45), r.nextDouble() * 2 - 1),
+              child: _Star(index: i, random: r),
+            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Padding(
+                    padding: const EdgeInsets.only(bottom: 18),
+                    child: Transform.rotate(
+                      angle: -0.5,
+                      child: const AppIcon(AppIcons.nightlightFilled, size: 46, color: _gold),
+                    ),
+                  )
+                  .animate(onPlay: loopUnlessStill(context, reverse: true))
+                  .moveY(begin: 0, end: -5, duration: 2.seconds, curve: Curves.easeInOut),
+              const SizedBox(width: 2),
+              Image.asset('assets/together/streak_mascot.png', width: 96, height: 106)
+                  .animate(onPlay: loopUnlessStill(context, reverse: true))
+                  .moveY(begin: 0, end: -4, duration: 2400.ms, curve: Curves.easeInOut),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-class _Stars extends StatelessWidget {
-  const _Stars();
+/// Stars down both edges of the screen, beside the page and never behind it:
+/// the cards and chips are see-through, so a star there lands on their text.
+class _EdgeStars extends StatelessWidget {
+  const _EdgeStars();
 
   @override
   Widget build(BuildContext context) {
     final r = math.Random(7);
     return IgnorePointer(
-      child: Stack(
-        children: [
-          for (var i = 0; i < 24; i++)
-            Align(
-              alignment: Alignment(r.nextDouble() * 2 - 1, r.nextDouble() * 2 - 1),
-              child:
-                  Text(
-                        i.isEven ? '✦' : '·',
-                        style: TextStyle(color: i % 3 == 0 ? _gold : Colors.white, fontSize: 5 + r.nextDouble() * 8),
-                      )
-                      .animate(onPlay: loopUnlessStill(context, reverse: true), delay: r.nextInt(2000).ms)
-                      .fade(begin: 0.15, end: 0.9, duration: (1200 + r.nextInt(1600)).ms),
-            ),
-        ],
+      child: LayoutBuilder(
+        builder: (_, box) => Stack(
+          children: [
+            for (var i = 0; i < 14; i++)
+              Positioned(
+                // The page keeps 20 clear at the sides.
+                left: i.isEven ? 1 + r.nextDouble() * 5 : null,
+                right: i.isOdd ? 1 + r.nextDouble() * 5 : null,
+                top: (i + r.nextDouble()) / 14 * (box.maxHeight - 20),
+                child: _Star(index: i ~/ 2, random: r),
+              ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// One twinkling star, up to 13 across.
+class _Star extends StatelessWidget {
+  const _Star({required this.index, required this.random});
+
+  final int index;
+  final math.Random random;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = random;
+    return ExcludeSemantics(
+      child:
+          Text(
+                index.isEven ? '✦' : '·',
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(color: index % 3 == 0 ? _gold : Colors.white, fontSize: 5 + r.nextDouble() * 8),
+              )
+              .animate(onPlay: loopUnlessStill(context, reverse: true), delay: r.nextInt(2000).ms)
+              .fade(begin: 0.15, end: 0.9, duration: (1200 + r.nextInt(1600)).ms),
     );
   }
 }
@@ -290,7 +334,12 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
   bool _kiss = false;
   bool _busy = false;
 
-  static const _presets = ['Sweet dreams 💤', 'Goodnight, love you 🌙', 'Can’t wait for tomorrow ✨', 'Sleep tight 🧸'];
+  static List<String> _presets({required bool friends}) => [
+    'Sweet dreams 💤',
+    if (friends) 'Goodnight, my friend 🌙' else 'Goodnight, love you 🌙',
+    'Can’t wait for tomorrow ✨',
+    'Sleep tight 🧸',
+  ];
 
   @override
   void dispose() {
@@ -351,6 +400,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
   @override
   Widget build(BuildContext context) {
     final name = ref.watch(partnerNameProvider);
+    final friends = ref.watch(pairModeProvider) == PairMode.friends;
     final label = context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w700);
     final showPhotoButton = _photo == null;
     final showVoiceButton = !_recording && _voice == null;
@@ -375,7 +425,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
           spacing: 8,
           runSpacing: 10,
           children: [
-            for (final p in _presets)
+            for (final p in _presets(friends: friends))
               Material(
                 color: Colors.white.withValues(alpha: 0.08),
                 shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.16))),
@@ -464,7 +514,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
           ),
         ],
         const SizedBox(height: 26),
-        // Pink "Add a goodnight kiss" pill; brighter once it's included.
+        // Pink "Add a goodnight kiss" (or hug) pill; brighter once included.
         Center(
           child: GestureDetector(
             onTap: () {
@@ -490,7 +540,9 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
                   ),
                   const SizedBox(width: 7),
                   Text(
-                    _kiss ? 'Kiss included 💋' : 'Add a goodnight kiss',
+                    _kiss
+                        ? '${friends ? 'Hug' : 'Kiss'} included ${_kissEmoji(friends: friends)}'
+                        : 'Add a goodnight ${friends ? 'hug' : 'kiss'}',
                     style: context.tt.labelLarge?.copyWith(color: const Color(0xFFFFC2DB), fontWeight: FontWeight.w700),
                   ),
                 ],
@@ -513,9 +565,10 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
 }
 
 class _EntryCard extends StatelessWidget {
-  const _EntryCard({required this.title, required this.entry});
+  const _EntryCard({required this.title, required this.entry, required this.friends});
 
   final String title;
+  final bool friends;
   final GoodnightEntry entry;
 
   @override
@@ -539,7 +592,7 @@ class _EntryCard extends StatelessWidget {
                 ),
               if (e.kiss) ...[
                 const SizedBox(width: 6),
-                const Text('💋', style: TextStyle(fontSize: 20))
+                Text(_kissEmoji(friends: friends), style: const TextStyle(fontSize: 20))
                     .animate(onPlay: loopUnlessStill(context, reverse: true))
                     .scaleXY(begin: 1, end: 1.2, duration: 700.ms),
               ],
@@ -586,9 +639,11 @@ class _EntryCard extends StatelessWidget {
   }
 }
 
-/// Kisses drifting up once you both said goodnight.
+/// Kisses (or hugs) drifting up once you both said goodnight.
 class _KissRain extends StatelessWidget {
-  const _KissRain();
+  const _KissRain({required this.friends});
+
+  final bool friends;
 
   @override
   Widget build(BuildContext context) {
@@ -599,7 +654,7 @@ class _KissRain extends StatelessWidget {
           for (var i = 0; i < 7; i++)
             Align(
               alignment: Alignment(-0.9 + i * 0.3, 1),
-              child: Text(i.isEven ? '💋' : '💗', style: const TextStyle(fontSize: 22))
+              child: Text(i.isEven ? _kissEmoji(friends: friends) : '💗', style: const TextStyle(fontSize: 22))
                   .animate(onPlay: loopUnlessStill(context), delay: (i * 260).ms)
                   .moveY(begin: 0, end: -80, duration: 2400.ms, curve: Curves.easeOut)
                   .fadeOut(delay: 1200.ms, duration: 1200.ms),
@@ -611,12 +666,19 @@ class _KissRain extends StatelessWidget {
 }
 
 class _PastNight extends StatelessWidget {
-  const _PastNight({required this.night, required this.me, required this.partnerUid, required this.name});
+  const _PastNight({
+    required this.night,
+    required this.me,
+    required this.partnerUid,
+    required this.name,
+    required this.friends,
+  });
 
   final Goodnight night;
   final String? me;
   final String? partnerUid;
   final String name;
+  final bool friends;
 
   @override
   Widget build(BuildContext context) {
@@ -625,7 +687,7 @@ class _PastNight extends StatelessWidget {
     final theirs = partnerUid == null ? null : night.entries[partnerUid];
     String line(String who, GoodnightEntry? e) => e == null
         ? '$who: –'
-        : '$who: ${e.moment.isNotEmpty ? e.moment : (e.message.isNotEmpty ? e.message : (e.kiss ? '💋' : '🎤'))}';
+        : '$who: ${e.moment.isNotEmpty ? e.moment : (e.message.isNotEmpty ? e.message : (e.kiss ? _kissEmoji(friends: friends) : '🎤'))}';
     final small = context.tt.bodySmall?.copyWith(color: _soft, fontWeight: FontWeight.w600);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

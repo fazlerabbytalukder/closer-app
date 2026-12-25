@@ -236,7 +236,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
             ? '$name said goodnight. Your turn!'
             : saidGoodnight
             ? 'Waiting for $name'
-            : 'Goodnight messages, best moments and a kiss',
+            : 'Goodnight messages, best moments and a ${mode == PairMode.friends ? 'hug' : 'kiss'}',
         badge: partnerSaid && !saidGoodnight ? '1' : null,
         onTap: () => context.push('/goodnight'),
       ),
@@ -275,14 +275,14 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         tone: _Tone.mint,
         title: mode == PairMode.couple ? 'Our love timeline' : 'Our friendship timeline',
         subtitle: timeline.isEmpty
-            ? 'First chat, first date, every big moment'
+            ? 'First chat, first ${mode == PairMode.friends ? 'trip' : 'date'}, every big moment'
             : '${timeline.length} moment${timeline.length == 1 ? '' : 's'} so far',
         onTap: () => context.push('/timeline'),
       ),
       _Tile(
         icon: AppIcons.localFireDepartment,
         tone: _Tone.yellow,
-        title: 'Love shrine',
+        title: mode == PairMode.friends ? 'Friendship shrine' : 'Love shrine',
         subtitle: partnerShrine != null && !partnerShrine.isEmpty
             ? '$name built a shrine for you ✨'
             : 'A little space dedicated to $name',

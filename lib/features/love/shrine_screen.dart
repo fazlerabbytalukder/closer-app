@@ -60,17 +60,18 @@ const _themes = <String, _ShrineTheme>{
 
 const _addPink = Color(0xFFD6246E);
 
-/// "Love shrine": a space you build for your person, and one they build
+/// "Love shrine" ("Friendship shrine" for best friends): a space you build for your person, and one they build
 /// for you.
 class ShrineScreen extends ConsumerWidget {
   const ShrineScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final title = ref.watch(pairModeProvider) == PairMode.friends ? 'Friendship shrine' : 'Love shrine';
     // Both loaded first: an edit made before the shrine shows would start
     // from an empty one.
     if (!ref.watch(itemsProvider).hasValue || !ref.watch(shrinesProvider).hasValue) {
-      return const SkeletonScaffold(title: 'Love shrine');
+      return SkeletonScaffold(title: title);
     }
     final name = ref.watch(partnerNameProvider);
     return DefaultTabController(
@@ -78,7 +79,7 @@ class ShrineScreen extends ConsumerWidget {
       child: Scaffold(
         body: Column(
           children: [
-            const PlainPageHeader(title: 'Love shrine', titleSize: 22),
+            PlainPageHeader(title: title, titleSize: 22),
             _ShrineTabs(labels: ['From $name', 'For $name']),
             const Expanded(child: TabBarView(children: [_PartnerShrine(), _MyShrine()])),
           ],
@@ -119,15 +120,16 @@ class _ShrineTabs extends StatelessWidget {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(
-                              label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.tt.labelMedium?.copyWith(
-                                color: Color.lerp(
-                                  context.cs.primary,
-                                  dark ? context.cc.muted : Brand.grey700,
-                                  (at - i).abs().clamp(0.0, 1.0),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              child: FitText(
+                                label,
+                                style: context.tt.labelMedium?.copyWith(
+                                  color: Color.lerp(
+                                    context.cs.primary,
+                                    dark ? context.cc.muted : Brand.grey700,
+                                    (at - i).abs().clamp(0.0, 1.0),
+                                  ),
                                 ),
                               ),
                             ),

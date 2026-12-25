@@ -262,7 +262,7 @@ const _onPhoto = TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fon
 const _onPhotoMuted = TextStyle(color: Color(0xD1FFFFFF), fontWeight: FontWeight.w600, fontSize: 9.5);
 
 /// Lays a small (2×2) widget out at its real size and scales it to fit, so
-/// it looks the same at any preview size.
+/// it looks the same at any preview size (and with any phone text size).
 class SmallWidgetBox extends StatelessWidget {
   const SmallWidgetBox({required this.child, super.key});
 
@@ -274,7 +274,9 @@ class SmallWidgetBox extends StatelessWidget {
   Widget build(BuildContext context) => AspectRatio(
     aspectRatio: 1,
     child: FittedBox(
-      child: SizedBox.square(dimension: design, child: child),
+      child: MediaQuery.withNoTextScaling(
+        child: SizedBox.square(dimension: design, child: child),
+      ),
     ),
   );
 }

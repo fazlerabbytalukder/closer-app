@@ -857,7 +857,7 @@ class _WhoChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = _dark(context) ? Colors.white : tone.icon;
     return Container(
-      constraints: const BoxConstraints(maxWidth: 96),
+      constraints: BoxConstraints(maxWidth: 96 * context.textGrowth),
       padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
       decoration: ShapeDecoration(color: tone.fill(context), shape: const StadiumBorder()),
       child: Row(

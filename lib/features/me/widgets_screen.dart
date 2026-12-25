@@ -116,7 +116,8 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                         _Heading(icon: AppIcons.palette, title: 'Theme', trailing: paletteFor(shown).name),
                         const SizedBox(height: Space.s),
                         SizedBox(
-                          height: 80,
+                          // Room for the names, also with big phone text.
+                          height: 56 + 24 * context.textGrowth,
                           child: ListView.separated(
                             scrollDirection: Axis.horizontal,
                             itemCount: WidgetThemes.all.length,

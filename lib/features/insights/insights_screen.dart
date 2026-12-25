@@ -234,10 +234,10 @@ class InsightsScreen extends ConsumerWidget {
               padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.paddingOf(context).bottom + 32),
               children: [
                 _Hero(
-                  days: days,
-                  label: d.pair.anniversary != null
-                      ? (couple ? 'days together' : 'days of friendship')
-                      : 'days on Duosy',
+                  tally: DayTally(
+                    days,
+                    d.pair.anniversary == null ? 'on Duosy' : (couple ? 'together' : 'of friendship'),
+                  ),
                   streak: d.pair.streak.count,
                   best: d.pair.streak.best,
                   taps: d.pair.stats.tapsSent,
@@ -324,10 +324,9 @@ class _Panel extends StatelessWidget {
 /// Pink hero: the day count, streak and love-tap pills, and the mascot
 /// peeking in from the bottom right.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.days, required this.label, required this.streak, required this.best, required this.taps});
+  const _Hero({required this.tally, required this.streak, required this.best, required this.taps});
 
-  final int days;
-  final String label;
+  final DayTally tally;
   final int streak;
   final int best;
   final int taps;
@@ -361,9 +360,15 @@ class _Hero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('$days', style: context.tt.displayMedium?.copyWith(fontSize: 48, height: 1, color: Brand.ink)),
+                    Text(
+                      tally.big,
+                      style: context.tt.displayMedium?.copyWith(fontSize: 48, height: 1, color: Brand.ink),
+                    ),
                     const SizedBox(height: 6),
-                    Text(label, style: context.tt.titleSmall?.copyWith(fontSize: 20, height: 1.2, color: Brand.ink)),
+                    Text(
+                      tally.words,
+                      style: context.tt.titleSmall?.copyWith(fontSize: 20, height: 1.2, color: Brand.ink),
+                    ),
                     const SizedBox(height: 12),
                     _HeroPill(
                       icon: AppIcons.localFireDepartment,
@@ -406,12 +411,7 @@ class _HeroPill extends StatelessWidget {
           AppIcon(icon, size: 15, color: iconColor),
           const SizedBox(width: 6),
           Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.tt.labelMedium?.copyWith(fontSize: 13, color: Brand.ink),
-            ),
+            child: FitText(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: Brand.ink)),
           ),
         ],
       ),
@@ -511,7 +511,8 @@ class _Milestones extends StatelessWidget {
       children: [
         _SectionTitle('Milestones', subtitle: '$done of ${list.length} reached'),
         SizedBox(
-          height: 136,
+          // Figma: 124 × 136 cards; bigger when the phone's text is.
+          height: 136 + 52 * (_textScale(context) - 1),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
@@ -533,6 +534,9 @@ class _Milestones extends StatelessWidget {
   }
 }
 
+/// How much bigger than designed small text is on this phone (1–2).
+double _textScale(BuildContext context) => context.textGrowth.clamp(1, 2);
+
 /// Figma milestone card: 124 × 136, radius 22. Reached: pink with a pink
 /// ring and a check badge; not yet: white with a lavender icon tile.
 class _MilestoneCard extends StatelessWidget {
@@ -548,7 +552,7 @@ class _MilestoneCard extends StatelessWidget {
     final dark = _isDark(context);
     const pink = Color(0xFFC2185B);
     return Container(
-      width: 124,
+      width: 124 * math.min(_textScale(context), 1.5),
       padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
       decoration: BoxDecoration(
         color: reached ? SoftTone.pink.fill(context) : context.cc.card,

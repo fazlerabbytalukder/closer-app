@@ -1258,11 +1258,12 @@ class _KindTile extends StatelessWidget {
                 children: [
                   AppIcon(icon, size: 21, color: fg),
                   const SizedBox(height: 4),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.tt.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w700),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: FitText(
+                      label,
+                      style: context.tt.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ],
               ),

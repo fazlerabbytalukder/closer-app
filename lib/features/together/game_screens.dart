@@ -192,7 +192,8 @@ class GamesScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 18),
                             SizedBox(
-                              width: 180,
+                              // Wider with big phone text, clear of the mascot.
+                              width: (180 * context.textGrowth).clamp(180, 220),
                               child: PillButton(
                                 label: 'Start a new game',
                                 height: 50,

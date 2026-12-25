@@ -81,6 +81,7 @@ class PartnerProfileScreen extends ConsumerWidget {
     final status = partner?.status;
     final couple = pair.mode == PairMode.couple;
     final days = pair.daysTogether(now);
+    final tally = days == null ? null : DayTally(days, couple ? 'together' : 'as friends');
     final photo = partner?.photoUrl;
     final top = MediaQuery.paddingOf(context).top;
     final since = days != null && pair.anniversary != null ? pair.anniversary! : pair.pairedAt;
@@ -230,10 +231,8 @@ class PartnerProfileScreen extends ConsumerWidget {
                   ],
                   const _SectionTitle('You two'),
                   _TogetherCard(
-                    big: days != null ? '$days' : null,
-                    title: days != null
-                        ? 'day${days == 1 ? '' : 's'} ${couple ? 'together' : 'as friends'}'
-                        : 'Connected on Duosy',
+                    big: tally?.big,
+                    title: tally?.words ?? 'Connected on Duosy',
                     since: 'Since ${DateFormat('d MMMM yyyy').format(since)}',
                     pills: [
                       (
@@ -597,10 +596,8 @@ class _TogetherCard extends StatelessWidget {
                               AppIcon(icon, size: 15, color: const Color(0xFFC2185B)),
                               const SizedBox(width: 6),
                               Flexible(
-                                child: Text(
+                                child: FitText(
                                   label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: context.tt.labelMedium?.copyWith(fontSize: 13, color: Brand.ink),
                                 ),
                               ),

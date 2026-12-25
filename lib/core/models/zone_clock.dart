@@ -39,6 +39,24 @@ DateTime wallClockIn(String timezone, [DateTime? at]) {
 int daysBetween(DateTime from, DateTime to) =>
     DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays;
 
+/// "128" over "days together". The first day is "Day 1", not "0 days":
+/// something has begun, and the streak beside it says 1 as well.
+class DayTally {
+  const DayTally(this.days, this.of);
+
+  /// Whole days since it began (0 on the day itself).
+  final int days;
+
+  /// What is counted: "together", "on Duosy".
+  final String of;
+
+  /// The big number.
+  String get big => days <= 0 ? 'Day 1' : '$days';
+
+  /// The words under it.
+  String get words => days <= 0 ? of : 'day${days == 1 ? '' : 's'} $of';
+}
+
 /// The Sunday [day]'s week starts on, at midnight. Weeks start on Sunday
 /// everywhere in the app (calendar, streak, date goals, insights), as they do
 /// in the date picker.

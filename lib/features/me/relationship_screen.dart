@@ -175,7 +175,9 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                           child: Text(
                             [
                               if (myLabel != null) myLabel.title else if (couple) 'Couple' else 'Best friends',
-                              if (days != null)
+                              if (days == 0)
+                                '${couple ? 'together' : 'friends'} since today'
+                              else if (days != null)
                                 '${couple ? 'together' : 'friends'} for $days day${days == 1 ? '' : 's'}'
                               else
                                 'connected ${DateFormat('d MMM yyyy').format(pair.pairedAt)}',

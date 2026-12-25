@@ -689,11 +689,9 @@ class _Stat extends StatelessWidget {
         children: [
           Text(value, style: context.tt.headlineSmall?.copyWith(fontSize: 26, height: 1.1)),
           const SizedBox(height: 4),
-          Text(
+          FitText(
             label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            alignment: Alignment.center,
             style: context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
           ),
         ],

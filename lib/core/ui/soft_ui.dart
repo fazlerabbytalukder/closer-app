@@ -299,7 +299,7 @@ class RitualTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: context.tt.titleSmall?.copyWith(
                           fontSize: 15.5,
@@ -310,7 +310,7 @@ class RitualTile extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, fontSize: 13.5),
                       ),
@@ -362,7 +362,7 @@ class StatTile extends StatelessWidget {
       FittedBox(
         fit: BoxFit.scaleDown,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: MediaQuery.textScalerOf(context).scale(112)),
+          constraints: BoxConstraints(maxWidth: 112 * context.textGrowth),
           child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
         ),
       ),
@@ -586,6 +586,30 @@ class PeekingMascots extends StatelessWidget {
   }
 }
 
+/// One line of text that gets smaller when there isn't room for it (big
+/// phone text, a long name) before it's ever cut.
+class FitText extends StatelessWidget {
+  const FitText(this.text, {super.key, this.style, this.alignment = Alignment.centerLeft});
+
+  final String text;
+  final TextStyle? style;
+  final Alignment alignment;
+
+  /// Longer than this (at the normal text size), the end is cut: it would
+  /// get too small to read.
+  static const _longest = 440.0;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: alignment,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: _longest * context.textGrowth),
+      child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+    ),
+  );
+}
+
 /// Light page header (Figma "your plant screen"): white round back button,
 /// large dark title and optional white round action buttons, on the page
 /// background. Pads for the status bar itself.
@@ -646,14 +670,7 @@ class PlainPageHeader extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.tt.headlineSmall?.copyWith(fontSize: 21),
-                ),
-              ),
+              Expanded(child: FitText(title, style: context.tt.headlineSmall?.copyWith(fontSize: 21))),
               ...actions,
             ],
           ),
@@ -672,12 +689,7 @@ class PlainPageHeader extends StatelessWidget {
           const SizedBox(width: 12),
           if (titleIcon != null) ...[titleIcon!, const SizedBox(width: 10)],
           Expanded(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.tt.headlineSmall?.copyWith(fontSize: titleSize),
-            ),
+            child: FitText(title, style: context.tt.headlineSmall?.copyWith(fontSize: titleSize)),
           ),
           ...actions,
         ],
@@ -897,17 +909,19 @@ class PillButton extends StatelessWidget {
             child: Center(
               child: loading
                   ? AppLoader(size: small ? 24 : 30, color: fg)
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (icon != null) ...[
-                          AppIcon(icon, size: small ? 18 : 20, color: fg),
-                          const SizedBox(width: 6),
+                  : Padding(
+                      // Keeps a long label off the round ends.
+                      padding: EdgeInsets.symmetric(horizontal: small ? 8 : 14),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (icon != null) ...[
+                            AppIcon(icon, size: small ? 18 : 20, color: fg),
+                            const SizedBox(width: 6),
+                          ],
+                          Flexible(child: FitText(label, style: style)),
                         ],
-                        Flexible(
-                          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
-                        ),
-                      ],
+                      ),
                     ),
             ),
           ),

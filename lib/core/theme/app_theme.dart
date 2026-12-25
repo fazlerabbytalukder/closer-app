@@ -164,6 +164,11 @@ extension CloserThemeX on BuildContext {
   CloserColors get cc => Theme.of(this).extension<CloserColors>()!;
   ColorScheme get cs => Theme.of(this).colorScheme;
   TextTheme get tt => Theme.of(this).textTheme;
+
+  /// How much bigger than normal the phone shows body text. Android grows
+  /// small text more than big text, so scale the room for a line by this,
+  /// not by handing its width to the text scaler.
+  double get textGrowth => MediaQuery.textScalerOf(this).scale(14) / 14;
 }
 
 abstract final class AppTheme {

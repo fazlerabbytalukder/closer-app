@@ -191,12 +191,7 @@ class _TypeTile extends StatelessWidget {
                   child: AppIcon(info.icon, size: 21, color: info.tone.ink(context)),
                 ),
                 const Spacer(),
-                Text(
-                  info.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
-                ),
+                FitText(info.title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 15)),
                 const SizedBox(height: 2),
                 Text(
                   info.subtitle,
