@@ -15,6 +15,7 @@ import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
 import android.service.notification.StatusBarNotification;
+import android.text.format.DateFormat;
 import android.util.Log;
 
 import java.util.List;
@@ -239,7 +240,8 @@ final class Alarms {
         }
         AlarmStore.Alarm a = putOff.get(0);
         nm.notify(LATER_ID, builder(context, CHANNEL_LATER, a)
-                .setContentText("Rings again at " + AlarmRules.clockFrom(System.currentTimeMillis(), a.at()))
+                .setContentText("Rings again at " + AlarmRules.clockFrom(
+                        System.currentTimeMillis(), a.at(), DateFormat.is24HourFormat(context)))
                 .setContentIntent(openApp(context))
                 .setOnlyAlertOnce(true)
                 .build());

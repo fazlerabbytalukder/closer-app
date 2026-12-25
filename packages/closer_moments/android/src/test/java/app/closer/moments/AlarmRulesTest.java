@@ -86,17 +86,29 @@ public class AlarmRulesTest {
         assertEquals("30 min", AlarmRules.length(30));
         assertEquals("1 hr", AlarmRules.length(60));
         assertEquals("1 hr 5 min", AlarmRules.length(65));
-        assertEquals("Starts in 30 min", AlarmRules.starts(at(7, 18, 30, 0), begins, false));
-        assertEquals("Starting now", AlarmRules.starts(at(7, 19, 0, 5), begins, false));
-        assertEquals("Started at 7:00 PM", AlarmRules.starts(at(7, 19, 5, 0), begins, false));
-        assertEquals("Starts tomorrow", AlarmRules.starts(at(6, 18, 0, 0), begins, false));
-        assertEquals("Starts in 3 days", AlarmRules.starts(at(4, 9, 0, 0), begins, false));
-        assertEquals("Today", AlarmRules.starts(at(7, 9, 0, 0), at(7, 9, 0, 0), true));
-        assertEquals("Tomorrow", AlarmRules.starts(at(6, 20, 0, 0), at(7, 9, 0, 0), true));
-        assertEquals("Up to 7:00 PM, when it starts", AlarmRules.limit(at(7, 18, 30, 0), begins, false));
-        assertEquals("Up to Mon 7:00 PM, when it starts", AlarmRules.limit(at(6, 20, 0, 0), begins, false));
-        assertEquals("Up to 24 hours", AlarmRules.limit(at(4, 9, 0, 0), begins, false));
-        assertEquals("Until the end of the day", AlarmRules.limit(at(7, 9, 0, 0), at(7, 23, 59, 0), true));
-        assertEquals("It’s time now, so it can’t ring again", AlarmRules.limit(begins, begins, false));
+        assertEquals("Starts in 30 min", AlarmRules.starts(at(7, 18, 30, 0), begins, false, false));
+        assertEquals("Starting now", AlarmRules.starts(at(7, 19, 0, 5), begins, false, false));
+        assertEquals("Started at 7:00 PM", AlarmRules.starts(at(7, 19, 5, 0), begins, false, false));
+        assertEquals("Starts tomorrow", AlarmRules.starts(at(6, 18, 0, 0), begins, false, false));
+        assertEquals("Starts in 3 days", AlarmRules.starts(at(4, 9, 0, 0), begins, false, false));
+        assertEquals("Today", AlarmRules.starts(at(7, 9, 0, 0), at(7, 9, 0, 0), true, false));
+        assertEquals("Tomorrow", AlarmRules.starts(at(6, 20, 0, 0), at(7, 9, 0, 0), true, false));
+        assertEquals("Up to 7:00 PM, when it starts", AlarmRules.limit(at(7, 18, 30, 0), begins, false, false));
+        assertEquals("Up to Mon 7:00 PM, when it starts", AlarmRules.limit(at(6, 20, 0, 0), begins, false, false));
+        assertEquals("Up to 24 hours", AlarmRules.limit(at(4, 9, 0, 0), begins, false, false));
+        assertEquals("Until the end of the day", AlarmRules.limit(at(7, 9, 0, 0), at(7, 23, 59, 0), true, false));
+        assertEquals("It’s time now, so it can’t ring again", AlarmRules.limit(begins, begins, false, false));
+    }
+
+    @Test
+    public void timesFollowThePhonesClock() {
+        long begins = at(7, 19, 0, 0);
+        assertEquals("7:00 PM", AlarmRules.clock(begins, false));
+        assertEquals("19:00", AlarmRules.clock(begins, true));
+        assertEquals("08:05", AlarmRules.clock(at(7, 8, 5, 0), true));
+        assertEquals("Mon 19:00", AlarmRules.clockFrom(at(6, 20, 0, 0), begins, true));
+        assertEquals("Mon 7:00 PM", AlarmRules.clockFrom(at(6, 20, 0, 0), begins, false));
+        assertEquals("Started at 19:00", AlarmRules.starts(at(7, 19, 5, 0), begins, false, true));
+        assertEquals("Up to 19:00, when it starts", AlarmRules.limit(at(7, 18, 30, 0), begins, false, true));
     }
 }

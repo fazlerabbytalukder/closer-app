@@ -9,6 +9,7 @@ import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
+import android.text.format.DateFormat;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -94,9 +95,9 @@ final class AlarmScreen {
             case RINGING:
                 return "Alarm";
             case MISSED:
-                return "Missed alarm, " + AlarmRules.clock(alarm.since());
+                return "Missed alarm, " + AlarmRules.clock(alarm.since(), h24());
             case SET:
-                return "Rings again at " + AlarmRules.clockFrom(System.currentTimeMillis(), alarm.at());
+                return "Rings again at " + AlarmRules.clockFrom(System.currentTimeMillis(), alarm.at(), h24());
             default:
                 return "Alarm is off";
         }
@@ -199,10 +200,14 @@ final class AlarmScreen {
         return panel;
     }
 
+    private boolean h24() {
+        return DateFormat.is24HourFormat(activity);
+    }
+
     /** Keeps the times true while it's open. */
     void tick(long now) {
-        set(clock, AlarmRules.clock(now));
-        set(starts, AlarmRules.starts(now, alarm.begins(), alarm.allDay()));
+        set(clock, AlarmRules.clock(now, h24()));
+        set(starts, AlarmRules.starts(now, alarm.begins(), alarm.allDay(), h24()));
         int max = AlarmRules.maxMinutes(now, alarm.until());
         if (max != this.max) {
             this.max = max;
@@ -234,7 +239,7 @@ final class AlarmScreen {
                 }
             }
         }
-        set(limit, AlarmRules.limit(now, alarm.until(), alarm.allDay()));
+        set(limit, AlarmRules.limit(now, alarm.until(), alarm.allDay(), h24()));
         show(now);
     }
 
@@ -246,7 +251,7 @@ final class AlarmScreen {
     private void show(long now) {
         if (max == 0) return;
         set(length, AlarmRules.length(minutes));
-        set(again, "Ring again at " + AlarmRules.clockFrom(now, AlarmRules.ringsAt(now, minutes)));
+        set(again, "Ring again at " + AlarmRules.clockFrom(now, AlarmRules.ringsAt(now, minutes), h24()));
         enable(less, minutes > 1);
         enable(more, minutes < max);
         for (int i = 0; i < picks.length; i++) {

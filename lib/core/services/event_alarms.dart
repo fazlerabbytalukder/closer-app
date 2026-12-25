@@ -21,7 +21,7 @@ abstract final class EventAlarms {
   /// Every event still on with an alarm: the ones to ring, and the ones that
   /// rang or began a moment ago.
   @visibleForTesting
-  static List<MomentAlarm> plan(List<Countdown> events, DateTime now) {
+  static List<MomentAlarm> plan(List<Countdown> events, DateTime now, {bool h24 = false}) {
     final out = <MomentAlarm>[];
     for (final e in events) {
       if (!e.alarm || e.done) continue;
@@ -34,7 +34,7 @@ abstract final class EventAlarms {
         backup: at == begins && e.remindMinutesBefore > 0,
         emoji: e.emoji,
         title: e.title,
-        detail: EventPopups.detail(e, begins),
+        detail: EventPopups.detail(e, begins, h24: h24),
       );
       final at = e.nextAlarmAt(now);
       // The beginning it rings for: the first one from there on.
@@ -51,12 +51,15 @@ abstract final class EventAlarms {
   /// ones turned off) cancelled, even while ringing.
   static Future<void> sync(List<Countdown> events, SharedPreferences prefs, {DateTime? now}) =>
       // One at a time, in order: the last list given is the one that stays.
-      _queue = _queue.then((_) async {
-        final at = now ?? DateTime.now();
-        await MomentPopups.setAlarms(plan(events, at));
-        await EventPopups.sync(events, now: at);
-        await _cancelOld(prefs, at);
-      }).catchError((Object e) => debugPrint('EventAlarms: $e'));
+      _queue = _queue
+          .then((_) async {
+            final at = now ?? DateTime.now();
+            final h24 = await MomentPopups.uses24Hour();
+            await MomentPopups.setAlarms(plan(events, at, h24: h24));
+            await EventPopups.sync(events, now: at, h24: h24);
+            await _cancelOld(prefs, at);
+          })
+          .catchError((Object e) => debugPrint('EventAlarms: $e'));
 
   static Future<void> _queue = Future.value();
 

@@ -7,6 +7,7 @@ import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -487,7 +488,7 @@ class _TheirTime extends StatelessWidget {
     return _InfoTile(
       tone: night ? SoftTone.violet : SoftTone.blue,
       leading: AppIcon(night ? AppIcons.bedtime : AppIcons.schedule),
-      title: 'It’s ${DateFormat.jm().format(theirs)} there',
+      title: 'It’s ${clockTime(theirs)} there',
       subtitle: subtitle,
     );
   }

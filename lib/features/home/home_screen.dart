@@ -376,8 +376,10 @@ class _CoupleName extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final room = box.maxWidth - 10;
+        // Not a name yet: nothing to shorten to ("You & your").
+        final known = name != unknownPartner;
         final first = name.trim().split(RegExp(r'\s+')).first;
-        for (final text in ['You & $name', 'You & $first']) {
+        for (final text in ['You & $name', if (known) 'You & $first']) {
           if (width(text) <= room) {
             return Padding(
               padding: const EdgeInsets.only(left: 10),
@@ -386,7 +388,7 @@ class _CoupleName extends StatelessWidget {
           }
         }
         // A long first name: cut it, as long as enough of it shows.
-        if (room >= width('You & Abc…')) {
+        if (known && room >= width('You & Abc…')) {
           return Padding(
             padding: const EdgeInsets.only(left: 10),
             child: Text('You & $first', maxLines: 1, overflow: TextOverflow.ellipsis, style: style),

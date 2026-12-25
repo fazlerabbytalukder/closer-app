@@ -411,7 +411,7 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
     final m = widget.message;
     // Views left once this opening counts.
     final left = (m.snapViewsLeft - 1).clamp(0, ChatMessage.maxSnapViews);
-    final label = _isVideo ? '👻 Snap from ${widget.name}' : '📷 Photo from ${widget.name}';
+    final label = _isVideo ? '${ReplyRef.snap} from ${widget.name}' : '📷 Photo from ${widget.name}';
     final sub = left == 0
         ? (_isVideo ? 'Last time, then it’s gone' : 'Last view, then it locks 🔒')
         : '$left ${left == 1 ? 'view' : 'views'} left after this';

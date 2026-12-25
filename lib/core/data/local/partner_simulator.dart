@@ -425,7 +425,7 @@ class PartnerSimulator {
       final text = switch (m.type) {
         MessageType.photo => _pick(const ['Omg this is so cute 😍', 'Where is this?? 👀', 'Saving this one 📌']),
         MessageType.voice => _pick(const ['I love hearing your voice 🥺', 'Haha, play it again 😂', 'Aww, miss you']),
-        MessageType.snap => _pick(const ['Snap back incoming 👻', 'Hahaha that face 😂', 'Cutie 🥺']),
+        MessageType.snap => _pick(const ['Snap back incoming 🎥', 'Hahaha that face 😂', 'Cutie 🥺']),
         MessageType.text || MessageType.event => _pick(_chatReplies),
       };
       _b.writeMessage(

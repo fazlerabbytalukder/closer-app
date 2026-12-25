@@ -208,6 +208,12 @@ void main() {
       });
     }
 
+    testWidgets('before the partner’s name is there, no half of "your person"', (tester) async {
+      await _open(tester, const HomeScreen(), partner: '');
+      expect(find.text('You & your'), findsNothing);
+      await _close(tester);
+    });
+
     testWidgets('a long name beside the photos: the first name alone', (tester) async {
       await _open(tester, const HomeScreen(), partner: 'Istiak Ahmed');
       expect(find.text('You & Istiak'), findsOneWidget);

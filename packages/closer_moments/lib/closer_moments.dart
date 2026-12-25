@@ -113,6 +113,10 @@ abstract final class MomentPopups {
   /// They may open on the minute (Android 12+ asks for "Alarms & reminders").
   static Future<bool> canBeExact() => _call<bool>('canBeExact').then((v) => v ?? true);
 
+  /// The phone shows its time as 19:00, not 7:00 PM. With the app closed,
+  /// Flutter itself doesn't know.
+  static Future<bool> uses24Hour() => _call<bool>('uses24Hour').then((v) => v ?? false);
+
   static Future<bool> openOnTopSettings() => _call<bool>('openOnTopSettings').then((v) => v ?? false);
   static Future<bool> openExactSettings() => _call<bool>('openExactSettings').then((v) => v ?? false);
 

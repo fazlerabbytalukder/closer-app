@@ -9,6 +9,7 @@ import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum CloserButtonKind { primary, accent, secondary, ghost }
@@ -591,5 +592,5 @@ String timeAgo(DateTime t, [DateTime? now]) {
   if (d.inHours < 24) return '${d.inHours}h ago';
   if (d.inDays == 1) return 'Yesterday';
   if (d.inDays < 7) return '${d.inDays}d ago';
-  return '${t.day}/${t.month}/${t.year}';
+  return DateFormat(t.year == n.year ? 'd MMM' : 'd MMM yyyy').format(t);
 }

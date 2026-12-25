@@ -1540,14 +1540,17 @@ class Countdown {
   }
 
   /// "On the day", "15 minutes before", "2 hours before", "3 days before"...
-  static String describeRemind(int minutes, {bool hasTime = true}) {
+  static String describeRemind(int minutes, {bool hasTime = true, bool h24 = false}) {
     if (minutes <= 0) return hasTime ? 'At the time' : 'On the day';
     if (!hasTime && minutes % minutesPerDay != 0) {
       // A picked clock time on a day before: "The day before at 8:00 PM".
       final days = (minutes + minutesPerDay - 1) ~/ minutesPerDay;
       final clock = days * minutesPerDay - minutes;
       final h = clock ~/ 60;
-      final time = '${h % 12 == 0 ? 12 : h % 12}:${(clock % 60).toString().padLeft(2, '0')} ${h < 12 ? 'AM' : 'PM'}';
+      final m = (clock % 60).toString().padLeft(2, '0');
+      final time = h24
+          ? '${h.toString().padLeft(2, '0')}:$m'
+          : '${h % 12 == 0 ? 12 : h % 12}:$m ${h < 12 ? 'AM' : 'PM'}';
       return '${days == 1 ? 'The day before' : '$days days before'} at $time';
     }
     String unit(int n, String w) => '$n $w${n == 1 ? '' : 's'} before';
@@ -2836,14 +2839,24 @@ class ReplyRef {
   factory ReplyRef.fromJson(Map<String, dynamic> j) => ReplyRef(
     id: j['id'] as String? ?? '',
     senderId: j['senderId'] as String? ?? '',
-    preview: _typed(j['preview']),
+    preview: j['preview'] == _oldSnap ? snap : _typed(j['preview']),
   );
 
   final String id;
   final String senderId;
 
-  /// Short text: the message start, "📷 Photo" or "🎤 Voice message".
+  /// Short text: the message start, "📷 Photo", "🎤 Voice message" or
+  /// "🎥 Snap".
   final String preview;
+
+  /// A video snap's summary (functions/src/chat.ts looks for its emoji).
+  static const snap = '🎥 Snap';
+
+  /// The same in messages from before the ghost was replaced.
+  static const _oldSnap = '👻 Snap';
+
+  /// About a video snap, not a photo.
+  bool get isSnap => preview == snap;
 
   /// The rules allow at most this many characters (firestore.rules, replyTo).
   static const maxPreview = 200;
@@ -3059,7 +3072,7 @@ class ChatMessage {
     _ when isDeleted => 'Deleted message',
     MessageType.photo => text.isEmpty ? '📷 Photo' : '📷 ${_short(text)}',
     MessageType.voice => '🎤 Voice message',
-    MessageType.snap => isVideoSnap ? '👻 Snap' : '📷 Photo',
+    MessageType.snap => isVideoSnap ? ReplyRef.snap : '📷 Photo',
     MessageType.event => switch (event) {
       ChatEvent.screenshot => '📸 Took a screenshot',
       ChatEvent.recording => '🔴 Recorded the screen',
@@ -3079,10 +3092,9 @@ class ChatMessage {
   /// worded for them as the push is (functions/src/chat.ts `preview`).
   String get noticeText {
     if (isDeleted) return preview;
-    final aboutSnap = replyTo?.preview.startsWith('👻') ?? false;
-    final what = aboutSnap ? 'snap' : 'photo';
+    final what = (replyTo?.isSnap ?? false) ? 'snap' : 'photo';
     return switch (type) {
-      MessageType.snap => isVideoSnap ? '👻 Sent you a snap' : '📷 Sent you a photo',
+      MessageType.snap => isVideoSnap ? '🎥 Sent you a snap' : '📷 Sent you a photo',
       MessageType.event => switch (event) {
         ChatEvent.screenshot =>
           replyTo == null ? '📸 Took a screenshot of the chat' : '📸 Took a screenshot of your $what',

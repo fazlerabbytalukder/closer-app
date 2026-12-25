@@ -8,6 +8,7 @@ import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -631,6 +632,14 @@ class _MonthArrow extends StatelessWidget {
   }
 }
 
+/// [Countdown.describeRemind] on this phone's clock.
+String _remindText(int minutes, {required bool hasTime}) =>
+    Countdown.describeRemind(minutes, hasTime: hasTime, h24: phoneUses24h);
+
+/// When an all-day event rings: "9 AM", or "09:00".
+String get _allDayClock =>
+    phoneUses24h ? clockTime(DateTime(2026, 1, 1, Countdown.alarmHourAllDay)) : '${Countdown.alarmHourAllDay} AM';
+
 /// "4:00 PM for Sam" (with the day when it's another date there) when the
 /// partner's clock shows something else at [instant]; null when it's the same.
 String? partnerTimeAt(DateTime instant, AppUser? partner, String name) {
@@ -639,7 +648,7 @@ String? partnerTimeAt(DateTime instant, AppUser? partner, String name) {
   if (theirs == null) return null;
   final l = instant.toLocal();
   final sameDay = theirs.year == l.year && theirs.month == l.month && theirs.day == l.day;
-  return '${(sameDay ? DateFormat.jm() : DateFormat.E().add_jm()).format(theirs)} for $name';
+  return '${sameDay ? '' : '${DateFormat.E().format(theirs)} '}${clockTime(theirs)} for $name';
 }
 
 /// One event in a list. [day] shows "Day 2 of 4" for multi-day events.
@@ -1023,7 +1032,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
             builder: (ctx) => SoftOptionTile(
               icon: iconFor(m),
               tone: toneFor(m),
-              title: Countdown.describeRemind(m, hasTime: !_isAllDay),
+              title: _remindText(m, hasTime: !_isAllDay),
               selected: m == current,
               onTap: () => Navigator.pop(ctx, m),
             ),
@@ -1035,7 +1044,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
             title: 'Custom…',
             // A custom time is the one in use: say so, ticked.
             subtitle: custom
-                ? Countdown.describeRemind(current, hasTime: !_isAllDay)
+                ? _remindText(current, hasTime: !_isAllDay)
                 : (_isAllDay ? 'Pick days before, or a day and time' : 'Pick minutes, hours or days'),
             selected: custom,
             onTap: () => Navigator.pop(ctx, _customRemind),
@@ -1059,10 +1068,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   /// whole days, so say what it became instead of changing it quietly.
   void _sayWholeDays() {
     if (_remindClock || _remind % Countdown.minutesPerDay == 0) return;
-    showToast(
-      context,
-      'All-day reminders are in whole days: ${Countdown.describeRemind(_effectiveRemind, hasTime: false)}',
-    );
+    showToast(context, 'All-day reminders are in whole days: ${_remindText(_effectiveRemind, hasTime: false)}');
   }
 
   Future<void> _pickCustomRemind() async {
@@ -1476,7 +1482,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                             ),
                           ),
                           Text(
-                            Countdown.describeRemind(remind, hasTime: !_isAllDay),
+                            _remindText(remind, hasTime: !_isAllDay),
                             style: context.tt.labelLarge?.copyWith(
                               color: context.cs.primary,
                               fontWeight: FontWeight.w700,
@@ -1503,17 +1509,17 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                     const SizedBox(height: 10),
                     Text(
                       _alarm
-                          ? 'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at ${Countdown.alarmHourAllDay} AM' : 'at the time') : '${Countdown.describeRemind(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}${_isAllDay && !_atClock ? ' at ${Countdown.alarmHourAllDay} AM' : ''}'}, even with no internet. Turn it off on the lock screen, or have it ring again later.'
+                          ? 'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at $_allDayClock' : 'at the time') : '${_remindText(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}${_isAllDay && !_atClock ? ' at $_allDayClock' : ''}'}, even with no internet. Turn it off on the lock screen, or have it ring again later.'
                           : remind == 0
                           ? 'You both get a notification ${_isAllDay ? 'on the day' : 'at the time'}.'
-                          : 'You both get a notification ${Countdown.describeRemind(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}, and again ${_isAllDay ? 'on the day' : 'at the time'}.',
+                          : 'You both get a notification ${_remindText(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}, and again ${_isAllDay ? 'on the day' : 'at the time'}.',
                       style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
                     ),
                     // An alarm at that very moment opens instead, with its sound.
                     if (!_alarm || remind != 0) ...[
                       const SizedBox(height: 6),
                       Text(
-                        '${_isAllDay ? 'On the day at ${Countdown.alarmHourAllDay} AM' : 'At its time'} it also opens on both your screens by itself, without a sound.',
+                        '${_isAllDay ? 'On the day at $_allDayClock' : 'At its time'} it also opens on both your screens by itself, without a sound.',
                         style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
                       ),
                     ],

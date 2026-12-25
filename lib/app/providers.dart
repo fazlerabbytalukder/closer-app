@@ -61,6 +61,9 @@ final partnerProvider = StreamProvider<AppUser?>((ref) {
   return ref.watch(backendProvider).watchUser(uid);
 });
 
+/// [partnerNameProvider] until the partner's name is there.
+const unknownPartner = 'your person';
+
 /// How the partner is shown in the app: the nickname you gave them in
 /// relationship settings, else their own name, else a friendly fallback.
 final partnerNameProvider = Provider<String>((ref) {
@@ -68,7 +71,7 @@ final partnerNameProvider = Provider<String>((ref) {
   final nick = me == null ? null : ref.watch(pairProvider).value?.nicknames[me];
   if (nick != null && nick.isNotEmpty) return nick;
   final n = ref.watch(partnerProvider).value?.displayName ?? '';
-  return n.isEmpty ? 'your person' : n;
+  return n.isEmpty ? unknownPartner : n;
 });
 
 /// What you call your partner ("Girlfriend", "Best friend"), if chosen.
@@ -315,8 +318,11 @@ final chatStateProvider = StreamProvider<Map<String, ChatState>>((ref) {
 final unreadChatProvider = Provider<int>((ref) {
   final me = ref.watch(authUidProvider).value;
   if (me == null) return 0;
-  final readAt = ref.watch(chatStateProvider).value?[me]?.readAt;
+  final states = ref.watch(chatStateProvider);
   final messages = ref.watch(messagesProvider).value ?? const <ChatMessage>[];
+  // Until it's known what I read, every message would count as new.
+  if (states.isLoading && !states.hasValue) return 0;
+  final readAt = states.value?[me]?.readAt;
   return messages
       .where(
         (m) =>

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_moments/closer_moments.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
@@ -24,7 +25,7 @@ abstract final class EventPopups {
   static const late = Duration(hours: 12);
 
   @visibleForTesting
-  static List<MomentPopup> plan(List<Countdown> events, DateTime now) => [
+  static List<MomentPopup> plan(List<Countdown> events, DateTime now, {bool h24 = false}) => [
     for (final e in events)
       if (e.beginsAt(now, late: late) case final at?)
         MomentPopup(
@@ -32,9 +33,9 @@ abstract final class EventPopups {
           at: at,
           emoji: e.emoji,
           headline: headline(e),
-          lateHeadline: e.hasTime ? 'This began at ${DateFormat.jm().format(at)}' : headline(e),
+          lateHeadline: e.hasTime ? 'This began at ${clockTimeAs(at, h24: h24)}' : headline(e),
           title: e.title,
-          detail: detail(e, at),
+          detail: detail(e, at, h24: h24),
         ),
   ];
 
@@ -53,9 +54,9 @@ abstract final class EventPopups {
   };
 
   /// "Friday 11 December, 7:00 PM · Online", then where.
-  static String detail(Countdown e, DateTime at) => [
+  static String detail(Countdown e, DateTime at, {bool h24 = false}) => [
     [
-      DateFormat('EEEE d MMMM').format(at) + (e.hasTime ? ', ${DateFormat.jm().format(at)}' : ''),
+      DateFormat('EEEE d MMMM').format(at) + (e.hasTime ? ', ${clockTimeAs(at, h24: h24)}' : ''),
       if (e.isDate && e.isVirtual) 'Online',
       if (e.isDate && !e.isVirtual) 'In person',
     ].join(' · '),
@@ -63,8 +64,8 @@ abstract final class EventPopups {
   ].join('\n');
 
   /// Sets this phone's pop-ups to match [events].
-  static Future<void> sync(List<Countdown> events, {DateTime? now}) =>
-      MomentPopups.set(plan(events, now ?? DateTime.now()));
+  static Future<void> sync(List<Countdown> events, {DateTime? now, bool h24 = false}) =>
+      MomentPopups.set(plan(events, now ?? DateTime.now(), h24: h24));
 
   /// What to ask the user for next; null when pop-ups just work.
   static Future<PopupNeed?> missing() async {

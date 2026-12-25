@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/motion.dart';
@@ -22,6 +23,10 @@ const _partnerColor = Color(0xFF6A3DF0);
 /// Something you did together, with who did it and when (for charts).
 typedef Act = ({String uid, DateTime at, String kind});
 
+/// Where the server's counts of messages and items are: only [ready] ones may
+/// be shown as numbers, or "0 things shared" would mean "not counted yet".
+enum Counts { counting, ready, failed }
+
 /// Everything the insights are built from, gathered from the providers.
 @immutable
 class InsightData {
@@ -39,6 +44,7 @@ class InsightData {
     required this.games,
     required this.timeline,
     this.counted = const {},
+    this.counts = Counts.ready,
     this.firstItem,
   });
 
@@ -59,8 +65,9 @@ class InsightData {
   final Item? firstItem;
 
   /// Chat messages and items per chart week (oldest first), (mine, theirs),
-  /// counted on the server instead of loaded (empty while counting).
+  /// counted on the server instead of loaded (empty until [counts] is ready).
   final Map<ActivityKind, List<(int, int)>> counted;
+  final Counts counts;
 
   /// Activity counts per week for the last [InsightsScreen.chartWeeks]
   /// weeks (oldest first), split into (mine, theirs).
@@ -112,8 +119,19 @@ List<(DateTime, DateTime)> chartWeeks(DateTime now, {int weeks = InsightsScreen.
 }
 
 /// Chat messages and items per chart week, (mine, theirs): count queries
-/// (about 32 reads) instead of loading weeks of messages.
-final _countedProvider = FutureProvider.autoDispose<Map<ActivityKind, List<(int, int)>>>((ref) async {
+/// (about 32 reads) instead of loading weeks of messages. Without internet it
+/// fails, and counts again once the phone is back online or the user asks.
+final _countedProvider = FutureProvider.autoDispose<Map<ActivityKind, List<(int, int)>>>(retry: (_, _) => null, (
+  ref,
+) async {
+  var counted = false;
+  void network() {
+    if (ChatMediaCache.online.value && !counted) ref.invalidateSelf();
+  }
+
+  ChatMediaCache.online.addListener(network);
+  ref.onDispose(() => ChatMediaCache.online.removeListener(network));
+
   final me = ref.watch(authUidProvider).value;
   final pairId = ref.watch(pairIdProvider);
   final partner = ref.watch(partnerUidProvider);
@@ -127,7 +145,9 @@ final _countedProvider = FutureProvider.autoDispose<Map<ActivityKind, List<(int,
         backend.countActivity(pairId, kind, uid: partner, from: from, to: to),
       ]).then((c) => (c[0], c[1])),
   ]);
-  final results = await Future.wait([perWeek(ActivityKind.chat), perWeek(ActivityKind.items)]);
+  final results = await Future.wait([perWeek(ActivityKind.chat), perWeek(ActivityKind.items)])
+      .timeout(Duration(seconds: ChatMediaCache.online.value ? 15 : 3));
+  counted = true;
   return {ActivityKind.chat: results[0], ActivityKind.items: results[1]};
 });
 
@@ -136,6 +156,7 @@ final _insightsProvider = Provider<InsightData?>((ref) {
   final pair = ref.watch(pairProvider).value;
   if (me == null || pair == null) return null;
   final partner = pair.partnerOf(me);
+  final counted = ref.watch(_countedProvider);
   final items = ref.watch(itemsProvider).value ?? const <Item>[];
   final capsules = ref.watch(capsulesProvider).value ?? const <Capsule>[];
   final goodnights = ref.watch(goodnightsProvider).value ?? const <Goodnight>[];
@@ -163,7 +184,12 @@ final _insightsProvider = Provider<InsightData?>((ref) {
     goodnights: goodnights,
     games: ref.watch(gamesProvider).value ?? const [],
     timeline: ref.watch(timelineProvider).value ?? const [],
-    counted: ref.watch(_countedProvider).value ?? const {},
+    counted: counted.value ?? const {},
+    counts: counted.hasValue
+        ? Counts.ready
+        : counted.isLoading
+        ? Counts.counting
+        : Counts.failed,
     firstItem: ref.watch(firstItemProvider).value,
   );
 });
@@ -218,9 +244,13 @@ class InsightsScreen extends ConsumerWidget {
                 ),
                 _Milestones(d: d, name: name),
                 const _SectionTitle('Time together, week by week'),
-                _WeeklyChart(d: d, name: name, now: now),
+                if (d.counts == Counts.failed) const _NotCounted() else _WeeklyChart(d: d, name: name, now: now),
                 const _SectionTitle('Who does what'),
-                _Participation(d: d, name: name),
+                switch (d.counts) {
+                  Counts.counting => const _CountingRows(),
+                  Counts.ready => _Participation(d: d, name: name),
+                  Counts.failed => const _NotCounted(),
+                },
                 const _SectionTitle('Mood, last 2 weeks'),
                 _MoodTrend(d: d, name: name, now: now),
                 const _SectionTitle('By the numbers'),
@@ -579,8 +609,49 @@ class _MilestoneCard extends StatelessWidget {
   }
 }
 
+/// The charts' place when the server couldn't be reached.
+class _NotCounted extends ConsumerWidget {
+  const _NotCounted();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => _EmptyPanel(
+    icon: AppIcons.cloudOff,
+    text: 'This needs the internet. Check your connection, then tap to try again.',
+    onTap: () => ref.invalidate(_countedProvider),
+  );
+}
+
+/// "Who does what" while it's being counted.
+class _CountingRows extends StatelessWidget {
+  const _CountingRows();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: 'Counting',
+    child: const _Panel(
+      child: Shimmer(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(children: [SkeletonBox(width: 150, height: 18), Spacer(), SkeletonBox(width: 44, height: 18)]),
+            SizedBox(height: 12),
+            SkeletonBox(height: 8, radius: 4),
+            SizedBox(height: 24),
+            Row(children: [SkeletonBox(width: 120, height: 18), Spacer(), SkeletonBox(width: 44, height: 18)]),
+            SizedBox(height: 12),
+            SkeletonBox(height: 8, radius: 4),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _WeeklyChart extends StatelessWidget {
   const _WeeklyChart({required this.d, required this.name, required this.now});
+
+  /// The placeholder bars, one per week, until the counts are in.
+  static const _boneHeights = <double>[34, 58, 44, 82, 62, 96, 74, 112];
 
   final InsightData d;
   final String name;
@@ -588,6 +659,7 @@ class _WeeklyChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final counting = d.counts == Counts.counting;
     final weeks = d.weekly(now);
     final maxV = weeks.map((w) => math.max(w.$2, w.$3)).fold<int>(1, math.max);
     final total = weeks.fold<int>(0, (s, w) => s + w.$2 + w.$3);
@@ -595,7 +667,16 @@ class _WeeklyChart extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$total things shared in 8 weeks', style: context.tt.titleSmall?.copyWith(fontSize: 16)),
+          if (counting)
+            Semantics(
+              label: 'Counting',
+              child: const Shimmer(child: SkeletonBox(width: 190, height: 21, radius: 8)),
+            )
+          else
+            Text(
+              '$total thing${total == 1 ? '' : 's'} shared in 8 weeks',
+              style: context.tt.titleSmall?.copyWith(fontSize: 16),
+            ),
           const SizedBox(height: 2),
           Text(
             'Photos, notes, messages, love notes, goodnights and finished to-dos',
@@ -603,7 +684,7 @@ class _WeeklyChart extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           SizedBox(
-            height: 160,
+            height: 180,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -615,22 +696,35 @@ class _WeeklyChart extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            _Bar(value: mine / maxV, color: _meColor, delay: i * 60, tooltip: 'You: $mine'),
-                            const SizedBox(width: 3),
-                            _Bar(
-                              value: theirs / maxV,
-                              color: _partnerColor,
-                              delay: i * 60 + 30,
-                              tooltip: '$name: $theirs',
-                            ),
-                          ],
+                          children: counting
+                              ? [
+                                  for (final h in [_boneHeights[i], _boneHeights[weeks.length - 1 - i]])
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(horizontal: 1.5),
+                                      child: Shimmer(child: SkeletonBox(width: 10, height: h, radius: 5)),
+                                    ),
+                                ]
+                              : [
+                                  _Bar(value: mine / maxV, color: _meColor, delay: i * 60, tooltip: 'You: $mine'),
+                                  const SizedBox(width: 3),
+                                  _Bar(
+                                    value: theirs / maxV,
+                                    color: _partnerColor,
+                                    delay: i * 60 + 30,
+                                    tooltip: '$name: $theirs',
+                                  ),
+                                ],
                         ),
                         const SizedBox(height: 8),
-                        Text(
-                          DateFormat('d/M').format(start),
-                          maxLines: 1,
-                          style: context.tt.labelSmall?.copyWith(fontSize: 11, color: context.cc.muted),
+                        // The month only where it begins, so the days have room.
+                        MediaQuery.withClampedTextScaling(
+                          maxScaleFactor: 1.3,
+                          child: Text(
+                            '${start.day}\n${i == 0 || weeks[i - 1].$1.month != start.month ? DateFormat('MMM').format(start) : ''}',
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            style: context.tt.labelSmall?.copyWith(fontSize: 11, height: 1.3, color: context.cc.muted),
+                          ),
                         ),
                       ],
                     ),

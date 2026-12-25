@@ -70,33 +70,33 @@ final class AlarmRules {
         return h + " hr" + (m == 0 ? "" : " " + m + " min");
     }
 
-    /** "7:00 PM", as the app writes times. */
-    static String clock(long at) {
-        return format("h:mm a", at);
+    /** "7:00 PM", or "19:00" when the phone is set to 24-hour time ({@code h24}). */
+    static String clock(long at, boolean h24) {
+        return format(h24 ? "HH:mm" : "h:mm a", at);
     }
 
     /** "7:00 PM", or "Fri 7:00 PM" on another day than {@code now}. */
-    static String clockFrom(long now, long at) {
-        return daysBetween(now, at) == 0 ? clock(at) : format("EEE h:mm a", at);
+    static String clockFrom(long now, long at, boolean h24) {
+        return (daysBetween(now, at) == 0 ? "" : format("EEE ", at)) + clock(at, h24);
     }
 
     /** "Starts in 30 min", "Starting now", "Started at 7:00 PM"; all-day: "Tomorrow". */
-    static String starts(long now, long begins, boolean allDay) {
+    static String starts(long now, long begins, boolean allDay, boolean h24) {
         long days = daysBetween(now, begins);
         if (allDay) return days <= 0 ? "Today" : days == 1 ? "Tomorrow" : "In " + days + " days";
         long minutes = (begins - ringsAt(now, 0)) / MINUTE_MS;
-        if (minutes < 0) return "Started at " + clock(begins);
+        if (minutes < 0) return "Started at " + clock(begins, h24);
         if (minutes == 0) return "Starting now";
         if (minutes < 24 * HOUR) return "Starts in " + length(minutes);
         return days == 1 ? "Starts tomorrow" : "Starts in " + days + " days";
     }
 
     /** Under the choices: how far it can go, or why it can't ring again. */
-    static String limit(long now, long until, boolean allDay) {
+    static String limit(long now, long until, boolean allDay, boolean h24) {
         int max = maxMinutes(now, until);
         if (max == 0) return allDay ? "The day is over, so it can’t ring again" : "It’s time now, so it can’t ring again";
         if (max == MAX_MINUTES) return "Up to 24 hours";
-        return allDay ? "Until the end of the day" : "Up to " + clockFrom(now, until) + ", when it starts";
+        return allDay ? "Until the end of the day" : "Up to " + clockFrom(now, until, h24) + ", when it starts";
     }
 
     private static String format(String pattern, long at) {

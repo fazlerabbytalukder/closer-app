@@ -49,7 +49,7 @@ class MeScreen extends ConsumerWidget {
             if (pair.daysTogether(DateTime.now()) case final d?)
               '$d days'
             else
-              'since ${DateFormat.yMd().format(pair.pairedAt)}',
+              'since ${DateFormat('d MMM yyyy').format(pair.pairedAt)}',
           ].join(' · ');
 
     return Scaffold(

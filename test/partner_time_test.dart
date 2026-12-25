@@ -6,6 +6,7 @@ AppUser _partner(String timezone) =>
     AppUser.fromJson('p', {'displayName': 'Sam', 'createdAt': 0, 'timezone': timezone});
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   // Midnight UTC: 9 AM in Tokyo, 7 PM the day before in New York.
   final instant = DateTime.utc(2026, 12, 7);
   final localOffset = instant.toLocal().timeZoneOffset;

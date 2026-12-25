@@ -4,8 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
 import java.io.File
-import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
+import java.util.Locale
 import kotlin.math.max
 
 object WidgetUtils {
@@ -60,7 +61,8 @@ object WidgetUtils {
             min < 60 -> "${min}m ago"
             min < 60 * 24 -> "${min / 60}h ago"
             min < 60 * 24 * 7 -> "${min / (60 * 24)}d ago"
-            else -> DateFormat.getDateInstance(DateFormat.SHORT).format(Date(sentAtMillis))
+            // As the app writes dates ("25 Dec"), not the phone's "12/25/26".
+            else -> SimpleDateFormat("d MMM", Locale.ENGLISH).format(Date(sentAtMillis))
         }
     }
 }

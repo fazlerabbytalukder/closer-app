@@ -25,9 +25,10 @@ function preview(d: FirebaseFirestore.DocumentData): string {
       return "🎤 Voice message";
     case "snap":
       // Video snaps carry their length; the others are view-limited photos.
-      return Number(d.durationMs ?? 0) > 0 ? "👻 Sent you a snap" : "📷 Sent you a photo";
+      return Number(d.durationMs ?? 0) > 0 ? "🎥 Sent you a snap" : "📷 Sent you a photo";
     case "event": {
-      const snap = String(d.replyTo?.preview ?? "").startsWith("👻");
+      // "👻 Snap" is what app versions before the new mark wrote.
+      const snap = /^(🎥|👻)/u.test(String(d.replyTo?.preview ?? ""));
       if (d.event === "saved") return "⬇️ Saved your photo";
       if (d.event === "recording") {
         return d.replyTo ? `🔴 Recorded the screen on your ${snap ? "snap" : "photo"}` : "🔴 Recorded the chat screen";

@@ -692,7 +692,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       return;
     }
     if (m.snapUsedUp) {
-      showToast(context, m.isVideoSnap ? 'This snap is gone 👻' : 'You’ve seen this photo. It’s locked 🔒');
+      showToast(context, m.isVideoSnap ? 'This snap is gone' : 'You’ve seen this photo. It’s locked 🔒');
       return;
     }
     // Opens only once it's on the phone, so it plays at once (the tile
@@ -1516,7 +1516,7 @@ class _EventLine extends StatelessWidget {
     } else {
       owner = mine ? '$name’s' : 'your';
     }
-    final what = (about?.preview.startsWith('👻') ?? false) ? 'snap' : 'photo';
+    final what = (about?.isSnap ?? false) ? 'snap' : 'photo';
     // Short enough to read at a glance; the line says who and what.
     final text = switch (message.event) {
       ChatEvent.screenshot when about != null => '$who screenshotted $owner $what',
@@ -2167,7 +2167,7 @@ class _OutgoingBubble extends StatelessWidget {
                 Text(
                   d.type == MessageType.voice
                       ? '🎤 Voice · ${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}'
-                      : '👻 Snap',
+                      : ReplyRef.snap,
                   style: context.tt.bodyLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
                 ),
                 Text(status, style: context.tt.bodySmall?.copyWith(color: Colors.white70)),

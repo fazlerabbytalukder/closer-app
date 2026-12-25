@@ -1,6 +1,7 @@
 package app.closer.moments;
 
 import android.content.Context;
+import android.text.format.DateFormat;
 
 import androidx.annotation.NonNull;
 
@@ -59,6 +60,9 @@ public class CloserMomentsPlugin implements FlutterPlugin, MethodChannel.MethodC
                 }
                 case "canOpenOnTop":
                     result.success(Moments.canOpenOnTop(context));
+                    break;
+                case "uses24Hour":
+                    result.success(DateFormat.is24HourFormat(context));
                     break;
                 case "canBeExact":
                     result.success(Moments.canBeExact(context));
