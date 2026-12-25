@@ -194,7 +194,7 @@ void main() {
       testWidgets('${size.width.round()} wide, text ×$text, with $partner', (tester) async {
         await _open(tester, const HomeScreen(), size: size, text: text, partner: partner);
         expect(tester.takeException(), isNull);
-        for (final t in ['Streak', 'Plant', 'Next date', 'days', 'of 8 grown', 'add one']) {
+        for (final t in ['Streak', 'Plant', 'Next up', 'days', 'of 8 grown', 'add one']) {
           expect(_cut(tester, find.text(t)), isFalse, reason: t);
         }
         // The three tiles stay the same height.

@@ -95,6 +95,13 @@ void main() {
     expect(day.detail, 'Wednesday 9 December · In person');
   });
 
+  test('best friends hang out, they have no date', () {
+    String headline({bool hasTime = true}) =>
+        EventPopups.plan([event(hasTime: hasTime)], now, mode: PairMode.friends).single.headline;
+    expect(headline(), 'It’s time to hang out!');
+    expect(headline(hasTime: false), 'You’re hanging out today!');
+  });
+
   test('off Android nothing is asked for', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(

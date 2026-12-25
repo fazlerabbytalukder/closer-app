@@ -90,7 +90,8 @@ void main() {
       expect(g.periodEnd(now), DateTime(2026, 11, 22));
       expect(g.periodStart(DateTime(2026, 11, 15)), DateTime(2026, 11, 15));
       expect(g.periodStart(DateTime(2026, 11, 21, 23, 59)), DateTime(2026, 11, 15));
-      expect(g.label, '1 date a week');
+      expect(g.labelFor(PairMode.couple), '1 date a week');
+      expect(g.labelFor(PairMode.friends), '1 hangout a week');
     });
 
     test('monthly periods start on the 1st', () {

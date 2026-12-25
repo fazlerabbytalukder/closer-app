@@ -49,11 +49,12 @@ class DatePlannerScreen extends ConsumerWidget {
     final wishes = (ref.read(wishesProvider).value ?? const <Wish>[])
         .where((w) => w.category == WishCategory.date && w.doneAt == null)
         .toList();
+    final friends = ref.read(pairModeProvider) == PairMode.friends;
     final picked = await showSoftSheet<(String, String, bool)>(
       context,
-      header: const SoftSheetHeader(
-        icon: AppIcon(AppIcons.favoriteFilled),
-        title: 'What kind of date?',
+      header: SoftSheetHeader(
+        icon: const AppIcon(AppIcons.favoriteFilled),
+        title: 'What kind of ${friends ? 'hangout' : 'date'}?',
         subtitle: 'Pick an idea, or plan one of your own',
         tone: SoftTone.pink,
       ),
@@ -75,12 +76,14 @@ class DatePlannerScreen extends ConsumerWidget {
   Future<void> _setGoal(BuildContext context, WidgetRef ref, DateGoal? current) async {
     var count = current?.count ?? 1;
     var perMonth = current?.perMonth ?? false;
+    final mode = ref.read(pairModeProvider);
+    final friends = mode == PairMode.friends;
     final result = await showSoftSheet<DateGoal?>(
       context,
-      header: const SoftSheetHeader(
-        icon: Text('🎯', style: TextStyle(fontSize: 22)),
-        title: 'Your date goal',
-        subtitle: 'How often do you want a date night together?',
+      header: SoftSheetHeader(
+        icon: const Text('🎯', style: TextStyle(fontSize: 22)),
+        title: friends ? 'Your hangout goal' : 'Your date goal',
+        subtitle: friends ? 'How often do you want to hang out?' : 'How often do you want a date night together?',
         tone: SoftTone.pink,
       ),
       children: [
@@ -137,7 +140,7 @@ class DatePlannerScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      DateGoal(count: count, perMonth: perMonth).label,
+                      DateGoal(count: count, perMonth: perMonth).labelFor(mode),
                       style: ctx.tt.bodyMedium?.copyWith(color: ctx.cc.muted, fontWeight: FontWeight.w700),
                     ),
                   ],
@@ -168,7 +171,10 @@ class DatePlannerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(eventsProvider).hasValue) return const SkeletonScaffold(title: 'Date night');
+    final mode = ref.watch(pairModeProvider);
+    final friends = mode == PairMode.friends;
+    final title = friends ? 'Hangouts' : 'Date night';
+    if (!ref.watch(eventsProvider).hasValue) return SkeletonScaffold(title: title);
     final events = ref.watch(eventsProvider).value ?? const <Countdown>[];
     final pair = ref.watch(pairProvider).value;
     final me = ref.watch(authUidProvider).value;
@@ -194,13 +200,20 @@ class DatePlannerScreen extends ConsumerWidget {
         children: [
           Column(
             children: [
-              const PlainPageHeader(title: 'Date night', titleSize: 22),
+              PlainPageHeader(title: title, titleSize: 22),
               Expanded(
                 child: ListView(
-                  padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset + 100),
+                  // Below the last card there's room for the floating button, if it's there.
+                  padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset + (upcoming.isEmpty ? 24 : 100)),
                   children: [
                     const EventPopupNotice(),
-                    _GoalCard(goal: goal, events: events, now: now, onEdit: () => _setGoal(context, ref, goal)),
+                    _GoalCard(
+                      goal: goal,
+                      mode: mode,
+                      events: events,
+                      now: now,
+                      onEdit: () => _setGoal(context, ref, goal),
+                    ),
                     const SizedBox(height: 14),
                     IntrinsicHeight(
                       child: Row(
@@ -220,7 +233,7 @@ class DatePlannerScreen extends ConsumerWidget {
                               icon: AppIcons.favoriteFilled,
                               tone: SoftTone.pink,
                               value: '${past.length}',
-                              label: 'dates so far',
+                              label: friends ? 'hangouts' : 'dates so far',
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -236,7 +249,10 @@ class DatePlannerScreen extends ConsumerWidget {
                       ),
                     ),
                     if (toRate.isNotEmpty) ...[
-                      const _SectionTitle('How was it?', subtitle: 'Rate your date, just for you two'),
+                      _SectionTitle(
+                        'How was it?',
+                        subtitle: 'Rate your ${friends ? 'hangout' : 'date'}, just for you two',
+                      ),
                       for (final e in toRate.take(3)) _RateCard(event: e, name: name),
                     ],
                     _SectionTitle(
@@ -248,11 +264,11 @@ class DatePlannerScreen extends ConsumerWidget {
                       ),
                     ),
                     if (upcoming.isEmpty)
-                      _NoDates(onTap: () => _plan(context, ref))
+                      _NoDates(friends: friends, onPlan: () => _plan(context, ref))
                     else
                       for (final e in upcoming) EventTile(event: e),
                     if (past.isNotEmpty) ...[
-                      const _SectionTitle('Our dates'),
+                      _SectionTitle(friends ? 'Our hangouts' : 'Our dates'),
                       for (final e in past.take(20)) _PastDate(event: e, me: me, name: name),
                     ],
                   ],
@@ -260,11 +276,17 @@ class DatePlannerScreen extends ConsumerWidget {
               ),
             ],
           ),
-          Positioned(
-            right: 20,
-            bottom: (bottomInset > 20 ? bottomInset : 20) + 4,
-            child: _PlanDateButton(onTap: () => _plan(context, ref)),
-          ),
+          // With nothing planned the button is on the card that says so: here
+          // it would cover that card on a small screen.
+          if (upcoming.isNotEmpty)
+            Positioned(
+              right: 20,
+              bottom: (bottomInset > 20 ? bottomInset : 20) + 4,
+              child: _PlanDateButton(
+                label: friends ? 'Plan a hangout' : 'Plan a date',
+                onTap: () => _plan(context, ref),
+              ),
+            ),
         ],
       ),
     );
@@ -276,9 +298,16 @@ Color _ink(BuildContext context) => Theme.of(context).brightness == Brightness.d
 /// Violet-to-pink hero card: an invite to set a goal, or the goal's
 /// progress ring, how it's going and the streak.
 class _GoalCard extends StatelessWidget {
-  const _GoalCard({required this.goal, required this.events, required this.now, required this.onEdit});
+  const _GoalCard({
+    required this.goal,
+    required this.mode,
+    required this.events,
+    required this.now,
+    required this.onEdit,
+  });
 
   final DateGoal? goal;
+  final PairMode mode;
   final List<Countdown> events;
   final DateTime now;
   final VoidCallback onEdit;
@@ -288,6 +317,7 @@ class _GoalCard extends StatelessWidget {
     final g = goal;
     final dark = Theme.of(context).brightness == Brightness.dark;
     final white70 = Colors.white.withValues(alpha: 0.82);
+    final friends = mode == PairMode.friends;
     Widget body;
     if (g == null) {
       body = Row(
@@ -305,12 +335,12 @@ class _GoalCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Set a date-night goal',
+                  friends ? 'Set a hangout goal' : 'Set a date-night goal',
                   style: context.tt.titleLarge?.copyWith(fontSize: 19, color: Colors.white, height: 1.15),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Like one date a week. We’ll keep track together.',
+                  'Like one ${friends ? 'hangout' : 'date'} a week. We’ll keep track together.',
                   style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: white70),
                 ),
                 const SizedBox(height: 12),
@@ -364,11 +394,14 @@ class _GoalCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(g.label, style: context.tt.titleLarge?.copyWith(fontSize: 19, color: Colors.white, height: 1.15)),
+                Text(
+                  g.labelFor(mode),
+                  style: context.tt.titleLarge?.copyWith(fontSize: 19, color: Colors.white, height: 1.15),
+                ),
                 const SizedBox(height: 4),
                 Text(
                   reached
-                      ? 'Goal reached this $period! 💞'
+                      ? 'Goal reached this $period! ${friends ? '🙌' : '💞'}'
                       : planned > 0
                       ? '$planned more planned this $period'
                       : '${g.count - done} to go this $period',
@@ -686,35 +719,48 @@ class _RatingChip extends StatelessWidget {
   }
 }
 
-/// Empty "Coming up": a white card with a yellow idea tile.
+/// Empty "Coming up": a white card with a yellow idea tile and the button to
+/// plan the first one.
 class _NoDates extends StatelessWidget {
-  const _NoDates({required this.onTap});
+  const _NoDates({required this.friends, required this.onPlan});
 
-  final VoidCallback onTap;
+  final bool friends;
+  final VoidCallback onPlan;
 
   @override
   Widget build(BuildContext context) {
     return _WhiteCard(
-      onTap: onTap,
       padding: const EdgeInsets.all(14),
-      child: Row(
+      child: Column(
         children: [
-          const _EmojiTile(emoji: '💡', tone: SoftTone.yellow),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('No dates planned yet', style: context.tt.titleSmall),
-                const SizedBox(height: 2),
-                Text(
-                  'Pick an idea and put it in the calendar 💫',
-                  style: context.tt.bodySmall?.copyWith(height: 1.35, color: context.cc.muted),
+          Row(
+            children: [
+              const _EmojiTile(emoji: '💡', tone: SoftTone.yellow),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(friends ? 'No hangouts planned yet' : 'No dates planned yet', style: context.tt.titleSmall),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Pick an idea and put it in the calendar 💫',
+                      style: context.tt.bodySmall?.copyWith(height: 1.35, color: context.cc.muted),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          AppIcon(AppIcons.chevronRight, color: context.cc.muted),
+          const SizedBox(height: 14),
+          PillButton(
+            label: friends ? 'Plan a hangout' : 'Plan a date',
+            icon: AppIcons.favoriteFilled,
+            height: 50,
+            glow: false,
+            color: _datePink,
+            onPressed: onPlan,
+          ),
         ],
       ),
     );
@@ -832,8 +878,9 @@ class _SmallPill extends StatelessWidget {
 
 /// Deep pink "♥ Plan a date" pill with a soft glow (bottom-right corner).
 class _PlanDateButton extends StatelessWidget {
-  const _PlanDateButton({required this.onTap});
+  const _PlanDateButton({required this.label, required this.onTap});
 
+  final String label;
   final VoidCallback onTap;
 
   @override
@@ -861,7 +908,7 @@ class _PlanDateButton extends StatelessWidget {
                 children: [
                   const AppIcon(AppIcons.favoriteFilled, size: 20, color: Colors.white),
                   const SizedBox(width: 8),
-                  Text('Plan a date', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
+                  Text(label, style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
                 ],
               ),
             ),
@@ -966,21 +1013,23 @@ class _Choice extends StatelessWidget {
 
 /// Pick a date idea: built-in ideas (in person / online) or date ideas from
 /// your wishlist. Pops (emoji, title, virtual).
-class _IdeaPicker extends StatefulWidget {
+class _IdeaPicker extends ConsumerStatefulWidget {
   const _IdeaPicker({required this.wishes});
 
   final List<Wish> wishes;
 
   @override
-  State<_IdeaPicker> createState() => _IdeaPickerState();
+  ConsumerState<_IdeaPicker> createState() => _IdeaPickerState();
 }
 
-class _IdeaPickerState extends State<_IdeaPicker> {
+class _IdeaPickerState extends ConsumerState<_IdeaPicker> {
   bool _virtual = false;
 
   @override
   Widget build(BuildContext context) {
-    final ideas = dateIdeas.where((i) => i.virtual == _virtual).toList();
+    final mode = ref.watch(pairModeProvider);
+    final ideas = dateIdeasFor(mode).where((i) => i.virtual == _virtual).toList();
+    final emoji = EventCategory.date.emojiFor(mode);
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1012,11 +1061,11 @@ class _IdeaPickerState extends State<_IdeaPicker> {
           const SizedBox(height: 10),
           for (final w in widget.wishes) ...[
             _WhiteCard(
-              onTap: () => Navigator.pop(context, ('💑', w.title, false)),
+              onTap: () => Navigator.pop(context, (emoji, w.title, false)),
               padding: const EdgeInsets.all(10),
               child: Row(
                 children: [
-                  _EmojiTile(emoji: w.category.emoji, tone: SoftTone.pink),
+                  _EmojiTile(emoji: w.category.emojiFor(mode), tone: SoftTone.pink),
                   const SizedBox(width: 12),
                   Expanded(child: Text(w.title, style: context.tt.titleSmall)),
                   AppIcon(AppIcons.chevronRight, color: context.cc.muted),
@@ -1050,7 +1099,7 @@ class _IdeaPickerState extends State<_IdeaPicker> {
           glow: false,
           color: SoftTone.violet.fill(context),
           foreground: dark ? Colors.white : Brand.royal,
-          onPressed: () => Navigator.pop(context, ('💑', '', _virtual)),
+          onPressed: () => Navigator.pop(context, (emoji, '', _virtual)),
         ),
       ],
     );

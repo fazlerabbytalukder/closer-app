@@ -49,14 +49,19 @@ abstract final class EventAlarms {
   /// Sets this phone's alarms and pop-ups to match [events] (all of them, not
   /// only those with an alarm): new and moved ones set, removed ones (and
   /// ones turned off) cancelled, even while ringing.
-  static Future<void> sync(List<Countdown> events, SharedPreferences prefs, {DateTime? now}) =>
+  static Future<void> sync(
+    List<Countdown> events,
+    SharedPreferences prefs, {
+    DateTime? now,
+    PairMode mode = PairMode.couple,
+  }) =>
       // One at a time, in order: the last list given is the one that stays.
       _queue = _queue
           .then((_) async {
             final at = now ?? DateTime.now();
             final h24 = await MomentPopups.uses24Hour();
             await MomentPopups.setAlarms(plan(events, at, h24: h24));
-            await EventPopups.sync(events, now: at, h24: h24);
+            await EventPopups.sync(events, now: at, h24: h24, mode: mode);
             await _cancelOld(prefs, at);
           })
           .catchError((Object e) => debugPrint('EventAlarms: $e'));

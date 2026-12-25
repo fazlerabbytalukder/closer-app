@@ -617,9 +617,11 @@ Future<void> _syncEventAlarms(String pairId) async {
   try {
     final q = await FirebaseFirestore.instance.collection('pairs/$pairId/countdowns').get();
     await _ensurePlugin();
-    await EventAlarms.sync([
-      for (final d in q.docs) Countdown.fromJson(d.id, d.data()),
-    ], await SharedPreferences.getInstance());
+    await EventAlarms.sync(
+      [for (final d in q.docs) Countdown.fromJson(d.id, d.data())],
+      await SharedPreferences.getInstance(),
+      mode: PairMode.parse(await _read(WidgetKeys.mode)),
+    );
   } on Object catch (e) {
     debugPrint('Duosy FCM: event alarms failed: $e');
   }

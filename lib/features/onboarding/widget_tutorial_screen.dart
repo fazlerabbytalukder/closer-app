@@ -564,7 +564,7 @@ class _SamplePhoto extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = paletteFor(WidgetThemes.classic);
     const label = TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11);
-    return SmallWidgetBox(
+    return WidgetPreviewBox(
       child: WidgetFrame(
         palette: p,
         padding: 5,

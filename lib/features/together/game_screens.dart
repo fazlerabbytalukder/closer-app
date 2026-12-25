@@ -191,13 +191,17 @@ class GamesScreen extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: 18),
-                            SizedBox(
-                              // Wider with big phone text, clear of the mascot.
-                              width: (180 * context.textGrowth).clamp(180, 220),
-                              child: PillButton(
-                                label: 'Start a new game',
-                                height: 50,
-                                onPressed: () => startGameFlow(context, ref),
+                            Padding(
+                              // Clear of the mascot, also on a small phone.
+                              padding: const EdgeInsets.only(right: 100),
+                              child: SizedBox(
+                                // Wider with big phone text.
+                                width: (180 * context.textGrowth).clamp(180, 220),
+                                child: PillButton(
+                                  label: 'Start a new game',
+                                  height: 50,
+                                  onPressed: () => startGameFlow(context, ref),
+                                ),
                               ),
                             ),
                           ],

@@ -22,6 +22,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Watch [liveSyncProvider] once from the app root to activate it.
 final liveSyncProvider = Provider<LiveSync>((ref) {
   final sync = LiveSync(ref);
+  void setAlarms() {
+    final events = ref.read(eventsToRingProvider);
+    if (events == null) return;
+    unawaited(EventAlarms.sync(events, ref.read(prefsProvider), mode: ref.read(pairModeProvider)));
+  }
+
   ref
     ..listen(pairProvider, (_, _) => sync.onChange(), fireImmediately: true)
     ..listen(partnerProvider, (_, _) => sync.onChange())
@@ -39,9 +45,9 @@ final liveSyncProvider = Provider<LiveSync>((ref) {
     ..listen(goodnightsProvider, (_, _) => sync.onChange())
     ..listen(widgetThemeTrialProvider, (_, _) => sync.onChange())
     // Calendar pop-ups, and reminders that ring as an alarm, set on this phone.
-    ..listen(eventsToRingProvider, (_, events) {
-      if (events != null) unawaited(EventAlarms.sync(events, ref.read(prefsProvider)));
-    }, fireImmediately: true)
+    ..listen(eventsToRingProvider, (_, _) => setAlarms(), fireImmediately: true)
+    // Theirs say "date" or "hang out".
+    ..listen(pairModeProvider, (_, _) => setAlarms())
     // Left this pair (unpaired, paired again, signed out, another account):
     // the chat head and its conversation shortcut with that person go, and
     // what was already announced here starts afresh (another partner's

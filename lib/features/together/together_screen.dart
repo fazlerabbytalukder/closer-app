@@ -319,13 +319,15 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         ? 0
         : events.where((e) => e.isDate && !e.date.isBefore(goal.periodStart(now)) && e.date.isBefore(now)).length;
     final days = next?.daysLeft(now);
+    final mode = ref.watch(pairModeProvider);
+    final friends = mode == PairMode.friends;
     return _gap([
       _Tile(
         icon: AppIcons.calendarMonth,
         tone: _Tone.violet,
         title: 'Our calendar',
         subtitle: next == null
-            ? 'Dates, trips, birthdays and countdowns'
+            ? '${friends ? 'Hangouts' : 'Dates'}, trips, birthdays and countdowns'
             : '${next.emoji} ${next.title} · ${days == 0
                   ? 'today'
                   : days == 1
@@ -336,12 +338,12 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
       _Tile(
         icon: AppIcons.restaurant,
         tone: _Tone.pink,
-        title: 'Date night',
+        title: friends ? 'Hangouts' : 'Date night',
         subtitle: goal != null
-            ? '${goal.label} · $datesDone so far this ${goal.perMonth ? 'month' : 'week'}'
+            ? '${goal.labelFor(mode)} · $datesDone so far this ${goal.perMonth ? 'month' : 'week'}'
             : nextDate != null
             ? 'Next: ${nextDate.title}'
-            : 'Plan a date with $name, in person or online',
+            : 'Plan a ${friends ? 'hangout' : 'date'} with $name, in person or online',
         onTap: () => context.push('/dates'),
       ),
       _Tile(
@@ -366,7 +368,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         tone: _Tone.yellow,
         title: 'Wishlist',
         subtitle: openWishes == 0
-            ? 'Gifts, restaurants, trips and date ideas'
+            ? 'Gifts, restaurants, trips and ${friends ? 'hangout' : 'date'} ideas'
             : '$openWishes wish${openWishes == 1 ? '' : 'es'} to make come true',
         onTap: () => context.push('/wishlist'),
       ),

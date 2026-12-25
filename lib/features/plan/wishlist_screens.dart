@@ -151,6 +151,7 @@ class _TogetherState extends ConsumerState<_Together> {
     final open = shown.where((w) => w.doneAt == null).toList();
     final done = shown.where((w) => w.doneAt != null).toList();
     final categories = WishCategory.values.where((c) => c != WishCategory.gift).toList();
+    final mode = ref.watch(pairModeProvider);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return ListView(
@@ -168,8 +169,8 @@ class _TogetherState extends ConsumerState<_Together> {
                 _FilterPill(label: 'All', selected: _filter == null, onTap: () => setState(() => _filter = null)),
                 for (final c in categories)
                   _FilterPill(
-                    emoji: c.emoji,
-                    label: c.label,
+                    emoji: c.emojiFor(mode),
+                    label: c.labelFor(mode),
                     tone: _toneOf(c),
                     selected: _filter == c,
                     onTap: () => setState(() => _filter = c),
@@ -576,12 +577,13 @@ class _EmojiTile extends StatelessWidget {
 }
 
 /// No shared wishes yet: a big white card with category shortcuts.
-class _EmptyTogether extends StatelessWidget {
+class _EmptyTogether extends ConsumerWidget {
   const _EmptyTogether();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final categories = WishCategory.values.where((c) => c != WishCategory.gift).toList();
+    final mode = ref.watch(pairModeProvider);
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: _WhiteCard(
@@ -600,7 +602,8 @@ class _EmptyTogether extends StatelessWidget {
             Text('Dream up things to do', style: context.tt.headlineSmall?.copyWith(fontSize: 22)),
             const SizedBox(height: 6),
             Text(
-              'Restaurants to try, places to go, date ideas, experiences. Add them here and tick them off together.',
+              'Restaurants to try, places to go, ${mode == PairMode.friends ? 'hangout' : 'date'} ideas, experiences. '
+              'Add them here and tick them off together.',
               textAlign: TextAlign.center,
               style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.4),
             ),
@@ -623,8 +626,8 @@ class _EmptyTogether extends StatelessWidget {
                   SizedBox(
                     height: 40,
                     child: _FilterPill(
-                      emoji: c.emoji,
-                      label: c.label,
+                      emoji: c.emojiFor(mode),
+                      label: c.labelFor(mode),
                       tone: _toneOf(c),
                       selected: false,
                       onTap: () => context.push('/wishlist/edit?category=${c.name}'),
@@ -697,6 +700,7 @@ class _WishCard extends ConsumerWidget {
     final claimed = claimable && (ref.watch(wishClaimsProvider).value?.contains(w.id) ?? false);
     final done = w.doneAt != null;
     final tone = _toneOf(w.category);
+    final mode = ref.watch(pairModeProvider);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: AnimatedOpacity(
@@ -715,7 +719,7 @@ class _WishCard extends ConsumerWidget {
                   height: 64,
                   child: w.photoPath != null
                       ? StoredImage(w.photoPath)
-                      : _EmojiTile(emoji: w.category.emoji, tone: tone, size: 64),
+                      : _EmojiTile(emoji: w.category.emojiFor(mode), tone: tone, size: 64),
                 ),
               ),
               const SizedBox(width: 13),
@@ -748,7 +752,8 @@ class _WishCard extends ConsumerWidget {
                         spacing: 6,
                         runSpacing: 6,
                         children: [
-                          if (showCategory) _MetaChip(label: '${w.category.emoji} ${w.category.label}', tone: tone),
+                          if (showCategory)
+                            _MetaChip(label: '${w.category.emojiFor(mode)} ${w.category.labelFor(mode)}', tone: tone),
                           if (w.price.isNotEmpty)
                             _MetaChip(icon: AppIcons.sell, label: w.price, tone: SoftTone.yellow),
                         ],
@@ -1061,7 +1066,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
             Expanded(
               child: ListView(
                 padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.paddingOf(context).bottom + 34),
-                children: readOnly ? _readOnly(e) : _form(categories, gift),
+                children: readOnly ? _readOnly(e) : _form(categories, ref.watch(pairModeProvider), gift),
               ),
             ),
           ],
@@ -1117,7 +1122,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
     ],
   ];
 
-  List<Widget> _form(Iterable<WishCategory> categories, bool gift) => [
+  List<Widget> _form(Iterable<WishCategory> categories, PairMode mode, bool gift) => [
     Text('What kind?', style: context.tt.titleSmall),
     const SizedBox(height: 10),
     Wrap(
@@ -1126,8 +1131,8 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
       children: [
         for (final c in categories)
           _KindChip(
-            emoji: c.emoji,
-            label: c == WishCategory.gift ? 'Gift for me' : c.label,
+            emoji: c.emojiFor(mode),
+            label: c == WishCategory.gift ? 'Gift for me' : c.labelFor(mode),
             tone: _toneOf(c),
             selected: _category == c,
             onTap: () => setState(() => _category = c),
@@ -1150,7 +1155,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
         WishCategory.gift => 'What would you love to get?',
         WishCategory.restaurant => 'Which restaurant?',
         WishCategory.travel => 'Where to?',
-        WishCategory.date => 'Date idea',
+        WishCategory.date => _category.labelFor(mode),
         _ => 'What is it?',
       },
       max: Wish.maxTitle,

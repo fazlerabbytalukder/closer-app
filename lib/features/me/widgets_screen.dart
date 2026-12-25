@@ -361,7 +361,7 @@ class _AlwaysMini extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = paletteFor(themeId);
-    return SmallWidgetBox(
+    return WidgetPreviewBox(
       child: WidgetFrame(
         palette: p,
         padding: 5,

@@ -1256,6 +1256,15 @@ enum EventCategory {
   final String emoji;
   final String label;
 
+  /// Best friends hang out where a couple dates, and have no ring.
+  String emojiFor(PairMode mode) => switch (this) {
+    date when mode == PairMode.friends => '👯',
+    anniversary when mode == PairMode.friends => '🏆',
+    _ => emoji,
+  };
+
+  String labelFor(PairMode mode) => this == date && mode == PairMode.friends ? 'Hangout' : label;
+
   static EventCategory parse(Object? v) => EventCategory.values.firstWhere((c) => c.name == v, orElse: () => other);
 }
 
@@ -2482,7 +2491,9 @@ class DateGoal {
   final int count;
   final bool perMonth;
 
-  String get label => '$count date${count == 1 ? '' : 's'} a ${perMonth ? 'month' : 'week'}';
+  /// "2 dates a week"; best friends have hangouts.
+  String labelFor(PairMode mode) =>
+      '$count ${mode == PairMode.friends ? 'hangout' : 'date'}${count == 1 ? '' : 's'} a ${perMonth ? 'month' : 'week'}';
 
   /// Start of the current goal period (Sunday, or the 1st of the month).
   DateTime periodStart(DateTime now) => perMonth ? DateTime(now.year, now.month) : startOfWeek(now);
@@ -2536,6 +2547,15 @@ const dateIdeas = [
   DateIdea('walk_v', '📞', 'Walk and talk on the phone', virtual: true, vibe: 'active'),
   DateIdea('stars_v', '✨', 'Stargaze on a call', virtual: true),
   DateIdea('letters_v', '💌', 'Write each other a letter, read it live', virtual: true, vibe: 'creative'),
+];
+
+/// The ideas for a couple's date, or for best friends to hang out.
+List<DateIdea> dateIdeasFor(PairMode mode) => [
+  for (final i in dateIdeas)
+    if (i.id == 'breakfast' && mode == PairMode.friends)
+      const DateIdea('brunch', '🥞', 'Brunch somewhere new', vibe: 'food')
+    else
+      i,
 ];
 
 // -------------------------------------------------------------------- to-dos
@@ -2647,6 +2667,11 @@ enum WishCategory {
 
   final String emoji;
   final String label;
+
+  /// Best friends have ideas for a hangout, not for a date.
+  String emojiFor(PairMode mode) => this == date && mode == PairMode.friends ? '👯' : emoji;
+
+  String labelFor(PairMode mode) => this == date && mode == PairMode.friends ? 'Hangout idea' : label;
 
   static WishCategory parse(Object? v) => WishCategory.values.firstWhere((c) => c.name == v, orElse: () => other);
 }

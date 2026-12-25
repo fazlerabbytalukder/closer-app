@@ -334,7 +334,11 @@ class _Hero extends ConsumerWidget {
                       icon: AppIcons.calendarMonth,
                       iconColor: Brand.purple,
                       tint: Brand.purpleTint,
-                      label: c == null ? 'Next date' : 'Countdown',
+                      label: c != null
+                          ? 'Countdown'
+                          : pair.mode == PairMode.friends
+                          ? 'Next up'
+                          : 'Next date',
                       value: c == null ? '+' : (days == 0 ? 'Today' : '$days'),
                       unit: c == null ? 'add one' : (days == 0 ? c.title : (days == 1 ? 'day left' : 'days left')),
                       onTap: () => context.push(c == null ? '/calendar/edit' : '/calendar'),

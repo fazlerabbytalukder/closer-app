@@ -388,9 +388,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
                 if (!editing && _text.text.trim().isEmpty) ...[
                   Text('Need an idea? Tap one', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
+                  IdeaRow(
                     children: [
                       for (final (text, options) in _examples)
                         ActionChip(label: FitText(text), onPressed: () => _useExample(text, options)),

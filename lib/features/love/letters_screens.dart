@@ -592,9 +592,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                   const SizedBox(height: 12),
                   ListenableBuilder(
                     listenable: _title,
-                    builder: (context, _) => Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    builder: (context, _) => IdeaRow(
                       children: [
                         for (final (i, t) in _titles.indexed)
                           _SoftChip(

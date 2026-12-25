@@ -14,14 +14,18 @@ import 'package:closer_app/features/insights/insights_screen.dart';
 import 'package:closer_app/features/love/goodnight_screen.dart';
 import 'package:closer_app/features/love/letters_screens.dart';
 import 'package:closer_app/features/love/timeline_screens.dart';
+import 'package:closer_app/features/me/always_with_me_screen.dart';
 import 'package:closer_app/features/me/widgets_screen.dart';
 import 'package:closer_app/features/memories/memories_screen.dart';
+import 'package:closer_app/features/plan/calendar_screens.dart';
+import 'package:closer_app/features/plan/date_planner_screen.dart';
 import 'package:closer_app/features/plan/wishlist_screens.dart';
 import 'package:closer_app/features/send/doodle_canvas.dart';
 import 'package:closer_app/features/send/send_screen.dart';
 import 'package:closer_app/features/together/game_screens.dart';
 import 'package:closer_app/features/together/game_setup_screens.dart';
 import 'package:closer_app/features/together/question_screens.dart';
+import 'package:closer_app/features/together/together_screen.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -92,6 +96,7 @@ Future<void> _open(
   List<Goodnight> nights = const [],
   List<Wish> wishes = const [],
   List<Capsule> capsules = const [],
+  List<Countdown> events = const [],
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, height);
@@ -122,7 +127,7 @@ Future<void> _open(
         gamesProvider.overrideWith((_) => Stream.value(const [])),
         myQuestionsProvider.overrideWith((_) => Stream.value(const [])),
         itemsProvider.overrideWith((_) => Stream.value(const [])),
-        eventsProvider.overrideWith((_) => Stream.value(const [])),
+        eventsProvider.overrideWith((_) => Stream.value(events)),
         todayQuestionProvider.overrideWith((_) => Stream.value(null)),
         wishesProvider.overrideWith((_) => Stream.value(wishes)),
         capsulesProvider.overrideWith((_) => Stream.value(capsules)),
@@ -514,6 +519,127 @@ void main() {
       await _open(tester, const WidgetsScreen(), mode: mode, height: 2400);
       expect(find.textContaining('Love'), couple ? findsNWidgets(2) : findsNothing);
       await _close(tester);
+    }
+  });
+
+  group('planning', () {
+    final soon = DateTime.now().add(const Duration(days: 3));
+    final planned = [
+      Countdown(id: 'e', title: 'Picnic', date: soon, hasTime: true, category: EventCategory.date, createdBy: 'me'),
+    ];
+    const idea = Wish(id: 'w', title: 'Picnic', category: WishCategory.date, createdBy: 'me');
+
+    testWidgets('best friends hang out where a couple dates', (tester) async {
+      Finder words(String word) => find.byWidgetPredicate(
+        (w) => w is Text && RegExp('\\b${word}s?\\b', caseSensitive: false).hasMatch(w.data ?? ''),
+      );
+      for (final mode in PairMode.values) {
+        final couple = mode == PairMode.couple;
+        for (final (page, events, wishes) in <(Widget, List<Countdown>, List<Wish>)>[
+          (const DatePlannerScreen(), const [], const []),
+          (const DatePlannerScreen(), planned, const []),
+          (const WishlistScreen(), const [], const []),
+          (const WishlistScreen(), const [], [idea]),
+          (const WishEditScreen(), const [], const []),
+          (const EventEditScreen(category: EventCategory.date), const [], const []),
+          (const TogetherScreen(), const [], const []),
+          (const TogetherScreen(), const [], [idea]),
+          (const InsightsScreen(), const [], const []),
+        ]) {
+          await _open(tester, page, mode: mode, height: 6000, events: events, wishes: wishes);
+          if (page is TogetherScreen) {
+            await tester.tap(find.text('Plan'));
+            await tester.pump(const Duration(seconds: 1));
+          }
+          final why = '$page, $mode, ${events.length} events, ${wishes.length} wishes';
+          expect(words('date'), couple ? findsWidgets : findsNothing, reason: why);
+          expect(words('hangout'), couple ? findsNothing : findsWidgets, reason: why);
+          expect(find.textContaining('💑'), couple ? anything : findsNothing, reason: why);
+          await _close(tester);
+        }
+      }
+      expect(dateIdeasFor(PairMode.couple), dateIdeas);
+      expect(dateIdeasFor(PairMode.friends).map((i) => i.title), isNot(contains('Breakfast in bed')));
+      expect(dateIdeasFor(PairMode.friends), hasLength(dateIdeas.length));
+    });
+
+    testWidgets('the button to plan a date covers nothing on a small phone', (tester) async {
+      for (final text in [TextScaler.noScaling, _PhoneText.large, _PhoneText.largest]) {
+        await _open(tester, const DatePlannerScreen(), mode: PairMode.couple, text: text, width: 360, height: 640);
+        await tester.scrollUntilVisible(find.text('Plan a date'), 100);
+        await tester.drag(find.byType(ListView), const Offset(0, -400));
+        await tester.pump(const Duration(seconds: 1));
+        final button = tester.getRect(find.widgetWithText(PillButton, 'Plan a date'));
+        for (final t in ['No dates planned yet', 'Pick an idea and put it in the calendar 💫']) {
+          expect(tester.getRect(find.text(t)).overlaps(button), isFalse, reason: '$t at $text');
+        }
+        expect(button.bottom, lessThanOrEqualTo(640 - 24));
+        expect(tester.takeException(), isNull);
+        await _close(tester);
+      }
+      // With one planned it floats in the corner again.
+      await _open(tester, const DatePlannerScreen(), mode: PairMode.couple, events: planned);
+      expect(find.text('Plan a date'), findsOneWidget);
+      expect(find.byType(PillButton), findsNothing);
+      await _close(tester);
+    });
+  });
+
+  testWidgets('the field comes right after its ideas on a small phone', (tester) async {
+    for (final text in [TextScaler.noScaling, _PhoneText.large]) {
+      for (final (page, field) in <(Widget, Finder)>[
+        (const TimelineEditScreen(), find.byType(TextField).first),
+        (const WriteLetterScreen(), find.byType(TextField).last),
+        (const MyQuestionEditor(), find.byType(TextField).first),
+      ]) {
+        await _open(tester, page, text: text, width: 360, height: 640);
+        expect(tester.takeException(), isNull, reason: '$page');
+        // Its start, and room for a line, without scrolling.
+        expect(tester.getRect(field).top, lessThan(640 * 0.62), reason: '$page at $text');
+        await _close(tester);
+      }
+    }
+  });
+
+  testWidgets('every idea can be reached and tapped', (tester) async {
+    await _open(tester, const TimelineEditScreen(), width: 360, height: 640);
+    final (_, last) = TimelineEntry.presetsFor(PairMode.friends).last;
+    expect(tester.getRect(find.text(last)).left, greaterThan(360));
+    await tester.ensureVisible(find.text(last));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text(last));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.widgetWithText(TextField, last), findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('the "Always with me" preview looks the same at any text size', (tester) async {
+    final heights = <double>[];
+    for (final text in [TextScaler.noScaling, _PhoneText.large, _PhoneText.largest]) {
+      for (final width in [320.0, 411.0]) {
+        await _open(tester, const AlwaysWithMeScreen(), text: text, width: width, height: 1600);
+        final preview = find.byType(AlwaysWidgetPreview);
+        Rect line(Pattern p) => tester.getRect(find.descendant(of: preview, matching: find.textContaining(p)));
+        final (quote, since) = (line(RegExp('^“')), line('When did you last meet?'));
+        expect(quote.bottom, lessThanOrEqualTo(since.top), reason: '$text, $width');
+        expect(since.bottom, lessThanOrEqualTo(tester.getRect(preview).bottom), reason: '$text, $width');
+        if (width == 411) heights.add(quote.height);
+        await _close(tester);
+      }
+    }
+    expect(heights.toSet(), hasLength(1));
+  });
+
+  testWidgets('the game button stays clear of the mascot', (tester) async {
+    for (final width in [320.0, 360.0, 411.0]) {
+      for (final text in [TextScaler.noScaling, _PhoneText.large, _PhoneText.largest]) {
+        await _open(tester, const GamesScreen(), text: text, width: width, height: 1200);
+        final button = tester.getRect(find.widgetWithText(PillButton, 'Start a new game'));
+        final mascot = tester.getRect(find.byType(Image).first);
+        expect(button.right, lessThanOrEqualTo(mascot.left + 1), reason: '$text, $width');
+        expect(tester.takeException(), isNull);
+        await _close(tester);
+      }
     }
   });
 

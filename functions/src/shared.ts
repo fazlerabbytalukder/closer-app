@@ -8,11 +8,16 @@ import {getStorage} from "firebase-admin/storage";
 import {DocumentData} from "firebase-admin/firestore";
 import {db, REGION, PairDoc, getUser, firstName, notify, safeTz, logger, sendMulticast} from "./common";
 
+/** The other member of [pairId] ("" if the pair isn't active) and whether they're best friends. */
+async function pairOf(pairId: string, uid: string): Promise<{to: string; friends: boolean}> {
+  const pair = (await db.doc(`pairs/${pairId}`).get()).data() as PairDoc | undefined;
+  if (!pair || pair.status !== "active") return {to: "", friends: false};
+  return {to: pair.memberIds.find((m) => m !== uid) ?? "", friends: pair.mode === "friends"};
+}
+
 /** The other member of [pairId], or "" if the pair isn't active. */
 async function partnerOf(pairId: string, uid: string): Promise<string> {
-  const pair = (await db.doc(`pairs/${pairId}`).get()).data() as PairDoc | undefined;
-  if (!pair || pair.status !== "active") return "";
-  return pair.memberIds.find((m) => m !== uid) ?? "";
+  return (await pairOf(pairId, uid)).to;
 }
 
 function clip(s: unknown, max: number): string {
@@ -28,7 +33,7 @@ export const onEventCreated = onDocumentCreated(
     if (!d) return;
     const pairId = event.params.pairId;
     const author = String(d.createdBy ?? "");
-    const to = await partnerOf(pairId, author);
+    const {to, friends} = await pairOf(pairId, author);
     if (!to) return;
     try {
       const [user, receiver] = await Promise.all([getUser(author), getUser(to)]);
@@ -46,7 +51,7 @@ export const onEventCreated = onDocumentCreated(
         channel: "countdowns",
         type: isDate ? "date_planned" : "event_added",
         title: isDate ?
-          `${firstName(user)} planned a date 💑` :
+          `${firstName(user)} planned a ${friends ? "hangout 👯" : "date 💑"}` :
           `${firstName(user)} added something to your calendar 📅`,
         body: `${d.emoji ?? "📅"} ${clip(d.title, 60)}${when ? ` · ${when}` : ""}`,
         data: {route: isDate ? "/dates" : "/calendar", pairId, eventId: event.params.eventId},

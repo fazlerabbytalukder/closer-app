@@ -566,9 +566,7 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
                 padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.paddingOf(context).bottom + 34),
                 children: [
                   if (!editing) ...[
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    IdeaRow(
                       children: [
                         for (final (i, (e, t)) in TimelineEntry.presetsFor(ref.watch(pairModeProvider)).indexed)
                           _PresetChip(
@@ -691,7 +689,12 @@ class _PresetChip extends StatelessWidget {
               children: [
                 Text(emoji, style: const TextStyle(fontSize: 15, height: 1)),
                 const SizedBox(width: 5),
-                Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cs.onSurface)),
+                Flexible(
+                  child: FitText(
+                    label,
+                    style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cs.onSurface),
+                  ),
+                ),
               ],
             ),
           ),

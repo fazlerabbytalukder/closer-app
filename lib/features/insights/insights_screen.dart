@@ -490,7 +490,7 @@ class _Milestones extends StatelessWidget {
       (AppIcons.collections, '100 shared memories', shared >= 100, '${math.min(shared, 100)} / 100'),
       (
         AppIcons.favorite,
-        'First date planned & done',
+        d.pair.mode == PairMode.friends ? 'First hangout planned & done' : 'First date planned & done',
         datesDone.isNotEmpty,
         datesDone.isEmpty ? 'Plan one' : DateFormat('d MMM yyyy').format(datesDone.first.date),
       ),
@@ -1073,6 +1073,7 @@ class _Numbers extends StatelessWidget {
     }
 
     final dates = d.events.where((e) => e.isDate && e.isPast(DateTime.now())).toList();
+    final dateWord = d.pair.mode == PairMode.friends ? 'hangouts' : 'dates';
     final ratings = [for (final e in dates) ...e.ratings.values];
     final bothGoodnight = math.max(s.goodnightsBoth, d.goodnights.where((g) => g.complete(d.pair.memberIds)).length);
     final missMe = avgMiss(d.me);
@@ -1098,8 +1099,8 @@ class _Numbers extends StatelessWidget {
         SoftTone.mint,
         '${dates.length}',
         ratings.isEmpty
-            ? 'dates'
-            : 'dates · ${(ratings.reduce((a, b) => a + b) / ratings.length).toStringAsFixed(1)} ❤️ avg',
+            ? dateWord
+            : '$dateWord · ${(ratings.reduce((a, b) => a + b) / ratings.length).toStringAsFixed(1)} ❤️ avg',
       ),
       (AppIcons.bedtime, SoftTone.blue, '$bothGoodnight', 'nights you both said goodnight'),
       (AppIcons.mail, SoftTone.pink, '${d.capsules.length}', 'reasons, letters & surprises'),

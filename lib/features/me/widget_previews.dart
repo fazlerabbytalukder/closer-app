@@ -261,21 +261,26 @@ class WidgetHeartBadge extends StatelessWidget {
 const _onPhoto = TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11);
 const _onPhotoMuted = TextStyle(color: Color(0xD1FFFFFF), fontWeight: FontWeight.w600, fontSize: 9.5);
 
-/// Lays a small (2×2) widget out at its real size and scales it to fit, so
-/// it looks the same at any preview size (and with any phone text size).
-class SmallWidgetBox extends StatelessWidget {
-  const SmallWidgetBox({required this.child, super.key});
+/// Lays a widget out at its real size ([small] 2×2, or [medium]) and scales
+/// it to fit, so it looks the same at any preview size (and with any phone
+/// text size).
+class WidgetPreviewBox extends StatelessWidget {
+  const WidgetPreviewBox({required this.child, super.key, this.size = small});
 
-  static const design = 130.0;
+  static const small = Size.square(130);
 
+  /// Figma: 316 x 150 inside the preview frame.
+  static const medium = Size(316, 150);
+
+  final Size size;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => AspectRatio(
-    aspectRatio: 1,
+    aspectRatio: size.aspectRatio,
     child: FittedBox(
       child: MediaQuery.withNoTextScaling(
-        child: SizedBox.square(dimension: design, child: child),
+        child: SizedBox.fromSize(size: size, child: child),
       ),
     ),
   );
@@ -297,7 +302,7 @@ class PhotoWidgetPreview extends ConsumerWidget {
     final name = ref.watch(partnerNameProvider);
     final latest = me == null ? null : pair?.latestItemByUser[pair.partnerOf(me)];
     final image = ref.watch(imageUrlProvider(latest?.thumbPath)).value;
-    return SmallWidgetBox(
+    return WidgetPreviewBox(
       child: WidgetFrame(
         palette: p,
         padding: 5,
@@ -354,7 +359,7 @@ class CountdownWidgetPreview extends ConsumerWidget {
     final list = ref.watch(countdownsProvider).value ?? const <Countdown>[];
     final c = list.isEmpty ? null : list.first;
     final days = c?.daysLeft(DateTime.now());
-    return SmallWidgetBox(
+    return WidgetPreviewBox(
       child: WidgetFrame(
         palette: p,
         child: c == null
@@ -410,7 +415,7 @@ class PlantWidgetPreview extends ConsumerWidget {
     final p = paletteFor(themeId);
     final pair = ref.watch(pairProvider).value;
     final streak = pair?.streak.count ?? 0;
-    return SmallWidgetBox(
+    return WidgetPreviewBox(
       child: WidgetFrame(
         palette: p,
         padding: 8,

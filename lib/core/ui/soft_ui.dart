@@ -610,6 +610,36 @@ class FitText extends StatelessWidget {
   );
 }
 
+/// Ideas to tap, in one row that scrolls sideways: wrapped over many lines
+/// they'd push the field they're for off a small screen. In a list with
+/// [inset] at its sides; the row runs on to the screen's edges.
+class IdeaRow extends StatelessWidget {
+  const IdeaRow({required this.children, super.key, this.inset = 20});
+
+  final List<Widget> children;
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        children: [
+          for (final (i, child) in children.indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
+            // The next idea peeks out, so it's clear there are more.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth - inset),
+              child: child,
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
 /// Light page header (Figma "your plant screen"): white round back button,
 /// large dark title and optional white round action buttons, on the page
 /// background. Pads for the status bar itself.

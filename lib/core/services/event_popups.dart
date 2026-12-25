@@ -25,15 +25,20 @@ abstract final class EventPopups {
   static const late = Duration(hours: 12);
 
   @visibleForTesting
-  static List<MomentPopup> plan(List<Countdown> events, DateTime now, {bool h24 = false}) => [
+  static List<MomentPopup> plan(
+    List<Countdown> events,
+    DateTime now, {
+    bool h24 = false,
+    PairMode mode = PairMode.couple,
+  }) => [
     for (final e in events)
       if (e.beginsAt(now, late: late) case final at?)
         MomentPopup(
           key: keyOf(e, at),
           at: at,
           emoji: e.emoji,
-          headline: headline(e),
-          lateHeadline: e.hasTime ? 'This began at ${clockTimeAs(at, h24: h24)}' : headline(e),
+          headline: headline(e, mode),
+          lateHeadline: e.hasTime ? 'This began at ${clockTimeAs(at, h24: h24)}' : headline(e, mode),
           title: e.title,
           detail: detail(e, at, h24: h24),
         ),
@@ -43,7 +48,9 @@ abstract final class EventPopups {
   static String keyOf(Countdown e, DateTime begins) => '${e.id}@${begins.millisecondsSinceEpoch}';
 
   @visibleForTesting
-  static String headline(Countdown e) => switch (e.category) {
+  static String headline(Countdown e, [PairMode mode = PairMode.couple]) => switch (e.category) {
+    EventCategory.date when mode == PairMode.friends =>
+      e.hasTime ? 'It’s time to hang out!' : 'You’re hanging out today!',
     EventCategory.date => e.hasTime ? 'It’s time for your date!' : 'Your date is today!',
     EventCategory.meetup => e.hasTime ? 'It’s time to meet up!' : 'You’re meeting up today!',
     EventCategory.trip => e.hasTime ? 'It’s time for your trip!' : 'Your trip starts today!',
@@ -64,8 +71,12 @@ abstract final class EventPopups {
   ].join('\n');
 
   /// Sets this phone's pop-ups to match [events].
-  static Future<void> sync(List<Countdown> events, {DateTime? now, bool h24 = false}) =>
-      MomentPopups.set(plan(events, now ?? DateTime.now(), h24: h24));
+  static Future<void> sync(
+    List<Countdown> events, {
+    DateTime? now,
+    bool h24 = false,
+    PairMode mode = PairMode.couple,
+  }) => MomentPopups.set(plan(events, now ?? DateTime.now(), h24: h24, mode: mode));
 
   /// What to ask the user for next; null when pop-ups just work.
   static Future<PopupNeed?> missing() async {

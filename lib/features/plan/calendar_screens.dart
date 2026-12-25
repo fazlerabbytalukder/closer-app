@@ -911,7 +911,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       _remindPicked = true;
     } else {
       _category = widget.category ?? EventCategory.other;
-      _emoji = widget.emoji ?? _category.emoji;
+      _emoji = widget.emoji ?? _category.emojiFor(ref.read(pairModeProvider));
       _title.text = widget.title ?? '';
       _virtual = widget.isVirtual ?? false;
       _applyCategoryDefaults(_category, keepEmoji: widget.emoji != null);
@@ -942,7 +942,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
 
   void _applyCategoryDefaults(EventCategory c, {bool keepEmoji = false}) {
     _category = c;
-    if (!keepEmoji) _emoji = c.emoji;
+    if (!keepEmoji) _emoji = c.emojiFor(ref.read(pairModeProvider));
     // A reminder picked by hand (a custom one too) stays as it is.
     final keepRemind = _remindPicked;
     switch (c) {
@@ -1126,6 +1126,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     final countdownLocked =
         !plus && !_countdown && !(_existing?.showAsCountdown ?? false) && countdownsUsed >= FreeLimits.countdowns;
     final editing = _existing != null;
+    final mode = ref.watch(pairModeProvider);
 
     final dark = Theme.of(context).brightness == Brightness.dark;
     final hint = switch (_category) {
@@ -1145,7 +1146,11 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
             padding: const EdgeInsets.only(bottom: Space.xl),
             children: [
               VioletPageHeader(
-                title: editing ? 'Edit' : (_category == EventCategory.date ? 'Plan a date' : 'Add to calendar'),
+                title: editing
+                    ? 'Edit'
+                    : _category == EventCategory.date
+                    ? 'Plan a ${mode == PairMode.friends ? 'hangout' : 'date'}'
+                    : 'Add to calendar',
                 actions: [
                   if (editing)
                     IconButton(
@@ -1272,8 +1277,8 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                       children: [
                         for (final c in EventCategory.values)
                           _ChoicePill(
-                            leading: Text(c.emoji, style: const TextStyle(fontSize: 15)),
-                            label: c.label,
+                            leading: Text(c.emojiFor(mode), style: const TextStyle(fontSize: 15)),
+                            label: c.labelFor(mode),
                             selected: _category == c,
                             onTap: () {
                               final wasAllDay = _isAllDay;

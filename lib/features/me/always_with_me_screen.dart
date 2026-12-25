@@ -279,9 +279,8 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
       partnerTap: tap != null && tap.senderId == partnerUid ? tap : null,
     );
 
-    return AspectRatio(
-      // Figma: 316 x 150 inside the preview frame.
-      aspectRatio: 316 / 150,
+    return WidgetPreviewBox(
+      size: WidgetPreviewBox.medium,
       child: WidgetFrame(
         palette: p,
         padding: 6,
