@@ -91,11 +91,19 @@ List<List<ChatMessage>> groupChatAlbums(List<ChatMessage> messages) {
 /// A tight grid of [count] photos, [width] wide: rows from [albumRows],
 /// square tiles, 2 px gaps, rounded outer corners.
 class ChatPhotoGrid extends StatelessWidget {
-  const ChatPhotoGrid({required this.count, required this.width, required this.tile, super.key, this.radius = 18});
+  const ChatPhotoGrid({
+    required this.count,
+    required this.width,
+    required this.tile,
+    super.key,
+    this.shape = const BorderRadius.all(Radius.circular(18)),
+  });
 
   final int count;
   final double width;
-  final double radius;
+
+  /// The outer corners.
+  final BorderRadius shape;
 
   /// The photo at index i (fills its square, cropped).
   final Widget Function(BuildContext context, int i) tile;
@@ -126,7 +134,7 @@ class ChatPhotoGrid extends StatelessWidget {
       i += n;
     }
     return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: shape,
       child: SizedBox(
         width: width,
         child: Column(mainAxisSize: MainAxisSize.min, children: rows),

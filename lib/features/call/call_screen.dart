@@ -9,6 +9,7 @@ import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:go_router/go_router.dart';
@@ -192,9 +193,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
           ? null
           : choice
           ? () => unawaited(_pickOutput())
-          : () => unawaited(
-              _audio.useOutput(now == AudioOutput.speaker ? AudioOutput.phone : AudioOutput.speaker),
-            ),
+          : () => unawaited(_audio.useOutput(now == AudioOutput.speaker ? AudioOutput.phone : AudioOutput.speaker)),
     );
   }
 
@@ -226,6 +225,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     if (_phase == _Phase.over) return;
     unawaited(GoRouter.of(context).push('/chat'));
   }
+
   final _audio = CallAudio();
   late final CloserBackend _backend;
   StreamSubscription<Call?>? _watch;
@@ -259,6 +259,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   DateTime? _liveSince;
   String _overText = 'Call ended';
   bool _muted = false;
+
   /// Still "Calling…" a while after it started: their phone may be off.
   bool _slow = false;
   Timer? _slowTimer;
@@ -408,12 +409,14 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     }
     if (call.status.isOver) {
       final mine = call.callerId == ref.read(authUidProvider).value;
-      unawaited(_finish(switch (call.status) {
-        CallStatus.declined => mine ? '$_name is busy' : 'Call declined',
-        CallStatus.missed when call.answeredAt != null => 'Call didn’t connect',
-        CallStatus.missed => mine ? 'No answer' : 'Missed call',
-        _ => 'Call ended',
-      }));
+      unawaited(
+        _finish(switch (call.status) {
+          CallStatus.declined => mine ? '$_name is busy' : 'Call declined',
+          CallStatus.missed when call.answeredAt != null => 'Call didn’t connect',
+          CallStatus.missed => mine ? 'No answer' : 'Missed call',
+          _ => 'Call ended',
+        }),
+      );
     }
   }
 
@@ -560,9 +563,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     final noTalk = failed || (answered && !_audio.heardPartner);
     if (id != null) {
       unawaited(
-        _backend
-            .endCall(id, timeout: timeout, failed: noTalk)
-            .catchError((Object e) => CallLog.problem('endCall', e)),
+        _backend.endCall(id, timeout: timeout, failed: noTalk).catchError((Object e) => CallLog.problem('endCall', e)),
       );
     }
     await _finish(
@@ -698,156 +699,167 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && !_micBlocked) _minimize();
       },
-      child: Scaffold(
-        body: DecoratedBox(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Brand.heroStart, Brand.blue700],
+      child: StatusBarIcons.onDark(
+        child: Scaffold(
+          body: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Brand.heroStart, Brand.blue700],
+              ),
             ),
-          ),
-          child: SafeArea(
-            child: SizedBox.expand(
-              child: Column(
-                children: [
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
-                      child: over
-                          ? const SizedBox(height: 48)
-                          : IconButton(
-                              onPressed: _minimize,
-                              tooltip: 'Go to chat (the call keeps going)',
-                              icon: const AppIcon(AppIcons.keyboardArrowDown, color: Colors.white, size: 32),
-                            ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Avatar(name: name, photo: partner?.photoUrl, size: 132, ring: Colors.white24),
-                  const SizedBox(height: 22),
-                  Text(
-                    name,
-                    style: context.tt.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _status,
-                    style: context.tt.titleMedium?.copyWith(
-                      color: Colors.white.withValues(alpha: 0.85),
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  // Still "Calling…" after a while: their phone may be off.
-                  if (_phase == _Phase.ringing && _slow)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        '$name’s phone may be offline',
-                        style: context.tt.bodyMedium?.copyWith(color: Colors.white70),
+            child: SafeArea(
+              child: SizedBox.expand(
+                child: Column(
+                  children: [
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+                        child: over
+                            ? const SizedBox(height: 48)
+                            : IconButton(
+                                onPressed: _minimize,
+                                tooltip: 'Go to chat (the call keeps going)',
+                                icon: const AppIcon(AppIcons.keyboardArrowDown, color: Colors.white, size: 32),
+                              ),
                       ),
                     ),
-                  // They muted: their silence is on purpose.
-                  if (_phase == _Phase.live && _audio.partnerMuted.value)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const AppIcon(AppIcons.micOff, color: Colors.white, size: 16, twoTone: true),
-                            const SizedBox(width: 6),
-                            Text(
-                              '$name muted',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  // Sound may break up: say whose network it is.
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 250),
-                    child: _phase == _Phase.live && !_reconnecting && _audio.weak.value != null
-                        ? Padding(
-                            key: const ValueKey('weak'),
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-                              decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.22),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const AppIcon(AppIcons.networkCheck, color: Color(0xFFFFD166), size: 16, twoTone: true),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    _audio.weak.value == WeakLink.you
-                                        ? 'Your connection is weak'
-                                        : '$name’s connection is weak',
-                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(key: ValueKey('ok')),
-                  ),
-                  if (_micBlocked) ...[
-                    const SizedBox(height: 28),
-                    FilledButton.icon(
-                      onPressed: () => unawaited(Geolocator.openAppSettings()),
-                      icon: const AppIcon(AppIcons.settings),
-                      label: const Text('Open settings'),
-                      style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.blue700),
+                    const SizedBox(height: 16),
+                    Avatar(name: name, photo: partner?.photoUrl, size: 132, ring: Colors.white24),
+                    const SizedBox(height: 22),
+                    Text(
+                      name,
+                      style: context.tt.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Permissions › Microphone › Allow',
-                      style: context.tt.bodySmall?.copyWith(color: Colors.white70),
+                      _status,
+                      style: context.tt.titleMedium?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      child: const Text('Close', style: TextStyle(color: Colors.white)),
+                    // Still "Calling…" after a while: their phone may be off.
+                    if (_phase == _Phase.ringing && _slow)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          '$name’s phone may be offline',
+                          style: context.tt.bodyMedium?.copyWith(color: Colors.white70),
+                        ),
+                      ),
+                    // They muted: their silence is on purpose.
+                    if (_phase == _Phase.live && _audio.partnerMuted.value)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.22),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const AppIcon(AppIcons.micOff, color: Colors.white, size: 16, twoTone: true),
+                              const SizedBox(width: 6),
+                              Text(
+                                '$name muted',
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    // Sound may break up: say whose network it is.
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 250),
+                      child: _phase == _Phase.live && !_reconnecting && _audio.weak.value != null
+                          ? Padding(
+                              key: const ValueKey('weak'),
+                              padding: const EdgeInsets.only(top: 10),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.22),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const AppIcon(
+                                      AppIcons.networkCheck,
+                                      color: Color(0xFFFFD166),
+                                      size: 16,
+                                      twoTone: true,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      _audio.weak.value == WeakLink.you
+                                          ? 'Your connection is weak'
+                                          : '$name’s connection is weak',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : const SizedBox.shrink(key: ValueKey('ok')),
+                    ),
+                    if (_micBlocked) ...[
+                      const SizedBox(height: 28),
+                      FilledButton.icon(
+                        onPressed: () => unawaited(Geolocator.openAppSettings()),
+                        icon: const AppIcon(AppIcons.settings),
+                        label: const Text('Open settings'),
+                        style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.blue700),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Permissions › Microphone › Allow',
+                        style: context.tt.bodySmall?.copyWith(color: Colors.white70),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        child: const Text('Close', style: TextStyle(color: Colors.white)),
+                      ),
+                    ],
+                    const Spacer(),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(32, 0, 32, 48),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        children: [
+                          _RoundAction(
+                            icon: _muted ? AppIcons.micOff : AppIcons.micFilled,
+                            label: _muted ? 'Unmute' : 'Mute',
+                            active: _muted,
+                            onTap: over
+                                ? null
+                                : () {
+                                    setState(() => _muted = !_muted);
+                                    unawaited(_audio.mute(on: _muted));
+                                  },
+                          ),
+                          _RoundAction(
+                            icon: AppIcons.callEnd,
+                            label: 'End',
+                            color: const Color(0xFFE53950),
+                            size: 76,
+                            onTap: over ? null : _hangUp,
+                          ),
+                          _outputButton(over),
+                        ],
+                      ),
                     ),
                   ],
-                  const Spacer(),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(32, 0, 32, 48),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        _RoundAction(
-                          icon: _muted ? AppIcons.micOff : AppIcons.micFilled,
-                          label: _muted ? 'Unmute' : 'Mute',
-                          active: _muted,
-                          onTap: over
-                              ? null
-                              : () {
-                                  setState(() => _muted = !_muted);
-                                  unawaited(_audio.mute(on: _muted));
-                                },
-                        ),
-                        _RoundAction(
-                          icon: AppIcons.callEnd,
-                          label: 'End',
-                          color: const Color(0xFFE53950),
-                          size: 76,
-                          onTap: over ? null : _hangUp,
-                        ),
-                        _outputButton(over),
-                      ],
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),

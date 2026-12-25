@@ -1,4 +1,5 @@
 import 'package:closer_app/core/ui/app_icon.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/call/call_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,45 +28,34 @@ class OngoingCallBar extends StatelessWidget {
             else
               Semantics(
                 button: true,
-                label:
-                    'Call with ${call.name}, ${call.status}. Tap to return to the call.',
-                child: Material(
-                  color: _green,
-                  child: InkWell(
-                    onTap: CallScreen.bringBack,
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(16, top + 6, 16, 8),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const AppIcon(
-                            AppIcons.callFilled,
-                            color: Colors.white,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 8),
-                          Flexible(
-                            child: Text(
-                              '${call.name} · ${call.status}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 13,
+                label: 'Call with ${call.name}, ${call.status}. Tap to return to the call.',
+                child: StatusBarIcons.onDark(
+                  child: Material(
+                    color: _green,
+                    child: InkWell(
+                      onTap: CallScreen.bringBack,
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(16, top + 6, 16, 8),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const AppIcon(AppIcons.callFilled, color: Colors.white, size: 16),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: Text(
+                                '${call.name} · ${call.status}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'Tap to return',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
+                            const SizedBox(width: 8),
+                            const Text(
+                              'Tap to return',
+                              style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 12),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -73,11 +63,7 @@ class OngoingCallBar extends StatelessWidget {
               ),
             // The page below no longer sits under the status bar.
             Expanded(
-              child: MediaQuery.removePadding(
-                context: context,
-                removeTop: call != null,
-                child: child,
-              ),
+              child: MediaQuery.removePadding(context: context, removeTop: call != null, child: child),
             ),
           ],
         );

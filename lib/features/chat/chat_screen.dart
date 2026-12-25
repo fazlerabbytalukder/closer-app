@@ -27,6 +27,7 @@ import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_app/features/chat/chat_outbox.dart';
 import 'package:closer_app/features/chat/chat_photos.dart';
+import 'package:closer_app/features/chat/chat_style.dart';
 import 'package:closer_app/features/chat/snap_camera.dart';
 import 'package:closer_app/features/chat/snap_widgets.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
@@ -74,6 +75,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   final _text = TextEditingController();
   final _focus = FocusNode();
   final _recorder = VoiceRecorder();
+  late final _scroll = ScrollController(
+    // Attached while building: look once it's laid out.
+    onAttach: (_) => WidgetsBinding.instance.addPostFrameCallback((_) => _onScroll()),
+  )..addListener(_onScroll);
+
+  /// Scrolled up, away from the newest message: a button leads back.
+  final _farUp = ValueNotifier(false);
   ReplyRef? _replyTo;
   bool _recording = false;
   bool _sending = false;
@@ -112,6 +120,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     unawaited(ScreenGuard.isRecording().then((on) => mounted && on ? _onRecording(true) : null));
     _enter();
     if (!widget.inBubble && AppConfig.callsEnabled) unawaited(_checkCallAlerts());
+  }
+
+  void _onScroll() {
+    if (mounted) _farUp.value = _scroll.hasClients && _scroll.offset > 480;
+  }
+
+  /// Down to the newest message (the list runs from the bottom up).
+  void _toNewest() {
+    if (!_scroll.hasClients || _scroll.offset <= 0) return;
+    _scroll.animateTo(0, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
   }
 
   /// A few times at most: if calls can't pop up on this phone (or it's one that
@@ -410,6 +428,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     }
     _text.dispose();
     _focus.dispose();
+    _scroll.dispose();
+    _farUp.dispose();
     unawaited(_recorder.dispose());
     super.dispose();
   }
@@ -498,6 +518,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     });
     if (ok) {
       hapticSoft();
+      _toNewest();
       _typingIdle?.cancel();
       _lastTypingSent = DateTime(0);
     }
@@ -510,6 +531,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     ref.read(chatOutboxProvider.notifier).send(draft.withTtl(_ttl));
     setState(() => _replyTo = null);
     hapticSoft();
+    _toNewest();
     _typingIdle?.cancel();
     _lastTypingSent = DateTime(0);
   }
@@ -526,6 +548,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         ..text = t
         ..selection = TextSelection.collapsed(offset: t.length);
     }
+  }
+
+  /// A first line picked from an empty chat: in the box, to send or change.
+  void _useStarter(String line) {
+    hapticSoft();
+    _text
+      ..text = line
+      ..selection = TextSelection.collapsed(offset: line.length);
+    _focus.requestFocus();
   }
 
   Future<void> _pickPhoto() async {
@@ -603,6 +634,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // One buzz for the lot.
     setState(() => _replyTo = null);
     hapticSoft();
+    _toNewest();
     _typingIdle?.cancel();
     _lastTypingSent = DateTime(0);
   }
@@ -794,63 +826,71 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     FocusManager.instance.primaryFocus?.unfocus();
     final action = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.m),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  for (final e in _chatReactions)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(999),
-                      onTap: () => Navigator.pop(ctx, 'react:$e'),
-                      child: Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: current == e ? ctx.cc.accentTint : null,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                decoration: BoxDecoration(color: SoftTone.violet.fill(ctx), borderRadius: BorderRadius.circular(999)),
+                child: Row(
+                  children: [
+                    for (final e in _chatReactions)
+                      Expanded(
+                        child: _ReactionChoice(
+                          emoji: e,
+                          chosen: current == e,
+                          onTap: () => Navigator.pop(ctx, 'react:$e'),
                         ),
-                        child: Text(e, style: const TextStyle(fontSize: 28)),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            ListTile(
-              leading: const AppIcon(AppIcons.reply),
-              title: const Text('Reply'),
-              onTap: () => Navigator.pop(ctx, 'reply'),
-            ),
-            if (m.canSave)
-              ListTile(
-                leading: AppIcon(m.isSaved ? AppIcons.bookmarkRemove : AppIcons.bookmarkAdd),
-                title: Text(m.isSaved ? 'Unsave' : 'Save in chat'),
-                subtitle: Text(m.isSaved ? _afterUnsave(m) : 'Never disappears'),
-                onTap: () => Navigator.pop(ctx, 'keep'),
+              const SizedBox(height: 10),
+              _SheetRow(
+                icon: AppIcons.reply,
+                tone: SoftTone.violet,
+                title: 'Reply',
+                onTap: () => Navigator.pop(ctx, 'reply'),
               ),
-            if (m.type == MessageType.text)
-              ListTile(
-                leading: const AppIcon(AppIcons.copy),
-                title: const Text('Copy'),
-                onTap: () => Navigator.pop(ctx, 'copy'),
-              ),
-            if (m.type == MessageType.photo && m.mediaPath != null)
-              ListTile(
-                leading: const AppIcon(AppIcons.download),
-                title: const Text('Save to phone'),
-                subtitle: mine ? null : Text('$_partnerName will see that you saved it'),
-                onTap: () => Navigator.pop(ctx, 'save'),
-              ),
-            if (mine)
-              ListTile(
-                leading: AppIcon(AppIcons.delete, color: ctx.cs.error),
-                title: Text('Delete for both of us', style: TextStyle(color: ctx.cs.error)),
-                onTap: () => Navigator.pop(ctx, 'delete'),
-              ),
-          ],
+              if (m.canSave)
+                _SheetRow(
+                  icon: m.isSaved ? AppIcons.bookmarkRemove : AppIcons.bookmarkAdd,
+                  tone: SoftTone.yellow,
+                  title: m.isSaved ? 'Unsave' : 'Save in chat',
+                  subtitle: m.isSaved ? _afterUnsave(m) : 'Never disappears',
+                  onTap: () => Navigator.pop(ctx, 'keep'),
+                ),
+              if (m.type == MessageType.text)
+                _SheetRow(
+                  icon: AppIcons.copy,
+                  tone: SoftTone.blue,
+                  title: 'Copy',
+                  onTap: () => Navigator.pop(ctx, 'copy'),
+                ),
+              if (m.type == MessageType.photo && m.mediaPath != null)
+                _SheetRow(
+                  icon: AppIcons.download,
+                  tone: SoftTone.mint,
+                  title: 'Save to phone',
+                  subtitle: mine ? null : '$_partnerName will see that you saved it',
+                  onTap: () => Navigator.pop(ctx, 'save'),
+                ),
+              if (mine)
+                _SheetRow(
+                  icon: AppIcons.delete,
+                  tone: SoftTone.red,
+                  title: 'Delete for both of us',
+                  destructive: true,
+                  onTap: () => Navigator.pop(ctx, 'delete'),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -949,380 +989,441 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     );
     ref.listen(messagesProvider, (_, _) => _markRead());
 
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final empty = messages.isEmpty && outgoing.isEmpty;
 
     return Scaffold(
-      body: Column(
-        children: [
-          // Floating white header pill (Figma "chat screen").
-          SafeArea(
-            bottom: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
-              child: Container(
-                padding: EdgeInsets.fromLTRB(widget.inBubble ? 14 : 8, 8, 8, 8),
-                decoration: BoxDecoration(
-                  color: context.cc.card,
-                  borderRadius: BorderRadius.circular(999),
-                  boxShadow: dark ? null : _floatShadow,
-                ),
-                child: Row(
-                  children: [
-                    if (!widget.inBubble) ...[
-                      _RoundIconButton(
-                        icon: AppIcons.arrowBack,
-                        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                        onTap: () => Navigator.of(context).maybePop(),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                    Expanded(
-                      // Their photo and name open their profile.
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: widget.inBubble ? null : () => openPartnerProfile(context),
-                        child: Row(
-                          children: [
-                            Avatar(name: partner?.displayName ?? name, photo: partner?.photoUrl, size: 42),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: context.tt.titleLarge?.copyWith(fontSize: 19, height: 1.1),
-                                  ),
-                                  AnimatedSwitcher(
-                                    duration: 200.ms,
-                                    child: typing
-                                        ? Text(
-                                            'typing…',
-                                            key: const ValueKey('t'),
-                                            style: context.tt.bodySmall?.copyWith(
-                                              color: context.cs.primary,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          )
-                                        : partnerMood != null
-                                        ? Text(
-                                            '${partnerMood.emoji} ${partnerMood.label}',
-                                            key: const ValueKey('m'),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: context.tt.bodySmall?.copyWith(
-                                              color: context.cc.muted,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          )
-                                        : const SizedBox.shrink(key: ValueKey('n')),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    if (AppConfig.callsEnabled && !widget.inBubble && !_backend.isSimulated) ...[
-                      _RoundIconButton(icon: AppIcons.callFilled, tooltip: 'Audio call', onTap: _call),
-                      const SizedBox(width: 6),
-                    ],
-                    _TtlChip(ttl: ttl, onTap: _pickTtl),
-                    if (widget.inBubble) ...[
-                      const SizedBox(width: 6),
-                      _RoundIconButton(
-                        icon: AppIcons.openInFull,
-                        tooltip: 'Open in Duosy',
-                        onTap: () => launchUrl(Uri.parse('closer://chat'), mode: LaunchMode.externalApplication),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Expanded(
-            child: loading
-                ? const ChatSkeleton()
-                : messages.isEmpty && outgoing.isEmpty
-                ? EmptyState(
-                    emoji: '💬',
-                    title: 'Just the two of you',
-                    body: 'Say hi to $name. Only you two can see this chat.\n⏱️ ${ttl.description}.',
-                  )
-                : ListView.builder(
-                    reverse: true,
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                    itemCount: rows.length + outgoing.length + (typing ? 1 : 0) + 1 + (moreOlder ? 1 : 0),
-                    itemBuilder: (context, i) {
-                      final outbox = ref.read(chatOutboxProvider.notifier);
-                      void retry(_Pending o) {
-                        final q = o.queuedId;
-                        if (q != null) {
-                          unawaited(_backend.retryQueuedChat(q));
-                        } else {
-                          outbox.retry(o.key);
-                        }
-                      }
+      // Messages run the full height of the screen, under the frosted bars.
+      extendBody: true,
+      extendBodyBehindAppBar: true,
+      appBar: PreferredSize(
+        // The most it may take; it's as tall as what's in it.
+        preferredSize: const Size.fromHeight(200),
+        child: _header(name: name, partner: partner, mood: partnerMood, typing: typing, ttl: ttl),
+      ),
+      bottomNavigationBar: _composer(name: name, me: me),
+      body: Builder(
+        builder: (context) {
+          // What the header and the composer cover (they grow with the text
+          // size, a reply, a long message, the keyboard).
+          final bars = MediaQuery.paddingOf(context);
+          return Stack(
+            children: [
+              const Positioned.fill(child: ChatBackdrop()),
+              Positioned.fill(
+                child: loading
+                    ? Padding(
+                        padding: EdgeInsets.only(top: bars.top, bottom: bars.bottom),
+                        child: const ChatSkeleton(),
+                      )
+                    : empty
+                    ? ChatHello(
+                        name: name,
+                        friends: ref.watch(pairModeProvider) == PairMode.friends,
+                        ttl: ttl,
+                        onTtl: _pickTtl,
+                        onStarter: _useStarter,
+                      )
+                    : ListView.builder(
+                        controller: _scroll,
+                        reverse: true,
+                        padding: EdgeInsets.fromLTRB(12, bars.top + 8, 12, bars.bottom + 10),
+                        itemCount: rows.length + outgoing.length + (typing ? 1 : 0) + 1 + (moreOlder ? 1 : 0),
+                        itemBuilder: (context, i) {
+                          final outbox = ref.read(chatOutboxProvider.notifier);
+                          void retry(_Pending o) {
+                            final q = o.queuedId;
+                            if (q != null) {
+                              unawaited(_backend.retryQueuedChat(q));
+                            } else {
+                              outbox.retry(o.key);
+                            }
+                          }
 
-                      void cancel(_Pending o) {
-                        final q = o.queuedId;
-                        if (q != null) {
-                          ChatOutbox.cancelledIds.add(q);
-                          unawaited(_backend.discardQueuedChat(q));
-                        } else {
-                          outbox.cancel(o.key);
-                        }
-                      }
+                          void cancel(_Pending o) {
+                            final q = o.queuedId;
+                            if (q != null) {
+                              ChatOutbox.cancelledIds.add(q);
+                              unawaited(_backend.discardQueuedChat(q));
+                            } else {
+                              outbox.cancel(o.key);
+                            }
+                          }
 
-                      // Newest end: uploads in progress, then "typing…".
-                      if (i < outgoing.length) {
-                        final group = outgoing[i];
-                        if (group.length > 1) {
-                          return _OutgoingAlbum(
-                            key: ValueKey(group.first.key),
-                            items: group,
-                            onRetry: retry,
-                            onCancel: cancel,
-                          );
-                        }
-                        final o = group.single;
-                        return _OutgoingBubble(
-                          key: ValueKey(o.key),
-                          item: o,
-                          onRetry: () => retry(o),
-                          onCancel: () => cancel(o),
-                        );
-                      }
-                      final extra = outgoing.length + (typing ? 1 : 0);
-                      if (typing && i == outgoing.length) return const _TypingBubble();
-                      // Oldest end of the list: what the disappearing setting is,
-                      // above it the next page of older messages, if any.
-                      if (i == rows.length + extra) return _TtlBanner(ttl: ttl, onTap: _pickTtl);
-                      if (i > rows.length + extra) return _LoadOlderMessages(key: ValueKey(window));
-                      final idx = rows.length - 1 - (i - extra);
-                      final row = rows[idx];
-                      final m = row.first;
-                      final last = row.last;
-                      final prev = idx > 0 ? rows[idx - 1].last : null;
-                      final next = idx < rows.length - 1 ? rows[idx + 1].first : null;
-                      final newDay = prev == null || !_sameDay(prev.createdAt, m.createdAt);
-                      final groupedWithNext =
-                          next != null &&
-                          !next.isEvent &&
-                          next.senderId == last.senderId &&
-                          next.createdAt.difference(last.createdAt).inMinutes < 3;
-                      // An album's "Seen" goes by its last photo.
-                      final lastIsMine = row.any((p) => p.id == lastMine.id);
-                      final seen = lastIsMine && partnerRead != null && !partnerRead.isBefore(last.createdAt);
-                      final delivered =
-                          lastIsMine && !seen && partnerDelivered != null && !partnerDelivered.isBefore(last.createdAt);
-                      // Yours, uploading from here now: in its place, with
-                      // its progress (✕ to stop, tap to retry).
-                      final uploading = [for (final p in row) ?inPlace[p.id]];
-                      if (uploading.isNotEmpty) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (newDay) _DaySeparator(day: m.createdAt, now: now),
-                            if (row.length > 1)
-                              _OutgoingAlbum(
-                                key: ValueKey('up${m.id}'),
-                                items: [for (final p in row) inPlace[p.id] ?? _Pending.sent(p)],
+                          // Newest end: uploads in progress, then "typing…".
+                          if (i < outgoing.length) {
+                            final group = outgoing[i];
+                            if (group.length > 1) {
+                              return _OutgoingAlbum(
+                                key: ValueKey(group.first.key),
+                                items: group,
                                 onRetry: retry,
                                 onCancel: cancel,
-                              )
-                            else
-                              _OutgoingBubble(
-                                key: ValueKey('up${m.id}'),
-                                item: uploading.single,
-                                onRetry: () => retry(uploading.single),
-                                onCancel: () => cancel(uploading.single),
-                              ),
-                          ],
-                        );
-                      }
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (newDay) _DaySeparator(day: m.createdAt, now: now),
-                          if (m.isEvent && m.event == ChatEvent.ttlRequest)
-                            _TtlRequestCard(
-                              message: m,
-                              mine: m.senderId == me,
+                              );
+                            }
+                            final o = group.single;
+                            return _OutgoingBubble(
+                              key: ValueKey(o.key),
+                              item: o,
+                              onRetry: () => retry(o),
+                              onCancel: () => cancel(o),
+                            );
+                          }
+                          final extra = outgoing.length + (typing ? 1 : 0);
+                          if (typing && i == outgoing.length) {
+                            return _TypingBubble(name: name, photo: partner?.photoUrl);
+                          }
+                          // Oldest end of the list: what the disappearing setting is,
+                          // above it the next page of older messages, if any.
+                          if (i == rows.length + extra) {
+                            return ChatStart(
                               name: name,
-                              current: ttl,
-                              // Events are never in an album: their row is one message.
-                              outcome: _outcomeOf(messages, messages.indexOf(m)),
-                              canAccept: pair?.canChangeChatTtl(me) ?? false,
-                              onAccept: () => _acceptTtl(ChatTtl.parse(m.text)),
-                              onDecline: () => _declineTtl(m),
-                            )
-                          // The "no" shows on the request card itself.
-                          else if (m.isEvent && m.event == ChatEvent.ttlDecline)
-                            const SizedBox.shrink()
-                          // Changed again right after: only the last change
-                          // of a back-to-back run is worth a line.
-                          else if (m.isEvent && m.event == ChatEvent.ttl && next != null && next.event == ChatEvent.ttl)
-                            const SizedBox.shrink()
-                          else if (m.isEvent)
-                            _EventLine(
-                              message: m,
-                              mine: m.senderId == me,
-                              name: name,
-                              onCallBack: widget.inBubble || _backend.isSimulated ? null : _call,
-                              onOpenPhoto: _photoOpener(messages, m, me),
-                            )
-                          else
-                            _Bubble(
-                              message: m,
-                              mine: m.senderId == me,
-                              me: me,
-                              name: name,
-                              tail: !groupedWithNext,
-                              seen: seen,
-                              delivered: delivered,
-                              onLongPress: () => _actions(m, me),
-                              onSwipeReply: () => _reply(m),
-                              // An album saves photo by photo (long-press one).
-                              onSwipeSave: row.length == 1 && m.canSave ? () => _toggleSave(m) : null,
-                              onOpenSnap: () => _openSnap(m, me, name),
-                              album: row.length > 1 ? row : null,
-                              onLongPressPhoto: (p) => _actions(p, me),
-                              onSavePhoto: (p) => _savePhoto(p, me),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-          ),
-          if (_replyTo != null)
-            Container(
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              padding: const EdgeInsets.fromLTRB(14, 8, 4, 8),
-              decoration: BoxDecoration(
-                color: context.cc.card,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: dark ? null : _floatShadow,
+                              partner: partner,
+                              me: ref.read(meProvider).value,
+                              ttl: ttl,
+                              onTtl: _pickTtl,
+                              older: moreOlder,
+                            );
+                          }
+                          if (i > rows.length + extra) return _LoadOlderMessages(key: ValueKey(window));
+                          final idx = rows.length - 1 - (i - extra);
+                          final row = rows[idx];
+                          final m = row.first;
+                          final last = row.last;
+                          final prev = idx > 0 ? rows[idx - 1].last : null;
+                          final next = idx < rows.length - 1 ? rows[idx + 1].first : null;
+                          final newDay = prev == null || !_sameDay(prev.createdAt, m.createdAt);
+                          final groupedWithNext =
+                              next != null &&
+                              !next.isEvent &&
+                              next.senderId == last.senderId &&
+                              next.createdAt.difference(last.createdAt).inMinutes < 3;
+                          final groupedWithPrev =
+                              !newDay &&
+                              !prev.isEvent &&
+                              prev.senderId == m.senderId &&
+                              m.createdAt.difference(prev.createdAt).inMinutes < 3;
+                          // An album's "Seen" goes by its last photo.
+                          final lastIsMine = row.any((p) => p.id == lastMine.id);
+                          final seen = lastIsMine && partnerRead != null && !partnerRead.isBefore(last.createdAt);
+                          final delivered =
+                              lastIsMine &&
+                              !seen &&
+                              partnerDelivered != null &&
+                              !partnerDelivered.isBefore(last.createdAt);
+                          // Yours, uploading from here now: in its place, with
+                          // its progress (✕ to stop, tap to retry).
+                          final uploading = [for (final p in row) ?inPlace[p.id]];
+                          if (uploading.isNotEmpty) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (newDay) _DaySeparator(day: m.createdAt, now: now),
+                                if (row.length > 1)
+                                  _OutgoingAlbum(
+                                    key: ValueKey('up${m.id}'),
+                                    items: [for (final p in row) inPlace[p.id] ?? _Pending.sent(p)],
+                                    onRetry: retry,
+                                    onCancel: cancel,
+                                  )
+                                else
+                                  _OutgoingBubble(
+                                    key: ValueKey('up${m.id}'),
+                                    item: uploading.single,
+                                    onRetry: () => retry(uploading.single),
+                                    onCancel: () => cancel(uploading.single),
+                                  ),
+                              ],
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (newDay) _DaySeparator(day: m.createdAt, now: now),
+                              if (m.isEvent && m.event == ChatEvent.ttlRequest)
+                                _TtlRequestCard(
+                                  message: m,
+                                  mine: m.senderId == me,
+                                  name: name,
+                                  current: ttl,
+                                  // Events are never in an album: their row is one message.
+                                  outcome: _outcomeOf(messages, messages.indexOf(m)),
+                                  canAccept: pair?.canChangeChatTtl(me) ?? false,
+                                  onAccept: () => _acceptTtl(ChatTtl.parse(m.text)),
+                                  onDecline: () => _declineTtl(m),
+                                )
+                              // The "no" shows on the request card itself.
+                              else if (m.isEvent && m.event == ChatEvent.ttlDecline)
+                                const SizedBox.shrink()
+                              // Changed again right after: only the last change
+                              // of a back-to-back run is worth a line.
+                              else if (m.isEvent &&
+                                  m.event == ChatEvent.ttl &&
+                                  next != null &&
+                                  next.event == ChatEvent.ttl)
+                                const SizedBox.shrink()
+                              else if (m.isEvent)
+                                _EventLine(
+                                  message: m,
+                                  mine: m.senderId == me,
+                                  name: name,
+                                  onCallBack: widget.inBubble || _backend.isSimulated ? null : _call,
+                                  onOpenPhoto: _photoOpener(messages, m, me),
+                                )
+                              else
+                                _Bubble(
+                                  message: m,
+                                  mine: m.senderId == me,
+                                  me: me,
+                                  name: name,
+                                  photo: partner?.photoUrl,
+                                  first: !groupedWithPrev,
+                                  tail: !groupedWithNext,
+                                  seen: seen,
+                                  delivered: delivered,
+                                  onLongPress: () => _actions(m, me),
+                                  onSwipeReply: () => _reply(m),
+                                  // An album saves photo by photo (long-press one).
+                                  onSwipeSave: row.length == 1 && m.canSave ? () => _toggleSave(m) : null,
+                                  onOpenSnap: () => _openSnap(m, me, name),
+                                  album: row.length > 1 ? row : null,
+                                  onLongPressPhoto: (p) => _actions(p, me),
+                                  onSavePhoto: (p) => _savePhoto(p, me),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
               ),
-              child: Row(
-                children: [
-                  Container(width: 3, height: 36, color: context.cc.accent),
-                  const SizedBox(width: Space.s),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              Positioned(left: 0, right: 0, top: 0, child: ChatEdgeFade.top(height: bars.top + 10)),
+              Positioned(left: 0, right: 0, bottom: 0, child: ChatEdgeFade.bottom(height: bars.bottom + 6)),
+              if (!loading && !empty)
+                Positioned(
+                  right: 14,
+                  bottom: bars.bottom + 12,
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _farUp,
+                    builder: (context, far, _) => ChatDownButton(shown: far, onTap: _toNewest),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// The frosted bar at the top: back, your partner (their photo and name
+  /// open their profile), a call, and how long messages stay.
+  Widget _header({
+    required String name,
+    required AppUser? partner,
+    required Mood? mood,
+    required bool typing,
+    required ChatTtl ttl,
+  }) {
+    final calls = AppConfig.callsEnabled && !widget.inBubble && !_backend.isSimulated;
+    return Builder(
+      builder: (context) {
+        // A narrow phone or big text: the name needs the room more than "24h".
+        final room = MediaQuery.sizeOf(context).width / MediaQuery.textScalerOf(context).scale(1);
+        final tight = room < (calls || widget.inBubble ? 380 : 340);
+        final small = context.tt.bodySmall?.copyWith(fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w700);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(12, MediaQuery.paddingOf(context).top + 8, 12, 0),
+          child: ChatGlass(
+            padding: EdgeInsets.fromLTRB(widget.inBubble ? 10 : 7, 7, 8, 7),
+            child: Row(
+              children: [
+                if (!widget.inBubble) ...[
+                  _RoundIconButton(
+                    icon: AppIcons.arrowBack,
+                    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                    onTap: () => Navigator.of(context).maybePop(),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  // Their photo and name open their profile.
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.inBubble ? null : () => openPartnerProfile(context),
+                    child: Row(
                       children: [
-                        Text(
-                          _replyTo!.senderId == me ? 'Replying to yourself' : 'Replying to $name',
-                          style: context.tt.labelMedium?.copyWith(color: context.cc.accent),
-                        ),
-                        Text(
-                          _replyTo!.preview,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.tt.bodySmall,
+                        ChatAvatar(name: partner?.displayName ?? name, photo: partner?.photoUrl),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.tt.titleLarge?.copyWith(fontSize: 18, height: 1.15),
+                              ),
+                              const SizedBox(height: 1),
+                              AnimatedSwitcher(
+                                duration: 200.ms,
+                                layoutBuilder: (now, before) =>
+                                    Stack(alignment: Alignment.centerLeft, children: [...before, ?now]),
+                                child: typing
+                                    ? Text(
+                                        'typing…',
+                                        key: const ValueKey('t'),
+                                        style: small?.copyWith(color: context.cs.primary),
+                                      )
+                                    : mood != null
+                                    ? Text(
+                                        '${mood.emoji} ${mood.label}',
+                                        key: const ValueKey('m'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: small?.copyWith(color: context.cc.muted),
+                                      )
+                                    : Row(
+                                        key: const ValueKey('n'),
+                                        children: [
+                                          AppIcon(AppIcons.lockFilled, size: 12, color: context.cc.muted),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              'Just you two',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: small?.copyWith(color: context.cc.muted),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Cancel reply',
-                    icon: const AppIcon(AppIcons.close),
-                    onPressed: () => setState(() => _replyTo = null),
+                ),
+                const SizedBox(width: 6),
+                if (calls) ...[
+                  _RoundIconButton(icon: AppIcons.callFilled, tooltip: 'Audio call', onTap: _call),
+                  const SizedBox(width: 6),
+                ],
+                _TtlChip(ttl: ttl, onTap: _pickTtl, iconOnly: tight),
+                if (widget.inBubble) ...[
+                  const SizedBox(width: 6),
+                  _RoundIconButton(
+                    icon: AppIcons.openInFull,
+                    tooltip: 'Open in Duosy',
+                    onTap: () => launchUrl(Uri.parse('closer://chat'), mode: LaunchMode.externalApplication),
                   ),
                 ],
-              ),
-            ),
-          // Floating white composer pill (Figma): photo + ghost icons,
-          // lavender field and a solid violet mic / send button.
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: context.cc.card,
-                  borderRadius: BorderRadius.circular(32),
-                  boxShadow: dark ? null : _floatShadow,
-                ),
-                child: _recording
-                    ? RecordingBar(recorder: _recorder, onCancel: _cancelRecording, onDone: _finishRecording)
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          _ComposerIcon(
-                            tooltip: 'Send a photo',
-                            onTap: _sending ? null : _pickPhoto,
-                            child: AppIcon(AppIcons.image, color: context.cs.primary, size: 23),
-                          ),
-                          if (_text.text.trim().isEmpty)
-                            _ComposerIcon(
-                              tooltip: 'Send a disappearing snap',
-                              onTap: _sending ? null : _pickSnap,
-                              child: CustomPaint(size: const Size(20, 22), painter: _GhostPainter(context.cs.primary)),
-                            ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: TextField(
-                              controller: _text,
-                              focusNode: _focus,
-                              minLines: 1,
-                              maxLines: 5,
-                              maxLength: ChatMessage.maxText,
-                              textCapitalization: TextCapitalization.sentences,
-                              style: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
-                              decoration: InputDecoration(
-                                hintText: 'Message $name',
-                                hintStyle: context.tt.bodyLarge?.copyWith(
-                                  color: context.cc.muted,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                counterText: '',
-                                isDense: true,
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(26),
-                                  borderSide: BorderSide.none,
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(26),
-                                  borderSide: BorderSide.none,
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(26),
-                                  borderSide: BorderSide.none,
-                                ),
-                                filled: true,
-                                fillColor: dark ? context.cs.surfaceContainerHigh : const Color(0xFFF1EDFF),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          _SendCircle(
-                            tooltip: _text.text.trim().isEmpty ? 'Record a voice message' : 'Send',
-                            onTap: _sending ? null : (_text.text.trim().isEmpty ? _startRecording : _sendText),
-                            child: _sending && _text.text.trim().isNotEmpty
-                                ? const AppLoader.small(color: Colors.white)
-                                : AppIcon(
-                                    _text.text.trim().isEmpty ? AppIcons.mic : AppIcons.sendFilled,
-                                    color: Colors.white,
-                                    size: 23,
-                                  ),
-                          ),
-                        ],
-                      ),
-              ),
+              ],
             ),
           ),
-        ],
-      ),
+        );
+      },
+    );
+  }
+
+  /// The frosted bar at the bottom, above the keyboard: a snap, the message
+  /// box with the reply it answers, a photo, and record or send.
+  Widget _composer({required String name, required String? me}) {
+    final typed = _text.text.trim().isNotEmpty;
+    final reply = _replyTo;
+    const none = OutlineInputBorder(borderSide: BorderSide.none);
+    return Builder(
+      builder: (context) {
+        final below = MediaQuery.viewInsetsOf(context).bottom + MediaQuery.paddingOf(context).bottom;
+        final style = context.tt.bodyLarge?.copyWith(fontSize: 16, height: 1.35, fontWeight: FontWeight.w600);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(12, 0, 12, below + 10),
+          child: ListenableBuilder(
+            listenable: _focus,
+            builder: (context, child) =>
+                ChatGlass(lit: _focus.hasFocus && !_recording, padding: const EdgeInsets.all(6), child: child!),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedSize(
+                  duration: 180.ms,
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.bottomCenter,
+                  child: reply == null
+                      ? const SizedBox(width: double.infinity)
+                      : _ReplyingTo(
+                          title: reply.senderId == me ? 'Replying to yourself' : 'Replying to $name',
+                          preview: reply.preview,
+                          onCancel: () => setState(() => _replyTo = null),
+                        ),
+                ),
+                if (_recording)
+                  RecordingBar(recorder: _recorder, onCancel: _cancelRecording, onDone: _finishRecording)
+                else
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      // Gives its room to the words once you type.
+                      AnimatedSize(
+                        duration: 180.ms,
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.centerRight,
+                        child: typed
+                            ? const SizedBox(height: 46, width: 6)
+                            : _SnapButton(onTap: _sending ? null : _pickSnap),
+                      ),
+                      Expanded(
+                        child: TextField(
+                          controller: _text,
+                          focusNode: _focus,
+                          minLines: 1,
+                          maxLines: 5,
+                          maxLength: ChatMessage.maxText,
+                          textCapitalization: TextCapitalization.sentences,
+                          style: style,
+                          decoration: InputDecoration(
+                            hintText: 'Message $name',
+                            hintMaxLines: 1,
+                            hintStyle: style?.copyWith(color: context.cc.muted),
+                            counterText: '',
+                            isDense: true,
+                            filled: false,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+                            border: none,
+                            enabledBorder: none,
+                            focusedBorder: none,
+                          ),
+                        ),
+                      ),
+                      _ComposerIcon(
+                        tooltip: 'Send a photo',
+                        onTap: _sending ? null : _pickPhoto,
+                        child: AppIcon(AppIcons.image, color: context.cs.primary, size: 23, twoTone: true),
+                      ),
+                      const SizedBox(width: 2),
+                      _SendCircle(
+                        tooltip: typed ? 'Send' : 'Record a voice message',
+                        onTap: _sending ? null : (typed ? _sendText : _startRecording),
+                        child: _sending && typed
+                            ? const AppLoader.small(color: Colors.white)
+                            : AnimatedSwitcher(
+                                duration: 160.ms,
+                                transitionBuilder: (child, a) => ScaleTransition(scale: a, child: child),
+                                child: AppIcon(
+                                  typed ? AppIcons.sendFilled : AppIcons.micFilled,
+                                  key: ValueKey(typed),
+                                  color: Colors.white,
+                                  size: 22,
+                                ),
+                              ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -1344,11 +1445,15 @@ class _DaySeparator extends StatelessWidget {
         ? 'Yesterday'
         : DateFormat(day.year == now.year ? 'EEEE d MMMM' : 'd MMMM yyyy').format(day);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-          decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(999)),
+          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+          decoration: BoxDecoration(
+            color: ChatColors.raised(context).withValues(alpha: 0.75),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: ChatColors.line(context)),
+          ),
           child: Text(
             label,
             style: context.tt.labelSmall?.copyWith(
@@ -1375,6 +1480,28 @@ class _EventLine extends StatelessWidget {
 
   /// Opens the photo a "saved" / "screenshotted" line is about.
   final VoidCallback? onOpenPhoto;
+
+  bool get _callFailed => switch (CallStatus.parse(message.text)) {
+    CallStatus.missed || CallStatus.declined => true,
+    _ => false,
+  };
+
+  IconData get _icon => switch (message.event) {
+    ChatEvent.screenshot => AppIcons.photoCamera,
+    ChatEvent.recording => AppIcons.videocam,
+    ChatEvent.saved => AppIcons.download,
+    ChatEvent.ttl || ChatEvent.ttlRequest || ChatEvent.ttlDecline => AppIcons.timer,
+    ChatEvent.call => _callFailed ? AppIcons.callEnd : AppIcons.callFilled,
+    null => AppIcons.info,
+  };
+
+  SoftTone get _tone => switch (message.event) {
+    ChatEvent.screenshot || ChatEvent.recording => SoftTone.yellow,
+    ChatEvent.saved => SoftTone.mint,
+    ChatEvent.ttl || ChatEvent.ttlRequest || ChatEvent.ttlDecline => SoftTone.pink,
+    ChatEvent.call => _callFailed ? SoftTone.red : SoftTone.mint,
+    null => SoftTone.violet,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -1418,9 +1545,11 @@ class _EventLine extends StatelessWidget {
     final status = message.event == ChatEvent.call ? CallStatus.parse(message.text) : null;
     final callBack = onCallBack != null && (status == CallStatus.missed || status == CallStatus.declined);
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Center(
         child: _EventPill(
+          icon: _icon,
+          tone: _tone,
           text: text,
           time: message.createdAt,
           action: callBack ? (mine ? 'Call again' : 'Call back') : (onOpenPhoto != null ? 'View' : null),
@@ -1433,8 +1562,17 @@ class _EventLine extends StatelessWidget {
 
 /// A small centred note in the chat: what happened, then the time (lighter).
 class _EventPill extends StatelessWidget {
-  const _EventPill({required this.text, required this.time, this.action, this.onTap});
+  const _EventPill({
+    required this.icon,
+    required this.tone,
+    required this.text,
+    required this.time,
+    this.action,
+    this.onTap,
+  });
 
+  final IconData icon;
+  final SoftTone tone;
   final String text;
   final DateTime time;
 
@@ -1444,29 +1582,51 @@ class _EventPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = context.tt.labelSmall?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w600, fontSize: 11);
+    final ink = context.cs.onSurface;
+    final style = context.tt.labelSmall?.copyWith(
+      color: ink.withValues(alpha: 0.78),
+      fontWeight: FontWeight.w700,
+      fontSize: 11.5,
+    );
     final pill = Container(
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: action == null ? 3 : 5),
-      decoration: BoxDecoration(color: context.cc.accentTint, borderRadius: BorderRadius.circular(999)),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: text),
-            if (action != null) ...[
-              const TextSpan(text: ' · '),
+      padding: EdgeInsets.fromLTRB(5, action == null ? 4 : 5, 11, action == null ? 4 : 5),
+      decoration: BoxDecoration(
+        color: ChatColors.raised(context).withValues(alpha: 0.75),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: ChatColors.line(context)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 22,
+            height: 22,
+            decoration: BoxDecoration(color: tone.fill(context), shape: BoxShape.circle),
+            child: AppIcon(icon, size: 12, color: tone.ink(context)),
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text.rich(
               TextSpan(
-                text: action,
-                style: style?.copyWith(fontWeight: FontWeight.w700, decoration: TextDecoration.underline),
+                children: [
+                  TextSpan(text: text),
+                  if (action != null) ...[
+                    const TextSpan(text: ' · '),
+                    TextSpan(
+                      text: action,
+                      style: style?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                  TextSpan(
+                    text: '  ${clockTime(time)}',
+                    style: style?.copyWith(fontWeight: FontWeight.w600, color: ink.withValues(alpha: 0.55)),
+                  ),
+                ],
               ),
-            ],
-            TextSpan(
-              text: '  ${clockTime(time)}',
-              style: style?.copyWith(fontWeight: FontWeight.w500, color: context.cc.accent.withValues(alpha: 0.55)),
+              style: style,
             ),
-          ],
-        ),
-        textAlign: TextAlign.center,
-        style: style,
+          ),
+        ],
       ),
     );
     if (onTap == null) return pill;
@@ -1533,99 +1693,80 @@ class _TtlRequestCard extends StatelessWidget {
     } else if (outcome.replaced) {
       status = Text('Replaced', style: muted);
     } else if (!mine && canAccept) {
-      status = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          OutlinedButton(
-            onPressed: onDecline,
-            style: OutlinedButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 18),
+      status = Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                onPressed: onDecline,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 42),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  shape: const StadiumBorder(),
+                ),
+                child: const Text('Decline'),
+              ),
             ),
-            child: const Text('Decline'),
-          ),
-          const SizedBox(width: 10),
-          FilledButton(
-            onPressed: onAccept,
-            style: FilledButton.styleFrom(
-              backgroundColor: Brand.royal,
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 18),
+            const SizedBox(width: 8),
+            Expanded(
+              child: FilledButton(
+                onPressed: onAccept,
+                style: FilledButton.styleFrom(
+                  backgroundColor: Brand.royal,
+                  minimumSize: const Size(0, 42),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                child: const Text('Accept'),
+              ),
             ),
-            child: const Text('Accept'),
-          ),
-        ],
+          ],
+        ),
       );
     } else {
       status = Text(mine ? 'Waiting for $name' : 'Not changed', style: muted);
     }
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Center(
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 280),
-          padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
-          decoration: BoxDecoration(color: context.cc.accentTint, borderRadius: BorderRadius.circular(16)),
+          constraints: const BoxConstraints(maxWidth: 300),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: ChatColors.raised(context),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: ChatColors.line(context)),
+            boxShadow: Theme.of(context).brightness == Brightness.dark ? null : softCardShadow,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _EventPill(text: text, time: message.createdAt),
-              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const IconTile(icon: AppIcons.timer, tone: SoftTone.pink, filled: true),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(text, style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.25)),
+                        const SizedBox(height: 2),
+                        Text(
+                          clockTime(message.createdAt),
+                          style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
               status,
             ],
           ),
         ),
       ),
     ).animate().fadeIn(duration: 250.ms);
-  }
-}
-
-/// Top of the chat: "⏱️ Messages disappear after 24 hours".
-class _TtlBanner extends StatelessWidget {
-  const _TtlBanner({required this.ttl, required this.onTap});
-
-  final ChatTtl ttl;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = switch (ttl) {
-      ChatTtl.never => 'Messages are kept. Tap to make them disappear.',
-      ChatTtl.viewed => 'Messages disappear once they’re seen and the chat is closed.',
-      _ => 'Messages disappear ${ttl.label} after they’re sent.',
-    };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
-      child: Center(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 5),
-                      child: AppIcon(
-                        ttl == ChatTtl.never ? AppIcons.timerOff : AppIcons.timer,
-                        size: 15,
-                        color: context.cc.muted,
-                      ),
-                    ),
-                  ),
-                  TextSpan(text: text),
-                ],
-              ),
-              textAlign: TextAlign.center,
-              style: context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -1694,7 +1835,12 @@ class _SnapTile extends StatelessWidget {
     }
     final waiting = sending || loading != null;
     final active = !mine && !gone && !waiting;
-    final icon = gone ? (video ? '✓' : '🔒') : (video ? '👻' : '📷');
+    final ink = active ? Colors.white : fg;
+    final icon = gone
+        ? AppIcon(video ? AppIcons.check : AppIcons.lockFilled, size: 18, color: ink)
+        : video
+        ? SnapIcon(size: 21, color: ink)
+        : AppIcon(AppIcons.photoCamera, size: 20, color: ink);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -1702,13 +1848,19 @@ class _SnapTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 42,
+            height: 42,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: active ? context.cc.accent : fg.withValues(alpha: 0.12),
-              border: gone ? Border.all(color: fg.withValues(alpha: 0.4), width: 1.5) : null,
+              color: active ? null : fg.withValues(alpha: 0.12),
+              gradient: active
+                  ? const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Color(0xFFE0407F), Color(0xFF8A4DFF)],
+                    )
+                  : null,
             ),
             child: download
                 ? AppIcon(AppIcons.download, size: 20, color: fg, twoTone: true)
@@ -1717,19 +1869,21 @@ class _SnapTile extends StatelessWidget {
                     padding: const EdgeInsets.all(6),
                     child: _MediaRing(progress: loading, size: 22, color: fg),
                   )
-                : Text(icon, style: TextStyle(fontSize: 16, color: fg)),
+                : icon,
           ),
           const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                style: context.tt.titleSmall?.copyWith(color: fg, fontWeight: FontWeight.w700),
-              ),
-              Text(sub, style: context.tt.bodySmall?.copyWith(color: fg.withValues(alpha: 0.75))),
-            ],
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  style: context.tt.titleSmall?.copyWith(color: fg, fontWeight: FontWeight.w700),
+                ),
+                Text(sub, style: context.tt.bodySmall?.copyWith(color: fg.withValues(alpha: 0.8))),
+              ],
+            ),
           ),
           const SizedBox(width: 4),
         ],
@@ -1817,7 +1971,7 @@ class _OutgoingAlbum extends StatelessWidget {
             ChatPhotoGrid(
               count: items.length,
               width: width,
-              radius: 20,
+              shape: chatBubbleRadius(mine: true, first: true, last: true),
               tile: (context, i) {
                 final p = items[i];
                 // Up already: just the photo.
@@ -1875,7 +2029,7 @@ class _OutgoingAlbum extends StatelessWidget {
               child: Text(
                 status,
                 style: context.tt.labelSmall?.copyWith(
-                  color: failed > 0 ? const Color(0xFFD64560) : context.cc.muted,
+                  color: failed > 0 ? ChatColors.failed : context.cc.muted,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1953,7 +2107,7 @@ class _OutgoingBubble extends StatelessWidget {
       // The same box a sent photo gets, so it doesn't jump in size once sent.
       final maxW = chatPhotoMaxWidth(MediaQuery.sizeOf(context).width);
       content = ClipRRect(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: chatBubbleRadius(mine: true, first: true, last: true),
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxW, maxHeight: maxW * 4 / 3),
           child: Stack(
@@ -2029,17 +2183,23 @@ class _OutgoingBubble extends StatelessWidget {
       alignment: Alignment.centerRight,
       child: GestureDetector(
         onTap: failed ? onRetry : null,
-        child: Container(
-          margin: const EdgeInsets.only(top: 2, bottom: 10),
-          padding: visual ? EdgeInsets.zero : const EdgeInsets.fromLTRB(14, 11, 10, 11),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 2, bottom: 10),
           // Photos and videos need no frame: the picture is the bubble.
-          decoration: visual
-              ? null
-              : BoxDecoration(
-                  color: failed ? const Color(0xFFD64560) : Brand.royal.withValues(alpha: queued ? 0.6 : 0.85),
-                  borderRadius: BorderRadius.circular(22),
+          child: visual
+              ? content
+              : Opacity(
+                  opacity: queued ? 0.75 : 1,
+                  child: failed
+                      ? DecoratedBox(
+                          decoration: BoxDecoration(color: ChatColors.failed, borderRadius: BorderRadius.circular(22)),
+                          child: Padding(padding: const EdgeInsets.fromLTRB(14, 11, 10, 11), child: content),
+                        )
+                      : ChatFlow(
+                          radius: BorderRadius.circular(22),
+                          child: Padding(padding: const EdgeInsets.fromLTRB(14, 11, 10, 11), child: content),
+                        ),
                 ),
-          child: content,
         ),
       ),
     ).animate().fadeIn(duration: 180.ms).slideY(begin: 0.15, end: 0, duration: 180.ms);
@@ -2213,33 +2373,57 @@ class _VideoFrame extends StatelessWidget {
   }
 }
 
+/// Room for your partner's small photo beside their messages.
+const _gutter = 28.0;
+const _gutterGap = 8.0;
+
 class _TypingBubble extends StatelessWidget {
-  const _TypingBubble();
+  const _TypingBubble({required this.name, required this.photo});
+
+  final String name;
+  final String? photo;
 
   @override
   Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(22)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < 3; i++)
-              Container(
-                    width: 7,
-                    height: 7,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(color: context.cc.muted, shape: BoxShape.circle),
-                  )
-                  .animate(onPlay: loopUnlessStill(context, reverse: true), delay: (i * 150).ms)
-                  .moveY(begin: 0, end: -4, duration: 350.ms, curve: Curves.easeInOut),
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Avatar(name: name, photo: photo, size: _gutter),
+          const SizedBox(width: _gutterGap),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+            decoration: BoxDecoration(
+              color: ChatColors.raised(context),
+              borderRadius: chatBubbleRadius(mine: false, first: true, last: true),
+              border: Border.all(color: ChatColors.line(context)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < 3; i++)
+                  Container(
+                        width: 8,
+                        height: 8,
+                        margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: ChatColors.ring,
+                          ),
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                      .animate(onPlay: loopUnlessStill(context, reverse: true), delay: (i * 150).ms)
+                      .moveY(begin: 0, end: -4, duration: 350.ms, curve: Curves.easeInOut),
+              ],
+            ),
+          ),
+        ],
       ),
-    );
+    ).animate().fadeIn(duration: 180.ms).slideY(begin: 0.2, end: 0, duration: 180.ms);
   }
 }
 
@@ -2249,6 +2433,8 @@ class _Bubble extends StatefulWidget {
     required this.mine,
     required this.me,
     required this.name,
+    required this.photo,
+    required this.first,
     required this.tail,
     required this.seen,
     required this.onLongPress,
@@ -2274,6 +2460,12 @@ class _Bubble extends StatefulWidget {
   final bool mine;
   final String? me;
   final String name;
+
+  /// Your partner's photo, beside the last message of a run of theirs.
+  final String? photo;
+
+  /// First and last of a run of messages sent close together.
+  final bool first;
   final bool tail;
   final bool seen;
 
@@ -2316,15 +2508,20 @@ class _BubbleState extends State<_Bubble> {
     final photoWidth = chatPhotoMaxWidth(MediaQuery.sizeOf(context).width);
     // Every emoji on any photo of an album shows once, under the grid.
     final reactions = {for (final p in all) ...p.reactions.values};
+    // Three emoji at most and nothing else: big, with no bubble.
+    final emoji = m.type == MessageType.text && !m.isDeleted && m.replyTo == null && !m.isSaved
+        ? chatEmojiCount(m.text)
+        : 0;
     // Saved messages get a warm amber bubble (both sides) so they stand out.
     final saved = all.any((p) => p.isSaved) && !m.isDeleted;
     final onBrand = mine && !saved;
     final fg = onBrand ? Colors.white : context.cs.onSurface;
-    final bubbleColor = saved
-        ? (dark ? const Color(0xFF4A3712) : const Color(0xFFFFE6B3))
-        : (mine ? Brand.royal : context.cc.card);
-    // Figma: fully rounded bubbles, no tail.
-    final radius = BorderRadius.circular(22);
+    final bubbleColor = saved ? (dark ? const Color(0xFF4A3712) : const Color(0xFFFFE6B3)) : ChatColors.raised(context);
+    final radius = chatBubbleRadius(mine: mine, first: widget.first, last: widget.tail);
+    // A picture on its own is its whole bubble; with words it sits inside one.
+    final pictureRadius = m.text.isEmpty && m.replyTo == null && !saved
+        ? radius
+        : const BorderRadius.all(Radius.circular(17));
     final time = clockTime(m.createdAt);
 
     Widget content;
@@ -2342,7 +2539,7 @@ class _BubbleState extends State<_Bubble> {
           ChatPhotoGrid(
             count: album.length,
             width: photoWidth,
-            radius: m.text.isEmpty && m.replyTo == null ? 20 : 14,
+            shape: pictureRadius,
             tile: (context, i) => _PhotoGate(
               message: album[i],
               mine: mine,
@@ -2362,7 +2559,7 @@ class _BubbleState extends State<_Bubble> {
           if (m.text.isNotEmpty) ...[
             const SizedBox(height: 6),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
               child: Text(m.text, style: context.tt.bodyLarge?.copyWith(color: fg)),
             ),
           ],
@@ -2370,14 +2567,19 @@ class _BubbleState extends State<_Bubble> {
       );
     } else {
       content = switch (m.type) {
+        MessageType.text when emoji > 0 => Text(
+          m.text,
+          style: TextStyle(fontSize: const [0.0, 54.0, 46.0, 40.0][emoji], height: 1.2),
+        ),
         MessageType.text => Text(
           m.text,
-          style: context.tt.bodyLarge?.copyWith(color: fg, height: 1.3, fontWeight: FontWeight.w700),
+          style: context.tt.bodyLarge?.copyWith(color: fg, height: 1.35, fontWeight: FontWeight.w600),
         ),
         MessageType.voice => VoicePlayer(
           mediaPath: m.mediaPath,
           durationMs: m.durationMs,
           onDark: onBrand,
+          color: inkOn(context, context.cc.accent),
           seed: m.id.hashCode,
           sending: m.uploading,
           // Theirs plays once it's on the phone (it downloads as it comes).
@@ -2390,7 +2592,7 @@ class _BubbleState extends State<_Bubble> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(m.text.isEmpty && m.replyTo == null ? 20 : 14),
+              borderRadius: pictureRadius,
               // Its own shape (from the preview), like Messenger.
               child: SizedBox.fromSize(
                 size: chatPhotoSize(m.thumb?.aspectRatio, photoWidth),
@@ -2406,7 +2608,10 @@ class _BubbleState extends State<_Bubble> {
             ),
             if (m.text.isNotEmpty) ...[
               const SizedBox(height: 6),
-              Text(m.text, style: context.tt.bodyLarge?.copyWith(color: fg)),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                child: Text(m.text, style: context.tt.bodyLarge?.copyWith(color: fg)),
+              ),
             ],
           ],
         ),
@@ -2417,54 +2622,37 @@ class _BubbleState extends State<_Bubble> {
     // A photo on its own needs no frame around it: just the picture. With a
     // caption or a reply (text to sit on) or saved (the gold edge), it keeps
     // its bubble.
-    final bare = photo && m.text.isEmpty && m.replyTo == null && !saved;
-    final bubble = Container(
-      constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.75),
-      padding: bare
+    final bare = emoji > 0 || (photo && m.text.isEmpty && m.replyTo == null && !saved);
+    final inside = Padding(
+      padding: emoji > 0
+          ? const EdgeInsets.symmetric(horizontal: 4)
+          : bare
           ? EdgeInsets.zero
           : photo
-          ? const EdgeInsets.all(4)
-          : const EdgeInsets.fromLTRB(16, 11, 16, 11),
-      decoration: BoxDecoration(
-        borderRadius: radius,
-        color: bare ? null : bubbleColor,
-        border: saved ? Border.all(color: Brand.amber, width: 1.5) : null,
-        boxShadow: dark || bare
-            ? null
-            : [
-                BoxShadow(
-                  color: mine ? const Color(0x336A3DF0) : const Color(0x146A3DF0),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5),
-                  spreadRadius: -4,
-                ),
-              ],
-      ),
+          ? const EdgeInsets.all(5)
+          : m.type == MessageType.snap || m.type == MessageType.voice
+          ? const EdgeInsets.fromLTRB(9, 9, 14, 9)
+          : const EdgeInsets.fromLTRB(15, 10, 15, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           if (m.replyTo case final r? when !m.isDeleted)
             Container(
-              margin: EdgeInsets.fromLTRB(
-                m.type == MessageType.photo ? 6 : 0,
-                m.type == MessageType.photo ? 6 : 0,
-                0,
-                6,
-              ),
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 4),
+              margin: const EdgeInsets.only(bottom: 7),
               decoration: BoxDecoration(
-                color: (onBrand ? Colors.white : context.cc.accent).withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8),
-                border: Border(left: BorderSide(color: onBrand ? Colors.white : context.cc.accent, width: 3)),
+                color: (onBrand ? Colors.white : context.cc.accent).withValues(alpha: onBrand ? 0.18 : 0.1),
+                borderRadius: BorderRadius.circular(12),
               ),
+              padding: const EdgeInsets.fromLTRB(11, 6, 11, 7),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
                     r.senderId == widget.me ? 'You' : widget.name,
                     style: context.tt.labelSmall?.copyWith(
-                      color: onBrand ? Colors.white : context.cc.accent,
+                      color: onBrand ? Colors.white : inkOn(context, context.cc.accent),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -2481,6 +2669,35 @@ class _BubbleState extends State<_Bubble> {
         ],
       ),
     );
+    // Yours: the chat's sweep of colour. Theirs and saved ones: solid.
+    final flow = onBrand && !bare;
+    final bubble = ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: math.min(MediaQuery.sizeOf(context).width * 0.76, 460)),
+      child: bare
+          ? inside
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                color: flow ? null : bubbleColor,
+                border: saved
+                    ? Border.all(color: Brand.amber, width: 1.5)
+                    : (flow ? null : Border.all(color: ChatColors.line(context))),
+                boxShadow: dark
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: mine ? const Color(0x2E6A3DF0) : const Color(0x126A3DF0),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                          spreadRadius: -4,
+                        ),
+                      ],
+              ),
+              child: flow ? ChatFlow(radius: radius, child: inside) : inside,
+            ),
+    );
+    // Theirs sit beside their photo, shown at the end of a run.
+    final indent = mine ? 0.0 : _gutter + _gutterGap;
 
     final canSave = widget.onSwipeSave != null;
     final swipeHint = _drag == 0
@@ -2491,11 +2708,21 @@ class _BubbleState extends State<_Bubble> {
               alignment: _drag > 0 ? Alignment.centerLeft : Alignment.centerRight,
               child: Opacity(
                 opacity: (_drag.abs() / _trigger).clamp(0.0, 1.0),
-                child: AppIcon(
-                  _drag > 0
-                      ? (saved ? AppIcons.bookmarkRemove : AppIcons.bookmarkAdd)
-                      : AppIcons.reply,
-                  color: _drag > 0 ? Brand.amber : context.cc.muted,
+                child: Transform.scale(
+                  scale: 0.7 + 0.3 * (_drag.abs() / _trigger).clamp(0.0, 1.0),
+                  child: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: (_drag > 0 ? SoftTone.yellow : SoftTone.violet).fill(context),
+                    ),
+                    child: AppIcon(
+                      _drag > 0 ? (saved ? AppIcons.bookmarkRemove : AppIcons.bookmarkAdd) : AppIcons.reply,
+                      size: 19,
+                      color: (_drag > 0 ? SoftTone.yellow : SoftTone.violet).ink(context),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -2528,33 +2755,56 @@ class _BubbleState extends State<_Bubble> {
             child: Column(
               crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
               children: [
-                Stack(
-                  clipBehavior: Clip.none,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Padding(
-                      padding: EdgeInsets.only(bottom: reactions.isEmpty ? 0 : 14),
-                      child: bubble,
-                    ),
-                    if (reactions.isNotEmpty)
-                      Positioned(
-                        bottom: 0,
-                        right: mine ? null : -4,
-                        left: mine ? -4 : null,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: context.cc.card,
-                            borderRadius: BorderRadius.circular(999),
-                            boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 4, offset: Offset(0, 1))],
-                          ),
-                          child: Text(reactions.join(), style: const TextStyle(fontSize: 13)),
-                        ).animate().scale(duration: 250.ms, curve: Curves.easeOutBack),
+                    if (!mine) ...[
+                      SizedBox(
+                        width: _gutter,
+                        child: widget.tail
+                            ? Padding(
+                                padding: EdgeInsets.only(bottom: reactions.isEmpty ? 0 : 14),
+                                child: Avatar(name: widget.name, photo: widget.photo, size: _gutter),
+                              )
+                            : null,
                       ),
+                      const SizedBox(width: _gutterGap),
+                    ],
+                    Flexible(
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Padding(
+                            padding: EdgeInsets.only(bottom: reactions.isEmpty ? 0 : 14),
+                            child: bubble,
+                          ),
+                          if (reactions.isNotEmpty)
+                            Positioned(
+                              bottom: 0,
+                              right: mine ? null : 6,
+                              left: mine ? 6 : null,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: ChatColors.raised(context),
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: ChatColors.page(dark)[1], width: 1.5),
+                                  boxShadow: const [
+                                    BoxShadow(color: Color(0x1F2A1A66), blurRadius: 6, offset: Offset(0, 2)),
+                                  ],
+                                ),
+                                child: Text(reactions.join(), style: const TextStyle(fontSize: 13, height: 1.2)),
+                              ).animate().scale(duration: 250.ms, curve: Curves.easeOutBack),
+                            ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
                 if (saved)
                   Padding(
-                    padding: const EdgeInsets.only(top: 3, left: 6, right: 6),
+                    padding: EdgeInsets.only(top: 3, left: indent + 6, right: 6),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -2573,16 +2823,16 @@ class _BubbleState extends State<_Bubble> {
                   ),
                 if (widget.tail)
                   Padding(
-                    padding: const EdgeInsets.only(top: 4, left: 4, right: 4),
+                    padding: EdgeInsets.only(top: 4, left: indent + 6, right: 6),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           time,
                           style: context.tt.labelSmall?.copyWith(
-                            color: context.cs.onSurface.withValues(alpha: 0.7),
+                            color: context.cs.onSurface.withValues(alpha: 0.62),
                             fontSize: 11,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         if (mine && m.pending) ...[
@@ -2590,20 +2840,24 @@ class _BubbleState extends State<_Bubble> {
                           AppIcon(AppIcons.schedule, size: 11, color: context.cc.muted),
                         ] else if (mine && widget.seen) ...[
                           const SizedBox(width: 6),
+                          Avatar(name: widget.name, photo: widget.photo, size: 14),
+                          const SizedBox(width: 4),
                           Text(
                             'Seen',
                             style: context.tt.labelSmall?.copyWith(
-                              color: const Color(0xFFC2185B),
+                              color: inkOn(context, ChatColors.seenInk),
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ] else if (mine && widget.delivered) ...[
                           const SizedBox(width: 6),
+                          AppIcon(AppIcons.check, size: 12, color: context.cs.onSurface.withValues(alpha: 0.6)),
+                          const SizedBox(width: 3),
                           Text(
                             'Delivered',
                             style: context.tt.labelSmall?.copyWith(
-                              color: context.cs.onSurface.withValues(alpha: 0.55),
+                              color: context.cs.onSurface.withValues(alpha: 0.62),
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -2621,10 +2875,7 @@ class _BubbleState extends State<_Bubble> {
   }
 }
 
-/// Soft violet shadow under the floating header and composer pills.
-const _floatShadow = [BoxShadow(color: Color(0x266A3DF0), blurRadius: 24, offset: Offset(0, 10), spreadRadius: -6)];
-
-/// Lavender round button in the header (back, pop-out).
+/// Lavender round button in the header (back, call, pop-out).
 class _RoundIconButton extends StatelessWidget {
   const _RoundIconButton({required this.icon, required this.tooltip, required this.onTap});
 
@@ -2634,11 +2885,10 @@ class _RoundIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: dark ? context.cs.surfaceContainerHigh : const Color(0xFFF1EDFF),
+        color: SoftTone.violet.fill(context),
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -2652,43 +2902,110 @@ class _RoundIconButton extends StatelessWidget {
 
 /// Pink "⏱ 24h" chip: the disappearing-messages setting.
 class _TtlChip extends StatelessWidget {
-  const _TtlChip({required this.ttl, required this.onTap});
+  const _TtlChip({required this.ttl, required this.onTap, this.iconOnly = false});
 
   final ChatTtl ttl;
   final VoidCallback onTap;
 
+  /// No room for the words.
+  final bool iconOnly;
+
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFFC2185B);
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = SoftTone.pink.ink(context);
     return Tooltip(
       message: 'Disappearing messages: ${ttl.label}',
       child: Material(
-        color: dark ? ink.withValues(alpha: 0.22) : const Color(0xFFFFE3F0),
+        color: SoftTone.pink.fill(context),
         shape: const StadiumBorder(),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AppIcon(
-                  ttl == ChatTtl.never ? AppIcons.timerOff : AppIcons.timer,
-                  size: 17,
-                  color: dark ? const Color(0xFFFF9CCB) : ink,
-                ),
-                const SizedBox(width: 5),
-                Text(
-                  ttl.short,
-                  style: context.tt.labelLarge?.copyWith(
-                    color: dark ? const Color(0xFFFF9CCB) : ink,
-                    fontWeight: FontWeight.w700,
+                AppIcon(ttl == ChatTtl.never ? AppIcons.timerOff : AppIcons.timer, size: 17, color: ink),
+                if (!iconOnly) ...[
+                  const SizedBox(width: 5),
+                  Text(
+                    ttl.short,
+                    style: context.tt.labelLarge?.copyWith(color: ink, fontWeight: FontWeight.w700),
                   ),
-                ),
+                ],
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The message being answered, above the message box.
+class _ReplyingTo extends StatelessWidget {
+  const _ReplyingTo({required this.title, required this.preview, required this.onCancel});
+
+  final String title;
+  final String preview;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(1, 1, 1, 6),
+      padding: const EdgeInsets.fromLTRB(12, 7, 2, 7),
+      decoration: BoxDecoration(color: SoftTone.violet.fill(context), borderRadius: BorderRadius.circular(22)),
+      child: Row(
+        children: [
+          AppIcon(AppIcons.reply, size: 19, color: context.cs.primary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.tt.labelMedium?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w700),
+                ),
+                Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
+              ],
+            ),
+          ),
+          IconButton(tooltip: 'Cancel reply', icon: const AppIcon(AppIcons.close, size: 20), onPressed: onCancel),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pink camera at the start of the composer: film a disappearing snap.
+class _SnapButton extends StatelessWidget {
+  const _SnapButton({required this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Send a disappearing snap',
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          width: 46,
+          height: 46,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: ChatColors.snap),
+          ),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: const Center(child: SnapIcon(color: Colors.white)),
           ),
         ),
       ),
@@ -2713,14 +3030,14 @@ class _ComposerIcon extends StatelessWidget {
         onTap: onTap,
         child: Opacity(
           opacity: onTap == null ? 0.4 : 1,
-          child: SizedBox(width: 44, height: 48, child: Center(child: child)),
+          child: SizedBox(width: 44, height: 46, child: Center(child: child)),
         ),
       ),
     );
   }
 }
 
-/// Solid violet circle: record a voice message, or send.
+/// Violet circle: record a voice message, or send.
 class _SendCircle extends StatelessWidget {
   const _SendCircle({required this.tooltip, required this.onTap, required this.child});
 
@@ -2732,54 +3049,97 @@ class _SendCircle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: onTap == null ? Brand.royal.withValues(alpha: 0.5) : Brand.royal,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(width: 48, height: 48, child: Center(child: child)),
+      child: Opacity(
+        opacity: onTap == null ? 0.6 : 1,
+        child: Material(
+          type: MaterialType.transparency,
+          child: Ink(
+            width: 46,
+            height: 46,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: ChatColors.action),
+            ),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: Center(child: child),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// Outline ghost (Figma's snap icon): domed head, wavy hem, two eyes.
-class _GhostPainter extends CustomPainter {
-  const _GhostPainter(this.color);
+/// One of the quick reactions in the long-press sheet.
+class _ReactionChoice extends StatelessWidget {
+  const _ReactionChoice({required this.emoji, required this.chosen, required this.onTap});
 
-  final Color color;
+  final String emoji;
+  final bool chosen;
+  final VoidCallback onTap;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.9
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-    final body = Path()
-      ..moveTo(w * 0.1, h * 0.92)
-      ..lineTo(w * 0.1, h * 0.45)
-      ..arcToPoint(Offset(w * 0.9, h * 0.45), radius: Radius.circular(w * 0.4))
-      ..lineTo(w * 0.9, h * 0.92)
-      ..quadraticBezierTo(w * 0.8, h * 0.8, w * 0.7, h * 0.92)
-      ..quadraticBezierTo(w * 0.6, h * 0.8, w * 0.5, h * 0.92)
-      ..quadraticBezierTo(w * 0.4, h * 0.8, w * 0.3, h * 0.92)
-      ..quadraticBezierTo(w * 0.2, h * 0.8, w * 0.1, h * 0.92)
-      ..close();
-    canvas.drawPath(body, stroke);
-    final eye = Paint()..color = color;
-    canvas
-      ..drawCircle(Offset(w * 0.37, h * 0.43), w * 0.065, eye)
-      ..drawCircle(Offset(w * 0.63, h * 0.43), w * 0.065, eye);
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: chosen,
+      child: Material(
+        color: chosen ? ChatColors.raised(context) : Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            height: 48,
+            child: Center(
+              child: Text(emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 28, height: 1.2)),
+            ),
+          ),
+        ),
+      ),
+    );
   }
+}
+
+/// One thing to do with a message, in the long-press sheet.
+class _SheetRow extends StatelessWidget {
+  const _SheetRow({
+    required this.icon,
+    required this.tone,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final SoftTone tone;
+  final String title;
+  final String? subtitle;
+  final bool destructive;
+  final VoidCallback onTap;
 
   @override
-  bool shouldRepaint(_GhostPainter old) => old.color != color;
+  Widget build(BuildContext context) {
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      leading: IconTile(icon: icon, tone: tone, filled: true, size: 42),
+      title: Text(
+        title,
+        style: context.tt.titleSmall?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: destructive ? tone.ink(context) : null,
+        ),
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
+      onTap: onTap,
+    );
+  }
 }
 
 /// How long a call lasted, in words: "42 sec", "12 min 5 sec", "12 min",

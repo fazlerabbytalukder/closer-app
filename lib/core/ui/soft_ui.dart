@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/loader.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Clean, flat page backdrop behind the main tabs (pale primary-50 in light
@@ -27,25 +28,27 @@ class HeroBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
-      child: const ColoredBox(
-        color: Brand.royal,
-        child: Stack(
-          children: [
-            Positioned.fill(child: DuosyPattern(color: Color(0x29FFFFFF))),
-            Positioned(
-              right: -140,
-              top: -20,
-              width: 440,
-              height: 440,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(colors: [Color(0xBFFF9AD5), Color(0x00FF9AD5)], stops: [0, 0.66]),
+    return StatusBarIcons.onDark(
+      child: ClipRRect(
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(radius)),
+        child: const ColoredBox(
+          color: Brand.royal,
+          child: Stack(
+            children: [
+              Positioned.fill(child: DuosyPattern(color: Color(0x29FFFFFF))),
+              Positioned(
+                right: -140,
+                top: -20,
+                width: 440,
+                height: 440,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(colors: [Color(0xBFFF9AD5), Color(0x00FF9AD5)], stops: [0, 0.66]),
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -464,23 +467,23 @@ class VioletPageHeader extends StatelessWidget {
                 Row(
                   children: [
                     if (showLeading) ...[
-                    Tooltip(
-                      message: leadingTooltip ?? MaterialLocalizations.of(context).backButtonTooltip,
-                      child: Material(
-                        color: Colors.white.withValues(alpha: 0.22),
-                        shape: CircleBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.45))),
-                        child: InkWell(
-                          customBorder: const CircleBorder(),
-                          onTap: () => Navigator.of(context).maybePop(),
-                          child: SizedBox(
-                            width: 40,
-                            height: 40,
-                            child: AppIcon(leadingIcon, color: Colors.white, size: 20),
+                      Tooltip(
+                        message: leadingTooltip ?? MaterialLocalizations.of(context).backButtonTooltip,
+                        child: Material(
+                          color: Colors.white.withValues(alpha: 0.22),
+                          shape: CircleBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.45))),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: () => Navigator.of(context).maybePop(),
+                            child: SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: AppIcon(leadingIcon, color: Colors.white, size: 20),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
+                      const SizedBox(width: 12),
                     ],
                     Expanded(
                       child: Text(
@@ -869,7 +872,10 @@ class PillButton extends StatelessWidget {
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (icon != null) ...[AppIcon(icon, size: small ? 18 : 20, color: fg), const SizedBox(width: 6)],
+                        if (icon != null) ...[
+                          AppIcon(icon, size: small ? 18 : 20, color: fg),
+                          const SizedBox(width: 6),
+                        ],
                         Flexible(
                           child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
                         ),
@@ -1207,7 +1213,14 @@ class SoftFab extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
         boxShadow: dark
             ? null
-            : [BoxShadow(color: color.withValues(alpha: 0.5), blurRadius: 28, offset: const Offset(0, 14), spreadRadius: -10)],
+            : [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.5),
+                  blurRadius: 28,
+                  offset: const Offset(0, 14),
+                  spreadRadius: -10,
+                ),
+              ],
       ),
       child: Material(
         color: color,

@@ -10,6 +10,8 @@ import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
+import 'package:closer_app/features/chat/chat_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -193,7 +195,8 @@ class _VideoSnapSheetState extends State<_VideoSnapSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SoftSheetHeader(
-              icon: const Text('👻', style: TextStyle(fontSize: 22)),
+              icon: const SnapIcon(),
+              tone: SoftTone.pink,
               title: 'Send a snap',
               subtitle:
                   '${widget.name} can watch it ${_times(_views)}, then it’s gone. '
@@ -412,75 +415,77 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
     final sub = left == 0
         ? (_isVideo ? 'Last time, then it’s gone' : 'Last view, then it locks 🔒')
         : '$left ${left == 1 ? 'view' : 'views'} left after this';
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => Navigator.of(context).pop(),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (video != null)
-              Center(
-                child: AspectRatio(aspectRatio: video.value.aspectRatio, child: VideoPlayer(video)),
-              )
-            else if (bytes != null)
-              Image.memory(bytes, fit: BoxFit.contain, gaplessPlayback: true)
-            else
-              Center(
-                child: _error == null
-                    ? (_slow ? const AppLoader(size: 44, color: Colors.white) : const SizedBox.shrink())
-                    : Padding(
-                        padding: const EdgeInsets.all(Space.l),
-                        child: Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white),
+    return StatusBarIcons.onDark(
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(context).pop(),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (video != null)
+                Center(
+                  child: AspectRatio(aspectRatio: video.value.aspectRatio, child: VideoPlayer(video)),
+                )
+              else if (bytes != null)
+                Image.memory(bytes, fit: BoxFit.contain, gaplessPlayback: true)
+              else
+                Center(
+                  child: _error == null
+                      ? (_slow ? const AppLoader(size: 44, color: Colors.white) : const SizedBox.shrink())
+                      : Padding(
+                          padding: const EdgeInsets.all(Space.l),
+                          child: Text(
+                            _error!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ),
+                ),
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (video != null)
+                        ValueListenableBuilder<VideoPlayerValue>(
+                          valueListenable: video,
+                          builder: (_, v, _) {
+                            final total = v.duration.inMilliseconds;
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(4),
+                              child: LinearProgressIndicator(
+                                // Fills left to right as it plays.
+                                value: total <= 0 ? 0 : (v.position.inMilliseconds / total).clamp(0.0, 1.0),
+                                minHeight: 3,
+                                color: Colors.white,
+                                backgroundColor: Colors.white24,
+                              ),
+                            );
+                          },
+                        ),
+                      const SizedBox(height: Space.s),
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          shadows: [Shadow(blurRadius: 6)],
                         ),
                       ),
-              ),
-            SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(Space.m, Space.s, Space.m, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (video != null)
-                      ValueListenableBuilder<VideoPlayerValue>(
-                        valueListenable: video,
-                        builder: (_, v, _) {
-                          final total = v.duration.inMilliseconds;
-                          return ClipRRect(
-                            borderRadius: BorderRadius.circular(4),
-                            child: LinearProgressIndicator(
-                              // Fills left to right as it plays.
-                              value: total <= 0 ? 0 : (v.position.inMilliseconds / total).clamp(0.0, 1.0),
-                              minHeight: 3,
-                              color: Colors.white,
-                              backgroundColor: Colors.white24,
-                            ),
-                          );
-                        },
-                      ),
-                    const SizedBox(height: Space.s),
-                    Text(
-                      label,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        shadows: [Shadow(blurRadius: 6)],
-                      ),
-                    ),
-                    if (video != null || bytes != null)
-                      Text(
-                        _isVideo ? sub : '$sub · tap to close',
-                        style: const TextStyle(color: Colors.white70, fontSize: 12, shadows: [Shadow(blurRadius: 6)]),
-                      ),
-                  ],
+                      if (video != null || bytes != null)
+                        Text(
+                          _isVideo ? sub : '$sub · tap to close',
+                          style: const TextStyle(color: Colors.white70, fontSize: 12, shadows: [Shadow(blurRadius: 6)]),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

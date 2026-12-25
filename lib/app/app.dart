@@ -16,6 +16,7 @@ import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/offline_bar.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/core/ui/tap_guard.dart';
 import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/call/ongoing_call_bar.dart';
@@ -316,9 +317,11 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       // The green "back to your call" bar sits above every page.
       // Below it, a grey bar while there's no internet.
       // Too old a build: only the update page.
-      builder: (context, child) => UpdateGate(
-        child: TapGuard(
-          child: OngoingCallBar(child: OfflineBar(child: child ?? const SizedBox.shrink())),
+      builder: (context, child) => StatusBarIcons(
+        child: UpdateGate(
+          child: TapGuard(
+            child: OngoingCallBar(child: OfflineBar(child: child ?? const SizedBox.shrink())),
+          ),
         ),
       ),
       theme: AppTheme.build(Brightness.light, mode),

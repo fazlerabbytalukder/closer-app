@@ -1973,7 +1973,7 @@ class FirebaseBackend implements CloserBackend {
     }
     _announced.addAll(ids);
     // Not "read" here: the chat marks what was on screen itself.
-    batch.set(_db.doc('pairs/$pairId/chatState/$_uid'), {'typingUntil': null}, SetOptions(merge: true));
+    batch.set(_db.doc('pairs/$pairId/chatState/$_uid'), {'typingUntil': null, 'typingAt': null}, SetOptions(merge: true));
     unawaited(batch.commit().catchError((Object e) => debugPrint('announceMessages: $e')));
     // All of them saved on the phone now, not each one only when its turn
     // to upload comes: if the app is killed during the second of ten, the
@@ -2104,7 +2104,7 @@ class FirebaseBackend implements CloserBackend {
     final ref = _db.doc('pairs/$pairId/messages/$messageId');
     final batch = _db.batch()
       ..set(ref, _messageData(draft, media, thumb: thumb))
-      ..set(_db.doc('pairs/$pairId/chatState/$_uid'), {'typingUntil': null}, SetOptions(merge: true));
+      ..set(_db.doc('pairs/$pairId/chatState/$_uid'), {'typingUntil': null, 'typingAt': null}, SetOptions(merge: true));
     // Don't wait for the server: the local write shows the message now.
     unawaited(batch.commit().catchError((Object e) => debugPrint('sendMessage: $e')));
   }

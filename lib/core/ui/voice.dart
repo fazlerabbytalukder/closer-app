@@ -129,11 +129,7 @@ class _RecordingBarState extends State<RecordingBar> {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        IconButton(
-          tooltip: 'Cancel recording',
-          icon: const AppIcon(AppIcons.delete),
-          onPressed: widget.onCancel,
-        ),
+        IconButton(tooltip: 'Cancel recording', icon: const AppIcon(AppIcons.delete), onPressed: widget.onCancel),
         Container(
           width: 10,
           height: 10,
@@ -168,7 +164,8 @@ class _RecordingBarState extends State<RecordingBar> {
         const SizedBox(width: 8),
         IconButton.filled(
           tooltip: 'Send voice message',
-          icon: const AppIcon(AppIcons.sendFilled),
+          style: IconButton.styleFrom(shape: const CircleBorder(), fixedSize: const Size.square(46)),
+          icon: const AppIcon(AppIcons.sendFilled, size: 22),
           onPressed: widget.onDone,
         ),
       ],

@@ -12,6 +12,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/core/ui/voice.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -38,9 +39,16 @@ class GoodnightScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(goodnightsProvider).hasValue) {
-      return Scaffold(
-        backgroundColor: _night.last,
-        body: SafeArea(child: Theme(data: ThemeData(brightness: Brightness.dark), child: const SkeletonList(cards: 3))),
+      return StatusBarIcons.onDark(
+        child: Scaffold(
+          backgroundColor: _night.last,
+          body: SafeArea(
+            child: Theme(
+              data: ThemeData(brightness: Brightness.dark),
+              child: const SkeletonList(cards: 3),
+            ),
+          ),
+        ),
       );
     }
     final me = ref.watch(authUidProvider).value;
@@ -57,107 +65,113 @@ class GoodnightScreen extends ConsumerWidget {
     final complete = mine != null && theirs != null;
     final top = MediaQuery.paddingOf(context).top;
 
-    return Scaffold(
-      backgroundColor: _night.last,
-      body: Stack(
-        children: [
-          const Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _night),
+    return StatusBarIcons.onDark(
+      child: Scaffold(
+        backgroundColor: _night.last,
+        body: Stack(
+          children: [
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: _night),
+                ),
               ),
             ),
-          ),
-          const Positioned.fill(child: _Stars()),
-          Column(
-            children: [
-              // Header: frosted round back button and white title.
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, top + 12, 20, 4),
-                child: Row(
-                  children: [
-                    HeaderIconButton(
-                      icon: AppIcons.arrowBack,
-                      tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                      onTap: () => Navigator.of(context).maybePop(),
-                    ),
-                    const SizedBox(width: 12),
-                    Text('Goodnight', style: context.tt.headlineSmall?.copyWith(color: _ink, fontSize: 22)),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-                  children: [
-                    // Moon and mascot, then the centred title.
-                    const _NightHero(),
-                    const SizedBox(height: 10),
-                    Text(
-                      complete ? 'Sweet dreams, you two 💫' : 'Time to say goodnight',
-                      textAlign: TextAlign.center,
-                      style: context.tt.headlineSmall?.copyWith(color: _ink, fontSize: 25),
-                    ),
-                    const SizedBox(height: 6),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: Text(
-                        complete
-                            ? 'You both said goodnight tonight.'
-                            : Goodnight.isEvening(now)
-                            ? 'Share the best part of your day with $name.'
-                            : 'The ritual is for the evening, but you can say goodnight early.',
-                        textAlign: TextAlign.center,
-                        style: context.tt.bodySmall?.copyWith(color: _soft, fontWeight: FontWeight.w600, height: 1.45),
+            const Positioned.fill(child: _Stars()),
+            Column(
+              children: [
+                // Header: frosted round back button and white title.
+                Padding(
+                  padding: EdgeInsets.fromLTRB(20, top + 12, 20, 4),
+                  child: Row(
+                    children: [
+                      HeaderIconButton(
+                        icon: AppIcons.arrowBack,
+                        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                        onTap: () => Navigator.of(context).maybePop(),
                       ),
-                    ),
-                    const SizedBox(height: 22),
-                    if (mine == null) const _GoodnightForm() else _EntryCard(title: 'You', entry: mine),
-                    const SizedBox(height: 22),
-                    if (theirs != null)
-                      _EntryCard(title: name, entry: theirs)
-                    else
-                      _GlassCard(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          children: [
-                            Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(11),
-                                  ),
-                                  child: const AppIcon(AppIcons.nightlight, size: 18, color: _ink, twoTone: true),
-                                )
-                                .animate(onPlay: loopUnlessStill(context, reverse: true))
-                                .fade(begin: 0.6, end: 1, duration: 1200.ms),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text(
-                                mine == null ? '$name hasn’t said goodnight yet' : 'Waiting for $name’s goodnight…',
-                                style: context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w700),
-                              ),
-                            ),
-                          ],
+                      const SizedBox(width: 12),
+                      Text('Goodnight', style: context.tt.headlineSmall?.copyWith(color: _ink, fontSize: 22)),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+                    children: [
+                      // Moon and mascot, then the centred title.
+                      const _NightHero(),
+                      const SizedBox(height: 10),
+                      Text(
+                        complete ? 'Sweet dreams, you two 💫' : 'Time to say goodnight',
+                        textAlign: TextAlign.center,
+                        style: context.tt.headlineSmall?.copyWith(color: _ink, fontSize: 25),
+                      ),
+                      const SizedBox(height: 6),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        child: Text(
+                          complete
+                              ? 'You both said goodnight tonight.'
+                              : Goodnight.isEvening(now)
+                              ? 'Share the best part of your day with $name.'
+                              : 'The ritual is for the evening, but you can say goodnight early.',
+                          textAlign: TextAlign.center,
+                          style: context.tt.bodySmall?.copyWith(
+                            color: _soft,
+                            fontWeight: FontWeight.w600,
+                            height: 1.45,
+                          ),
                         ),
                       ),
-                    if (complete) const _KissRain(),
-                    if (history.isNotEmpty) ...[
-                      const SizedBox(height: 24),
-                      Text(
-                        'Past nights',
-                        style: context.tt.titleMedium?.copyWith(color: _ink, fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 10),
-                      for (final g in history) _PastNight(night: g, me: me, partnerUid: partnerUid, name: name),
+                      const SizedBox(height: 22),
+                      if (mine == null) const _GoodnightForm() else _EntryCard(title: 'You', entry: mine),
+                      const SizedBox(height: 22),
+                      if (theirs != null)
+                        _EntryCard(title: name, entry: theirs)
+                      else
+                        _GlassCard(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            children: [
+                              Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                    child: const AppIcon(AppIcons.nightlight, size: 18, color: _ink, twoTone: true),
+                                  )
+                                  .animate(onPlay: loopUnlessStill(context, reverse: true))
+                                  .fade(begin: 0.6, end: 1, duration: 1200.ms),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  mine == null ? '$name hasn’t said goodnight yet' : 'Waiting for $name’s goodnight…',
+                                  style: context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (complete) const _KissRain(),
+                      if (history.isNotEmpty) ...[
+                        const SizedBox(height: 24),
+                        Text(
+                          'Past nights',
+                          style: context.tt.titleMedium?.copyWith(color: _ink, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 10),
+                        for (final g in history) _PastNight(night: g, me: me, partnerUid: partnerUid, name: name),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -177,7 +191,10 @@ class _NightHero extends StatelessWidget {
         children: [
           Padding(
                 padding: const EdgeInsets.only(bottom: 18),
-                child: Transform.rotate(angle: -0.5, child: const AppIcon(AppIcons.nightlightFilled, size: 46, color: _gold)),
+                child: Transform.rotate(
+                  angle: -0.5,
+                  child: const AppIcon(AppIcons.nightlightFilled, size: 46, color: _gold),
+                ),
               )
               .animate(onPlay: loopUnlessStill(context, reverse: true))
               .moveY(begin: 0, end: -5, duration: 2.seconds, curve: Curves.easeInOut),
@@ -522,10 +539,9 @@ class _EntryCard extends StatelessWidget {
                 ),
               if (e.kiss) ...[
                 const SizedBox(width: 6),
-                const Text(
-                  '💋',
-                  style: TextStyle(fontSize: 20),
-                ).animate(onPlay: loopUnlessStill(context, reverse: true)).scaleXY(begin: 1, end: 1.2, duration: 700.ms),
+                const Text('💋', style: TextStyle(fontSize: 20))
+                    .animate(onPlay: loopUnlessStill(context, reverse: true))
+                    .scaleXY(begin: 1, end: 1.2, duration: 700.ms),
               ],
             ],
           ),
