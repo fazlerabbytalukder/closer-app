@@ -3,8 +3,6 @@ import 'dart:async';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/notifications.dart';
-import 'package:closer_app/core/services/widget_bridge.dart';
-import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -12,7 +10,6 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/me/settings_screens.dart' show confirmDeleteAccount, confirmSignOut;
-import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
@@ -1054,222 +1051,6 @@ class _ConnectedAvatars extends StatelessWidget {
   }
 }
 
-/// "Add widget to home screen" tutorial (plan 5.5).
-class WidgetTutorialScreen extends ConsumerStatefulWidget {
-  const WidgetTutorialScreen({super.key});
-
-  @override
-  ConsumerState<WidgetTutorialScreen> createState() => _WidgetTutorialScreenState();
-}
-
-class _WidgetTutorialScreenState extends ConsumerState<WidgetTutorialScreen> {
-  bool? _canPin;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(
-      WidgetBridge.canPin().then((v) {
-        if (mounted) setState(() => _canPin = v);
-      }),
-    );
-  }
-
-  Future<void> _finish() async {
-    final flags = ref.read(onboardingFlagsProvider.notifier);
-    await flags.mark(OnboardingFlags.widgetTutorial);
-    // Allowed already (signed in again, or before on this phone): no need to ask.
-    final allowed = await notificationsAllowed();
-    if (allowed) await flags.mark(OnboardingFlags.notifications);
-    if (mounted) context.go(allowed ? '/home' : '/notifications-permission');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final name = ref.watch(partnerNameProvider);
-    final canPin = _canPin ?? false;
-    final top = MediaQuery.paddingOf(context).top;
-    // Styled after the Figma "widget not updating" screen: pink mascot card
-    // on top, violet pill action, tinted step rows.
-    return Scaffold(
-      body: ListView(
-        padding: EdgeInsets.fromLTRB(20, top + 16, 20, MediaQuery.paddingOf(context).bottom + 16),
-        children: [
-          _TutorialHeroCard(
-            title: 'Put $name on your home screen',
-            body: 'The widget is the heart of Duosy. Everything they send shows up here instantly.',
-          ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.08, end: 0),
-          const SizedBox(height: 18),
-          const FakeHomeScreen(themeId: WidgetThemes.classic)
-              .animate()
-              .fadeIn(delay: 150.ms, duration: 450.ms)
-              .scaleXY(begin: 0.96, end: 1, curve: Curves.easeOut),
-          const SizedBox(height: 18),
-          if (canPin) ...[
-            PillButton(
-              label: 'Add widget to home screen',
-              icon: AppIcons.addToHomeScreen,
-              onPressed: () async {
-                await WidgetBridge.requestPin(WidgetReceivers.partnerPhoto);
-              },
-            ),
-            const SizedBox(height: 18),
-          ],
-          const _Step(n: 1, tone: SoftTone.violet, text: 'Long-press an empty spot on your home screen'),
-          const SizedBox(height: 10),
-          const _Step(n: 2, tone: SoftTone.pink, text: 'Tap “Widgets” and search for “Duosy”'),
-          const SizedBox(height: 10),
-          const _Step(n: 3, tone: SoftTone.mint, text: 'Drag the photo widget onto your home screen'),
-          const SizedBox(height: 22),
-          if (canPin)
-            // Lavender pill when the violet "Add widget" is the main action.
-            PillButton(
-              label: 'Done',
-              glow: false,
-              color: SoftTone.violet.fill(context),
-              foreground: context.cs.primary,
-              onPressed: _finish,
-            )
-          else
-            PillButton(label: 'Done', onPressed: _finish),
-          const SizedBox(height: 4),
-          Center(
-            child: TextButton(
-              onPressed: _finish,
-              child: Text('I’ll do it later', style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Pink card with the white mascot peeking in from the bottom right (Figma
-/// "widget not updating" intro card), holding the page title and intro.
-class _TutorialHeroCard extends StatelessWidget {
-  const _TutorialHeroCard({required this.title, required this.body});
-
-  final String title;
-  final String body;
-
-  @override
-  Widget build(BuildContext context) {
-    const ink = Brand.ink;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFFFF8CC6), Color(0xFFFFA9D3)]),
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: const [
-          BoxShadow(color: Color(0x66FF5C9E), blurRadius: 30, offset: Offset(0, 18), spreadRadius: -12),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -6,
-            bottom: -24,
-            child: Image.asset('assets/home/progress_mascot.png', width: 100, height: 110),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 96, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontFamily: AppTheme.displayFamily,
-                    fontVariations: AppTheme.displayVariations,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 23,
-                    height: 1.2,
-                    color: ink,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  body,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                    height: 1.4,
-                    color: ink.withValues(alpha: 0.82),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Tinted step row: white rounded number tile and the instruction.
-class _Step extends StatelessWidget {
-  const _Step({required this.n, required this.text, required this.tone});
-
-  final int n;
-  final String text;
-  final SoftTone tone;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
-      decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(20)),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(11)),
-            child: Text(
-              '$n',
-              style: TextStyle(
-                fontFamily: AppTheme.displayFamily,
-                fontVariations: AppTheme.displayVariations,
-                fontWeight: FontWeight.w600,
-                fontSize: 17,
-                color: tone.ink(context),
-              ),
-            ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontWeight: FontWeight.w700,
-                fontSize: 14.5,
-                height: 1.35,
-                color: context.cs.onSurface,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Whether this phone already lets the app post notifications (then the
-/// screen below is skipped). Swapped in tests.
-@visibleForTesting
-Future<bool> Function() notificationsAllowed = () async {
-  try {
-    return await NotificationService.instance.areEnabled();
-  } on Object catch (e) {
-    debugPrint('notificationsAllowed: $e');
-    return false;
-  }
-};
-
 /// Explanation before asking for POST_NOTIFICATIONS (plan section 13).
 class NotificationsPermissionScreen extends ConsumerWidget {
   const NotificationsPermissionScreen({super.key});
@@ -1444,7 +1225,7 @@ class _NotifyHero extends StatelessWidget {
             top: mid - 128,
             child: Transform.rotate(
               angle: -0.05,
-              child: _SampleNotice(icon: AppIcons.photo, tone: SoftTone.pink, title: name, text: 'New photo 📸'),
+              child: SampleNotice(icon: AppIcons.photo, tone: SoftTone.pink, title: name, text: 'New photo 📸'),
             ).animate().fadeIn(delay: 300.ms, duration: 450.ms).slideX(begin: -0.15, end: 0),
           ),
           Positioned(
@@ -1452,7 +1233,7 @@ class _NotifyHero extends StatelessWidget {
             top: mid + 70,
             child: Transform.rotate(
               angle: 0.04,
-              child: _SampleNotice(
+              child: SampleNotice(
                 icon: AppIcons.favorite,
                 tone: SoftTone.violet,
                 title: name,
@@ -1467,8 +1248,8 @@ class _NotifyHero extends StatelessWidget {
 }
 
 /// Small white notification card (illustration only).
-class _SampleNotice extends StatelessWidget {
-  const _SampleNotice({required this.icon, required this.tone, required this.title, required this.text});
+class SampleNotice extends StatelessWidget {
+  const SampleNotice({required this.icon, required this.tone, required this.title, required this.text, super.key});
 
   final IconData icon;
   final SoftTone tone;

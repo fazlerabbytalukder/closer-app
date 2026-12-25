@@ -23,6 +23,7 @@ import 'package:closer_app/features/memories/memories_screen.dart';
 import 'package:closer_app/features/onboarding/intro_screens.dart';
 import 'package:closer_app/features/onboarding/onboarding_screens.dart';
 import 'package:closer_app/features/onboarding/pairing_screens.dart';
+import 'package:closer_app/features/onboarding/widget_tutorial_screen.dart';
 import 'package:closer_app/features/plan/calendar_screens.dart';
 import 'package:closer_app/features/plan/date_planner_screen.dart';
 import 'package:closer_app/features/plan/todo_screen.dart';

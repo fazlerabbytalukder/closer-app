@@ -1,7 +1,7 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
-import 'package:closer_app/features/onboarding/onboarding_screens.dart';
+import 'package:closer_app/features/onboarding/widget_tutorial_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -33,7 +33,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('Done'), 300, scrollable: find.byType(Scrollable).first);
     await tester.tap(find.text('Done'));
     await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 300));
+    // Long enough for the mascots' delayed entrances to run out too.
+    await tester.pump(const Duration(seconds: 2));
     return (router.state.matchedLocation, container.read(onboardingFlagsProvider));
   }
 

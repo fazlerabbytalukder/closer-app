@@ -2,12 +2,14 @@
 //
 //   node tool/wipe_firebase.js
 //
+// (On Windows not as .\tool\wipe_firebase.js or .sh: those open in another
+// program, not in the terminal.)
+//
 // Needs the Firebase CLI logged in (`firebase login`).
 'use strict';
 
 const {execSync} = require('child_process');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const PROJECT = 'duosy-f5bc2';
@@ -16,15 +18,17 @@ const BUCKET = 'duosy-f5bc2.firebasestorage.app';
 // The Firebase CLI's own modules, so its login is reused: a global npm
 // install, else the copy `npx firebase-tools` keeps (fetched if needed; the
 // standalone `firebase` binary has no modules to reuse).
+const npmSays = (args) => execSync(`npm ${args}`, {encoding: 'utf8'}).trim().split(/\r?\n/).pop();
 function npxCopies() {
-  const root = path.join(process.env.npm_config_cache || path.join(os.homedir(), '.npm'), '_npx');
+  // Asked, not assumed: it is ~/.npm on macOS and Linux, but not on Windows.
+  const root = path.join(npmSays('config get cache'), '_npx');
   if (!fs.existsSync(root)) return [];
   return fs.readdirSync(root).map((d) => path.join(root, d, 'node_modules', 'firebase-tools'));
 }
 const hasLib = (d) => fs.existsSync(path.join(d, 'lib', 'requireAuth.js'));
 const globalCopies = () => [
   process.env.APPDATA && path.join(process.env.APPDATA, 'npm', 'node_modules', 'firebase-tools'),
-  path.join(execSync('npm root -g', {encoding: 'utf8'}).trim().split(/\r?\n/).pop(), 'firebase-tools'),
+  path.join(npmSays('root -g'), 'firebase-tools'),
 ].filter(Boolean);
 let ft = [...globalCopies(), ...npxCopies()].find(hasLib);
 if (!ft) {

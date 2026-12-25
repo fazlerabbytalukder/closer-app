@@ -183,10 +183,21 @@ class WidgetEmojiBubble extends StatelessWidget {
 
 /// A photo with an optional dark fade at the bottom for white text.
 class WidgetPhoto extends StatelessWidget {
-  const WidgetPhoto({required this.palette, super.key, this.url, this.overlay, this.placeholder = '💞', this.badge});
+  const WidgetPhoto({
+    required this.palette,
+    super.key,
+    this.url,
+    this.photo,
+    this.overlay,
+    this.placeholder = '💞',
+    this.badge,
+  });
 
   final WidgetPalette palette;
   final String? url;
+
+  /// Drawn instead of [url] (a sample picture).
+  final Widget? photo;
   final Widget? overlay;
   final String placeholder;
   final Widget? badge;
@@ -200,7 +211,12 @@ class WidgetPhoto extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (url == null) Center(child: Text(placeholder, style: const TextStyle(fontSize: 34))) else AppImage(url),
+            if (photo != null)
+              photo!
+            else if (url == null)
+              Center(child: Text(placeholder, style: const TextStyle(fontSize: 34)))
+            else
+              AppImage(url),
             if (overlay != null)
               Positioned(
                 left: 0,
