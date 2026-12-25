@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Runs the Cloud Functions tests (functions/test/) against the emulators
-# (auth, firestore, functions, storage). Needs Java 21+; Android Studio's own Java is
+# (auth, firestore, functions, storage). Needs Java 25+; Android Studio's own Java is
 # used if the one on the PATH is older.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 java_major() { java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -1; }
-if ! command -v java >/dev/null || [ "$(java_major || echo 0)" -lt 21 ]; then
+if ! command -v java >/dev/null || [ "$(java_major || echo 0)" -lt 25 ]; then
   studio_java="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
   if [ -d "$studio_java" ]; then export JAVA_HOME="$studio_java" PATH="$studio_java/bin:$PATH"; fi
 fi

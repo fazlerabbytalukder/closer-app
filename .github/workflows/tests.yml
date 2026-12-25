@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - run: npm --prefix rules-tests ci
       - run: tool/test_rules.sh
 
@@ -62,6 +62,6 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - run: npm --prefix functions ci
       - run: tool/test_functions.sh

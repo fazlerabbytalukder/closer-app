@@ -77,7 +77,7 @@ App Check proves requests come from the real app. Release builds use Play Integr
 Runs the real backend (Auth, Firestore, Functions, Storage, rules) on your PC.
 No billing needed: the app keeps the real project's id (`duosy-f5bc2`) but every service points at your PC.
 
-Needs Node, the Firebase CLI (`npm install -g firebase-tools`) and Java 21+
+Needs Node, the Firebase CLI (`npm install -g firebase-tools`) and Java 25+
 (Android Studio's bundled JBR works).
 
 1. Build the functions once (again after each change in `functions/src`):
@@ -142,8 +142,8 @@ Then wire RevenueCat and AdMob.
 ```
 flutter test
 flutter analyze
-tool/test_rules.sh       # Firestore security rules, on the emulator (Java 21+)
-tool/test_functions.sh   # Cloud Functions, on the emulators (Java 21+)
+tool/test_rules.sh       # Firestore security rules, on the emulator (Java 25+)
+tool/test_functions.sh   # Cloud Functions, on the emulators (Java 25+)
 ```
 
 All of them run on GitHub Actions on every push and pull request
