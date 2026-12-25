@@ -71,10 +71,10 @@ abstract final class AlwaysWithMe {
 
   /// "Together right now", "Saw each other 5 h ago", "12 days since we met".
   /// Mirrors AlwaysWithMeWidget.sinceLabel in Kotlin.
-  static String sinceLabel(DateTime? lastMet, DateTime now) {
+  static String sinceLabel(DateTime? lastMet, DateTime now, {PairMode mode = PairMode.couple}) {
     if (lastMet == null) return 'When did you last meet?';
     final d = now.difference(lastMet);
-    if (d.isNegative || d.inMinutes < 60) return 'Together right now 💞';
+    if (d.isNegative || d.inMinutes < 60) return 'Together right now ${mode.emoji}';
     if (d.inHours < 24) return 'Saw each other ${d.inHours} h ago';
     final days = d.inDays;
     return days == 1 ? '1 day since we met' : '$days days since we met';

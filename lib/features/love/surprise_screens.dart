@@ -246,35 +246,45 @@ class _SurpriseForYouCard extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 18, 96, 18),
-                  child: Row(
-                    children: [
-                      Container(
+                  child: LayoutBuilder(
+                    builder: (context, box) {
+                      final gift = Container(
                         width: 56,
                         height: 56,
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(17)),
                         child: const AppIcon(AppIcons.cardGiftcard, size: 28, color: _giftPink),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '$name sent you a surprise!',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.tt.titleLarge?.copyWith(color: Brand.ink, fontSize: 18.5, height: 1.2),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Tap to unwrap',
-                              style: context.tt.labelLarge?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                      );
+                      final words = Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '$name sent you a surprise!',
+                            style: context.tt.titleLarge?.copyWith(color: Brand.ink, fontSize: 18.5, height: 1.2),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Tap to unwrap',
+                            style: context.tt.labelLarge?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      );
+                      // Too narrow beside the gift (a small phone, big text):
+                      // the words go below it.
+                      return box.maxWidth - 70 < 125 * context.textGrowth
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [gift, const SizedBox(height: 12), words],
+                            )
+                          : Row(
+                              children: [
+                                gift,
+                                const SizedBox(width: 14),
+                                Expanded(child: words),
+                              ],
+                            );
+                    },
                   ),
                 ),
               ],

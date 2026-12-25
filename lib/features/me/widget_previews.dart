@@ -359,6 +359,7 @@ class CountdownWidgetPreview extends ConsumerWidget {
     final list = ref.watch(countdownsProvider).value ?? const <Countdown>[];
     final c = list.isEmpty ? null : list.first;
     final days = c?.daysLeft(DateTime.now());
+    final corner = ref.watch(pairModeProvider) == PairMode.friends ? '🎉' : '💕';
     return WidgetPreviewBox(
       child: WidgetFrame(
         palette: p,
@@ -379,9 +380,9 @@ class CountdownWidgetPreview extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      WidgetEmojiBubble(c.emoji.isEmpty ? '💕' : c.emoji, palette: p, size: 26),
+                      WidgetEmojiBubble(c.emoji.isEmpty ? corner : c.emoji, palette: p, size: 26),
                       const Spacer(),
-                      const Text('💕', style: TextStyle(fontSize: 9)),
+                      Text(corner, style: const TextStyle(fontSize: 9)),
                     ],
                   ),
                   const Spacer(),

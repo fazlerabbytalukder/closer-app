@@ -32,6 +32,9 @@ enum PairMode {
   couple,
   friends;
 
+  /// The two of you as an emoji. Best friends get no couple hearts.
+  String get emoji => this == friends ? '👯' : '💞';
+
   static PairMode parse(Object? v) => v == 'friends' ? PairMode.friends : PairMode.couple;
 }
 

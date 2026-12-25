@@ -114,23 +114,30 @@ class _TabSwitch extends StatelessWidget {
         unselectedLabelStyle: label,
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         splashFactory: NoSplash.splashFactory,
-        tabs: const [
-          Tab(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [AppIcon(AppIcons.favoriteFilled, size: 18), SizedBox(width: 6), Text('Together')],
-            ),
-          ),
-          Tab(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [AppIcon(AppIcons.cardGiftcard, size: 18), SizedBox(width: 6), Text('Gifts')],
-            ),
-          ),
-        ],
+        labelPadding: const EdgeInsets.symmetric(horizontal: 10),
+        tabs: const [_TabLabel(AppIcons.favoriteFilled, 'Together'), _TabLabel(AppIcons.cardGiftcard, 'Gifts')],
       ),
     );
   }
+}
+
+/// Icon and word of a tab; big text shrinks to stay inside it.
+class _TabLabel extends StatelessWidget {
+  const _TabLabel(this.icon, this.text);
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Tab(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [AppIcon(icon, size: 18), const SizedBox(width: 6), Text(text)],
+      ),
+    ),
+  );
 }
 
 class _Together extends ConsumerStatefulWidget {

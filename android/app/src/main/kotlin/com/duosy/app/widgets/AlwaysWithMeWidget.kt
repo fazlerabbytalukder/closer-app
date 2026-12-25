@@ -79,6 +79,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
         val partner: String,
         val message: String,
         val since: String,
+        val friends: Boolean,
     )
 
     /** A tap's line for its 24 h, then the day's line (with the app closed too). */
@@ -114,7 +115,8 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
             image = bitmap?.let { ImageProvider(it) },
             partner = prefs.str(WidgetKeys.PARTNER_NAME).ifEmpty { context.getString(R.string.widget_partner_fallback) },
             message = currentMessage(prefs),
-            since = sinceLabel(context, prefs.long(WidgetKeys.LAST_MET_AT)),
+            since = sinceLabel(context, prefs.long(WidgetKeys.LAST_MET_AT), prefs.isFriends()),
+            friends = prefs.isFriends(),
         )
 
         WidgetContainer(palette, onClick, padding = 6.dp) {
@@ -126,7 +128,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
         }
     }
 
-    /** Memory photo (or a big 💞), optionally with the "since" line on a dark fade. */
+    /** Memory photo (or a big 💞, 👯 for best friends), optionally with the "since" line on a dark fade. */
     @Composable
     private fun Photo(s: State, palette: WidgetPalette, modifier: GlanceModifier, sinceOnPhoto: Boolean) {
         Box(modifier = modifier.roundedIfSupported(16.dp).background(palette.surface), contentAlignment = Alignment.Center) {
@@ -138,7 +140,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
                     modifier = GlanceModifier.fillMaxSize(),
                 )
             } else {
-                Text("💞", style = TextStyle(fontSize = 40.sp))
+                Text(if (s.friends) "👯" else "💞", style = TextStyle(fontSize = 40.sp))
             }
             if (sinceOnPhoto) {
                 Column(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.Bottom) {
@@ -165,6 +167,8 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
         )
     }
 
+    private fun alwaysChip(s: State) = if (s.friends) R.string.widget_always_chip_friends else R.string.widget_always_chip
+
     @Composable
     private fun SmallLayout(s: State, palette: WidgetPalette) {
         Photo(s, palette, GlanceModifier.fillMaxSize(), sinceOnPhoto = true)
@@ -177,7 +181,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
             Photo(s, palette, GlanceModifier.fillMaxHeight().width(140.dp), sinceOnPhoto = false)
             Spacer(GlanceModifier.width(10.dp))
             Column(modifier = GlanceModifier.fillMaxHeight().defaultWeight().padding(top = 4.dp, bottom = 4.dp, end = 4.dp)) {
-                Chip(LocalContext.current.getString(R.string.widget_always_chip), palette)
+                Chip(LocalContext.current.getString(alwaysChip(s)), palette)
                 Spacer(GlanceModifier.height(6.dp))
                 Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
                     Message(s, palette, maxLines = 3, sizeSp = 14)
@@ -197,7 +201,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
             Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
                 Photo(s, palette, GlanceModifier.fillMaxSize(), sinceOnPhoto = true)
                 Box(modifier = GlanceModifier.padding(8.dp)) {
-                    Chip(LocalContext.current.getString(R.string.widget_always_chip), palette)
+                    Chip(LocalContext.current.getString(alwaysChip(s)), palette)
                 }
             }
             Spacer(GlanceModifier.height(8.dp))
@@ -207,11 +211,11 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
 
     companion object {
         /** Mirrors AlwaysWithMe.sinceLabel in lib/core/services/always_with_me.dart. */
-        fun sinceLabel(context: Context, lastMetAt: Long?, now: Long = System.currentTimeMillis()): String {
+        fun sinceLabel(context: Context, lastMetAt: Long?, friends: Boolean, now: Long = System.currentTimeMillis()): String {
             if (lastMetAt == null || lastMetAt <= 0L) return context.getString(R.string.widget_always_unset)
             val minutes = (now - lastMetAt) / 60_000L
             return when {
-                minutes < 60 -> context.getString(R.string.widget_always_now)
+                minutes < 60 -> context.getString(if (friends) R.string.widget_always_now_friends else R.string.widget_always_now)
                 minutes < 60 * 24 -> context.getString(R.string.widget_always_hours, (minutes / 60).toInt())
                 else -> {
                     val days = (minutes / (60 * 24)).toInt()

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
@@ -83,7 +84,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   children: [
                     if (countdowns.isNotEmpty) ...[
                       SizedBox(
-                        height: 132,
+                        // The emoji tile, and two lines that grow with the text.
+                        height: 80 + 52 * context.textGrowth,
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           clipBehavior: Clip.none,
@@ -485,28 +487,33 @@ class _MonthGrid extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 6),
-        GridView.count(
-          crossAxisCount: 7,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          childAspectRatio: 0.92,
-          // No safe-area padding: without an app bar the grid would take the
-          // status bar inset as an empty row on top.
-          padding: EdgeInsets.zero,
-          children: [
-            for (var i = 0; i < cells; i++)
-              if (i < lead || i >= lead + daysInMonth)
-                const SizedBox.shrink()
-              else
-                _DayCell(
-                  day: DateTime(month.year, month.month, i - lead + 1),
-                  selected: _isSameDay(selected, DateTime(month.year, month.month, i - lead + 1)),
-                  today: _isSameDay(today, DateTime(month.year, month.month, i - lead + 1)),
-                  events: events.where((e) => e.occursOn(DateTime(month.year, month.month, i - lead + 1))).toList(),
-                  onTap: onDay,
-                  onLongPress: onLongPress,
-                ),
-          ],
+        LayoutBuilder(
+          builder: (context, box) => GridView(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 7,
+              // On a small phone still room for the circle and the dots.
+              mainAxisExtent: math.max(box.maxWidth / 7 / 0.92, _DayCell.height),
+            ),
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            // No safe-area padding: without an app bar the grid would take the
+            // status bar inset as an empty row on top.
+            padding: EdgeInsets.zero,
+            children: [
+              for (var i = 0; i < cells; i++)
+                if (i < lead || i >= lead + daysInMonth)
+                  const SizedBox.shrink()
+                else
+                  _DayCell(
+                    day: DateTime(month.year, month.month, i - lead + 1),
+                    selected: _isSameDay(selected, DateTime(month.year, month.month, i - lead + 1)),
+                    today: _isSameDay(today, DateTime(month.year, month.month, i - lead + 1)),
+                    events: events.where((e) => e.occursOn(DateTime(month.year, month.month, i - lead + 1))).toList(),
+                    onTap: onDay,
+                    onLongPress: onLongPress,
+                  ),
+            ],
+          ),
         ),
       ],
     );
@@ -522,6 +529,9 @@ class _DayCell extends StatelessWidget {
     required this.onTap,
     required this.onLongPress,
   });
+
+  /// The circle, the gap and the event dots.
+  static const height = 38.0 + 3 + 5;
 
   final DateTime day;
   final bool selected;

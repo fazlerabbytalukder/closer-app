@@ -129,6 +129,7 @@ class PartnerPhotoWidget : GlanceAppWidget() {
             heart = (prefs.long(WidgetKeys.HEART_UNTIL) ?: 0L) > System.currentTimeMillis(),
             heartEmoji = prefs.str(WidgetKeys.TAP_EMOJI).ifEmpty { "❤️" },
             mood = prefs.str(WidgetKeys.PARTNER_MOOD),
+            friends = prefs.isFriends(),
             imageDescription = context.getString(
                 R.string.widget_photo_cd,
                 partner.ifEmpty { context.getString(R.string.widget_partner_fallback) },
@@ -153,6 +154,7 @@ class PartnerPhotoWidget : GlanceAppWidget() {
         val heart: Boolean,
         val heartEmoji: String,
         val mood: String,
+        val friends: Boolean,
         val imageDescription: String,
     )
 
@@ -240,7 +242,7 @@ class PartnerPhotoWidget : GlanceAppWidget() {
             Media(item, palette, GlanceModifier.fillMaxHeight().width(140.dp), showCaption = false, noteMaxLines = 4)
             Spacer(GlanceModifier.width(10.dp))
             Column(modifier = GlanceModifier.fillMaxHeight().defaultWeight().padding(top = 4.dp, bottom = 4.dp, end = 4.dp)) {
-                Chip("💕 From ${item.partner}", palette)
+                Chip("${if (item.friends) "👋" else "💕"} From ${item.partner}", palette)
                 Spacer(GlanceModifier.height(6.dp))
                 Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
                     if (item.image != null && item.caption.isNotEmpty()) {

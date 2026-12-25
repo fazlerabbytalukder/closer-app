@@ -179,12 +179,14 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                               const SizedBox(height: 14),
                               _AnswerBubble(
                                 name: me.displayName,
+                                photo: me.photoUrl,
                                 text: q.answers[me.uid] ?? q.myAnswer ?? '',
                                 mine: true,
                               ),
                               const SizedBox(height: 10),
                               _AnswerBubble(
                                 name: name,
+                                photo: partner?.photoUrl,
                                 text: q.answers[partnerUid] ?? '',
                               ).animate().flipV(begin: -0.5, duration: 600.ms, curve: Curves.easeOutBack),
                               const SizedBox(height: 12),
@@ -271,7 +273,14 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                     if (editing)
                       TextButton(onPressed: () => setState(() => _editing = false), child: const Text('Cancel')),
                   ] else if (!q.revealed) ...[
-                    _AnswerBubble(name: 'You', text: q.myAnswer!, mine: true, onPage: true),
+                    _AnswerBubble(
+                      name: me.displayName,
+                      label: 'You',
+                      photo: me.photoUrl,
+                      text: q.myAnswer!,
+                      mine: true,
+                      onPage: true,
+                    ),
                     // Changeable until $name answers; then both are revealed as they are.
                     Align(
                       alignment: Alignment.centerRight,
@@ -337,12 +346,24 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   }
 }
 
-/// An answer: white card with a round initial avatar (pink for you, violet
-/// for your partner), the name in small muted text and the answer in bold.
+/// An answer: white card with their photo (or initial: on pink for you, on
+/// violet for your partner), the name in small muted text and the answer in
+/// bold.
 class _AnswerBubble extends StatelessWidget {
-  const _AnswerBubble({required this.name, required this.text, this.mine = false, this.onPage = false});
+  const _AnswerBubble({
+    required this.name,
+    required this.text,
+    this.label,
+    this.photo,
+    this.mine = false,
+    this.onPage = false,
+  });
 
   final String name;
+
+  /// Shown in place of [name] ("You"); the initial is still [name]'s.
+  final String? label;
+  final String? photo;
   final String text;
   final bool mine;
 
@@ -373,11 +394,14 @@ class _AnswerBubble extends StatelessWidget {
             width: 32,
             height: 32,
             alignment: Alignment.center,
+            clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(shape: BoxShape.circle, color: mine ? const Color(0xFFFF8CC6) : Brand.royal),
-            child: Text(
-              initial,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
-            ),
+            child: photo != null && photo!.isNotEmpty
+                ? SizedBox.expand(child: AppImage(photo))
+                : Text(
+                    initial,
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 14),
+                  ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -385,7 +409,7 @@ class _AnswerBubble extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  name,
+                  label ?? name,
                   style: context.tt.labelSmall?.copyWith(
                     color: onPage ? context.cc.muted : const Color(0xFF5B5675),
                     fontWeight: FontWeight.w700,
@@ -513,7 +537,9 @@ class QuestionHistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final past = ref.watch(pastQuestionsProvider).value ?? const <DailyQuestion>[];
     final me = ref.watch(meProvider).value;
+    final partner = ref.watch(partnerProvider).value;
     final name = ref.watch(partnerNameProvider);
+    final dark = Theme.of(context).brightness == Brightness.dark;
     // A full page: older ones may remain (loaded at the end of the list).
     final window = ref.watch(pastQuestionsWindowProvider);
     final more = past.length >= window;
@@ -555,9 +581,21 @@ class QuestionHistoryScreen extends ConsumerWidget {
                             const SizedBox(height: 4),
                             Text(q.text, style: context.tt.titleMedium),
                             const SizedBox(height: Space.s),
-                            _AnswerBubble(name: 'You', text: q.answers[me?.uid] ?? '—'),
+                            _AnswerBubble(
+                              name: me?.displayName ?? '',
+                              label: 'You',
+                              photo: me?.photoUrl,
+                              text: q.answers[me?.uid] ?? '—',
+                              mine: true,
+                              onPage: dark,
+                            ),
                             const SizedBox(height: Space.s),
-                            _AnswerBubble(name: name, text: q.answers[partnerUid] ?? '—'),
+                            _AnswerBubble(
+                              name: name,
+                              photo: partner?.photoUrl,
+                              text: q.answers[partnerUid] ?? '—',
+                              onPage: dark,
+                            ),
                           ],
                         ),
                       );

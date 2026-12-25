@@ -369,7 +369,7 @@ class _LetterRow extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: context.tt.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
@@ -377,10 +377,9 @@ class _LetterRow extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 2),
+                    // Never cut: the date is at its end.
                     Text(
                       subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: context.tt.labelMedium?.copyWith(color: tone.ink(context), fontWeight: FontWeight.w700),
                     ),
                   ],
@@ -1057,9 +1056,11 @@ class _Sealed extends StatelessWidget {
                     children: [
                       const AppIcon(AppIcons.lock, size: 15, color: _letterPink),
                       const SizedBox(width: 5),
-                      Text(
-                        '${parts.join(' ')} to go',
-                        style: context.tt.labelLarge?.copyWith(color: _letterPink, fontWeight: FontWeight.w700),
+                      Flexible(
+                        child: FitText(
+                          '${parts.join(' ')} to go',
+                          style: context.tt.labelLarge?.copyWith(color: _letterPink, fontWeight: FontWeight.w700),
+                        ),
                       ),
                     ],
                   ),

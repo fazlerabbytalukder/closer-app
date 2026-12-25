@@ -85,9 +85,10 @@ class CountdownWidget : GlanceAppWidget() {
             return
         }
 
+        val friends = prefs.isFriends()
         val title = prefs.str(if (useNext) WidgetKeys.COUNTDOWN_NEXT_TITLE else WidgetKeys.COUNTDOWN_TITLE)
         val emoji = prefs.str(if (useNext) WidgetKeys.COUNTDOWN_NEXT_EMOJI else WidgetKeys.COUNTDOWN_EMOJI)
-            .ifEmpty { "💕" }
+            .ifEmpty { if (friends) "🎉" else "💕" }
         val wide = WidgetSizes.isWide(LocalSize.current)
 
         WidgetContainer(palette, onClick, padding = 14.dp) {
@@ -100,7 +101,6 @@ class CountdownWidget : GlanceAppWidget() {
                     EmojiBubble(emoji, palette, size = 68.dp, emojiSize = 32.sp)
                     Spacer(GlanceModifier.width(14.dp))
                     Column(modifier = GlanceModifier.defaultWeight()) {
-                        val friends = prefs.str(WidgetKeys.MODE) == "friends"
                         val chip = if (friends) R.string.widget_countdown_chip_friends else R.string.widget_countdown_chip
                         Chip(context.getString(chip), palette)
                         Row(verticalAlignment = Alignment.Bottom) {
@@ -120,7 +120,7 @@ class CountdownWidget : GlanceAppWidget() {
                     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         EmojiBubble(emoji, palette, size = 34.dp, emojiSize = 17.sp)
                         Spacer(GlanceModifier.defaultWeight())
-                        Text("💕", style = TextStyle(fontSize = 12.sp))
+                        Text(if (friends) "🎉" else "💕", style = TextStyle(fontSize = 12.sp))
                     }
                     Spacer(GlanceModifier.defaultWeight())
                     BigNumber(days, palette, 40)

@@ -490,27 +490,28 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
               ),
             ],
           ),
-        // "Add a photo of it" and "Voice note" side by side.
+        // "Add a photo" and "Voice note" side by side, or one below the other
+        // when the text is too big for that.
         if (showPhotoButton || showVoiceButton) ...[
           const SizedBox(height: 8),
           if (_recording || _voice != null) const SizedBox(height: 10),
-          Row(
-            children: [
-              if (showPhotoButton)
-                Expanded(
-                  child: PhotoField(
-                    path: null,
-                    onChanged: (p) => setState(() => _photo = p),
-                    label: 'Add a photo of it',
-                    onDark: true,
-                  ),
-                ),
-              if (showPhotoButton && showVoiceButton) const SizedBox(width: 10),
-              if (showVoiceButton)
-                Expanded(
-                  child: NightPill(icon: AppIcons.mic, label: 'Voice note', onTap: _record),
-                ),
-            ],
+          LayoutBuilder(
+            builder: (context, box) {
+              final beside = box.maxWidth >= 106 + 190 * context.textGrowth;
+              final buttons = [
+                if (showPhotoButton) PhotoField(path: null, onChanged: (p) => setState(() => _photo = p), onDark: true),
+                if (showVoiceButton) NightPill(icon: AppIcons.mic, label: 'Voice note', onTap: _record),
+              ];
+              return Flex(
+                direction: beside ? Axis.horizontal : Axis.vertical,
+                crossAxisAlignment: beside ? CrossAxisAlignment.center : CrossAxisAlignment.stretch,
+                spacing: 10,
+                children: [
+                  for (final b in buttons)
+                    if (beside) Expanded(child: b) else b,
+                ],
+              );
+            },
           ),
         ],
         const SizedBox(height: 26),
@@ -539,11 +540,16 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
                     child: const AppIcon(AppIcons.favoriteFilled, size: 17, color: Color(0xFFFF8CBB)),
                   ),
                   const SizedBox(width: 7),
-                  Text(
-                    _kiss
-                        ? '${friends ? 'Hug' : 'Kiss'} included ${_kissEmoji(friends: friends)}'
-                        : 'Add a goodnight ${friends ? 'hug' : 'kiss'}',
-                    style: context.tt.labelLarge?.copyWith(color: const Color(0xFFFFC2DB), fontWeight: FontWeight.w700),
+                  Flexible(
+                    child: FitText(
+                      _kiss
+                          ? '${friends ? 'Hug' : 'Kiss'} included ${_kissEmoji(friends: friends)}'
+                          : 'Add a goodnight ${friends ? 'hug' : 'kiss'}',
+                      style: context.tt.labelLarge?.copyWith(
+                        color: const Color(0xFFFFC2DB),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -580,11 +586,13 @@ class _EntryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(
-                title,
-                style: context.tt.titleMedium?.copyWith(color: _ink, fontWeight: FontWeight.w600),
+              Expanded(
+                child: Text(
+                  title,
+                  style: context.tt.titleMedium?.copyWith(color: _ink, fontWeight: FontWeight.w600),
+                ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               if (e.sentAt != null)
                 Text(
                   clockTime(e.sentAt!),

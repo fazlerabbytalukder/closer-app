@@ -42,7 +42,12 @@ class _MissMeterScreenState extends ConsumerState<MissMeterScreen> {
   Widget build(BuildContext context) {
     if (!ref.watch(missMetersProvider).hasValue) {
       return const Scaffold(
-        body: Column(children: [PlainPageHeader(title: 'Miss-o-meter', boxed: true), Expanded(child: SkeletonList(cards: 3))]),
+        body: Column(
+          children: [
+            PlainPageHeader(title: 'Miss-o-meter', boxed: true),
+            Expanded(child: SkeletonList(cards: 3)),
+          ],
+        ),
       );
     }
     final me = ref.watch(authUidProvider).value;
@@ -365,10 +370,9 @@ class _Waiting extends StatelessWidget {
               height: 64,
               alignment: Alignment.center,
               decoration: BoxDecoration(color: SoftTone.pink.fill(context), shape: BoxShape.circle),
-              child: const Text(
-                '⏳',
-                style: TextStyle(fontSize: 32),
-              ).animate(onPlay: loopUnlessStill(context, reverse: true)).rotate(begin: -0.04, end: 0.04, duration: 900.ms),
+              child: const Text('⏳', style: TextStyle(fontSize: 32))
+                  .animate(onPlay: loopUnlessStill(context, reverse: true))
+                  .rotate(begin: -0.04, end: 0.04, duration: 900.ms),
             ),
           ),
           const SizedBox(height: 16),
@@ -517,17 +521,23 @@ class _HistoryRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
         decoration: BoxDecoration(color: SoftTone.violet.fill(context), borderRadius: BorderRadius.circular(20)),
-        child: Row(
+        // Not enough room beside the date (a long name, big text): the pills
+        // go below it, whole.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 7,
           children: [
-            Expanded(
-              child: Text(
-                date == null ? meter.date : DateFormat('EEE d MMM').format(date),
-                style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-              ),
+            Text(
+              date == null ? meter.date : DateFormat('EEE d MMM').format(date),
+              style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
-            pill('You $mine% ${_emojiFor(mine)}'),
-            const SizedBox(width: 6),
-            Flexible(child: pill('$name $theirs% ${_emojiFor(theirs)}')),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [pill('You $mine% ${_emojiFor(mine)}'), pill('$name $theirs% ${_emojiFor(theirs)}')],
+            ),
           ],
         ),
       ),

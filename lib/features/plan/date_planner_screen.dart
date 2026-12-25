@@ -593,7 +593,7 @@ class _RateCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                      Text(event.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
                       const SizedBox(height: 2),
                       Text(
                         DateFormat('EEEE d MMMM').format(event.date),
@@ -653,26 +653,27 @@ class _PastDate extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(event.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                  Text(event.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
                   const SizedBox(height: 2),
                   Text(
                     '${DateFormat('d MMM yyyy').format(event.date)} · ${event.isVirtual ? 'online' : 'in person'}',
                     style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                   ),
+                  if (mine != null || theirs != null) ...[
+                    const SizedBox(height: 7),
+                    // Below the title: next to it they cut it short.
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 4,
+                      children: [
+                        if (mine != null) _RatingChip(who: 'You', value: mine),
+                        if (theirs != null) _RatingChip(who: name, value: theirs),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
-            if (mine != null || theirs != null) ...[
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (mine != null) _RatingChip(who: 'You', value: mine),
-                  if (mine != null && theirs != null) const SizedBox(height: 4),
-                  if (theirs != null) _RatingChip(who: name, value: theirs),
-                ],
-              ),
-            ],
           ],
         ),
       ),
@@ -692,7 +693,6 @@ class _RatingChip extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fg = dark ? Colors.white : SoftTone.pink.icon;
     return Container(
-      constraints: const BoxConstraints(maxWidth: 110),
       padding: const EdgeInsets.fromLTRB(9, 3, 9, 3),
       decoration: ShapeDecoration(color: SoftTone.pink.fill(context), shape: const StadiumBorder()),
       child: Row(

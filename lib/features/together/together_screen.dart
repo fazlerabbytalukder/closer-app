@@ -94,9 +94,13 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        'Together',
-                        style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
+                      // Clear of the mascots.
+                      Padding(
+                        padding: const EdgeInsets.only(right: 88),
+                        child: FitText(
+                          'Together',
+                          style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
+                        ),
                       ),
                       SizedBox(height: pair != null ? 22 : 70),
                       if (pair != null) _StreakCard(streak: pair.streak, timezone: pair.timezone),
@@ -292,7 +296,11 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         icon: AppIcons.locationOn,
         tone: _Tone.pink,
         title: 'Always with me',
-        subtitle: AlwaysWithMe.sinceLabel(ref.watch(pairProvider).value?.lastMetAt, now),
+        subtitle: AlwaysWithMe.sinceLabel(
+          ref.watch(pairProvider).value?.lastMetAt,
+          now,
+          mode: ref.watch(pairModeProvider),
+        ),
         onTap: () => context.push('/always'),
       ),
     ]);
@@ -399,6 +407,7 @@ class _SectionSwitch extends StatelessWidget {
       final on = s == selected;
       final fg = on ? Colors.white : context.cs.onSurface;
       return Expanded(
+        flex: badge > 0 ? 5 : 4,
         child: Semantics(
           button: true,
           selected: on,
@@ -409,18 +418,25 @@ class _SectionSwitch extends StatelessWidget {
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
               height: 44,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: on ? Brand.purple : Brand.purple.withValues(alpha: 0),
                 borderRadius: BorderRadius.circular(22),
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  AppIcon(on ? selectedIcon : icon, size: 20, color: fg),
-                  const SizedBox(width: 8),
-                  Text(label, style: context.tt.labelLarge?.copyWith(color: fg)),
-                  if (badge > 0) ...[const SizedBox(width: 8), _CountBadge('$badge', size: 20)],
-                ],
+              // Big text shrinks to fit: it ran over the next tab, which hid
+              // the badge.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppIcon(on ? selectedIcon : icon, size: 20, color: fg),
+                    const SizedBox(width: 8),
+                    Text(label, style: context.tt.labelLarge?.copyWith(color: fg)),
+                    if (badge > 0) ...[const SizedBox(width: 8), _CountBadge('$badge', size: 20)],
+                  ],
+                ),
               ),
             ),
           ),
@@ -703,7 +719,15 @@ class _StreakCard extends StatelessWidget {
                   Expanded(
                     child: Column(
                       children: [
-                        Text(labels[i], style: context.tt.labelSmall?.copyWith(color: context.cc.muted)),
+                        // The same height for all, so the dots stay in line.
+                        SizedBox(
+                          height: 17 * context.textGrowth,
+                          child: FitText(
+                            labels[i],
+                            style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
+                            alignment: Alignment.center,
+                          ),
+                        ),
                         const SizedBox(height: 6),
                         _DayDot(
                           day: week[i].day,

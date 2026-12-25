@@ -81,6 +81,9 @@ void main() {
     test('time since you met', () {
       expect(AlwaysWithMe.sinceLabel(null, now), contains('When'));
       expect(AlwaysWithMe.sinceLabel(now.subtract(const Duration(minutes: 20)), now), contains('right now'));
+      for (final (mode, emoji) in [(PairMode.couple, '💞'), (PairMode.friends, '👯')]) {
+        expect(AlwaysWithMe.sinceLabel(now, now, mode: mode), 'Together right now $emoji');
+      }
       expect(AlwaysWithMe.sinceLabel(now.subtract(const Duration(hours: 5)), now), 'Saw each other 5 h ago');
       expect(AlwaysWithMe.sinceLabel(now.subtract(const Duration(days: 1, hours: 2)), now), '1 day since we met');
       expect(AlwaysWithMe.sinceLabel(now.subtract(const Duration(days: 12)), now), '12 days since we met');

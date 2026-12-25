@@ -52,6 +52,9 @@ object WidgetLinks {
     const val ALWAYS = "closer://always"
 }
 
+/** Best friends, not a couple: no hearts for two. */
+internal fun SharedPreferences.isFriends(): Boolean = str(WidgetKeys.MODE) == "friends"
+
 /**
  * Defensive readers: the contract says Strings, but never crash the widget if a
  * value arrives with another type (e.g. an Int/Long/Boolean from an older build).

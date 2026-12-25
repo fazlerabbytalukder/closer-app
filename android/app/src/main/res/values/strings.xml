@@ -25,9 +25,11 @@
     <string name="widget_plant_cd">Your shared plant</string>
     <string name="widget_always_cd">A memory with %1$s</string>
     <string name="widget_always_chip">💞 Always with me</string>
+    <string name="widget_always_chip_friends">👯 Always with me</string>
     <string name="widget_always_title">Always with me · %1$s</string>
     <string name="widget_always_unset">When did you last meet?</string>
     <string name="widget_always_now">Together right now 💞</string>
+    <string name="widget_always_now_friends">Together right now 👯</string>
     <string name="widget_always_hours">Saw each other %1$d h ago</string>
 
     <plurals name="widget_days_to">

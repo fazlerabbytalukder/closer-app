@@ -215,7 +215,7 @@ class _OptionChip extends StatelessWidget {
     final tone = correct ? SoftTone.mint : SoftTone.violet;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(15)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -223,11 +223,14 @@ class _OptionChip extends StatelessWidget {
             AppIcon(AppIcons.check, size: 14, color: tone.ink(context), twoTone: true),
             const SizedBox(width: 4),
           ],
-          Text(
-            text,
-            style: context.tt.labelMedium?.copyWith(
-              color: correct ? tone.ink(context) : null,
-              fontWeight: correct ? FontWeight.w700 : FontWeight.w600,
+          // A long answer goes on to the next line.
+          Flexible(
+            child: Text(
+              text,
+              style: context.tt.labelMedium?.copyWith(
+                color: correct ? tone.ink(context) : null,
+                fontWeight: correct ? FontWeight.w700 : FontWeight.w600,
+              ),
             ),
           ),
         ],

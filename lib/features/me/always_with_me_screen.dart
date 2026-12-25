@@ -36,7 +36,7 @@ class AlwaysWithMeScreen extends ConsumerWidget {
     var when = DateTime(day.year, day.month, day.day, time?.hour ?? 12, time?.minute ?? 0);
     if (when.isAfter(now)) when = now;
     final ok = await runAction(context, () => ref.read(backendProvider).setLastMet(when));
-    if (ok && context.mounted) showToast(context, 'Saved 💞');
+    if (ok && context.mounted) showToast(context, 'Saved ${ref.read(pairModeProvider).emoji}');
   }
 
   @override
@@ -44,6 +44,7 @@ class AlwaysWithMeScreen extends ConsumerWidget {
     final pair = ref.watch(pairProvider).value;
     final name = ref.watch(partnerNameProvider);
     final lastMet = pair?.lastMetAt;
+    final mode = ref.watch(pairModeProvider);
     final now = DateTime.now();
 
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -65,7 +66,7 @@ class AlwaysWithMeScreen extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
                   children: [
                     Text(
-                      AlwaysWithMe.sinceLabel(lastMet, now),
+                      AlwaysWithMe.sinceLabel(lastMet, now, mode: mode),
                       style: context.tt.headlineSmall?.copyWith(fontSize: 21),
                     ),
                     const SizedBox(height: 4),
@@ -77,13 +78,13 @@ class AlwaysWithMeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 14),
                     PillButton(
-                      label: 'We’re together right now 💗',
+                      label: 'We’re together right now ${mode == PairMode.friends ? mode.emoji : '💗'}',
                       height: 54,
                       color: _togetherPink,
                       onPressed: () async {
                         hapticMedium();
                         final ok = await runAction(context, () => ref.read(backendProvider).setLastMet(DateTime.now()));
-                        if (ok && context.mounted) showToast(context, 'Enjoy every minute 💞');
+                        if (ok && context.mounted) showToast(context, 'Enjoy every minute ${mode.emoji}');
                       },
                     ),
                     const SizedBox(height: 12),
@@ -272,8 +273,9 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
     final partnerUid = me == null ? '' : pair?.partnerOf(me) ?? '';
     final memory = AlwaysWithMe.memoryOfTheDay(items, partnerUid: partnerUid, now: now);
     final image = ref.watch(imageUrlProvider(memory?.thumbPath)).value;
+    final mode = pair?.mode ?? PairMode.couple;
     final message = AlwaysWithMe.message(
-      mode: pair?.mode ?? PairMode.couple,
+      mode: mode,
       now: now,
       partnerName: name,
       partnerTap: tap != null && tap.senderId == partnerUid ? tap : null,
@@ -288,7 +290,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
           children: [
             AspectRatio(
               aspectRatio: 1,
-              child: WidgetPhoto(palette: p, url: memory == null ? null : image),
+              child: WidgetPhoto(palette: p, url: memory == null ? null : image, placeholder: mode.emoji),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -297,7 +299,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    WidgetChip('💞 Always with me', palette: p),
+                    WidgetChip('${mode.emoji} Always with me', palette: p),
                     const SizedBox(height: 6),
                     Expanded(
                       child: Text(
@@ -308,7 +310,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
                       ),
                     ),
                     Text(
-                      AlwaysWithMe.sinceLabel(pair?.lastMetAt, now),
+                      AlwaysWithMe.sinceLabel(pair?.lastMetAt, now, mode: mode),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: p.muted, fontWeight: FontWeight.w700, fontSize: 11),

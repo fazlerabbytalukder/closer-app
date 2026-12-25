@@ -93,7 +93,10 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Keep $name on your home screen 💞', style: context.tt.headlineSmall?.copyWith(fontSize: 24)),
+                  Text(
+                    'Keep $name on your home screen ${ref.watch(pairModeProvider).emoji}',
+                    style: context.tt.headlineSmall?.copyWith(fontSize: 24),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     'Everything you two send shows up here instantly, no app to open.',
@@ -202,7 +205,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                 if (!mounted) return;
                 HapticFeedback.mediumImpact().ignore();
                 setState(() => _preview = null);
-                showToast(context, 'Trying ${paletteFor(id).name} for 24 hours 💞');
+                showToast(context, 'Trying ${paletteFor(id).name} for 24 hours ${ref.read(pairModeProvider).emoji}');
               },
             ),
           ],
@@ -222,7 +225,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     if (ok && mounted) {
       HapticFeedback.mediumImpact().ignore();
       setState(() => _preview = null);
-      showToast(context, 'Your widgets are ${paletteFor(id).name} now 💞');
+      showToast(context, 'Your widgets are ${paletteFor(id).name} now ${ref.read(pairModeProvider).emoji}');
     }
   }
 }
@@ -353,13 +356,13 @@ class _WidgetCard extends StatelessWidget {
 }
 
 /// The medium "Always with me" widget shrunk into a gallery tile.
-class _AlwaysMini extends StatelessWidget {
+class _AlwaysMini extends ConsumerWidget {
   const _AlwaysMini({required this.themeId});
 
   final String themeId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final p = paletteFor(themeId);
     return WidgetPreviewBox(
       child: WidgetFrame(
@@ -367,6 +370,7 @@ class _AlwaysMini extends StatelessWidget {
         padding: 5,
         child: WidgetPhoto(
           palette: p,
+          placeholder: ref.watch(pairModeProvider).emoji,
           overlay: const Text(
             'Saw each other 3 h ago',
             maxLines: 1,

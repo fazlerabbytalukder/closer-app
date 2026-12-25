@@ -200,12 +200,14 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                                   ),
                                 ),
                               ),
-                            const Spacer(),
-                            Text(
-                              'Refills ${DateFormat('d MMM').format(DateTime(now.year, now.month + 1))}',
-                              style: context.tt.labelLarge?.copyWith(
-                                color: context.cc.muted,
-                                fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: FitText(
+                                'Refills ${DateFormat('d MMM').format(DateTime(now.year, now.month + 1))}',
+                                style: context.tt.labelLarge?.copyWith(
+                                  color: context.cc.muted,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                alignment: Alignment.centerRight,
                               ),
                             ),
                           ],

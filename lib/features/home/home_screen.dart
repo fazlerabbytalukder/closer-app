@@ -1177,26 +1177,30 @@ class _QuestionCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(12, 6, 14, 6),
-                    decoration: BoxDecoration(
-                      color: dark ? context.cc.card : Colors.white,
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppIcon(AppIcons.wbSunny, size: 15, color: inkOn(context, Brand.purple)),
-                        const SizedBox(width: 6),
-                        Text(
-                          'Question of the day',
-                          style: context.tt.labelMedium?.copyWith(color: inkOn(context, Brand.purple)),
-                        ),
-                      ],
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(12, 6, 14, 6),
+                      decoration: BoxDecoration(
+                        color: dark ? context.cc.card : Colors.white,
+                        borderRadius: BorderRadius.circular(100),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          AppIcon(AppIcons.wbSunny, size: 15, color: inkOn(context, Brand.purple)),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: FitText(
+                              'Question of the day',
+                              style: context.tt.labelMedium?.copyWith(color: inkOn(context, Brand.purple)),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  const Spacer(),
                   if (q.revealed)
                     const Text('🎉')
                   else if (partnerAnswered && !answered)
