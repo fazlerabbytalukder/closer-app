@@ -38,6 +38,11 @@ abstract class CloserBackend {
 
   /// Google sign-in on Firebase; creates a local account on LocalBackend.
   Future<void> signInWithGoogle();
+
+  /// For accounts made by hand in the Firebase console: Google Play's
+  /// reviewers get one that is always connected to a made-up partner
+  /// (functions/src/demo.ts). There is no sign-up with an email.
+  Future<void> signInWithEmail(String email, String password);
   Future<void> signOut();
 
   // --------------------------------------------------------------- users

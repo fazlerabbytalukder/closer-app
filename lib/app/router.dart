@@ -20,6 +20,7 @@ import 'package:closer_app/features/me/relationship_screen.dart';
 import 'package:closer_app/features/me/settings_screens.dart';
 import 'package:closer_app/features/me/widgets_screen.dart';
 import 'package:closer_app/features/memories/memories_screen.dart';
+import 'package:closer_app/features/onboarding/email_sign_in_screen.dart';
 import 'package:closer_app/features/onboarding/intro_screens.dart';
 import 'package:closer_app/features/onboarding/onboarding_screens.dart';
 import 'package:closer_app/features/onboarding/pairing_screens.dart';
@@ -64,7 +65,7 @@ final pendingInviteProvider = NotifierProvider<PendingInvite, String?>(PendingIn
 
 final _rootKey = GlobalKey<NavigatorState>();
 
-const _publicRoutes = {'/welcome', '/intro'};
+const _publicRoutes = {'/welcome', '/intro', '/email'};
 // Routes an unpaired user with a profile may stay on (not /profile itself,
 // or saving the profile would never move on).
 const _setupRoutes = {'/mode', '/invite', '/code'};
@@ -80,6 +81,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     ..listen(introSeenProvider, bump)
     ..listen(splashGateProvider, bump)
     ..listen(accountDeletingProvider, bump)
+    ..listen(emailSigningInProvider, bump)
     ..onDispose(refresh.dispose);
 
   final pushGuard = DuplicatePushGuard();
@@ -104,6 +106,8 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // Deleting the account: stay on the progress until it's done.
       if (ref.read(accountDeletingProvider)) return null;
+      // Signed in with an email, account still being made ready.
+      if (ref.read(emailSigningInProvider)) return null;
 
       // Branded splash stays up for a beat on cold start.
       if (!ref.read(splashGateProvider) && loc == '/splash') return null;
@@ -152,6 +156,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/intro', builder: (_, _) => const IntroScreen()),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: '/email', builder: (_, _) => const EmailSignInScreen()),
       GoRoute(path: '/profile', builder: (_, _) => const ProfileScreen()),
       GoRoute(path: '/mode', builder: (_, _) => const ModeScreen()),
       GoRoute(path: '/invite', builder: (_, _) => const InviteScreen()),

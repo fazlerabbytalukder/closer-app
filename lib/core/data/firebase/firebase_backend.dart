@@ -80,6 +80,10 @@ class FirebaseBackend implements CloserBackend {
   /// local ID token stays valid for a while, so nothing may write it back.
   bool _deletingAccount = false;
 
+  /// True while [signInWithEmail] runs: the server writes the demo profile,
+  /// so an empty one mustn't be made first.
+  bool _openingDemo = false;
+
   /// Date key of the latest daily question seen by [watchTodayQuestion].
   String? _latestQuestionDate;
   String? _fcmToken;
@@ -249,6 +253,46 @@ class FirebaseBackend implements CloserBackend {
     await _ensureUserDoc(user, displayName: account.displayName, photoUrl: account.photoUrl);
   }
 
+  @override
+  Future<void> signInWithEmail(String email, String password) async {
+    _openingDemo = true;
+    try {
+      final UserCredential cred;
+      try {
+        cred = await _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
+      } on FirebaseAuthException catch (e) {
+        debugPrint('Email sign-in: ${e.code}');
+        throw switch (e.code) {
+          'network-request-failed' => const NetworkException(),
+          'too-many-requests' => const CloserException('Too many tries. Please wait a moment and try again.'),
+          'invalid-credential' ||
+          'invalid-email' ||
+          'user-not-found' ||
+          'wrong-password' => const CloserException('That email or password isn’t right.'),
+          _ => const CloserException('Sign-in failed. Please try again.'),
+        };
+      }
+      final user = cred.user;
+      if (user == null) throw const CloserException('Sign-in failed.');
+      try {
+        // Making the photos and the rest takes about 5 seconds, a bit more
+        // when the server was asleep.
+        await _call('openDemo', {'timezone': await deviceTimezone()}, timeout: const Duration(seconds: 45));
+      } on Object {
+        // Without it they'd be left alone at "Invite your person". Nothing
+        // of theirs is on this phone yet, so there's no signOut() here: it
+        // asks the server again, a minute more of loading when it's silent.
+        await setSignedOutOnThisPhone(signedOut: true);
+        await _auth.signOut();
+        rethrow;
+      }
+      _openingDemo = false;
+      await _ensureUserDoc(user);
+    } finally {
+      _openingDemo = false;
+    }
+  }
+
   /// Emulator only: real Google sign-in needs a real Firebase project, so
   /// sign in with a fake Google account the Auth emulator accepts. Each
   /// install keeps its own account, so two phones are two different people.
@@ -276,7 +320,7 @@ class FirebaseBackend implements CloserBackend {
   }
 
   Future<void> _ensureUserDoc(User user, {String? displayName, String? photoUrl}) async {
-    if (_deletingAccount) return;
+    if (_deletingAccount || _openingDemo) return;
     await (_userDocTask ??= _ensureUserDocOnce(
       user,
       displayName: displayName,
@@ -297,7 +341,13 @@ class FirebaseBackend implements CloserBackend {
     }
     final timezone = await deviceTimezone();
     if (snap.exists) {
-      await ref.update({'timezone': timezone});
+      // Not waited for: without a connection it only ends once it's back,
+      // and signing in would keep loading until then.
+      unawaited(
+        ref.update({'timezone': timezone}).catchError((Object e) {
+          debugPrint('timezone: $e');
+        }),
+      );
       return;
     }
     await ref.set({

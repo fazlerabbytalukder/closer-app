@@ -112,6 +112,20 @@ How it differs from a real project:
   `--import=.emulator-data --export-on-exit` to keep it.
 - Cleartext HTTP is allowed in debug builds only (`android/app/src/debug/AndroidManifest.xml`).
 
+## Demo account for Play reviewers
+
+A reviewer is alone, and Duosy needs two people. So one account signs in with
+an email and password (**Sign in with email** on the first screen) and is
+always connected to a made-up partner with photos, chat and plans in it.
+
+- `functions/src/demo.ts`: `openDemo` builds the pair at sign-in, and builds it
+  again after a disconnect, an account deletion or a day. Deleting this account
+  keeps its sign-in, so the next reviewer still gets in.
+- The account is made by hand in Firebase Console > Authentication (see
+  `docs/play-store-listing.md`, "Sign in details"). Its password is never in
+  this repo. Email accounts that aren't the demo one just sign in; the app has
+  no email sign-up.
+
 ## Pairing and relationship
 
 One person taps **Invite your person** and sends the 6-character code (or link). The other taps **I have a code** and enters it, and the two are connected as a couple or as best friends, whichever the inviter chose. During onboarding each person can also say what the other is to them (girlfriend, boyfriend, partner, wife, husband, fiancé(e), best friend, BFF, bestie, sibling).

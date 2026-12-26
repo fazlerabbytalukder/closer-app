@@ -208,6 +208,10 @@ class LocalBackend implements CloserBackend {
     _commit();
   }
 
+  /// Nothing to check a password against here (the app hides it).
+  @override
+  Future<void> signInWithEmail(String email, String password) => signInWithGoogle();
+
   @override
   Future<void> signOut() async {
     _db['currentUid'] = null;

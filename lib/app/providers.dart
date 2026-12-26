@@ -670,6 +670,19 @@ class AccountDeleting extends Notifier<bool> {
 
 final accountDeletingProvider = NotifierProvider<AccountDeleting, bool>(AccountDeleting.new);
 
+/// True while an email sign-in gets its account ready (EmailSignInScreen):
+/// the router stays there, with its button busy, instead of going back to
+/// the first screen until the profile is written.
+class EmailSigningIn extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  bool get value => state;
+  set value(bool v) => state = v;
+}
+
+final emailSigningInProvider = NotifierProvider<EmailSigningIn, bool>(EmailSigningIn.new);
+
 /// Whether the pre-sign-in intro (onboarding 1-3) has been seen. Kept apart
 /// from [OnboardingFlags] so signing out does not replay it.
 class IntroSeen extends Notifier<bool> {

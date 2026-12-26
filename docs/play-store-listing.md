@@ -85,15 +85,31 @@ https://duosy-f5bc2.web.app/privacy
 ### Ads
 **No, my app does not contain ads.**
 
-### App access
-**All or some functionality is restricted** বাছুন, তারপর নির্দেশনা দিন:
+### Sign in details (আগের নাম App access)
+**All or some functionality is restricted** বাছুন, তারপর এই তথ্যগুলো দিন। রিভিউয়ার একা, তাই তাঁর জন্য
+আগে থেকে জোড়া বাঁধা একটা ডেমো অ্যাকাউন্ট আছে (`functions/src/demo.ts`)।
+
+- Name: `Demo account`
+- Username: `demo@duosy.test`
+- Password: Firebase Console-এ যেটা দিয়েছেন। **এই repo-তে লিখবেন না**, repo public।
+- Any other instructions:
 
 ```
-Duosy uses Google Sign-In. Reviewers can sign in with any Google account.
-Most features need two people: after signing in, tap "Invite your person" to get an invite code,
-then sign in on a second device with another Google account and enter that code to pair.
-No username or password is needed beyond a Google account.
+Do not use Google sign-in. Use this demo account:
+1. Tap "Skip" on the intro.
+2. Tap "Sign in with email" (below the Google button).
+3. Enter the username and password. It can take a minute.
+4. Tap "Set up my widget", "I'll do it later", "Not now".
+
+It is already connected to a demo partner, Maya, with photos, chat and plans, so one phone is enough. No code or 2-step check. Maya is not real and does not reply.
+If you unpair or delete the account, sign out and in again: the demo is back.
 ```
+
+একবারই করতে হবে, Firebase Console → Authentication-এ:
+1. **Sign-in method → Email/Password** চালু করা ("Email link" বন্ধ থাকবে)।
+2. **Users → Add user**: উপরের ইমেইল আর একটা লম্বা পাসওয়ার্ড। একই পাসওয়ার্ড Play Console-এ দিন।
+
+পাসওয়ার্ড বদলালে দুই জায়গাতেই বদলান: Play Console-এর পাসওয়ার্ড কাজ না করলে অ্যাপ বাতিল হতে পারে।
 
 ### Content rating
 প্রশ্নোত্তরে সৎভাবে উত্তর দিন। যেগুলো খেয়াল রাখতে হবে:

@@ -32,6 +32,7 @@ import {downloadUrl} from "./thumbnails";
 import {unpairInternal} from "./pairing";
 import {UNSENT_PREVIEW} from "./chat";
 import {cleanMissing} from "./emoji";
+import {isDemoLogin} from "./demo";
 
 const MAX_TOKENS = 10;
 const EXPORT_TTL_MS = 7 * 86_400_000;
@@ -359,7 +360,9 @@ async function deleteQuery(q: Query): Promise<number> {
 
 /**
  * Deletes the caller's account: unpairs, removes their items, answers,
- * files, tokens and profile, then deletes the Auth user.
+ * files, tokens and profile, then deletes the Auth user. Google's reviewers
+ * try this too: the demo account loses everything but its sign-in, so the
+ * next review can still get in.
  */
 export const deleteAccount = onCall(
   {...CALLABLE_OPTS, timeoutSeconds: 540, memory: "512MiB"},
@@ -375,7 +378,10 @@ export const deleteAccount = onCall(
       logger.warn("couldn't disable the account before deleting", {uid, e});
     }
     try {
-      return await deleteEverything(uid);
+      const keepLogin = isDemoLogin(req.auth);
+      const done = await deleteEverything(uid, keepLogin);
+      if (keepLogin) await getAuth().updateUser(uid, {disabled: false});
+      return done;
     } catch (e) {
       await getAuth().updateUser(uid, {disabled: false}).catch(() => undefined);
       throw e;
@@ -383,7 +389,7 @@ export const deleteAccount = onCall(
   },
 );
 
-async function deleteEverything(uid: string): Promise<{ok: true}> {
+async function deleteEverything(uid: string, keepLogin: boolean): Promise<{ok: true}> {
   const user = (await db.doc(`users/${uid}`).get()).data() as UserDoc | undefined;
   if (user?.pairId) {
     try {
@@ -487,7 +493,7 @@ async function deleteEverything(uid: string): Promise<{ok: true}> {
     b.deleteFiles({prefix: `exports/${uid}/`}),
   ]);
   try {
-    await getAuth().deleteUser(uid);
+    if (!keepLogin) await getAuth().deleteUser(uid);
   } catch (e) {
     logger.error("Auth deleteUser failed", {uid, e});
   }
