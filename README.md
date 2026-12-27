@@ -11,7 +11,7 @@ flutter run --dart-define-from-file=app_check.env.json   # real Firebase backend
 flutter run --dart-define=CLOSER_BACKEND=local           # demo mode, fully on device
 ```
 
-`app_check.env.json` holds the team's App Check debug token (see [App Check](#app-check)). It is committed, so a fresh clone works as is. VS Code picks it up from `.vscode/launch.json`. In Android Studio add `--dart-define-from-file=app_check.env.json` under Run > Edit Configurations > Additional run args.
+`app_check.env.json` holds the team's App Check debug token (see [App Check](#app-check)). Debug builds use the same token by default, so a fresh clone works as is from any IDE or a plain `flutter run`.
 
 **Demo mode** needs no cloud setup. Data is stored on the device, and a simulated partner ("Sam" in couple mode, "Alex" in best-friends mode) joins your invite after a few seconds. They also:
 - send notes back and tap your heart,
@@ -65,11 +65,11 @@ Done so far (project `duosy-f5bc2`, still on the Spark plan): Google sign-in ena
 
 ## App Check
 
-App Check proves requests come from the real app. Release builds use Play Integrity (registered for `com.duosy.app`). Debug builds use the debug provider with the shared token committed in `app_check.env.json`, registered in Firebase Console > App Check > Apps > Manage debug tokens as `team-shared`. Run with `--dart-define-from-file=app_check.env.json` (VS Code and the Android Studio note above).
+App Check proves requests come from the real app. Release builds use Play Integrity (registered for `com.duosy.app`). Debug builds use the debug provider with the shared token committed in `app_check.env.json`, registered in Firebase Console > App Check > Apps > Manage debug tokens as `team-shared`. The same token is the default in `lib/core/data/firebase/firebase_setup.dart`, so no run argument is needed. If you replace the team token, change it in both places.
 
 - This repo is public, so anyone can read the token and pass App Check with it. Until `team-shared` is deleted in the Console (or the repo is private), enforcement only stops callers who don't use that token.
-- To use a personal token instead: delete `app_check.env.json`, run `dart run tool/app_check_token.dart`, and register the token it prints.
-- A debug build run without the file can't sign in or load anything: its requests are rejected.
+- To use a personal token instead: delete `app_check.env.json`, run `dart run tool/app_check_token.dart`, register the token it prints, and run with `--dart-define-from-file=app_check.env.json` (VS Code already does; in Android Studio add it under Run > Edit Configurations > Additional run args).
+- A debug build with an unregistered token can't sign in or load anything: its requests are rejected, and logcat says "Debug token was rejected by server".
 - Enforcement is **on** since 25 Dec 2026. Firestore, Storage and Auth: Console > App Check > APIs (**Unenforce** there turns it off again, and a change can take 15 minutes). Functions: `ENFORCE_APP_CHECK` in `functions/src/common.ts`, then deploy every callable function. The local emulators don't check tokens.
 - Photo links that carry their own download token open without App Check, so widgets and notifications can fetch them.
 - Play Integrity allows 10,000 calls a day by default. Past that, phones can't get a token and are rejected, so raise the limit in Play Console or the token lifetime (Console > App Check > Apps, 1 hour by default, up to 7 days) before the app grows to a few thousand people a day.

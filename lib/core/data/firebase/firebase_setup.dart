@@ -46,11 +46,14 @@ String emulatorStorageUrl(String url) {
   return 'http://$emulatorHost:$_storagePort/${url.substring(real.length)}';
 }
 
-/// Optional fixed App Check debug token for debug builds
-/// (`--dart-define=CLOSER_APPCHECK_DEBUG_TOKEN=<uuid>`), so one token
-/// registered in the Console works on every dev device. Without it the SDK
-/// makes one per install and prints it to logcat ("debug secret").
-const _appCheckDebugToken = String.fromEnvironment('CLOSER_APPCHECK_DEBUG_TOKEN');
+/// App Check debug token for debug builds. Defaults to the registered team token
+/// (same as app_check.env.json), so a plain Run in any IDE can sign in; use
+/// `--dart-define-from-file=app_check.env.json` for a personal one. Only read
+/// in debug mode, so release builds don't contain it.
+const _appCheckDebugToken = String.fromEnvironment(
+  'CLOSER_APPCHECK_DEBUG_TOKEN',
+  defaultValue: 'dadd5ee5-9b80-4ded-b963-3419959fff5b',
+);
 
 bool _emulatorsConnected = false;
 bool _appCheckActive = false;
@@ -83,8 +86,6 @@ Future<void> _activateAppCheck() async {
     await FirebaseAppCheck.instance.activate(
       providerAndroid: !kDebugMode
           ? const AndroidPlayIntegrityProvider()
-          : _appCheckDebugToken.isEmpty
-          ? const AndroidDebugProvider()
           : const AndroidDebugProvider(debugToken: _appCheckDebugToken),
     );
   } on Object catch (e) {
