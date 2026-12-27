@@ -19,6 +19,7 @@ import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/features/chat/snap_widgets.dart';
 import 'package:closer_app/features/send/doodle_canvas.dart';
 import 'package:closer_app/features/send/photo_framer.dart';
 import 'package:flutter/rendering.dart';
@@ -214,21 +215,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
         subtitle: 'Stickers and your caption stay.',
         tone: SoftTone.pink,
       ),
-      children: [
-        SoftOptionTile(
-          icon: AppIcons.photoCamera,
-          title: 'Camera',
-          subtitle: 'Take a new one',
-          tone: SoftTone.pink,
-          onTap: () => Navigator.pop(context, ImageSource.camera),
-        ),
-        SoftOptionTile(
-          icon: AppIcons.image,
-          title: 'Gallery',
-          subtitle: 'Pick one you have',
-          onTap: () => Navigator.pop(context, ImageSource.gallery),
-        ),
-      ],
+      children: const [PhotoSourcePicks()],
     );
     if (source != null && mounted) await _pick(source);
   }
@@ -303,8 +290,8 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   Future<void> _pickStickers() async {
     final plus = ref.read(isPlusProvider);
     final friends = ref.read(pairModeProvider) == PairMode.friends;
-    final emoji = await showModalBottomSheet<String>(
-      context: context,
+    final emoji = await showAppSheet<String>(
+      context,
       builder: (ctx) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -422,15 +409,15 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
     final bonusUsed = today?.bonusUsed ?? false;
     final adLeft = AppConfig.adsEnabled && !bonusUsed;
     final sent = today == null ? 0 : today.used + (bonusUsed ? FreeLimits.rewardedExtraSends : 0);
-    final choice = await showModalBottomSheet<String>(
-      context: context,
+    final choice = await showAppSheet<String>(
+      context,
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.l),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(ref.read(pairModeProvider).post, style: const TextStyle(fontSize: 48)),
+              Text(ref.read(pairModeProvider).post, style: const TextStyle(fontSize: 36)),
               const SizedBox(height: Space.s),
               Text('You’ve sent ${math.max(sent, FreeLimits.sendsPerDay)} today', style: ctx.tt.titleLarge),
               const SizedBox(height: Space.s),

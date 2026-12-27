@@ -111,8 +111,9 @@ class DatePlannerScreen extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              _WhiteCard(
-                padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+              Container(
+                decoration: BoxDecoration(color: choiceGround(ctx), borderRadius: BorderRadius.circular(18)),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
                 child: Column(
                   children: [
                     Row(
@@ -146,9 +147,10 @@ class DatePlannerScreen extends ConsumerWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
               PillButton(
                 label: 'Save goal',
+                height: 50,
                 color: _datePink,
                 onPressed: () => Navigator.pop(ctx, DateGoal(count: count, perMonth: perMonth)),
               ),
@@ -965,45 +967,37 @@ class _Choice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
     final fg = selected ? Colors.white : context.cs.onSurface;
     return Semantics(
       button: true,
       selected: selected,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: dark || selected ? null : softCardShadow,
-        ),
-        child: Material(
-          color: selected ? Brand.royal : context.cc.card,
-          shape: const StadiumBorder(),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (leading case final l?) ...[
-                    IconTheme.merge(
-                      data: IconThemeData(color: fg, size: 18),
-                      child: l,
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
-                    ),
+      child: Material(
+        color: selected ? Brand.royal : choiceGround(context),
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 45),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (leading case final l?) ...[
+                  IconTheme.merge(
+                    data: IconThemeData(color: fg, size: 18),
+                    child: l,
                   ),
+                  const SizedBox(width: 6),
                 ],
-              ),
+                Flexible(
+                  child: FitText(
+                    label,
+                    style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1032,6 +1026,7 @@ class _IdeaPickerState extends ConsumerState<_IdeaPicker> {
     final ideas = dateIdeasFor(mode).where((i) => i.virtual == _virtual).toList();
     final emoji = EventCategory.date.emojiFor(mode);
     final dark = Theme.of(context).brightness == Brightness.dark;
+    final perRow = context.textGrowth > 1.2 ? 1 : 2;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1057,46 +1052,73 @@ class _IdeaPickerState extends ConsumerState<_IdeaPicker> {
           ],
         ),
         if (widget.wishes.isNotEmpty && !_virtual) ...[
-          const SizedBox(height: 20),
+          const SizedBox(height: 14),
           Text('From your wishlist', style: context.tt.titleSmall),
           const SizedBox(height: 10),
           for (final w in widget.wishes) ...[
-            _WhiteCard(
+            ChoiceSurface(
               onTap: () => Navigator.pop(context, (emoji, w.title, false)),
-              padding: const EdgeInsets.all(10),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: Row(
+                  children: [
+                    _EmojiTile(emoji: w.category.emojiFor(mode), tone: SoftTone.pink),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(w.title, style: context.tt.titleSmall)),
+                    AppIcon(AppIcons.chevronRight, color: context.cc.muted),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ],
+        const SizedBox(height: 14),
+        Text('Ideas', style: context.tt.titleSmall),
+        const SizedBox(height: 8),
+        // Two to a row; one with big text.
+        for (var row = 0; row < ideas.length; row += perRow)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: IntrinsicHeight(
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _EmojiTile(emoji: w.category.emojiFor(mode), tone: SoftTone.pink),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(w.title, style: context.tt.titleSmall)),
-                  AppIcon(AppIcons.chevronRight, color: context.cc.muted),
+                  for (final (n, i) in ideas.skip(row).take(perRow).indexed) ...[
+                    if (n > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: ChoiceSurface(
+                        onTap: () => Navigator.pop(context, (i.emoji, i.title, i.virtual)),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                            child: Row(
+                              children: [
+                                Text(i.emoji, style: const TextStyle(fontSize: 18)),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    i.title,
+                                    style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 10),
-          ],
-        ],
-        const SizedBox(height: 20),
-        Text('Ideas', style: context.tt.titleSmall),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 10,
-          children: [
-            for (final i in ideas)
-              _Choice(
-                label: i.title,
-                leading: Text(i.emoji, style: const TextStyle(fontSize: 16)),
-                selected: false,
-                onTap: () => Navigator.pop(context, (i.emoji, i.title, i.virtual)),
-              ),
-          ],
-        ),
-        const SizedBox(height: 22),
+          ),
+        const SizedBox(height: 6),
         PillButton(
           label: 'My own idea',
           icon: AppIcons.editFilled,
-          height: 52,
+          height: 50,
           glow: false,
           color: SoftTone.violet.fill(context),
           foreground: dark ? Colors.white : Brand.royal,

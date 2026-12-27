@@ -1015,56 +1015,51 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     if (mounted) context.pop();
   }
 
-  /// "Remind us" choices as a soft bottom sheet: one card per option, the
-  /// current one ringed and ticked, then "Custom…".
+  /// "Remind us" choices as a small grid of times, then "Custom".
   Future<void> _pickRemind(List<int> values, int current) async {
-    // Not one of the presets: it was set with "Custom…".
+    // Not one of the presets: it was set with "Custom".
     final custom = !values.contains(current);
-    IconData iconFor(int m) => switch (m) {
-      0 => AppIcons.notificationsActive,
-      < 60 => AppIcons.timer,
-      < Countdown.minutesPerDay => AppIcons.schedule,
-      < 7 * Countdown.minutesPerDay => AppIcons.today,
-      _ => AppIcons.dateRange,
+    String plural(int n, String unit) => n == 1 ? unit : '${unit}s';
+    (String, String) parts(int m) => switch (m) {
+      < 60 => ('$m', 'min'),
+      < Countdown.minutesPerDay => ('${m ~/ 60}', plural(m ~/ 60, 'hour')),
+      _ when m % (7 * Countdown.minutesPerDay) == 0 => (
+        '${m ~/ (7 * Countdown.minutesPerDay)}',
+        plural(m ~/ (7 * Countdown.minutesPerDay), 'week'),
+      ),
+      _ => ('${m ~/ Countdown.minutesPerDay}', plural(m ~/ Countdown.minutesPerDay, 'day')),
     };
-    SoftTone toneFor(int m) => switch (m) {
-      0 => SoftTone.pink,
-      < Countdown.minutesPerDay => SoftTone.mint,
-      < 7 * Countdown.minutesPerDay => SoftTone.violet,
-      _ => SoftTone.blue,
-    };
+    final again = _isAllDay ? 'on the day' : 'at the time';
     final picked = await showSoftSheet<int>(
       context,
       header: SoftSheetHeader(
         icon: const AppIcon(AppIcons.notifications),
-        tone: SoftTone.yellow,
-        title: 'Remind us',
-        subtitle: _isAllDay
-            ? 'You both get a notification, and again on the day.'
-            : 'You both get a notification, and again at the time.',
+        title: 'Remind us before',
+        subtitle: custom
+            ? 'Now: ${_remindText(current, hasTime: !_isAllDay)}, and again $again.'
+            : 'You both get a notification, and again $again.',
       ),
       children: [
-        for (final m in values)
-          Builder(
-            builder: (ctx) => SoftOptionTile(
-              icon: iconFor(m),
-              tone: toneFor(m),
-              title: _remindText(m, hasTime: !_isAllDay),
-              selected: m == current,
-              onTap: () => Navigator.pop(ctx, m),
-            ),
-          ),
         Builder(
-          builder: (ctx) => SoftOptionTile(
-            icon: AppIcons.tune,
-            tone: SoftTone.yellow,
-            title: 'Custom…',
-            // A custom time is the one in use: say so, ticked.
-            subtitle: custom
-                ? _remindText(current, hasTime: !_isAllDay)
-                : (_isAllDay ? 'Pick days before, or a day and time' : 'Pick minutes, hours or days'),
-            selected: custom,
-            onTap: () => Navigator.pop(ctx, _customRemind),
+          builder: (ctx) => SoftPickGrid(
+            columns: values.length > 6 ? 4 : 3,
+            picks: [
+              for (final m in values)
+                SoftPick(
+                  icon: m == 0 ? AppIcons.notificationsActive : null,
+                  number: m == 0 ? null : parts(m).$1,
+                  label: m == 0 ? (_isAllDay ? 'On the day' : 'At the time') : parts(m).$2,
+                  spoken: _remindText(m, hasTime: !_isAllDay),
+                  selected: m == current,
+                  onTap: () => Navigator.pop(ctx, m),
+                ),
+              SoftPick(
+                icon: AppIcons.tune,
+                label: 'Custom',
+                selected: custom,
+                onTap: () => Navigator.pop(ctx, _customRemind),
+              ),
+            ],
           ),
         ),
       ],

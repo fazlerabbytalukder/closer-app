@@ -2830,12 +2830,6 @@ enum ChatTtl {
     never => 'Off',
   };
 
-  String get description => switch (this) {
-    viewed => 'Deleted as soon as they’ve been seen and the chat is closed',
-    never => 'Messages are kept until you delete them',
-    _ => 'Messages are deleted $label after they’re sent',
-  };
-
   /// For a request: "make messages disappear after 7 days".
   String get wish => switch (this) {
     never => 'auto-delete off',

@@ -488,13 +488,7 @@ class _ShrineView extends ConsumerWidget {
   }
 
   Future<void> _addMemory(BuildContext context, WidgetRef ref) async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
-      builder: (ctx) => _MemoryPicker(exclude: shrine.pinnedItemIds),
-    );
+    final picked = await showAppSheet<String>(context, builder: (ctx) => _MemoryPicker(exclude: shrine.pinnedItemIds));
     if (picked != null && context.mounted) {
       await _save(context, ref, (s) => s.copyWith(pinnedItemIds: [...s.pinnedItemIds, picked]));
     }
@@ -1109,11 +1103,11 @@ class _MemoryPicker extends ConsumerWidget {
         .toList();
     return SafeArea(
       child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.6,
+        height: MediaQuery.sizeOf(context).height * 0.5,
         child: Column(
           children: [
             const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 16),
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: SoftSheetHeader(
                 icon: AppIcon(AppIcons.place),
                 tone: SoftTone.yellow,

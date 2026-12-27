@@ -289,13 +289,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // Whoever set it last owns it: the partner only sees it.
     final canChange = pair?.canChangeChatTtl(me) ?? false;
     final name = _partnerName;
-    // One colour per option, as in the Figma rows.
-    SoftTone toneFor(ChatTtl t) => switch (t) {
-      ChatTtl.viewed => SoftTone.blue,
-      ChatTtl.never => SoftTone.yellow,
-      _ when t == ChatTtl.fallback => SoftTone.pink,
-      _ => SoftTone.mint,
-    };
     final picked = await showSoftSheet<ChatTtl>(
       context,
       header: SoftSheetHeader(
@@ -304,24 +297,35 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         title: 'Disappearing messages',
         subtitle: canChange
             ? (pair?.chatTtlBy == null
-                  ? 'For new messages, for both of you. Once you set it, only you can change it.'
-                  : 'For new messages, for both of you. You set this, so only you can change it.')
+                  ? 'New messages go this long after they’re sent, for both of you. Once you set it, only you can change it.'
+                  : 'New messages go this long after they’re sent, for both of you. Only you can change it.')
             : '$name set this, so only $name can change it. Pick one to ask $name for it.',
       ),
       children: [
-        for (final t in ChatTtl.values)
-          Builder(
-            builder: (ctx) => SoftOptionTile(
-              icon: t == ChatTtl.never
-                  ? AppIcons.timerOff
-                  : (t == ChatTtl.viewed ? AppIcons.visibility : AppIcons.timer),
-              tone: toneFor(t),
-              title: t == ChatTtl.fallback ? '${t.label} (default)' : t.label,
-              subtitle: !canChange && t != current ? 'Ask $name for this' : t.description,
-              selected: t == current,
-              onTap: () => Navigator.pop(ctx, t),
-            ),
+        Builder(
+          builder: (ctx) => SoftPickGrid(
+            picks: [
+              for (final t in ChatTtl.values)
+                SoftPick(
+                  icon: switch (t) {
+                    ChatTtl.never => AppIcons.timerOff,
+                    ChatTtl.viewed => AppIcons.visibility,
+                    _ => null,
+                  },
+                  number: t.duration == null ? null : t.label.split(' ').first,
+                  label: t.duration == null ? t.label : t.label.split(' ').last,
+                  spoken: t == ChatTtl.fallback ? '${t.label} (default)' : t.label,
+                  selected: t == current,
+                  onTap: () => Navigator.pop(ctx, t),
+                ),
+            ],
           ),
+        ),
+        Text(
+          'After viewing: gone once seen and the chat is closed.',
+          textAlign: TextAlign.center,
+          style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+        ),
       ],
     );
     if (picked == null || picked == current || !mounted) return;
@@ -568,7 +572,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         title: 'Send a photo',
         subtitle: 'It shows up in your chat with $_partnerName.',
       ),
-      children: _sourceOptions(),
+      children: const [PhotoSourcePicks()],
     );
     if (source == null) return;
     // From the gallery, several at once (up to 10).
@@ -658,27 +662,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       ),
     );
   }
-
-  /// Camera / Gallery choices shared by the photo and snap sheets.
-  List<Widget> _sourceOptions() => [
-    Builder(
-      builder: (ctx) => SoftOptionTile(
-        icon: AppIcons.photoCamera,
-        title: 'Camera',
-        subtitle: 'Take a new photo',
-        onTap: () => Navigator.pop(ctx, ImageSource.camera),
-      ),
-    ),
-    Builder(
-      builder: (ctx) => SoftOptionTile(
-        icon: AppIcons.photoLibrary,
-        tone: SoftTone.pink,
-        title: 'Gallery',
-        subtitle: 'Pick one from your photos',
-        onTap: () => Navigator.pop(ctx, ImageSource.gallery),
-      ),
-    ),
-  ];
 
   Future<void> _openSnap(ChatMessage m, String? me, String name) async {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -824,19 +807,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // otherwise closing it hands focus back to the composer and the keyboard
     // pops up again on its own.
     FocusManager.instance.primaryFocus?.unfocus();
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+    final action = await showAppSheet<String>(
+      context,
       builder: (ctx) => SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(color: SoftTone.violet.fill(ctx), borderRadius: BorderRadius.circular(999)),
                 child: Row(
                   children: [
@@ -851,44 +831,53 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                   ],
                 ),
               ),
-              const SizedBox(height: 10),
-              _SheetRow(
-                icon: AppIcons.reply,
-                tone: SoftTone.violet,
-                title: 'Reply',
-                onTap: () => Navigator.pop(ctx, 'reply'),
+              const SizedBox(height: 8),
+              Material(
+                color: choiceGround(ctx),
+                borderRadius: BorderRadius.circular(20),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  children: [
+                    _SheetRow(
+                      icon: AppIcons.reply,
+                      tone: SoftTone.violet,
+                      title: 'Reply',
+                      onTap: () => Navigator.pop(ctx, 'reply'),
+                    ),
+                    if (m.canSave)
+                      _SheetRow(
+                        icon: m.isSaved ? AppIcons.bookmarkRemove : AppIcons.bookmarkAdd,
+                        tone: SoftTone.yellow,
+                        title: m.isSaved ? 'Unsave' : 'Save in chat',
+                        subtitle: m.isSaved ? _afterUnsave(m) : 'Never disappears',
+                        onTap: () => Navigator.pop(ctx, 'keep'),
+                      ),
+                    if (m.type == MessageType.text)
+                      _SheetRow(
+                        icon: AppIcons.copy,
+                        tone: SoftTone.blue,
+                        title: 'Copy',
+                        onTap: () => Navigator.pop(ctx, 'copy'),
+                      ),
+                    if (m.type == MessageType.photo && m.mediaPath != null)
+                      _SheetRow(
+                        icon: AppIcons.download,
+                        tone: SoftTone.mint,
+                        title: 'Save to phone',
+                        subtitle: mine ? null : '$_partnerName will see that you saved it',
+                        onTap: () => Navigator.pop(ctx, 'save'),
+                      ),
+                    if (mine)
+                      _SheetRow(
+                        icon: AppIcons.delete,
+                        tone: SoftTone.red,
+                        title: 'Delete for both of us',
+                        destructive: true,
+                        onTap: () => Navigator.pop(ctx, 'delete'),
+                      ),
+                  ],
+                ),
               ),
-              if (m.canSave)
-                _SheetRow(
-                  icon: m.isSaved ? AppIcons.bookmarkRemove : AppIcons.bookmarkAdd,
-                  tone: SoftTone.yellow,
-                  title: m.isSaved ? 'Unsave' : 'Save in chat',
-                  subtitle: m.isSaved ? _afterUnsave(m) : 'Never disappears',
-                  onTap: () => Navigator.pop(ctx, 'keep'),
-                ),
-              if (m.type == MessageType.text)
-                _SheetRow(
-                  icon: AppIcons.copy,
-                  tone: SoftTone.blue,
-                  title: 'Copy',
-                  onTap: () => Navigator.pop(ctx, 'copy'),
-                ),
-              if (m.type == MessageType.photo && m.mediaPath != null)
-                _SheetRow(
-                  icon: AppIcons.download,
-                  tone: SoftTone.mint,
-                  title: 'Save to phone',
-                  subtitle: mine ? null : '$_partnerName will see that you saved it',
-                  onTap: () => Navigator.pop(ctx, 'save'),
-                ),
-              if (mine)
-                _SheetRow(
-                  icon: AppIcons.delete,
-                  tone: SoftTone.red,
-                  title: 'Delete for both of us',
-                  destructive: true,
-                  onTap: () => Navigator.pop(ctx, 'delete'),
-                ),
             ],
           ),
         ),
@@ -3124,9 +3113,11 @@ class _SheetRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      leading: IconTile(icon: icon, tone: tone, filled: true, size: 42),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      minTileHeight: 48,
+      minVerticalPadding: 5,
+      horizontalTitleGap: 11,
+      leading: AppIcon(icon, size: 20, color: tone.ink(context), twoTone: true),
       title: Text(
         title,
         style: context.tt.titleSmall?.copyWith(

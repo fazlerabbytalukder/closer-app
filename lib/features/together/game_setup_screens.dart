@@ -76,10 +76,8 @@ Future<List<String>?> _pickQuestions(BuildContext context, List<MyQuestion> mine
   const max = 5;
   // Ready to go: the newest ones are ticked.
   final chosen = <String>{for (final q in mine.take(max)) q.id};
-  return showModalBottomSheet<List<String>>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
+  return showAppSheet<List<String>>(
+    context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheet) {
         final fill = max - chosen.length;
@@ -92,7 +90,10 @@ Future<List<String>?> _pickQuestions(BuildContext context, List<MyQuestion> mine
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                  child: Text('Pick up to $max', style: ctx.tt.titleLarge?.copyWith(fontWeight: FontWeight.w600)),
+                  child: Text(
+                    'Pick up to $max',
+                    style: ctx.tt.titleLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w600),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -107,6 +108,7 @@ Future<List<String>?> _pickQuestions(BuildContext context, List<MyQuestion> mine
                     children: [
                       for (final q in mine)
                         CheckboxListTile(
+                          visualDensity: VisualDensity.compact,
                           value: chosen.contains(q.id),
                           title: Text(q.text, style: ctx.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                           subtitle: Text(q.options.join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -122,6 +124,7 @@ Future<List<String>?> _pickQuestions(BuildContext context, List<MyQuestion> mine
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: PillButton(
                     label: chosen.isEmpty ? 'Pick at least one' : 'Start game',
+                    height: 50,
                     onPressed: chosen.isEmpty ? null : () => Navigator.pop(ctx, chosen.toList()),
                   ),
                 ),

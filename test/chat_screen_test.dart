@@ -198,6 +198,20 @@ void main() {
     await closeChat(tester);
   });
 
+  testWidgets('the auto-delete sheet is slim, and each choice is still an easy tap', (tester) async {
+    await openChat(tester, ttl: ChatTtl.never);
+    await tester.tap(find.byTooltip('Disappearing messages: Never'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(BottomSheet)).height, lessThan(914 * 0.42));
+    for (final t in ChatTtl.values) {
+      final choice = find.bySemanticsLabel(RegExp('^${t.label}( |\$)'));
+      expect(tester.getSize(choice).height, greaterThanOrEqualTo(48), reason: t.label);
+    }
+    await tester.tapAt(const Offset(200, 60));
+    await tester.pumpAndSettle();
+    await closeChat(tester);
+  });
+
   testWidgets('long-press: react and act on a message', (tester) async {
     final backend = await openChat(tester, messages: [text('m1', sam, 'Dinner at eight?', 5)]);
     await tester.longPress(find.text('Dinner at eight?'));

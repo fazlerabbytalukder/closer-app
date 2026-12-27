@@ -9,6 +9,7 @@ import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' show Geolocator;
@@ -159,16 +160,16 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       if (_audio.bluetoothSeen) AudioOutput.bluetooth,
       if (_audio.headphonesSeen) AudioOutput.headphones,
     ];
-    final picked = await showModalBottomSheet<AudioOutput>(
-      context: context,
-      showDragHandle: true,
+    final picked = await showAppSheet<AudioOutput>(
+      context,
       builder: (context) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             for (final o in options)
               ListTile(
-                leading: AppIcon(_outputIcon(o)),
+                minTileHeight: 48,
+                leading: AppIcon(_outputIcon(o), size: 20),
                 title: Text(_outputLabel(o)),
                 trailing: o == now ? const AppIcon(AppIcons.check) : null,
                 onTap: () => Navigator.of(context).pop(o),

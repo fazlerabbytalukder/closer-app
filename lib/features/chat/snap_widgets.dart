@@ -17,6 +17,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:video_player/video_player.dart';
@@ -60,30 +61,32 @@ Future<void> savePhotoToPhone(CloserBackend backend, String? path) async {
   }
 }
 
+/// Camera or gallery, in a [showSoftSheet] that returns the [ImageSource].
+class PhotoSourcePicks extends StatelessWidget {
+  const PhotoSourcePicks({super.key});
+
+  @override
+  Widget build(BuildContext context) => SoftPickGrid(
+    columns: 2,
+    picks: [
+      SoftPick(icon: AppIcons.photoCamera, label: 'Camera', onTap: () => Navigator.pop(context, ImageSource.camera)),
+      SoftPick(icon: AppIcons.photoLibrary, label: 'Gallery', onTap: () => Navigator.pop(context, ImageSource.gallery)),
+    ],
+  );
+}
+
 /// Picked photo: how many times [name] may open it. 0 = no limit (a normal
 /// photo that stays in the chat), 1 to 3 = it locks after that many
 /// openings; null = cancelled.
 Future<int?> showPhotoViewsSheet(BuildContext context, String localPath, String name) {
   var views = 0;
-  return showModalBottomSheet<int>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+  return showAppSheet<int>(
+    context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setSheet) {
-        Widget option(int n, IconData icon, SoftTone tone, String title) => Expanded(
-          child: SoftOptionTile(
-            icon: icon,
-            tone: tone,
-            title: title,
-            selected: views == n,
-            onTap: () => setSheet(() => views = n),
-          ),
-        );
         return SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -96,26 +99,30 @@ Future<int?> showPhotoViewsSheet(BuildContext context, String localPath, String 
                       : '$name can open it ${_times(views)}, then it locks. '
                             'They can’t save it, and you’ll know if they screenshot it.',
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 _Preview(child: Image.file(File(localPath), fit: BoxFit.contain)),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    option(0, AppIcons.allInclusive, SoftTone.yellow, 'No limit'),
-                    const SizedBox(width: 10),
-                    option(1, AppIcons.looksOne, SoftTone.violet, 'View once'),
+                const SizedBox(height: 12),
+                SoftPickGrid(
+                  columns: 4,
+                  picks: [
+                    for (final n in [0, 1, 2, 3])
+                      SoftPick(
+                        icon: n == 0 ? AppIcons.allInclusive : null,
+                        number: n == 0 ? null : '$n',
+                        label: n == 0 ? 'No limit' : (n == 1 ? 'time' : 'times'),
+                        spoken: n == 0 ? 'No limit' : 'View ${_times(n)}',
+                        selected: views == n,
+                        onTap: () => setSheet(() => views = n),
+                      ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    option(2, AppIcons.looksTwo, SoftTone.pink, 'View 2 times'),
-                    const SizedBox(width: 10),
-                    option(3, AppIcons.looks3, SoftTone.mint, 'View 3 times'),
-                  ],
+                const SizedBox(height: 14),
+                PillButton(
+                  label: 'Send photo',
+                  height: 50,
+                  icon: AppIcons.sendFilled,
+                  onPressed: () => Navigator.pop(ctx, views),
                 ),
-                const SizedBox(height: 20),
-                PillButton(label: 'Send photo', icon: AppIcons.sendFilled, onPressed: () => Navigator.pop(ctx, views)),
               ],
             ),
           ),
@@ -137,11 +144,8 @@ typedef VideoSnapChoice = ({int views, int durationMs});
 /// Previews a recorded video snap and asks how many times it may be
 /// opened; null = cancelled.
 Future<VideoSnapChoice?> showSnapSendSheet(BuildContext context, String localPath, String name) {
-  return showModalBottomSheet<VideoSnapChoice>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
+  return showAppSheet<VideoSnapChoice>(
+    context,
     builder: (ctx) => _VideoSnapSheet(path: localPath, name: name),
   );
 }
@@ -189,7 +193,7 @@ class _VideoSnapSheetState extends State<_VideoSnapSheet> {
     final ms = _video.value.duration.inMilliseconds;
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -202,38 +206,30 @@ class _VideoSnapSheetState extends State<_VideoSnapSheet> {
                   '${widget.name} can watch it ${_times(_views)}, then it’s gone. '
                   'They can’t save it, and you’ll know if they screenshot it.',
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             _Preview(
               child: _ready
                   ? AspectRatio(aspectRatio: _video.value.aspectRatio, child: VideoPlayer(_video))
                   : const SizedBox(height: 220, child: Center(child: AppLoader(size: 44))),
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: SoftOptionTile(
-                    icon: AppIcons.looksOne,
-                    title: 'Watch once',
-                    selected: _views == 1,
-                    onTap: () => setState(() => _views = 1),
+            const SizedBox(height: 12),
+            SoftPickGrid(
+              columns: 2,
+              picks: [
+                for (final n in [1, 2])
+                  SoftPick(
+                    number: '$n',
+                    label: n == 1 ? 'time' : 'times',
+                    spoken: 'Watch ${_times(n)}',
+                    selected: _views == n,
+                    onTap: () => setState(() => _views = n),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: SoftOptionTile(
-                    icon: AppIcons.looksTwo,
-                    tone: SoftTone.pink,
-                    title: 'Watch twice',
-                    selected: _views == 2,
-                    onTap: () => setState(() => _views = 2),
-                  ),
-                ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 14),
             PillButton(
               label: 'Send snap',
+              height: 50,
               icon: AppIcons.sendFilled,
               onPressed: !_ready || ms <= 0 ? null : () => Navigator.pop(context, (views: _views, durationMs: ms)),
             ),
@@ -252,16 +248,12 @@ class _Preview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: context.cc.card,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: Theme.of(context).brightness == Brightness.dark ? null : softCardShadow,
-      ),
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(color: choiceGround(context), borderRadius: BorderRadius.circular(22)),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.4),
+          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.34),
           child: Center(child: child),
         ),
       ),

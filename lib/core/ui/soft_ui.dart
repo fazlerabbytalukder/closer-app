@@ -979,13 +979,19 @@ class SoftSheetHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Sheets carry the brand gradient; an emoji needs a pale ground.
+    final badge = !centered && icon is! Text;
     final tile = Container(
-      width: centered ? 60 : 46,
-      height: centered ? 60 : 46,
-      decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(centered ? 20 : 15)),
+      width: centered ? 60 : 38,
+      height: centered ? 60 : 38,
+      decoration: BoxDecoration(
+        color: badge ? null : tone.fill(context),
+        gradient: badge ? _chosenGradient : null,
+        borderRadius: BorderRadius.circular(centered ? 20 : 13),
+      ),
       alignment: Alignment.center,
       child: IconTheme.merge(
-        data: IconThemeData(color: tone.ink(context), size: centered ? 28 : 22),
+        data: IconThemeData(color: badge ? Colors.white : tone.ink(context), size: centered ? 28 : 19),
         child: icon,
       ),
     );
@@ -996,14 +1002,17 @@ class SoftSheetHeader extends StatelessWidget {
         Text(
           title,
           textAlign: centered ? TextAlign.center : TextAlign.start,
-          style: context.tt.titleLarge?.copyWith(fontSize: centered ? 22 : 20, height: 1.15),
+          style: context.tt.titleLarge?.copyWith(fontSize: centered ? 22 : 18, height: 1.15),
         ),
         if (subtitle != null) ...[
-          const SizedBox(height: 4),
+          SizedBox(height: centered ? 4 : 2),
           Text(
             subtitle!,
             textAlign: centered ? TextAlign.center : TextAlign.start,
-            style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.35),
+            style: (centered ? context.tt.bodyMedium : context.tt.bodySmall)?.copyWith(
+              color: context.cc.muted,
+              height: centered ? 1.35 : 1.3,
+            ),
           ),
         ],
       ],
@@ -1014,15 +1023,166 @@ class SoftSheetHeader extends StatelessWidget {
     return Row(
       children: [
         tile,
-        const SizedBox(width: 14),
+        const SizedBox(width: 12),
         Expanded(child: texts),
       ],
     );
   }
 }
 
-/// A choice in a sheet: white card with a tinted icon tile, bold title and
-/// optional muted line; the selected one gets a violet ring, tint and check.
+/// What is chosen in a sheet is filled with this.
+const _chosenGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Brand.royalLight, Brand.royal],
+);
+
+/// A choice's ground: pale lavender with no line around it, or the brand
+/// gradient with a soft glow when chosen.
+class ChoiceSurface extends StatelessWidget {
+  const ChoiceSurface({required this.onTap, required this.child, super.key, this.selected = false, this.label});
+
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  /// Read out in place of the words inside.
+  final String? label;
+
+  static const _radius = 18.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: label != null,
+      onTap: label == null ? null : onTap,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: selected ? null : choiceGround(context),
+          gradient: selected ? _chosenGradient : null,
+          borderRadius: BorderRadius.circular(_radius),
+          boxShadow: dark || !selected
+              ? null
+              : [BoxShadow(color: Brand.royal.withValues(alpha: 0.28), blurRadius: 12, offset: const Offset(0, 4))],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(borderRadius: BorderRadius.circular(_radius), onTap: onTap, child: child),
+        ),
+      ),
+    );
+  }
+}
+
+/// Pale lavender behind the choices in a sheet.
+Color choiceGround(BuildContext context) =>
+    Color.alphaBlend(SoftTone.violet.fill(context).withValues(alpha: 0.62), context.cc.card);
+
+/// One short choice in a [SoftPickGrid]: an icon or a big number over a word.
+class SoftPick {
+  const SoftPick({required this.label, required this.onTap, this.icon, this.number, this.selected = false, this.spoken})
+    : assert((icon == null) != (number == null), 'an icon or a number');
+
+  final IconData? icon;
+  final String? number;
+  final String label;
+
+  /// The whole choice in words, when number and label don't read well.
+  final String? spoken;
+  final bool selected;
+  final VoidCallback onTap;
+}
+
+/// Short choices side by side, [columns] to a row (one fewer with big text):
+/// a whole set fits in the height of two or three list rows.
+class SoftPickGrid extends StatelessWidget {
+  const SoftPickGrid({required this.picks, super.key, this.columns = 3});
+
+  final List<SoftPick> picks;
+  final int columns;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = columns > 2 && context.textGrowth > 1.2 ? columns - 1 : columns;
+    return Column(
+      children: [
+        for (var row = 0; row < picks.length; row += n) ...[
+          if (row > 0) const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final (i, p) in picks.skip(row).take(n).indexed) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: _PickTile(p)),
+              ],
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PickTile extends StatelessWidget {
+  const _PickTile(this.pick);
+
+  final SoftPick pick;
+
+  @override
+  Widget build(BuildContext context) {
+    final on = pick.selected;
+    final grow = context.textGrowth;
+    return ChoiceSurface(
+      selected: on,
+      onTap: pick.onTap,
+      label: pick.spoken ?? [?pick.number, pick.label].join(' '),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+        child: Column(
+          children: [
+            SizedBox(
+              height: 26 * grow,
+              child: Center(
+                child: pick.icon != null
+                    ? AppIcon(pick.icon, size: 21, color: on ? Colors.white : context.cs.primary, twoTone: true)
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          pick.number!,
+                          style: context.tt.titleLarge?.copyWith(
+                            fontSize: 20,
+                            height: 1.2,
+                            color: on ? Colors.white : context.cs.onSurface,
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            // The same height for all, also where the words had to shrink.
+            SizedBox(
+              height: 17 * grow,
+              child: FitText(
+                pick.label,
+                alignment: Alignment.center,
+                style: context.tt.labelMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: on ? Colors.white : context.cc.muted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A choice in a sheet that needs a line of its own: a slim row with a round
+/// icon, bold title and optional muted line. For short ones, [SoftPickGrid].
 class SoftOptionTile extends StatelessWidget {
   const SoftOptionTile({
     required this.icon,
@@ -1045,102 +1205,117 @@ class SoftOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final accent = context.cs.primary;
     final t = destructive ? SoftTone.red : tone;
-    return Semantics(
-      button: true,
+    return ChoiceSurface(
       selected: selected,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        decoration: BoxDecoration(
-          color: selected ? SoftTone.violet.fill(context) : context.cc.card,
-          borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: selected ? accent : Colors.transparent, width: 1.8),
-          boxShadow: dark || selected ? null : softCardShadow,
-        ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.card),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
-              child: Row(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(9, 8, 14, 8),
+        child: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: selected ? Colors.white.withValues(alpha: 0.2) : context.cc.card,
+                shape: BoxShape.circle,
+              ),
+              child: AppIcon(icon, size: 18, color: selected ? Colors.white : t.ink(context), twoTone: true),
+            ),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      color: selected ? context.cc.card : t.fill(context),
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: AppIcon(icon, size: 21, color: selected ? accent : t.ink(context), twoTone: true),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title,
-                          style: context.tt.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: destructive ? t.ink(context) : null,
-                          ),
-                        ),
-                        if (subtitle != null) ...[
-                          const SizedBox(height: 2),
-                          Text(subtitle!, style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.3)),
-                        ],
-                      ],
+                  Text(
+                    title,
+                    style: context.tt.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: selected ? Colors.white : (destructive ? t.ink(context) : null),
                     ),
                   ),
-                  if (selected) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      width: 20,
-                      height: 20,
-                      decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-                      child: const AppIcon(AppIcons.check, size: 13, color: Colors.white),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: context.tt.bodySmall?.copyWith(
+                        color: selected ? Colors.white.withValues(alpha: 0.88) : context.cc.muted,
+                        height: 1.25,
+                      ),
                     ),
-                  ],
                 ],
               ),
             ),
-          ),
+            if (selected) ...[const SizedBox(width: 8), const AppIcon(AppIcons.check, size: 18, color: Colors.white)],
+          ],
         ),
       ),
     );
   }
 }
 
-/// Bottom sheet in the Figma style: lavender surface, rounded top, drag
-/// handle, 20px side padding. [children] are laid out with 10px gaps.
-Future<T?> showSoftSheet<T>(BuildContext context, {required Widget header, required List<Widget> children}) {
+/// The shell of every bottom sheet: a card that floats just off the edges,
+/// with a slim drag handle (Material's own takes 48px), only as tall as
+/// what's in it. Lifted above the keyboard when a field in it has focus.
+Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder}) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
-    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
-    // Lifted above the keyboard when a field in the sheet has focus.
-    builder: (ctx) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-      child: SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                header,
-                const SizedBox(height: 18),
-                for (final (i, c) in children.indexed) ...[if (i > 0) const SizedBox(height: 10), c],
-              ],
+    showDragHandle: false,
+    backgroundColor: Colors.transparent,
+    elevation: 0,
+    builder: (ctx) {
+      final keyboard = MediaQuery.viewInsetsOf(ctx).bottom;
+      final bar = MediaQuery.paddingOf(ctx).bottom;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(10, 0, 10, keyboard > 0 ? keyboard + 8 : (bar > 10 ? bar : 10)),
+        child: MediaQuery.removePadding(
+          context: ctx,
+          removeBottom: true,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+            child: Material(
+              color: ctx.cc.card,
+              borderRadius: BorderRadius.circular(30),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 32,
+                    height: 4,
+                    margin: const EdgeInsets.only(top: 8, bottom: 12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(ctx).bottomSheetTheme.dragHandleColor,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  Flexible(child: Builder(builder: builder)),
+                ],
+              ),
             ),
           ),
+        ),
+      );
+    },
+  );
+}
+
+/// [showAppSheet] with a [header] over [children], 8px apart.
+Future<T?> showSoftSheet<T>(BuildContext context, {required Widget header, required List<Widget> children}) {
+  return showAppSheet<T>(
+    context,
+    builder: (_) => SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            const SizedBox(height: 14),
+            for (final (i, c) in children.indexed) ...[if (i > 0) const SizedBox(height: 8), c],
+          ],
         ),
       ),
     ),

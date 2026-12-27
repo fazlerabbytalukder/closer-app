@@ -58,7 +58,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                   length: ctrl.text.characters.length,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
               const _Label('Emoji'),
               Wrap(
                 spacing: 8,
@@ -68,8 +68,12 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                     _EmojiChoice(emoji: e, selected: emoji == e, onTap: () => setD(() => emoji = e)),
                 ],
               ),
-              const SizedBox(height: 22),
-              PillButton(label: 'Save list', onPressed: () => Navigator.pop(ctx, (ctrl.text.trim(), emoji))),
+              const SizedBox(height: 14),
+              PillButton(
+                label: 'Save list',
+                height: 50,
+                onPressed: () => Navigator.pop(ctx, (ctrl.text.trim(), emoji)),
+              ),
               if (existing != null) ...[
                 const SizedBox(height: 4),
                 TextButton(
@@ -986,40 +990,33 @@ class _Choice extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          boxShadow: _dark(context) || selected ? null : softCardShadow,
-        ),
-        child: Material(
-          color: selected ? Brand.royal : context.cc.card,
-          shape: const StadiumBorder(),
-          child: InkWell(
-            customBorder: const StadiumBorder(),
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-              child: Row(
-                mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (leading case final l?) ...[
-                    IconTheme.merge(
-                      data: IconThemeData(color: fg, size: 18),
-                      child: l,
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
-                    ),
+      child: Material(
+        color: selected ? Brand.royal : choiceGround(context),
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 45),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            child: Row(
+              mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                if (leading case final l?) ...[
+                  IconTheme.merge(
+                    data: IconThemeData(color: fg, size: 18),
+                    child: l,
                   ),
+                  const SizedBox(width: 6),
                 ],
-              ),
+                Flexible(
+                  child: FitText(
+                    label,
+                    style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -1133,7 +1130,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
           onSubmitted: (_) => _save(),
         ),
         if (widget.lists.length > 1) ...[
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
           const _Label('List'),
           SizedBox(
             height: 46,
@@ -1155,11 +1152,12 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
             ),
           ),
         ],
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
         const _Label('Who’s on it?'),
         Row(
           children: [
             Expanded(
+              flex: 4,
               child: _Choice(
                 expand: true,
                 leading: const AppIcon(AppIcons.personFilled),
@@ -1170,6 +1168,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
             ),
             const SizedBox(width: 8),
             Expanded(
+              flex: 6,
               child: _Choice(
                 expand: true,
                 leading: const AppIcon(AppIcons.favoriteFilled),
@@ -1180,6 +1179,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
             ),
             const SizedBox(width: 8),
             Expanded(
+              flex: 5,
               child: _Choice(
                 expand: true,
                 leading: const AppIcon(AppIcons.peopleAlt),
@@ -1190,7 +1190,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
             ),
           ],
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
         const _Label('When?'),
         Wrap(
           spacing: 8,
@@ -1211,8 +1211,8 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
             ),
           ],
         ),
-        const SizedBox(height: 24),
-        PillButton(label: e == null ? 'Add task' : 'Save', loading: _busy, onPressed: _save),
+        const SizedBox(height: 14),
+        PillButton(label: e == null ? 'Add task' : 'Save', height: 50, loading: _busy, onPressed: _save),
         if (e != null) ...[
           const SizedBox(height: 4),
           TextButton.icon(
