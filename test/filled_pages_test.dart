@@ -117,7 +117,9 @@ void main() {
   });
 
   final now = DateTime.now();
-  DateTime ago(int d, [int h = 0]) => now.subtract(Duration(days: d, hours: h));
+  // Calendar days: 800 times 24 hours can end a day off where clocks change.
+  DateTime ago(int d, [int h = 0]) =>
+      DateTime(now.year, now.month, now.day - d, now.hour, now.minute, now.second).subtract(Duration(hours: h));
   final since = ago(140);
   const q = [
     GameQuestion(
@@ -312,7 +314,7 @@ void main() {
   final nights = [
     for (var i = 0; i < 5; i++)
       Goodnight(
-        night: dayKey(ago(i)),
+        night: Goodnight.keyFor(ago(i)),
         entries: {
           'them': GoodnightEntry(
             message: 'Sleep well, see you in my dreams',
