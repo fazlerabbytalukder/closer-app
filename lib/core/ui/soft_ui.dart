@@ -1256,9 +1256,11 @@ class SoftOptionTile extends StatelessWidget {
 /// The shell of every bottom sheet: a card that floats just off the edges,
 /// with a slim drag handle (Material's own takes 48px), only as tall as
 /// what's in it. Lifted above the keyboard when a field in it has focus.
+/// Shown over the whole app: opened from a tab, it covers the dock too.
 Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder}) {
   return showModalBottomSheet<T>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     showDragHandle: false,
     backgroundColor: Colors.transparent,

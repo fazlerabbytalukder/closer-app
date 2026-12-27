@@ -302,10 +302,10 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
               ..._stickerPacks.skip(1),
             ]) ...[
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: Space.s),
+                padding: const EdgeInsets.only(top: 6, bottom: 2),
                 child: Row(
                   children: [
-                    Text(name, style: ctx.tt.titleSmall),
+                    Text(name, style: ctx.tt.labelMedium?.copyWith(color: ctx.cc.muted)),
                     if (isPlus && !plus) ...[
                       const SizedBox(width: 6),
                       const AppIcon(AppIcons.workspacePremiumFilled, size: 16, color: Brand.amber),
@@ -313,30 +313,37 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                   ],
                 ),
               ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final e in list)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        if (isPlus && !plus) {
-                          Navigator.pop(ctx);
-                          unawaited(context.push('/paywall?from=stickers'));
-                          return;
-                        }
-                        Navigator.pop(ctx, e);
-                      },
-                      child: Opacity(
-                        opacity: isPlus && !plus ? 0.45 : 1,
-                        child: Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Text(e, style: const TextStyle(fontSize: 32)),
+              LayoutBuilder(
+                builder: (_, box) {
+                  // A pack is 8 stickers: one row where that leaves room to tap.
+                  final perRow = box.maxWidth >= 8 * 42 ? 8 : 4;
+                  return Wrap(
+                    children: [
+                      for (final e in list)
+                        InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            if (isPlus && !plus) {
+                              Navigator.pop(ctx);
+                              unawaited(context.push('/paywall?from=stickers'));
+                              return;
+                            }
+                            Navigator.pop(ctx, e);
+                          },
+                          child: Opacity(
+                            opacity: isPlus && !plus ? 0.45 : 1,
+                            child: SizedBox(
+                              width: (box.maxWidth / perRow).floorToDouble(),
+                              height: 48,
+                              child: Center(
+                                child: Text(e, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 30)),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                ],
+                    ],
+                  );
+                },
               ),
             ],
           ],

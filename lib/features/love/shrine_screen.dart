@@ -1102,9 +1102,10 @@ class _MemoryPicker extends ConsumerWidget {
         .where((i) => i.saveToMemories && i.thumbPath != null && !exclude.contains(i.id))
         .toList();
     return SafeArea(
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.5,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.5),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
@@ -1115,11 +1116,12 @@ class _MemoryPicker extends ConsumerWidget {
                 subtitle: 'Pick one you sent each other',
               ),
             ),
-            Expanded(
+            Flexible(
               child: items.isEmpty
                   ? const EmptyState(emoji: '📸', title: 'No memories yet')
                   : GridView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shrinkWrap: true,
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 3,
                         mainAxisSpacing: 8,
