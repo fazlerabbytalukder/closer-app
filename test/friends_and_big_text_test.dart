@@ -442,12 +442,16 @@ void main() {
     }
 
     testWidgets('every question pack can be seen', (tester) async {
-      await _open(tester, const QuestionPacksScreen(), width: 360, height: 640);
-      expect(tester.getRect(find.text('Best friends')).bottom, lessThan(640 - 24));
-      await _close(tester);
-      await _open(tester, const QuestionPacksScreen());
-      expect(tester.getRect(find.byType(PeekingMascots)).bottom, 914);
-      await _close(tester);
+      for (final text in [TextScaler.noScaling, _PhoneText.largest]) {
+        await _open(tester, const QuestionScreen(choosePack: true), width: 360, height: 640, text: text);
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.takeException(), isNull);
+        expect(find.text('Question packs'), findsOneWidget);
+        await tester.ensureVisible(find.text('Best friends'));
+        await tester.pump();
+        expect(tester.getRect(find.text('Best friends')).bottom, lessThan(640 - 24));
+        await _close(tester);
+      }
     });
 
     testWidgets('the wishlist button covers nothing', (tester) async {

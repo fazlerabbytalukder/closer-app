@@ -94,7 +94,7 @@ abstract final class AppIcons {
   static const heartBroken = IconData(0xea9e, fontFamily: 'IconsaxLinear');
   static const help = IconData(0xe96a, fontFamily: 'CocoLine');
   static const hideImage = IconData(0xea71, fontFamily: 'IconsaxLinear');
-  static const history = IconData(0xe96d, fontFamily: 'CocoLine');
+  static const history = IconData(0xf47f, fontFamily: 'FluentRegular');
   static const home = IconData(0xe940, fontFamily: 'CocoLine');
   static const homeFilled = IconData(0xe940, fontFamily: 'CocoBold');
   static const hourglassBottom = IconData(0xef72, fontFamily: 'FluentRegular');
@@ -278,6 +278,7 @@ abstract final class AppIcons {
     'FluentRegular:61292': IconData(0xef6c, fontFamily: 'FluentFilled'),
     'FluentRegular:61296': IconData(0xef70, fontFamily: 'FluentFilled'),
     'FluentRegular:61298': IconData(0xef72, fontFamily: 'FluentFilled'),
+    'FluentRegular:62591': IconData(0xf486, fontFamily: 'FluentFilled'),
     'FluentRegular:62576': IconData(0xf474, fontFamily: 'FluentFilled'),
     'FluentRegular:62674': IconData(0xf4dc, fontFamily: 'FluentFilled'),
     'FluentRegular:63359': IconData(0xf797, fontFamily: 'FluentFilled'),

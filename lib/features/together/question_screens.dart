@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
@@ -36,7 +37,10 @@ String questionJourney(DailyQuestion q, {bool short = false}) {
 }
 
 class QuestionScreen extends ConsumerStatefulWidget {
-  const QuestionScreen({super.key});
+  const QuestionScreen({super.key, this.choosePack = false});
+
+  /// Opens with the pack picker up (from "your partner wants to try Spicy").
+  final bool choosePack;
 
   @override
   ConsumerState<QuestionScreen> createState() => _QuestionScreenState();
@@ -49,6 +53,15 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
 
   /// Changing a locked-in answer (allowed until the partner answers too).
   bool _editing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.choosePack) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(showQuestionPacks(context));
+    });
+  }
 
   @override
   void dispose() {
@@ -108,10 +121,14 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
             VioletPageHeader(
               title: '${pack.emoji} ${pack.title}',
               actions: [
-                HeaderIconButton(icon: AppIcons.style, tooltip: 'Question packs', onTap: () => context.push('/packs')),
+                HeaderIconButton(
+                  icon: AppIcons.tune,
+                  tooltip: 'Change question pack',
+                  onTap: () => showQuestionPacks(context),
+                ),
                 HeaderIconButton(
                   icon: AppIcons.history,
-                  tooltip: 'History',
+                  tooltip: 'Past questions',
                   onTap: () => context.push('/question/history'),
                 ),
               ],
@@ -638,9 +655,13 @@ class _LoadOlderQuestionsState extends ConsumerState<_LoadOlderQuestions> {
   );
 }
 
+/// Picks what kind of questions the pair gets, over the page it's opened from.
+Future<void> showQuestionPacks(BuildContext context) =>
+    showAppSheet<void>(context, builder: (_) => const _QuestionPacksSheet());
+
 /// Pack picker (Plus). Spicy requires the 18+ confirmation.
-class QuestionPacksScreen extends ConsumerWidget {
-  const QuestionPacksScreen({super.key});
+class _QuestionPacksSheet extends ConsumerWidget {
+  const _QuestionPacksSheet();
 
   /// Outline icon and colour per pack (Figma "question packs screen").
   static (IconData, SoftTone) _look(String id) => switch (id) {
@@ -665,7 +686,6 @@ class QuestionPacksScreen extends ConsumerWidget {
     final partnerName = ref.watch(partnerNameProvider);
     final packs = questionPacks.where((p) => p.modes.contains(mode)).toList();
     final current = packs.any((p) => p.id == picked) ? picked : ref.watch(todayQuestionProvider).value?.packId;
-    final dark = Theme.of(context).brightness == Brightness.dark;
 
     Future<void> choose(QuestionPack p, {required bool locked}) async {
       if (locked) {
@@ -704,60 +724,48 @@ class QuestionPacksScreen extends ConsumerWidget {
         });
         return;
       }
+      final today = ref.read(todayQuestionProvider).value;
       final done = await runAction(context, () => ref.read(backendProvider).setQuestionPack(p.id));
       if (done && context.mounted) {
         // Today's question switches too if neither of them has answered it yet.
-        showToast(context, '${p.title} pack selected');
-        context.pop();
+        final later = today != null && today.answeredBy.isNotEmpty && today.packId != p.id;
+        showToast(context, later ? '${p.title} starts with your next question' : '${p.title} pack selected');
+        Navigator.pop(context);
       }
     }
 
-    return Scaffold(
-      body: Column(
+    return SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PlainPageHeader(title: 'Question packs'),
-          Expanded(
-            child: CustomScrollView(
-              slivers: [
-                // All packs in one white card, split by hairlines.
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                  sliver: SliverToBoxAdapter(
-                    child: Container(
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        color: context.cc.card,
-                        borderRadius: BorderRadius.circular(26),
-                        boxShadow: dark ? null : softCardShadow,
-                      ),
-                      child: Material(
-                        type: MaterialType.transparency,
-                        child: Column(
-                          children: [
-                            for (final (i, p) in packs.indexed) ...[
-                              if (i > 0) Divider(height: 1, color: context.cs.outlineVariant.withValues(alpha: 0.5)),
-                              _PackRow(
-                                pack: p,
-                                look: _look(p.id),
-                                selected: current == p.id,
-                                progress: pair?.packProgress(p.id, perYear: p.questions.length),
-                                locked: p.plus && !plus,
-                                onTap: () => choose(p, locked: p.plus && !plus),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: SoftSheetHeader(
+              icon: AppIcon(AppIcons.tune),
+              title: 'Question packs',
+              subtitle: 'What kind of questions you two get',
+            ),
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(10, 0, 10, 14),
+              child: Column(
+                children: [
+                  for (final (i, p) in packs.indexed) ...[
+                    if (i > 0) const SizedBox(height: 4),
+                    _PackRow(
+                      pack: p,
+                      look: _look(p.id),
+                      selected: current == p.id,
+                      progress: pair?.packProgress(p.id, perYear: p.questions.length),
+                      locked: p.plus && !plus,
+                      onTap: () => choose(p, locked: p.plus && !plus),
                     ),
-                  ),
-                ),
-                // At the bottom of the screen, or after the last pack when
-                // the packs need all the room.
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: Align(alignment: Alignment.bottomCenter, child: PeekingMascots()),
-                ),
-              ],
+                  ],
+                ],
+              ),
             ),
           ),
         ],
@@ -793,87 +801,92 @@ class _PackRow extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 16, 16, 16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              IconTile(icon: icon, tone: tone, size: 48, filled: true),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(child: Text(pack.title, style: context.tt.titleMedium?.copyWith(fontSize: 18))),
-                        if (pack.adultsOnly) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: SoftTone.pink.fill(context),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              '18+',
-                              style: context.tt.labelSmall?.copyWith(
-                                color: SoftTone.pink.ink(context),
-                                fontWeight: FontWeight.w700,
+      child: Material(
+        color: selected ? SoftTone.violet.fill(context) : Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconTile(icon: icon, tone: tone, size: 48, filled: true),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(child: Text(pack.title, style: context.tt.titleMedium?.copyWith(fontSize: 18))),
+                          if (pack.adultsOnly) ...[
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: SoftTone.pink.fill(context),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '18+',
+                                style: context.tt.labelSmall?.copyWith(
+                                  color: SoftTone.pink.ink(context),
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                          ),
+                          ],
                         ],
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      pack.description,
-                      style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.35),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: SoftTone.violet.fill(context),
-                        borderRadius: BorderRadius.circular(999),
                       ),
-                      child: Text(switch (progress) {
-                        null => '${pack.questions.length} questions',
-                        (day: final d, year: 1) => 'Day $d of ${pack.questions.length}',
-                        (day: final d, year: final y) => 'Year $y · Day $d of ${pack.questions.length}',
-                      }, style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: selected
-                    ? Container(
-                        width: 20,
-                        height: 20,
-                        decoration: const BoxDecoration(color: Brand.royal, shape: BoxShape.circle),
-                        child: const AppIcon(AppIcons.check, size: 13, color: Colors.white),
-                      )
-                    : locked
-                    ? Transform.rotate(
-                        angle: math.pi / 12,
-                        child: const AppIcon(AppIcons.workspacePremiumFilled, color: Brand.amber),
-                      )
-                    : Container(
-                        width: 20,
-                        height: 20,
+                      const SizedBox(height: 2),
+                      Text(
+                        pack.description,
+                        style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.35),
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFC9BDF5), width: 1.6),
+                          color: selected ? context.cc.card : SoftTone.violet.fill(context),
+                          borderRadius: BorderRadius.circular(999),
                         ),
+                        child: Text(switch (progress) {
+                          null => '${pack.questions.length} questions',
+                          (day: final d, year: 1) => 'Day $d of ${pack.questions.length}',
+                          (day: final d, year: final y) => 'Year $y · Day $d of ${pack.questions.length}',
+                        }, style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
                       ),
-              ),
-            ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: selected
+                      ? Container(
+                          width: 20,
+                          height: 20,
+                          decoration: const BoxDecoration(color: Brand.royal, shape: BoxShape.circle),
+                          child: const AppIcon(AppIcons.check, size: 13, color: Colors.white),
+                        )
+                      : locked
+                      ? Transform.rotate(
+                          angle: math.pi / 12,
+                          child: const AppIcon(AppIcons.workspacePremiumFilled, color: Brand.amber),
+                        )
+                      : Container(
+                          width: 20,
+                          height: 20,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFFC9BDF5), width: 1.6),
+                          ),
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

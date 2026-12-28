@@ -223,29 +223,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootKey,
         builder: (_, _) => const QuestionHistoryScreen(),
       ),
-      GoRoute(path: '/packs', parentNavigatorKey: _rootKey, builder: (_, _) => const QuestionPacksScreen()),
+      // Where the server's "wants to try Spicy" notification leads.
+      GoRoute(path: '/packs', parentNavigatorKey: _rootKey, builder: (_, _) => const QuestionScreen(choosePack: true)),
       GoRoute(path: '/games', parentNavigatorKey: _rootKey, builder: (_, _) => const GamesScreen()),
       // Before /games/:id, which would match these too.
-      GoRoute(
-        path: '/games/questions',
-        parentNavigatorKey: _rootKey,
-        builder: (_, _) => const MyQuestionsScreen(),
-      ),
-      GoRoute(
-        path: '/games/questions/new',
-        parentNavigatorKey: _rootKey,
-        builder: (_, _) => const MyQuestionEditor(),
-      ),
+      GoRoute(path: '/games/questions', parentNavigatorKey: _rootKey, builder: (_, _) => const MyQuestionsScreen()),
+      GoRoute(path: '/games/questions/new', parentNavigatorKey: _rootKey, builder: (_, _) => const MyQuestionEditor()),
       GoRoute(
         path: '/games/questions/:qid',
         parentNavigatorKey: _rootKey,
         builder: (_, s) => MyQuestionEditor(questionId: s.pathParameters['qid']),
       ),
-      GoRoute(
-        path: '/games/schedule',
-        parentNavigatorKey: _rootKey,
-        builder: (_, _) => const GameScheduleScreen(),
-      ),
+      GoRoute(path: '/games/schedule', parentNavigatorKey: _rootKey, builder: (_, _) => const GameScheduleScreen()),
       GoRoute(
         path: '/games/:id',
         parentNavigatorKey: _rootKey,
