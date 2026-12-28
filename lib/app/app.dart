@@ -114,12 +114,18 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
         );
         return;
       }
-      // Let the redirect settle first on cold start.
-      Future<void>.delayed(const Duration(milliseconds: 400), () {
-        // Already in the chat: don't stack a second copy on top of it.
-        if (route == '/chat' && ChatScreen.isOpen) return;
-        unawaited(router.push(route));
-      });
+      // On a cold start the redirect sends every route back to the splash
+      // while sign-in loads, so a slow one ended on Home instead.
+      final starting = !_leftSplash(router);
+      unawaited(
+        _pastSplash(router).then((_) {
+          // The app opens there by itself.
+          if (starting && route == '/home') return;
+          // Already in the chat: don't stack a second copy on top of it.
+          if (route == '/chat' && ChatScreen.isOpen) return;
+          unawaited(router.push(route));
+        }),
+      );
     }
 
     final widgetUri = await WidgetBridge.initialLaunchUri();
@@ -182,11 +188,15 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     }
   }
 
+  /// Empty before the router has shown anything.
+  static bool _leftSplash(GoRouter router) =>
+      !const {'', '/splash'}.contains(router.routerDelegate.currentConfiguration.uri.path);
+
   /// Completes once the router shows a real screen (not the launch splash),
   /// plus a beat for the redirect to settle; gives up waiting after 20 s.
   static Future<void> _pastSplash(GoRouter router) async {
     final delegate = router.routerDelegate;
-    bool ready() => delegate.currentConfiguration.uri.path != '/splash';
+    bool ready() => _leftSplash(router);
     if (!ready()) {
       final done = Completer<void>();
       void check() {
