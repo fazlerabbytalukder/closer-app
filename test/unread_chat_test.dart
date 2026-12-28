@@ -26,7 +26,7 @@ void main() {
     );
     addTearDown(container.dispose);
     final sub = container.listen(unreadChatProvider, (_, _) {});
-    Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 20));
+    Future<void> settle() => Future<void>.delayed(const Duration(milliseconds: 100));
     await settle();
     expect(container.read(messagesProvider).value, hasLength(3));
     expect(sub.read(), 0);

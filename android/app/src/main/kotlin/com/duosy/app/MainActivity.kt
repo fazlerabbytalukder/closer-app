@@ -26,11 +26,23 @@ class MainActivity : FlutterActivity() {
     private var proximityLock: PowerManager.WakeLock? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Android closed the app in the background and is bringing it back:
+        // the intent is the one it was first opened with. An old widget or
+        // notification tap would open its page again, so forget it.
+        if (savedInstanceState != null) {
+            intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClass(this, javaClass)
+        }
         super.onCreate(savedInstanceState)
         // Keep the periodic + midnight widget refresh armed (idempotent, KEEP policy).
         WidgetRefreshWorker.schedule(this)
         ensureCallChannel()
         refreshInsetsAfterKeyboard()
+    }
+
+    /** A tap that comes before the app is up is read from the intent. */
+    override fun onNewIntent(intent: Intent) {
+        setIntent(intent)
+        super.onNewIntent(intent)
     }
 
     /**

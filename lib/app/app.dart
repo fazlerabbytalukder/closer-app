@@ -99,6 +99,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
   /// go_router (plan 5.3 step 7, section 13).
   Future<void> _wireLinks() async {
     final router = ref.read(routerProvider);
+    final opening = <String>{};
     void open(String link) {
       // Notifications made on the phone carry closer:// links (as the
       // widget does), not routes: pushing one as it is opened an error page.
@@ -117,8 +118,12 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       // On a cold start the redirect sends every route back to the splash
       // while sign-in loads, so a slow one ended on Home instead.
       final starting = !_leftSplash(router);
+      // One tap can arrive from more than one plugin. Pushed at the same
+      // moment, the copies cancelled each other and nothing opened.
+      if (!opening.add(route)) return;
       unawaited(
         _pastSplash(router).then((_) {
+          Timer(const Duration(milliseconds: 500), () => opening.remove(route));
           // The app opens there by itself.
           if (starting && route == '/home') return;
           // Already in the chat: don't stack a second copy on top of it.
@@ -197,17 +202,22 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
   static Future<void> _pastSplash(GoRouter router) async {
     final delegate = router.routerDelegate;
     bool ready() => _leftSplash(router);
-    if (!ready()) {
-      final done = Completer<void>();
-      void check() {
-        if (ready() && !done.isCompleted) done.complete();
-      }
+    final waited = Stopwatch()..start();
+    const limit = Duration(seconds: 20);
+    do {
+      if (!ready()) {
+        final done = Completer<void>();
+        void check() {
+          if (ready() && !done.isCompleted) done.complete();
+        }
 
-      delegate.addListener(check);
-      await done.future.timeout(const Duration(seconds: 20), onTimeout: () {});
-      delegate.removeListener(check);
-    }
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+        delegate.addListener(check);
+        await done.future.timeout(limit - waited.elapsed, onTimeout: () {});
+        delegate.removeListener(check);
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      // Again if it went back to the splash meanwhile.
+    } while (!ready() && waited.elapsed < limit);
   }
 
   /// Answers from the phone's incoming-call screen (and its ongoing-call

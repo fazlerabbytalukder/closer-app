@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/app/shell.dart';
 import 'package:closer_app/core/models/models.dart';
@@ -73,7 +75,12 @@ const _postPairRoutes = {'/paired', '/widget-tutorial', '/notifications-permissi
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
-  void bump(Object? _, Object? _) => refresh.value++;
+  // A beat later, not at once: when sign-in came through, the profile was
+  // still the one for "nobody", so the redirect showed the sign-in page for a
+  // moment on every launch (and a link opened just then was lost).
+  void bump(Object? _, Object? _) => scheduleMicrotask(() {
+    if (ref.mounted) refresh.value++;
+  });
   ref
     ..listen(authUidProvider, bump)
     ..listen(meProvider, bump)
