@@ -640,26 +640,18 @@ void main() {
   testWidgets('big text: the widget gallery has whole names and lines', (tester) async {
     for (final (width, text) in [(360.0, 1.0), (360.0, 1.3), (320.0, 1.5)]) {
       await open(tester, const WidgetsScreen(), width: width, height: 3600, text: text);
-      final cards = find.byWidgetPredicate((w) => '${w.runtimeType}' == '_WidgetCard');
-      expect(cards, findsNWidgets(4));
-      expect(_broken(tester, cards), isEmpty, reason: '$width, $text');
+      final tiles = find.byWidgetPredicate((w) => '${w.runtimeType}' == '_TileView');
+      expect(tiles, findsNWidgets(4));
+      expect(_broken(tester, tiles), isEmpty, reason: '$width, $text');
       expect(_squeezed(tester), isEmpty, reason: '$width, $text');
-      for (final t in [
-        'Countdown',
-        'Always with me',
-        '$_name’s latest photo, note or doodle',
-        'Days until you’re together',
-        'Your shared plant and streak',
-        'A memory, a sweet line, time apart',
-        '9\u00A0days since we met',
-      ]) {
+      for (final t in ['$_name, on your home\u00A0screen', 'Love photo', 'Countdown', 'Love plant', 'Always with me']) {
         expect(_cut(tester, find.text(t)), isFalse, reason: '$t at $width, $text');
       }
-      // Side by side they're as high as each other; one in a row on the
-      // smallest phone with the biggest text.
-      final (first, second) = (tester.getRect(cards.at(0)), tester.getRect(cards.at(1)));
-      expect(first.top == second.top, width == 360, reason: '$width, $text');
-      if (width == 360) expect(first.height, second.height);
+      // The countdown sits beside the photo, and the photo ends level with the
+      // plant; one under the other on the smallest phone with the biggest text.
+      final [photo, countdown, plant, _] = [for (var i = 0; i < 4; i++) tester.getRect(tiles.at(i))];
+      expect(photo.top == countdown.top, width == 360, reason: '$width, $text');
+      if (width == 360) expect(photo.bottom, moreOrLessEquals(plant.bottom, epsilon: 0.1));
       await close(tester);
     }
   });

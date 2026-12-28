@@ -1,13 +1,9 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
-import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
-import 'package:closer_app/core/ui/app_icon.dart';
-import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/plant_art.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Which widget a palette is for: a theme gives each its own tile colour.
@@ -486,9 +482,13 @@ class WidgetPreviewBox extends StatelessWidget {
 
 /// Partner photo widget (small), as PartnerPhotoWidget.kt draws it.
 class PhotoWidgetPreview extends ConsumerWidget {
-  const PhotoWidgetPreview({required this.themeId, super.key});
+  const PhotoWidgetPreview({required this.themeId, super.key, this.size = WidgetPreviewBox.small});
 
   final String themeId;
+
+  /// The box it is drawn for. A tall one is laid out wider than the small
+  /// widget, so its words and corners don't grow far past those beside it.
+  final Size size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -500,6 +500,7 @@ class PhotoWidgetPreview extends ConsumerWidget {
     final image = ref.watch(imageUrlProvider(latest?.thumbPath)).value;
     final friends = ref.watch(pairModeProvider) == PairMode.friends;
     return WidgetPreviewBox(
+      size: size * ((size.height > size.width ? 170 : 130) / size.shortestSide),
       child: WidgetFrame(
         palette: p,
         padding: latest == null ? 11 : 0,
@@ -532,9 +533,13 @@ class PhotoWidgetPreview extends ConsumerWidget {
 
 /// Countdown widget (small), as CountdownWidget.kt draws it.
 class CountdownWidgetPreview extends ConsumerWidget {
-  const CountdownWidgetPreview({required this.themeId, super.key});
+  const CountdownWidgetPreview({required this.themeId, super.key, this.size = WidgetPreviewBox.small});
 
   final String themeId;
+
+  /// The box it is drawn for: laid out as high or low as that, for a widget
+  /// 130 on its shorter side.
+  final Size size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -544,6 +549,7 @@ class CountdownWidgetPreview extends ConsumerWidget {
     final days = c?.daysLeft(DateTime.now());
     final corner = ref.watch(pairModeProvider) == PairMode.friends ? '🎉' : '💕';
     return WidgetPreviewBox(
+      size: size * (130 / size.shortestSide),
       child: WidgetFrame(
         palette: p,
         child: c == null
@@ -596,9 +602,13 @@ class CountdownWidgetPreview extends ConsumerWidget {
 
 /// Plant widget (small), as PlantWidget.kt draws it.
 class PlantWidgetPreview extends ConsumerWidget {
-  const PlantWidgetPreview({required this.themeId, super.key});
+  const PlantWidgetPreview({required this.themeId, super.key, this.size = WidgetPreviewBox.small});
 
   final String themeId;
+
+  /// The box it is drawn for: laid out as high or low as that, for a widget
+  /// 130 on its shorter side.
+  final Size size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -606,6 +616,7 @@ class PlantWidgetPreview extends ConsumerWidget {
     final pair = ref.watch(pairProvider).value;
     final streak = pair?.streak.count ?? 0;
     return WidgetPreviewBox(
+      size: size * (130 / size.shortestSide),
       child: WidgetFrame(
         palette: p,
         padding: 9,
@@ -623,138 +634,6 @@ class PlantWidgetPreview extends ConsumerWidget {
             WidgetChip(streak > 0 ? '🔥 $streak' : '🌱 Day 1', palette: p, fontSize: 12),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// "Always with me" widget (small) without a photo, as AlwaysWithMeWidget.kt
-/// draws it.
-class AlwaysSmallPreview extends ConsumerWidget {
-  const AlwaysSmallPreview({required this.themeId, super.key});
-
-  final String themeId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = paletteFor(themeId, WidgetTile.always);
-    final mode = ref.watch(pairModeProvider);
-    return WidgetPreviewBox(
-      child: WidgetFrame(
-        palette: p,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            WidgetBadge(mode.emoji, palette: p),
-            const Spacer(),
-            WidgetSinceText(
-              AlwaysWithMe.sinceLabel(ref.watch(pairProvider).value?.lastMetAt, DateTime.now(), mode: mode),
-              strong: p.text,
-              soft: p.muted,
-              fontSize: 18,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ------------------------------------------------------------ home mock-up
-
-/// A pretend phone home screen showing the widgets in a theme (plan F11).
-class FakeHomeScreen extends StatelessWidget {
-  const FakeHomeScreen({required this.themeId, super.key});
-
-  final String themeId;
-
-  @override
-  Widget build(BuildContext context) {
-    // Figma "widgets screen": lavender home screen, dark time + date on one
-    // line, and a frosted white dock with violet app icons on white tiles.
-    const ink = Color(0xFF1E1B3A);
-    const violet = Color(0xFF6A3DF0);
-    Widget app(IconData i) => Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(13),
-        boxShadow: const [BoxShadow(color: Color(0x1A6A3DF0), blurRadius: 8, offset: Offset(0, 3))],
-      ),
-      child: AppIcon(i, color: violet, size: 19),
-    );
-    final now = DateTime.now();
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 3),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFE2D6FF), Color(0xFFEBDCFD), Color(0xFFF6DCF3)],
-        ),
-        boxShadow: const [BoxShadow(color: Color(0x2E6A3DF0), blurRadius: 26, offset: Offset(0, 14), spreadRadius: -8)],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Status line: time and date.
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              children: [
-                Text(
-                  DateFormat(phoneUses24h ? 'H:mm' : 'h:mm').format(now),
-                  style: const TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 12),
-                ),
-                const SizedBox(width: 18),
-                Expanded(
-                  child: Text(
-                    DateFormat('EEEE, d MMMM').format(now),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 12),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(flex: 2, child: PhotoWidgetPreview(themeId: themeId)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  children: [
-                    CountdownWidgetPreview(themeId: themeId),
-                    const SizedBox(height: 12),
-                    PlantWidgetPreview(themeId: themeId),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                app(AppIcons.phone),
-                app(AppIcons.chatBubbleFilled),
-                app(AppIcons.cameraAlt),
-                app(AppIcons.musicNote),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

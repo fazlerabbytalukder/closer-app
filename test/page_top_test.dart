@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
@@ -57,6 +58,7 @@ Future<void> _open(
       overrides: [
         backendProvider.overrideWithValue(_NoBackend()),
         prefsProvider.overrideWithValue(prefs),
+        isPlusProvider.overrideWithValue(false),
         authUidProvider.overrideWith((_) => Stream.value('me')),
         pairIdProvider.overrideWithValue('p'),
         meProvider.overrideWith((_) => Stream.value(AppUser(uid: 'me', displayName: 'Istiak Ahmed', createdAt: since))),
@@ -175,11 +177,24 @@ void main() {
     });
   });
 
-  testWidgets('My widgets: the cards follow their title, with no empty band', (tester) async {
-    await _open(tester, const WidgetsScreen(), size: const Size(411, 2400));
-    final title = tester.getBottomLeft(find.text('Add a widget')).dy;
-    final cards = tester.getTopLeft(find.byWidgetPredicate((w) => '${w.runtimeType}' == '_WidgetCard').first);
-    expect(cards.dy - title, lessThan(40));
+  testWidgets('My widgets: the theme bar stays in view and never covers the end of the list', (tester) async {
+    await _open(tester, const WidgetsScreen(), size: const Size(360, 640));
+    expect(find.text('Theme').hitTestable(), findsOneWidget);
+    Finder button() => find.textContaining(RegExp('^(Use|Unlock) '));
+    expect(button(), findsNothing);
+    // Trying a theme on brings its button.
+    await tester.tap(find.bySemanticsLabel('Blush theme'));
+    await tester.pumpAndSettle();
+    expect(find.text('Use Blush on my widgets').hitTestable(), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Mint theme, Plus'));
+    await tester.pumpAndSettle();
+    expect(find.text('Unlock Mint with Plus').hitTestable(), findsOneWidget);
+
+    final list = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    list.jumpTo(list.maxScrollExtent);
+    await tester.pumpAndSettle();
+    expect(find.text('Always with me').last.hitTestable(), findsOneWidget);
+    expect(tester.getBottomLeft(find.byType(AdBanner)).dy, lessThan(tester.getTopLeft(find.text('Theme')).dy));
     await _close(tester);
   });
 
