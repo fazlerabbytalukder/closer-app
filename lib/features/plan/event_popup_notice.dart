@@ -5,6 +5,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/event_popups.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
+import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,7 +44,7 @@ class EventPopupNotice extends ConsumerWidget {
         borderRadius: BorderRadius.circular(22),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
-          onTap: () => unawaited(EventPopups.request()),
+          onTap: () => unawaited(allowEventPopups(context)),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
             child: Row(
@@ -82,16 +83,46 @@ Future<void> askForEventPopups(BuildContext context, WidgetRef ref, {bool alarm 
   if (await EventPopups.missing() == null || !context.mounted) return;
   unawaited(prefs.setBool(_askedKey, true));
   if (alarm) unawaited(prefs.setBool(_alarmAskedKey, true));
-  final ok = await showSoftDialog(
-    context,
-    icon: const AppIcon(AppIcons.alarm),
-    tone: SoftTone.yellow,
-    title: alarm ? 'See your alarm when it rings' : 'Never miss it',
-    body:
-        '${alarm ? 'It can open on your screen, even when your phone is locked, so you can turn it off or have it ring again later.' : 'When it’s time, Duosy can open it on your screen, even over other apps or when your phone is locked. No sound.'} '
-        'Find Duosy on the next page and turn on “Allow display over other apps”.',
-    ok: 'Open settings',
-  );
   // Not awaited: the form closes underneath meanwhile.
-  if (ok ?? false) unawaited(EventPopups.request());
+  unawaited(allowEventPopups(context, alarm: alarm));
+}
+
+/// Says what is missing and that the phone's Settings will open for it, then
+/// opens them: without a word it looks as if the app had closed. Back with
+/// that allowed, the same for the next one, if there is another.
+Future<void> allowEventPopups(BuildContext context, {bool alarm = false}) async {
+  // The page that asked may be gone by the time the user is back.
+  final app = Navigator.of(context, rootNavigator: true).context;
+  PopupNeed? before;
+  while (true) {
+    final need = await EventPopups.missing();
+    // All allowed, or not allowed this time: the card still offers it.
+    if (need == null || need == before || !app.mounted) return;
+    before = need;
+    final (title, body) = switch (need) {
+      PopupNeed.onTop => (
+        alarm ? 'See your alarm when it rings' : 'Never miss it',
+        '${alarm ? 'It can open on your screen, even when your phone is locked, so you can turn it off or have it ring again later.' : 'When it’s time, Duosy can open it on your screen, even over other apps or when your phone is locked. No sound.'} '
+            'Your phone’s Settings open next: find Duosy, turn on “Allow display over other apps”, then come back.',
+      ),
+      PopupNeed.exact => (
+        'Right on time',
+        'So your events open and ring on the minute. '
+            'Your phone’s Settings open next: turn on “Allow setting alarms and reminders” for Duosy, then come back.',
+      ),
+    };
+    final ok = await showSoftDialog(
+      app,
+      icon: const AppIcon(AppIcons.alarm),
+      tone: SoftTone.yellow,
+      title: title,
+      body: body,
+      ok: 'Open settings',
+    );
+    if (!(ok ?? false)) return;
+    if (!await EventPopups.openSettings(need)) {
+      if (app.mounted) showToast(app, 'Couldn’t open Settings. Open them yourself and look for Duosy under Apps.');
+      return;
+    }
+  }
 }

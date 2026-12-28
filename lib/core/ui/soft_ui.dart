@@ -1347,7 +1347,12 @@ Future<bool?> showSoftDialog(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SoftSheetHeader(icon: icon, title: title, subtitle: body, tone: tone, centered: true),
+            // Scrolls on a small phone with big text; the buttons stay.
+            Flexible(
+              child: SingleChildScrollView(
+                child: SoftSheetHeader(icon: icon, title: title, subtitle: body, tone: tone, centered: true),
+              ),
+            ),
             const SizedBox(height: 22),
             PillButton(
               label: ok,

@@ -110,6 +110,10 @@ abstract final class MomentPopups {
   /// "Display over other apps" is on for the app.
   static Future<bool> canOpenOnTop() => _call<bool>('canOpenOnTop').then((v) => v ?? true);
 
+  /// The user can turn that on at all: phones with little memory (Android Go)
+  /// refuse it to every app.
+  static Future<bool> canAskOnTop() => _call<bool>('canAskOnTop').then((v) => v ?? true);
+
   /// They may open on the minute (Android 12+ asks for "Alarms & reminders").
   static Future<bool> canBeExact() => _call<bool>('canBeExact').then((v) => v ?? true);
 

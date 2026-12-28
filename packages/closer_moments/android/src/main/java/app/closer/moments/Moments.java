@@ -1,11 +1,12 @@
 package app.closer.moments;
 
+import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
-import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -138,6 +139,16 @@ final class Moments {
         return Settings.canDrawOverlays(context);
     }
 
+    /**
+     * Whether the user can allow it at all. Phones with little memory
+     * (Android Go) refuse it to every app from Android 10 on: their settings
+     * page only says so and closes.
+     */
+    static boolean canAskOnTop(Context context) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                || !context.getSystemService(ActivityManager.class).isLowRamDevice();
+    }
+
     static boolean canBeExact(Context context) {
         return Build.VERSION.SDK_INT < Build.VERSION_CODES.S
                 || context.getSystemService(AlarmManager.class).canScheduleExactAlarms();
@@ -157,11 +168,18 @@ final class Moments {
                 || tryStart(context, new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM));
     }
 
+    /**
+     * From the app's own screen where there is one: the page then opens on top
+     * of the app, and Back always returns to it. Phones differ in what they
+     * throw for a page they lack, so anything means "try the next one".
+     */
     private static boolean tryStart(Context context, Intent intent) {
         try {
-            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
             return true;
-        } catch (ActivityNotFoundException | SecurityException e) {
+        } catch (RuntimeException e) {
+            Log.w(TAG, "settings page not opened: " + intent.getAction(), e);
             return false;
         }
     }

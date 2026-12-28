@@ -78,32 +78,36 @@ abstract final class EventPopups {
     PairMode mode = PairMode.couple,
   }) => MomentPopups.set(plan(events, now ?? DateTime.now(), h24: h24, mode: mode));
 
-  /// What to ask the user for next; null when pop-ups just work.
-  static Future<PopupNeed?> missing() async {
-    if (!await MomentPopups.canOpenOnTop()) return PopupNeed.onTop;
+  /// What to ask the user for next; null when pop-ups just work. Swapped in
+  /// tests.
+  static Future<PopupNeed?> Function() missing = _missing;
+
+  static Future<PopupNeed?> _missing() async {
+    if (!await MomentPopups.canOpenOnTop() && await MomentPopups.canAskOnTop()) return PopupNeed.onTop;
     if (!await MomentPopups.canBeExact()) return PopupNeed.exact;
     return null;
   }
 
-  /// Opens the settings page for what's missing, then (back in the app) the
-  /// next one if there is another.
-  static Future<void> request() async {
-    final need = await missing();
-    if (need == null) return;
-    if (need == PopupNeed.exact) {
-      await MomentPopups.openExactSettings();
-      return;
-    }
+  /// Opens the phone's settings page for [PopupNeed] and waits until the user
+  /// is back in the app; false when there's no such page. Swapped in tests.
+  static Future<bool> Function(PopupNeed need) openSettings = _openSettings;
+
+  static Future<bool> _openSettings(PopupNeed need) async {
     final back = Completer<void>();
     final listener = AppLifecycleListener(
       onResume: () {
         if (!back.isCompleted) back.complete();
       },
     );
-    if (await MomentPopups.openOnTopSettings()) {
-      await back.future;
-      if (await missing() == PopupNeed.exact) await MomentPopups.openExactSettings();
+    try {
+      final opened = switch (need) {
+        PopupNeed.onTop => await MomentPopups.openOnTopSettings(),
+        PopupNeed.exact => await MomentPopups.openExactSettings(),
+      };
+      if (opened) await back.future;
+      return opened;
+    } finally {
+      listener.dispose();
     }
-    listener.dispose();
   }
 }

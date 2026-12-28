@@ -1,5 +1,6 @@
 package app.closer.moments;
 
+import android.app.Activity;
 import android.content.Context;
 import android.text.format.DateFormat;
 
@@ -12,13 +13,18 @@ import java.util.List;
 import java.util.Map;
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
+import io.flutter.embedding.engine.plugins.activity.ActivityAware;
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding;
 import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
 
 /** Method channel "closer_moments" (see lib/closer_moments.dart). */
-public class CloserMomentsPlugin implements FlutterPlugin, MethodChannel.MethodCallHandler {
+public class CloserMomentsPlugin implements FlutterPlugin, ActivityAware, MethodChannel.MethodCallHandler {
     private MethodChannel channel;
     private Context context;
+
+    /** The app's screen, while there is one: settings open from it. */
+    private Activity activity;
 
     @Override
     public void onAttachedToEngine(@NonNull FlutterPluginBinding binding) {
@@ -32,6 +38,30 @@ public class CloserMomentsPlugin implements FlutterPlugin, MethodChannel.MethodC
         channel.setMethodCallHandler(null);
         channel = null;
         context = null;
+    }
+
+    @Override
+    public void onAttachedToActivity(@NonNull ActivityPluginBinding binding) {
+        activity = binding.getActivity();
+    }
+
+    @Override
+    public void onReattachedToActivityForConfigChanges(@NonNull ActivityPluginBinding binding) {
+        activity = binding.getActivity();
+    }
+
+    @Override
+    public void onDetachedFromActivityForConfigChanges() {
+        activity = null;
+    }
+
+    @Override
+    public void onDetachedFromActivity() {
+        activity = null;
+    }
+
+    private Context screen() {
+        return activity != null ? activity : context;
     }
 
     @Override
@@ -61,6 +91,9 @@ public class CloserMomentsPlugin implements FlutterPlugin, MethodChannel.MethodC
                 case "canOpenOnTop":
                     result.success(Moments.canOpenOnTop(context));
                     break;
+                case "canAskOnTop":
+                    result.success(Moments.canAskOnTop(context));
+                    break;
                 case "uses24Hour":
                     result.success(DateFormat.is24HourFormat(context));
                     break;
@@ -68,10 +101,10 @@ public class CloserMomentsPlugin implements FlutterPlugin, MethodChannel.MethodC
                     result.success(Moments.canBeExact(context));
                     break;
                 case "openOnTopSettings":
-                    result.success(Moments.openOnTopSettings(context));
+                    result.success(Moments.openOnTopSettings(screen()));
                     break;
                 case "openExactSettings":
-                    result.success(Moments.openExactSettings(context));
+                    result.success(Moments.openExactSettings(screen()));
                     break;
                 default:
                     result.notImplemented();
