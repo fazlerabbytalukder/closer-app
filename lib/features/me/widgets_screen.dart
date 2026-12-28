@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
@@ -46,18 +47,37 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
   /// What was on the home screen when last asked; null before the first answer.
   Set<String>? _known;
   late final AppLifecycleListener _lifecycle;
+  final _rechecks = <Timer>[];
 
   @override
   void initState() {
     super.initState();
     // Back from the launcher: a widget may have been added, or removed.
-    _lifecycle = AppLifecycleListener(onResume: () => ref.invalidate(installedReceiversProvider));
+    _lifecycle = AppLifecycleListener(onResume: _recheck);
   }
 
   @override
   void dispose() {
     _lifecycle.dispose();
+    _stopRechecks();
     super.dispose();
+  }
+
+  void _stopRechecks() {
+    for (final t in _rechecks) {
+      t.cancel();
+    }
+    _rechecks.clear();
+  }
+
+  /// Now, and twice more: a launcher keeps a removed widget for some seconds
+  /// while it offers to undo that.
+  void _recheck() {
+    _stopRechecks();
+    ref.invalidate(installedReceiversProvider);
+    for (final s in const [4, 12]) {
+      _rechecks.add(Timer(Duration(seconds: s), () => ref.invalidate(installedReceiversProvider)));
+    }
   }
 
   @override
@@ -83,6 +103,8 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
 
     Future<void> open(_GalleryTile t) async {
       HapticFeedback.selectionClick().ignore();
+      final there = await ref.refresh(installedReceiversProvider.future);
+      if (!context.mounted) return;
       final choice = await showWidgetSizes(
         context,
         tile: t.tile,
@@ -91,7 +113,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
         sizes: t.sizes,
         themeId: shown,
         canPin: canPin,
-        added: installed.contains(t.receiver),
+        added: there.contains(t.receiver),
       );
       if (choice == WidgetSheetChoice.add) await WidgetBridge.requestPin(t.receiver);
       if (choice == WidgetSheetChoice.setLastMet && context.mounted) await context.push('/always');
@@ -99,7 +121,8 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
 
     Future<void> add(_GalleryTile t) async {
       // There already, or only by hand: the sheet says so.
-      if (!canPin || installed.contains(t.receiver)) return await open(t);
+      final there = await ref.refresh(installedReceiversProvider.future);
+      if (!canPin || there.contains(t.receiver)) return await open(t);
       HapticFeedback.selectionClick().ignore();
       await WidgetBridge.requestPin(t.receiver);
     }

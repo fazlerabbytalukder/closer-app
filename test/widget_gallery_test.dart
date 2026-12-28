@@ -121,6 +121,24 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a removed widget loses its mark, also when the launcher lets go of it late', (tester) async {
+    installed = {WidgetReceivers.plant};
+    await open(tester);
+    tester.binding
+      ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
+      ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(find.text('Added'), findsOneWidget);
+    // The launcher's "Undo" is gone.
+    installed = {};
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Added'), findsNothing);
+    expect(find.bySemanticsLabel('Add Love plant'), findsOneWidget);
+    expect(find.textContaining('is on your home screen'), findsNothing);
+    await close(tester);
+  });
+
   testWidgets('a widget shows its own sizes', (tester) async {
     await open(tester);
     for (final (label, sizes, first) in [
