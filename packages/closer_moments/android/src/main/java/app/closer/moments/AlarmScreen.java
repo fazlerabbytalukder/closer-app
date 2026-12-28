@@ -5,6 +5,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.text.SpannableString;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
@@ -103,34 +104,49 @@ final class AlarmScreen {
     View build() {
         boolean ringing = state == State.RINGING;
         TextView label = look.text(label(), state == State.SET ? 20 : 17, PINK, Look.BOLD);
-        // A sideways phone: what it's for has to be in sight at once.
-        boolean low = activity.getResources().getDisplayMetrics().heightPixels < look.dp(480);
+        boolean choices = state != State.SET && AlarmRules.maxMinutes(System.currentTimeMillis(), alarm.until()) > 0;
+        // What it's for, and ringing again, have to be in sight at once: with
+        // less height the picture goes beside the time, and both get smaller.
+        int height = activity.getResources().getDisplayMetrics().heightPixels;
+        boolean compact = height < look.dp(480) || choices && height < look.dp(720);
+        boolean beside = compact || choices && height < look.dp(880);
         clock = look.heading("", 0, WHITE);
         // Big already: it doesn't grow with large text, so it always fits.
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_DIP, low ? 44 : 84);
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_DIP, compact ? 48 : beside ? 60 : 84);
         clock.setIncludeFontPadding(false);
         clock.setMaxLines(1);
 
         View picture = new View(activity);
         art = new AlarmArt(picture, ringing);
         picture.setBackground(art);
-        // Smaller where the choices for ringing again need the room.
-        boolean choices = state != State.SET && AlarmRules.maxMinutes(System.currentTimeMillis(), alarm.until()) > 0;
-        int size = look.dp(choices ? 150 : 240);
-        LinearLayout.LayoutParams middle = new LinearLayout.LayoutParams(size, size);
-        middle.topMargin = look.dp(choices ? 4 : 16);
 
         LinearLayout words = column();
         words.setGravity(Gravity.CENTER);
         words.addView(label, look.row(0));
-        words.addView(clock, look.row(4));
-        if (!low) words.addView(picture, middle);
+        if (beside) {
+            LinearLayout both = new LinearLayout(activity);
+            both.setGravity(Gravity.CENTER);
+            int size = look.dp(compact ? 72 : 104);
+            both.addView(picture, new LinearLayout.LayoutParams(size, size));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            p.leftMargin = look.dp(10);
+            both.addView(clock, p);
+            words.addView(both, look.row(0));
+        } else {
+            // Smaller where the choices for ringing again need the room.
+            int size = look.dp(choices ? 136 : 240);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(size, size);
+            p.topMargin = look.dp(choices ? 0 : 16);
+            words.addView(clock, look.row(4));
+            words.addView(picture, p);
+        }
 
         LinearLayout all = column();
-        all.setPadding(look.dp(24), look.dp(low ? 8 : 24), look.dp(24), look.dp(12));
+        all.setPadding(look.dp(24), look.dp(beside ? 8 : 24), look.dp(24), look.dp(12));
         all.addView(words, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        all.addView(event(), look.row(14));
-        panel = chooser();
+        all.addView(event(choices), look.row(beside ? 8 : 14));
+        panel = chooser(compact);
         if (state != State.SET) all.addView(panel, look.row(12));
 
         // Scrolls when large text or a sideways phone leaves too little room;
@@ -164,13 +180,18 @@ final class AlarmScreen {
     }
 
     /** What it rings for: its emoji, name, how soon, and when and where. */
-    private View event() {
+    private View event(boolean choices) {
         FrameLayout tile = new FrameLayout(activity);
         tile.setBackground(look.shape(GLASS, look.dp(18)));
         tile.addView(look.emoji(alarm.text("emoji"), 26), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
         TextView title = look.heading(alarm.text("title"), 22, WHITE);
+        if (choices) {
+            // A long name mustn't push them out of sight.
+            title.setMaxLines(2);
+            title.setEllipsize(TextUtils.TruncateAt.END);
+        }
         starts = look.text("", 16, PINK, Look.BOLD);
         TextView detail = look.text(alarm.text("detail"), 15, SOFT, Look.SEMI_BOLD);
         LinearLayout words = column();
@@ -192,7 +213,7 @@ final class AlarmScreen {
     }
 
     /** "Ring again in 10 min", by the chips or by the minute. */
-    private View chooser() {
+    private View chooser(boolean compact) {
         TextView heading = look.text("Ring again in", 15, SOFT, Look.BOLD);
 
         less = look.button("−", 28, WHITE, GLASS, () -> choose(AlarmRules.less(minutes)));
@@ -214,11 +235,12 @@ final class AlarmScreen {
         LinearLayout box = column();
         box.setBackground(look.shape(GLASS, look.dp(28)));
         box.setPadding(look.dp(16), look.dp(16), look.dp(16), look.dp(16));
-        box.addView(heading, look.row(0));
-        box.addView(stepper, look.row(6));
+        // The button says it too, and "+" stops at the limit.
+        if (!compact) box.addView(heading, look.row(0));
+        box.addView(stepper, look.row(compact ? 0 : 6));
         box.addView(chips, look.row(10));
         box.addView(again, look.row(12));
-        box.addView(limit, look.row(10));
+        if (!compact) box.addView(limit, look.row(10));
         return box;
     }
 
