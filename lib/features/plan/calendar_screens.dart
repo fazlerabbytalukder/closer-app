@@ -15,6 +15,7 @@ import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/plan/event_popup_notice.dart';
+import 'package:closer_app/features/plan/when_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -792,6 +793,7 @@ class EventEditScreen extends ConsumerStatefulWidget {
 
 class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   final _title = TextEditingController();
+  final _titleFocus = FocusNode();
   final _note = TextEditingController();
   final _place = TextEditingController();
   late DateTime _date;
@@ -816,6 +818,12 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   bool _remindPicked = false;
   Countdown? _existing;
   bool _busy = false;
+
+  /// "More options" is open.
+  bool _more = false;
+
+  /// The kinds, the one it opened with first: always in sight on the row.
+  late final List<EventCategory> _categories;
 
   static const _emojis = [
     '💑',
@@ -914,13 +922,24 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       _alarm = e.alarm;
       // Its saved reminder was chosen: changing the category keeps it.
       _remindPicked = true;
+      _more = e.note.isNotEmpty || (e.place.isNotEmpty && _category != EventCategory.date);
     } else {
       _category = widget.category ?? EventCategory.other;
       _emoji = widget.emoji ?? _category.emojiFor(ref.read(pairModeProvider));
       _title.text = widget.title ?? '';
       _virtual = widget.isVirtual ?? false;
       _applyCategoryDefaults(_category, keepEmoji: widget.emoji != null);
+      if (!_allDay) {
+        // Added in the evening for today: a time that's still to come.
+        final time = firstTimeFor(_date, now, evening: _time);
+        if (time == null) {
+          _allDay = true;
+        } else {
+          _time = time;
+        }
+      }
     }
+    _categories = [_category, ...EventCategory.values.where((c) => c != _category)];
     _initial = _snapshot;
   }
 
@@ -942,7 +961,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     _remindClock,
     _alarm,
   ].join('|');
-  late final String _initial;
+  late String _initial;
   bool get _dirty => !_busy && _snapshot != _initial;
 
   void _applyCategoryDefaults(EventCategory c, {bool keepEmoji = false}) {
@@ -971,6 +990,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   @override
   void dispose() {
     _title.dispose();
+    _titleFocus.dispose();
     _note.dispose();
     _place.dispose();
     super.dispose();
@@ -1096,37 +1116,275 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     });
   }
 
-  /// Date / time row: white card, tinted icon tile, bold text, pencil.
-  Widget _pickerRow(IconData icon, SoftTone tone, String text, VoidCallback onTap, {Widget? trailing}) => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: _SoftCard(
-      onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
+  /// Day and time in one sheet.
+  Future<void> _pickWhen() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final now = DateTime.now();
+    final wasAllDay = _isAllDay;
+    final picked = await showWhenSheet(
+      context,
+      initial: (date: _date, end: _endDate, time: _time, allDay: _isAllDay),
+      // Something new that happens once is still to come.
+      firstDate: _existing == null && !_yearly ? now : DateTime(1900),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _date = picked.date;
+      _endDate = picked.end;
+      _time = picked.time;
+      _allDay = picked.allDay;
+    });
+    if (_isAllDay && !wasAllDay) _sayWholeDays();
+  }
+
+  Future<void> _pickEmoji() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final picked = await showSoftSheet<String>(
+      context,
+      header: SoftSheetHeader(
+        icon: Text(_emoji, style: const TextStyle(fontSize: 24)),
+        title: 'Pick an emoji',
+        subtitle: 'It shows on the calendar and the countdown',
+      ),
+      children: [
+        Builder(
+          builder: (ctx) => Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final e in _emojisForUs)
+                Semantics(
+                  button: true,
+                  selected: _emoji == e,
+                  child: Material(
+                    color: _emoji == e ? SoftTone.violet.fill(ctx) : ctx.cc.card,
+                    shape: CircleBorder(
+                      side: BorderSide(color: _emoji == e ? ctx.cs.primary : Colors.transparent, width: 2),
+                    ),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => Navigator.pop(ctx, e),
+                      child: SizedBox.square(
+                        dimension: 56,
+                        child: Center(
+                          child: Text(e, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 26)),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    if (picked != null && mounted) setState(() => _emoji = picked);
+  }
+
+  Future<void> _delete() async {
+    final yes = await confirm(
+      context,
+      title: 'Delete it?',
+      body: '“${_existing!.title}” will be removed for both of you.',
+      ok: 'Delete',
+      destructive: true,
+    );
+    if (!yes || !mounted) return;
+    final ok = await runAction(context, () => ref.read(backendProvider).deleteCountdown(_existing!.id));
+    if (ok && mounted) context.pop();
+  }
+
+  /// Pink card on the header edge: the emoji and the name (Figma "add event
+  /// calendar").
+  Widget _nameCard(String hint) => Container(
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(colors: [Color(0xFFFF8CC6), Color(0xFFFFA9D3)]),
+      borderRadius: BorderRadius.circular(28),
+      boxShadow: const [BoxShadow(color: Color(0x66FF5C9E), blurRadius: 30, offset: Offset(0, 18), spreadRadius: -12)],
+    ),
+    child: Stack(
+      children: [
+        // Peeks over the name field.
+        Positioned(right: 14, top: 6, child: Image.asset('assets/home/progress_mascot.png', width: 76, height: 84)),
+        Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.only(left: 4, right: 88),
+                alignment: AlignmentDirectional.centerStart,
+                child: Text('What’s the plan?', style: context.tt.titleMedium?.copyWith(color: Brand.ink)),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Tooltip(
+                    message: 'Change the emoji',
+                    child: Material(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: _pickEmoji,
+                        child: SizedBox.square(
+                          dimension: 50,
+                          child: Center(
+                            child: Text(_emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 24)),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(child: _nameField(hint)),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _nameField(String hint) {
+    OutlineInputBorder edge([BorderSide side = BorderSide.none]) =>
+        OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: side);
+    return TextField(
+      controller: _title,
+      focusNode: _titleFocus,
+      maxLength: Countdown.maxTitle,
+      textCapitalization: TextCapitalization.sentences,
+      style: context.tt.bodyLarge?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: context.tt.bodyLarge?.copyWith(
+          color: Brand.ink.withValues(alpha: 0.55),
+          fontWeight: FontWeight.w600,
+        ),
+        filled: true,
+        fillColor: Colors.white,
+        isDense: true,
+        counterText: '',
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        border: edge(),
+        enabledBorder: edge(),
+        focusedBorder: edge(const BorderSide(color: Brand.royal, width: 1.6)),
+        suffixIcon: Padding(
+          padding: const EdgeInsets.only(right: 14),
+          child: Text(
+            '${_title.text.length}/${Countdown.maxTitle}',
+            style: context.tt.labelSmall?.copyWith(
+              color: Brand.ink.withValues(alpha: 0.6),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        suffixIconConstraints: const BoxConstraints(minWidth: 20),
+      ),
+      onChanged: (_) => setState(() {}),
+    );
+  }
+
+  /// A row of the form: tinted icon, what it is, what's chosen, and an arrow.
+  Widget _choiceRow({
+    required IconData icon,
+    required SoftTone tone,
+    required String title,
+    required String value,
+    required VoidCallback onTap,
+    IconData arrow = AppIcons.chevronRight,
+    bool open = false,
+    String? error,
+  }) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
       child: Row(
         children: [
           IconTile(icon: icon, tone: tone, size: 42, filled: true),
           const SizedBox(width: 14),
           Expanded(
-            child: Text(text, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 1),
+                Text(value, style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
+                if (error != null)
+                  Text(
+                    error,
+                    style: context.tt.bodySmall?.copyWith(color: context.cs.error, fontWeight: FontWeight.w700),
+                  ),
+              ],
+            ),
           ),
-          trailing ?? AppIcon(AppIcons.edit, size: 20, color: context.cs.onSurface),
+          const SizedBox(width: 8),
+          RotatedBox(
+            quarterTurns: open ? 2 : 0,
+            child: AppIcon(arrow, color: context.cs.primary),
+          ),
         ],
       ),
     ),
   );
 
+  /// Where it is, or its call link.
+  Widget _placeField() {
+    final online = _virtual && _category == EventCategory.date;
+    return _FieldCard(
+      controller: _place,
+      maxLength: Countdown.maxPlace,
+      icon: online ? AppIcons.link : AppIcons.place,
+      hint: online ? 'Call link or app (optional)' : 'Where (optional)',
+      onChanged: () => setState(() {}),
+    );
+  }
+
+  /// What's set under "More options", so it needn't be opened to know.
+  String get _moreSummary {
+    final date = _category == EventCategory.date;
+    final set = [
+      if (!date && _place.text.trim().isNotEmpty) _place.text.trim(),
+      if (_note.text.trim().isNotEmpty) 'Notes',
+      if (_yearly) 'Every year',
+      if (_countdown) 'Countdown',
+    ];
+    if (set.isNotEmpty) return set.join(' · ');
+    return date ? 'Notes, repeat, countdown' : 'Place, notes, repeat, countdown';
+  }
+
+  void _add() {
+    if (_title.text.trim().isEmpty) {
+      showToast(context, 'Give it a name first');
+      _titleFocus.requestFocus();
+    } else if (_inPast) {
+      unawaited(_pickWhen());
+    } else {
+      unawaited(_save());
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final presets = _isAllDay ? _dayPresets : _remindPresets;
     final remind = _effectiveRemind;
-    // A custom time shows on the "Custom…" option (ticked), not as a preset.
-    final remindValues = presets;
     final plus = ref.watch(isPlusProvider);
     final countdownsUsed = (ref.watch(countdownsProvider).value ?? const <Countdown>[]).length;
     final countdownLocked =
         !plus && !_countdown && !(_existing?.showAsCountdown ?? false) && countdownsUsed >= FreeLimits.countdowns;
     final editing = _existing != null;
     final mode = ref.watch(pairModeProvider);
+    // Opened before it was known whether you're best friends: their emoji.
+    ref.listen(pairModeProvider, (before, after) {
+      if (before == null || _emoji != _category.emojiFor(before)) return;
+      final untouched = !_dirty;
+      setState(() => _emoji = _category.emojiFor(after));
+      if (untouched) _initial = _snapshot;
+    });
 
     final dark = Theme.of(context).brightness == Brightness.dark;
     final hint = switch (_category) {
@@ -1136,422 +1394,245 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       EventCategory.birthday => 'Sam’s birthday',
       _ => 'What’s happening?',
     };
+    final theirs = _isAllDay
+        ? null
+        : partnerTimeAt(_moment, ref.watch(partnerProvider).value, ref.watch(partnerNameProvider));
+    final remindText = _remindText(remind, hasTime: !_isAllDay);
+    final remindLower = remindText.replaceFirst('The day', 'the day');
+    final atOnce = _isAllDay ? 'on the day' : 'at the time';
 
     return DiscardGuard(
       isDirty: () => _dirty,
       what: 'your changes',
       child: Scaffold(
-        body: ClockFade(
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: Space.xl),
-            children: [
-              VioletPageHeader(
-                title: editing
-                    ? 'Edit'
-                    : _category == EventCategory.date
-                    ? 'Plan a ${mode == PairMode.friends ? 'hangout' : 'date'}'
-                    : 'Add to calendar',
-                actions: [
-                  if (editing)
-                    IconButton(
-                      tooltip: 'Delete',
-                      color: Colors.white,
-                      icon: const AppIcon(AppIcons.delete),
-                      onPressed: () async {
-                        final yes = await confirm(
-                          context,
-                          title: 'Delete it?',
-                          body: '“${_existing!.title}” will be removed for both of you.',
-                          ok: 'Delete',
-                          destructive: true,
-                        );
-                        if (!yes || !context.mounted) return;
-                        final ok = await runAction(
-                          context,
-                          () => ref.read(backendProvider).deleteCountdown(_existing!.id),
-                        );
-                        if (ok && context.mounted) context.pop();
-                      },
-                    ),
-                ],
-                // Pink card on the header edge: the title field, the chosen
-                // date and time, and the mascot (Figma "add event calendar").
-                child: Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: [Color(0xFFFF8CC6), Color(0xFFFFA9D3)]),
-                    borderRadius: BorderRadius.circular(28),
-                    boxShadow: const [
-                      BoxShadow(color: Color(0x66FF5C9E), blurRadius: 30, offset: Offset(0, 18), spreadRadius: -12),
-                    ],
-                  ),
-                  child: Stack(
-                    children: [
-                      Positioned(
-                        right: -6,
-                        bottom: -22,
-                        child: Image.asset('assets/home/progress_mascot.png', width: 96, height: 106),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 90, 14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            TextField(
-                              controller: _title,
-                              maxLength: Countdown.maxTitle,
-                              textCapitalization: TextCapitalization.sentences,
-                              style: context.tt.bodyLarge?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
-                              decoration: InputDecoration(
-                                hintText: hint,
-                                hintStyle: context.tt.bodyLarge?.copyWith(
-                                  color: Brand.ink.withValues(alpha: 0.55),
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                filled: true,
-                                fillColor: Colors.white,
-                                isDense: true,
-                                counterText: '',
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                  borderSide: BorderSide.none,
-                                ),
-                                enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                  borderSide: BorderSide.none,
-                                ),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(18),
-                                  borderSide: const BorderSide(color: Brand.royal, width: 1.6),
-                                ),
-                                suffixIcon: Padding(
-                                  padding: const EdgeInsets.only(right: 14),
-                                  child: Text(
-                                    '${_title.text.length}/${Countdown.maxTitle}',
-                                    style: context.tt.labelSmall?.copyWith(
-                                      color: Brand.ink.withValues(alpha: 0.6),
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                suffixIconConstraints: const BoxConstraints(minWidth: 20),
-                              ),
-                              onChanged: (_) => setState(() {}),
-                            ),
-                            const SizedBox(height: 12),
-                            Padding(
-                              padding: const EdgeInsets.only(left: 4),
-                              child: Text(
-                                [
-                                  DateFormat('EEEE d MMMM yyyy').format(_date),
-                                  if (_endDate != null)
-                                    'Until ${DateFormat('EEEE d MMMM yyyy').format(_endDate!)}'
-                                  else if (!_allDay)
-                                    _time.format(context)
-                                  else
-                                    'All day',
-                                ].join('\n'),
-                                style: context.tt.titleSmall?.copyWith(
-                                  color: Brand.ink,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.35,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        body: Column(
+          children: [
+            Expanded(
+              child: ClockFade(
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: Space.l),
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 10,
-                      children: [
-                        for (final c in EventCategory.values)
-                          _ChoicePill(
-                            leading: Text(c.emojiFor(mode), style: const TextStyle(fontSize: 15)),
-                            label: c.labelFor(mode),
-                            selected: _category == c,
-                            onTap: () {
-                              final wasAllDay = _isAllDay;
-                              setState(() => _applyCategoryDefaults(c));
-                              // Birthdays, anniversaries and trips are all-day.
-                              if (_isAllDay && !wasAllDay) _sayWholeDays();
-                            },
+                    VioletPageHeader(
+                      title: editing
+                          ? 'Edit'
+                          : _category == EventCategory.date
+                          ? 'Plan a ${mode == PairMode.friends ? 'hangout' : 'date'}'
+                          : 'Add to calendar',
+                      actions: [
+                        if (editing)
+                          IconButton(
+                            tooltip: 'Delete',
+                            color: Colors.white,
+                            icon: const AppIcon(AppIcons.delete),
+                            onPressed: _delete,
                           ),
                       ],
+                      child: _nameCard(hint),
                     ),
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      height: 48,
-                      child: ListView(
-                        scrollDirection: Axis.horizontal,
-                        children: [
-                          for (final e in _emojisForUs)
-                            GestureDetector(
-                              onTap: () => setState(() => _emoji = e),
-                              child: Container(
-                                width: 42,
-                                margin: const EdgeInsets.only(right: 4),
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: _emoji == e ? SoftTone.violet.fill(context) : Colors.transparent,
-                                  border: Border.all(
-                                    color: _emoji == e ? context.cs.primary : Colors.transparent,
-                                    width: 2,
-                                  ),
-                                ),
-                                child: Text(e, style: const TextStyle(fontSize: 21)),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (_category == EventCategory.date) ...[
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _ChoicePill(
-                              leading: const AppIcon(AppIcons.favoriteFilled, size: 17),
-                              label: 'In person',
-                              selected: !_virtual,
-                              expand: true,
-                              onTap: () => setState(() => _virtual = false),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _ChoicePill(
-                              leading: const AppIcon(AppIcons.videocam, size: 18),
-                              label: 'Online',
-                              selected: _virtual,
-                              expand: true,
-                              onTap: () => setState(() => _virtual = true),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                    _pickerRow(
-                      AppIcons.calendarToday,
-                      SoftTone.pink,
-                      DateFormat('EEEE d MMMM yyyy').format(_date),
-                      () async {
-                        final d = await showDatePicker(
-                          context: context,
-                          initialDate: _date,
-                          firstDate: DateTime(1950),
-                          lastDate: DateTime.now().add(const Duration(days: 365 * 10)),
-                        );
-                        if (d != null) {
-                          setState(() {
-                            _date = d;
-                            if (_endDate != null && _endDate!.isBefore(d)) _endDate = null;
-                          });
-                        }
-                      },
-                    ),
-                    if (!_allDay && _endDate == null) ...[
-                      _pickerRow(AppIcons.schedule, SoftTone.mint, _time.format(context), () async {
-                        final t = await showTimePicker(context: context, initialTime: _time);
-                        if (t != null) setState(() => _time = t);
-                      }),
-                      if (partnerTimeAt(
-                            DateTime(_date.year, _date.month, _date.day, _time.hour, _time.minute),
-                            ref.watch(partnerProvider).value,
-                            ref.watch(partnerNameProvider),
-                          )
-                          case final theirs?)
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
-                          child: Text(
-                            'That’s $theirs. Reminders reach you both at the same moment.',
-                            style: context.tt.bodySmall?.copyWith(
-                              color: context.cs.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                    ],
-                    if (_endDate != null)
-                      _pickerRow(
-                        AppIcons.dateRangeFilled,
-                        SoftTone.violet,
-                        'Until ${DateFormat('EEEE d MMMM yyyy').format(_endDate!)}',
-                        () async {
-                          final d = await showDatePicker(
-                            context: context,
-                            initialDate: _endDate,
-                            firstDate: _date,
-                            lastDate: _date.add(const Duration(days: 365)),
-                          );
-                          if (d != null) setState(() => _endDate = d);
-                        },
-                        trailing: IconButton(
-                          tooltip: 'Single day',
-                          icon: const AppIcon(AppIcons.close),
-                          onPressed: () => setState(() => _endDate = null),
-                        ),
-                      ),
-                    if (_inPast)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: Space.s, left: Space.s),
-                        child: Text(
-                          'That time has already passed',
-                          style: context.tt.bodySmall?.copyWith(color: context.cs.error, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    const SizedBox(height: 4),
-                    // All four switches in one white card, split by hairlines.
-                    _SoftCard(
-                      padding: EdgeInsets.zero,
-                      child: Column(
-                        children: [
-                          _ToggleRow(
-                            title: 'All day',
-                            value: _allDay || _endDate != null,
-                            onChanged: _endDate != null
-                                ? null
-                                : (v) {
-                                    setState(() => _allDay = v);
-                                    if (v) _sayWholeDays();
-                                  },
-                          ),
-                          const _Hairline(),
-                          _ToggleRow(
-                            title: 'Lasts several days',
-                            subtitle: 'Trips, holidays, visits',
-                            value: _endDate != null,
-                            onChanged: (v) {
-                              final wasAllDay = _isAllDay;
-                              setState(() {
-                                _endDate = v ? _date.add(const Duration(days: 2)) : null;
-                                if (v) _allDay = true;
-                              });
-                              if (v && !wasAllDay) _sayWholeDays();
-                            },
-                          ),
-                          const _Hairline(),
-                          _ToggleRow(
-                            title: 'Repeats every year',
-                            subtitle: 'Birthdays, anniversaries',
-                            value: _yearly,
-                            onChanged: (v) => setState(() => _yearly = v),
-                          ),
-                          const _Hairline(),
-                          _ToggleRow(
-                            title: 'Show as a countdown',
-                            subtitle: countdownLocked
-                                ? 'Free plan includes ${FreeLimits.countdowns} countdowns'
-                                : 'Big on Home and on the countdown widget',
-                            value: _countdown,
-                            onChanged: (v) {
-                              if (v && countdownLocked) {
-                                context.push('/paywall?from=countdowns').ignore();
-                                return;
-                              }
-                              setState(() => _countdown = v);
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _FieldCard(
-                      controller: _place,
-                      maxLength: Countdown.maxPlace,
-                      icon: _virtual ? AppIcons.link : AppIcons.place,
-                      hint: _virtual && _category == EventCategory.date
-                          ? 'Call link or app (optional)'
-                          : 'Where (optional)',
-                      onChanged: () => setState(() {}),
-                    ),
-                    const SizedBox(height: 12),
-                    _FieldCard(
-                      controller: _note,
-                      maxLength: Countdown.maxNote,
-                      icon: AppIcons.notes,
-                      hint: 'Notes (optional)',
-                      multiline: true,
-                      onChanged: () => setState(() {}),
-                    ),
-                    const SizedBox(height: 12),
-                    _SoftCard(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-                      onTap: () => _pickRemind(remindValues, remind),
+                    // What kind: one line to swipe, the one it opened with first.
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
                       child: Row(
                         children: [
-                          Expanded(
-                            child: Text(
-                              'Remind us',
-                              style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                          for (final (i, c) in _categories.indexed) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            _ChoicePill(
+                              leading: Text(c.emojiFor(mode), style: const TextStyle(fontSize: 15)),
+                              label: c.labelFor(mode),
+                              selected: _category == c,
+                              onTap: () {
+                                final wasAllDay = _isAllDay;
+                                setState(() => _applyCategoryDefaults(c));
+                                // Birthdays, anniversaries and trips are all-day.
+                                if (_isAllDay && !wasAllDay) _sayWholeDays();
+                              },
                             ),
-                          ),
-                          Text(
-                            _remindText(remind, hasTime: !_isAllDay),
-                            style: context.tt.labelLarge?.copyWith(
-                              color: context.cs.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          AppIcon(AppIcons.expandMore, color: context.cs.primary),
+                          ],
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    _SoftCard(
-                      padding: EdgeInsets.zero,
-                      child: _ToggleRow(
-                        title: 'Ring as an alarm',
-                        subtitle: 'Both phones ring at the reminder until it’s stopped',
-                        value: _alarm,
-                        onChanged: (v) {
-                          setState(() => _alarm = v);
-                          if (v) unawaited(EventAlarms.requestPermissions());
-                        },
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _SoftCard(
+                            padding: EdgeInsets.zero,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _choiceRow(
+                                  icon: AppIcons.calendarToday,
+                                  tone: SoftTone.pink,
+                                  title: _endDate == null ? dayLabel(_date) : rangeLabel(_date, _endDate!),
+                                  value: _endDate != null
+                                      ? '${daysCovered(_date, _endDate!)} days'
+                                      : _allDay
+                                      ? 'All day'
+                                      : _time.format(context),
+                                  error: _inPast ? 'This has already passed. Tap to change it.' : null,
+                                  onTap: _pickWhen,
+                                ),
+                                if (theirs != null)
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(68, 0, 16, 12),
+                                    child: Text(
+                                      'That’s $theirs. Reminders reach you both at the same moment.',
+                                      style: context.tt.bodySmall?.copyWith(
+                                        color: context.cs.primary,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          if (_category == EventCategory.date) ...[
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _ChoicePill(
+                                    leading: const AppIcon(AppIcons.favoriteFilled, size: 17),
+                                    label: 'In person',
+                                    selected: !_virtual,
+                                    expand: true,
+                                    onTap: () => setState(() => _virtual = false),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: _ChoicePill(
+                                    leading: const AppIcon(AppIcons.videocam, size: 18),
+                                    label: 'Online',
+                                    selected: _virtual,
+                                    expand: true,
+                                    onTap: () => setState(() => _virtual = true),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            _placeField(),
+                            const SizedBox(height: 12),
+                          ],
+                          _SoftCard(
+                            padding: EdgeInsets.zero,
+                            child: Column(
+                              children: [
+                                _choiceRow(
+                                  icon: AppIcons.notifications,
+                                  tone: SoftTone.yellow,
+                                  title: 'Remind us',
+                                  value: remindText,
+                                  onTap: () => _pickRemind(presets, remind),
+                                ),
+                                const _Hairline(),
+                                _ToggleRow(
+                                  title: 'Ring as an alarm',
+                                  subtitle: 'Both phones ring until it’s stopped',
+                                  value: _alarm,
+                                  onChanged: (v) {
+                                    setState(() => _alarm = v);
+                                    if (v) unawaited(EventAlarms.requestPermissions());
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 10, 4, 14),
+                            child: Text(
+                              [
+                                if (_alarm)
+                                  'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at $_allDayClock' : 'at the time') : '$remindLower${_isAllDay && !_atClock ? ' at $_allDayClock' : ''}'}, even with no internet.'
+                                else
+                                  'You both get a notification ${remind == 0 ? atOnce : '$remindLower, and again $atOnce'}.',
+                                // An alarm at that very moment opens instead, with its sound.
+                                if (!_alarm || remind != 0)
+                                  '${_isAllDay ? 'On the day at $_allDayClock' : 'At its time'} it also opens on both your screens, without a sound.',
+                              ].join(' '),
+                              style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
+                            ),
+                          ),
+                          _SoftCard(
+                            padding: EdgeInsets.zero,
+                            child: Column(
+                              children: [
+                                Semantics(
+                                  expanded: _more,
+                                  child: _choiceRow(
+                                    icon: AppIcons.tune,
+                                    tone: SoftTone.violet,
+                                    title: 'More options',
+                                    value: _moreSummary,
+                                    arrow: AppIcons.expandMore,
+                                    open: _more,
+                                    onTap: () => setState(() => _more = !_more),
+                                  ),
+                                ),
+                                if (_more) ...[
+                                  const _Hairline(),
+                                  _ToggleRow(
+                                    title: 'Repeats every year',
+                                    subtitle: 'Birthdays, anniversaries',
+                                    value: _yearly,
+                                    onChanged: (v) => setState(() => _yearly = v),
+                                  ),
+                                  const _Hairline(),
+                                  _ToggleRow(
+                                    title: 'Show as a countdown',
+                                    subtitle: countdownLocked
+                                        ? 'Free plan includes ${FreeLimits.countdowns} countdowns'
+                                        : 'Big on Home and on the countdown widget',
+                                    value: _countdown,
+                                    onChanged: (v) {
+                                      if (v && countdownLocked) {
+                                        context.push('/paywall?from=countdowns').ignore();
+                                        return;
+                                      }
+                                      setState(() => _countdown = v);
+                                    },
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (_more) ...[
+                            if (_category != EventCategory.date) ...[const SizedBox(height: 12), _placeField()],
+                            const SizedBox(height: 12),
+                            _FieldCard(
+                              controller: _note,
+                              maxLength: Countdown.maxNote,
+                              icon: AppIcons.notes,
+                              hint: 'Notes (optional)',
+                              multiline: true,
+                              onChanged: () => setState(() {}),
+                            ),
+                          ],
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      _alarm
-                          ? 'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at $_allDayClock' : 'at the time') : '${_remindText(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}${_isAllDay && !_atClock ? ' at $_allDayClock' : ''}'}, even with no internet. Turn it off on the lock screen, or have it ring again later.'
-                          : remind == 0
-                          ? 'You both get a notification ${_isAllDay ? 'on the day' : 'at the time'}.'
-                          : 'You both get a notification ${_remindText(remind, hasTime: !_isAllDay).replaceFirst('The day', 'the day')}, and again ${_isAllDay ? 'on the day' : 'at the time'}.',
-                      style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
-                    ),
-                    // An alarm at that very moment opens instead, with its sound.
-                    if (!_alarm || remind != 0) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        '${_isAllDay ? 'On the day at $_allDayClock' : 'At its time'} it also opens on both your screens by itself, without a sound.',
-                        style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
-                      ),
-                    ],
-                    const SizedBox(height: 20),
-                    PillButton(
-                      label: editing ? 'Save' : 'Add to our calendar',
-                      loading: _busy,
-                      glow: !dark,
-                      onPressed: _title.text.trim().isEmpty || _inPast ? null : _save,
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
+            ),
+            // Always in reach, above the keyboard too.
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                child: PillButton(
+                  label: editing ? 'Save' : 'Add to our calendar',
+                  loading: _busy,
+                  glow: !dark,
+                  onPressed: _add,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1605,9 +1686,16 @@ class _ChoicePill extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                   ],
-                  Text(
-                    label,
-                    style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
+                  // Smaller rather than cut, sharing a row with big text.
+                  Flexible(
+                    flex: expand ? 1 : 0,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -1621,11 +1709,10 @@ class _ChoicePill extends StatelessWidget {
 
 /// White rounded card with a soft shadow.
 class _SoftCard extends StatelessWidget {
-  const _SoftCard({required this.child, this.padding = const EdgeInsets.all(14), this.onTap});
+  const _SoftCard({required this.child, this.padding = const EdgeInsets.all(14)});
 
   final Widget child;
   final EdgeInsets padding;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1639,10 +1726,7 @@ class _SoftCard extends StatelessWidget {
       ),
       child: Material(
         type: MaterialType.transparency,
-        child: InkWell(
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
-        ),
+        child: Padding(padding: padding, child: child),
       ),
     );
   }

@@ -1,0 +1,399 @@
+import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/app_icon.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// When something happens: at a time, all day, or over several days (with an end).
+typedef EventWhen = ({DateTime date, DateTime? end, TimeOfDay time, bool allDay});
+
+/// The time a new plan on [day] starts with: the evening, or the next full
+/// hour once that has passed today. Null late at night: nothing is left of
+/// the day to pick.
+TimeOfDay? firstTimeFor(DateTime day, DateTime now, {TimeOfDay evening = const TimeOfDay(hour: 19, minute: 0)}) {
+  if (!DateUtils.isSameDay(day, now)) return evening;
+  if (DateTime(day.year, day.month, day.day, evening.hour, evening.minute).isAfter(now)) return evening;
+  return now.hour >= 23 ? null : TimeOfDay(hour: now.hour + 1, minute: 0);
+}
+
+/// "Tuesday 29 December", with the year when it isn't this one.
+String dayLabel(DateTime d, {DateTime? now}) =>
+    DateFormat(d.year == (now ?? DateTime.now()).year ? 'EEEE d MMMM' : 'EEE d MMMM yyyy').format(d);
+
+/// "29 Dec – 31 Dec", with the year when they don't end this one.
+String rangeLabel(DateTime from, DateTime to, {DateTime? now}) {
+  final thisYear = to.year == (now ?? DateTime.now()).year;
+  return '${DateFormat(from.year == to.year ? 'd MMM' : 'd MMM yyyy').format(from)} – '
+      '${DateFormat(thisYear ? 'd MMM' : 'd MMM yyyy').format(to)}';
+}
+
+/// How many days it covers, both ends included.
+int daysCovered(DateTime from, DateTime to) =>
+    DateTime.utc(to.year, to.month, to.day).difference(DateTime.utc(from.year, from.month, from.day)).inDays + 1;
+
+/// Day and time picked in one place. Null when it's closed without "Done".
+Future<EventWhen?> showWhenSheet(BuildContext context, {required EventWhen initial, required DateTime firstDate}) =>
+    showAppSheet<EventWhen>(
+      context,
+      builder: (_) => _WhenSheet(initial: initial, firstDate: DateUtils.dateOnly(firstDate)),
+    );
+
+enum _Kind {
+  time('At a time'),
+  day('All day'),
+  days('Several days');
+
+  _Kind(this.label);
+
+  final String label;
+}
+
+class _WhenSheet extends StatefulWidget {
+  const _WhenSheet({required this.initial, required this.firstDate});
+
+  final EventWhen initial;
+  final DateTime firstDate;
+
+  @override
+  State<_WhenSheet> createState() => _WhenSheetState();
+}
+
+class _WhenSheetState extends State<_WhenSheet> {
+  late DateTime _date;
+  late DateTime _end;
+  late TimeOfDay _time = widget.initial.time;
+  late _Kind _kind = widget.initial.end != null
+      ? _Kind.days
+      : widget.initial.allDay
+      ? _Kind.day
+      : _Kind.time;
+
+  /// Several days: the calendar picks the last day, not the first.
+  bool _pickingEnd = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final date = DateUtils.dateOnly(widget.initial.date);
+    _date = date.isBefore(widget.firstDate) ? widget.firstDate : date;
+    final end = widget.initial.end;
+    _end = end == null || end.isBefore(_date) ? DateUtils.addDaysToDate(_date, 2) : DateUtils.dateOnly(end);
+  }
+
+  void _pick(DateTime day) => setState(() {
+    if (_kind == _Kind.days && _pickingEnd) {
+      _end = day;
+      return;
+    }
+    // The trip moves with its first day.
+    final length = daysCovered(_date, _end) - 1;
+    _date = day;
+    _end = DateUtils.addDaysToDate(day, length);
+    if (_kind == _Kind.days) _pickingEnd = true;
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final days = _kind == _Kind.days;
+    final end = days && _pickingEnd;
+    final now = DateTime.now();
+    final first = end ? _date : widget.firstDate;
+    final last = end ? DateUtils.addDaysToDate(_date, 365) : DateTime(now.year + 10, now.month, now.day);
+    final shown = end ? _end : _date;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SoftSheetHeader(
+                      icon: const AppIcon(AppIcons.calendarToday),
+                      title: 'When is it?',
+                      subtitle: switch (_kind) {
+                        _Kind.time => '${dayLabel(_date)}, ${_time.format(context)}',
+                        _Kind.day => '${dayLabel(_date)}, all day',
+                        _Kind.days => '${rangeLabel(_date, _end)}, ${_dayCount(_date, _end)}',
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    _Choices(
+                      labels: [for (final k in _Kind.values) k.label],
+                      selected: _kind.index,
+                      onSelect: (i) => setState(() {
+                        _kind = _Kind.values[i];
+                        _pickingEnd = false;
+                      }),
+                    ),
+                    if (days) ...[
+                      const SizedBox(height: 10),
+                      _Choices(
+                        labels: [
+                          'From ${DateFormat('d MMM').format(_date)}',
+                          'Until ${DateFormat('d MMM').format(_end)}',
+                        ],
+                        selected: end ? 1 : 0,
+                        onSelect: (i) => setState(() => _pickingEnd = i == 1),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    _Card(
+                      child: CalendarDatePicker(
+                        // It only reads its day once: a new one for each end.
+                        key: ValueKey((end, first)),
+                        initialDate: shown.isAfter(last) ? last : shown,
+                        firstDate: first,
+                        lastDate: shown.isAfter(last) ? shown : last,
+                        onDateChanged: _pick,
+                      ),
+                    ),
+                    if (_kind == _Kind.time) ...[
+                      const SizedBox(height: 10),
+                      _Card(
+                        child: TimeWheels(time: _time, onChanged: (t) => setState(() => _time = t)),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            PillButton(
+              label: 'Done',
+              height: 52,
+              onPressed: () => Navigator.pop(context, (
+                date: _date,
+                end: days ? _end : null,
+                time: _time,
+                allDay: _kind != _Kind.time,
+              )),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _dayCount(DateTime from, DateTime to) {
+  final n = daysCovered(from, to);
+  return '$n day${n == 1 ? '' : 's'}';
+}
+
+class _Card extends StatelessWidget {
+  const _Card({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: context.cc.card,
+    borderRadius: BorderRadius.circular(22),
+    clipBehavior: Clip.antiAlias,
+    child: child,
+  );
+}
+
+/// One pill track with a violet pill on the chosen part.
+class _Choices extends StatelessWidget {
+  const _Choices({required this.labels, required this.selected, required this.onSelect});
+
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: SoftTone.violet.fill(context),
+    shape: const StadiumBorder(),
+    child: Padding(
+      padding: const EdgeInsets.all(4),
+      child: Row(
+        children: [
+          for (final (i, label) in labels.indexed)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: i == selected,
+                child: Material(
+                  color: i == selected ? Brand.royal : Colors.transparent,
+                  shape: const StadiumBorder(),
+                  child: InkWell(
+                    customBorder: const StadiumBorder(),
+                    onTap: () => onSelect(i),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 11),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          label,
+                          style: context.tt.labelLarge?.copyWith(
+                            color: i == selected ? Colors.white : context.cs.onSurface,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Hours and minutes to roll, with AM / PM beside them (none on a phone set
+/// to 24-hour time).
+class TimeWheels extends StatefulWidget {
+  const TimeWheels({required this.time, required this.onChanged, super.key});
+
+  final TimeOfDay time;
+  final ValueChanged<TimeOfDay> onChanged;
+
+  @override
+  State<TimeWheels> createState() => _TimeWheelsState();
+}
+
+class _TimeWheelsState extends State<TimeWheels> {
+  late final bool _h24 = MediaQuery.alwaysUse24HourFormatOf(context);
+  late final _hours = FixedExtentScrollController(initialItem: widget.time.hour % (_h24 ? 24 : 12));
+  late final _minutes = FixedExtentScrollController(initialItem: widget.time.minute);
+
+  /// How many times the 12 hours have gone round.
+  int _turn = 0;
+
+  void _hourChanged(int i) {
+    if (_h24) return widget.onChanged(widget.time.replacing(hour: i));
+    // Rolled past 11: morning becomes evening, and back.
+    final turn = (_hours.selectedItem / 12).floor();
+    final pm = (widget.time.hour >= 12) ^ (turn - _turn).isOdd;
+    _turn = turn;
+    widget.onChanged(widget.time.replacing(hour: pm ? i + 12 : i));
+  }
+
+  @override
+  void dispose() {
+    _hours.dispose();
+    _minutes.dispose();
+    super.dispose();
+  }
+
+  Widget _wheel({
+    required String name,
+    required FixedExtentScrollController controller,
+    required int count,
+    required int value,
+    required String Function(int) text,
+    required ValueChanged<int> onChanged,
+    required double extent,
+  }) {
+    void step(int by) => controller.animateToItem(
+      controller.selectedItem + by,
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOut,
+    );
+    return SizedBox(
+      width: extent * 1.7,
+      child: Semantics(
+        label: name,
+        value: text(value),
+        increasedValue: text((value + 1) % count),
+        decreasedValue: text((value - 1) % count),
+        onIncrease: () => step(1),
+        onDecrease: () => step(-1),
+        excludeSemantics: true,
+        child: ListWheelScrollView.useDelegate(
+          controller: controller,
+          itemExtent: extent,
+          physics: const FixedExtentScrollPhysics(),
+          diameterRatio: 1.6,
+          onSelectedItemChanged: onChanged,
+          childDelegate: ListWheelChildLoopingListDelegate(
+            children: [
+              for (var i = 0; i < count; i++)
+                Center(
+                  child: Text(
+                    text(i),
+                    style: context.tt.titleLarge?.copyWith(
+                      color: i == value ? context.cs.primary : context.cc.muted.withValues(alpha: 0.6),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.time;
+    final extent = MediaQuery.textScalerOf(context).scale(22) + 18;
+    final pm = t.hour >= 12;
+    void half({required bool pm}) => widget.onChanged(t.replacing(hour: t.hour % 12 + (pm ? 12 : 0)));
+    return SizedBox(
+      height: extent * 3,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            height: extent,
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: SoftTone.violet.fill(context), borderRadius: BorderRadius.circular(16)),
+          ),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: SizedBox(
+              height: extent * 3,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _wheel(
+                    name: 'Hour',
+                    controller: _hours,
+                    count: _h24 ? 24 : 12,
+                    value: t.hour % (_h24 ? 24 : 12),
+                    text: (i) => _h24 ? '$i'.padLeft(2, '0') : '${i == 0 ? 12 : i}',
+                    onChanged: _hourChanged,
+                    extent: extent,
+                  ),
+                  Text(':', style: context.tt.titleLarge?.copyWith(color: context.cs.primary)),
+                  _wheel(
+                    name: 'Minute',
+                    controller: _minutes,
+                    count: 60,
+                    value: t.minute,
+                    text: (i) => '$i'.padLeft(2, '0'),
+                    onChanged: (i) => widget.onChanged(widget.time.replacing(minute: i)),
+                    extent: extent,
+                  ),
+                  if (!_h24) ...[
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: extent * 3.2,
+                      child: _Choices(
+                        labels: const ['AM', 'PM'],
+                        selected: pm ? 1 : 0,
+                        onSelect: (i) => half(pm: i == 1),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
