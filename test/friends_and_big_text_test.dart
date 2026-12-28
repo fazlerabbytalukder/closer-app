@@ -97,6 +97,7 @@ Future<void> _open(
   List<Wish> wishes = const [],
   List<Capsule> capsules = const [],
   List<Countdown> events = const [],
+  DailyQuestion? question,
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, height);
@@ -128,7 +129,7 @@ Future<void> _open(
         myQuestionsProvider.overrideWith((_) => Stream.value(const [])),
         itemsProvider.overrideWith((_) => Stream.value(const [])),
         eventsProvider.overrideWith((_) => Stream.value(events)),
-        todayQuestionProvider.overrideWith((_) => Stream.value(null)),
+        todayQuestionProvider.overrideWith((_) => Stream.value(question)),
         wishesProvider.overrideWith((_) => Stream.value(wishes)),
         capsulesProvider.overrideWith((_) => Stream.value(capsules)),
       ],
@@ -440,6 +441,26 @@ void main() {
         });
       }
     }
+
+    testWidgets('the shared question card says what Duosy is', (tester) async {
+      const q = DailyQuestion(
+        date: '2026-12-28',
+        questionId: 'x',
+        text: 'What was the best part of your day so far?',
+        answeredBy: ['me', 'them'],
+        revealed: true,
+        answers: {'me': 'Lunch', 'them': 'A quiet morning together, with nowhere to be.'},
+      );
+      for (final text in [TextScaler.noScaling, _PhoneText.largest]) {
+        await _open(tester, const QuestionScreen(), width: 360, height: 1400, text: text, question: q);
+        expect(tester.takeException(), isNull);
+        for (final t in ['Duosy · an app for two', 'A new question to share every day. Get it on Google Play.']) {
+          expect(find.text(t), findsOneWidget);
+          expect(_cut(tester, find.text(t)), isFalse, reason: t);
+        }
+        await _close(tester);
+      }
+    });
 
     testWidgets('every question pack can be seen', (tester) async {
       for (final text in [TextScaler.noScaling, _PhoneText.largest]) {

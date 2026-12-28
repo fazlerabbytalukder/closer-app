@@ -1,5 +1,8 @@
 /// App-wide feature switches.
 abstract final class AppConfig {
+  /// What Duosy is, with the button to get it: for anything shared outside.
+  static const siteUrl = 'https://duosy-f5bc2.web.app';
+
   /// The legal pages, from the `web` folder.
   static final privacyUrl = Uri.parse('https://duosy-f5bc2.web.app/privacy');
   static final termsUrl = Uri.parse('https://duosy-f5bc2.web.app/terms');

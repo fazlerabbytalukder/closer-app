@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/content.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_credit.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/loader.dart';
@@ -91,7 +93,15 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   Future<void> _share() async {
     final post = ref.read(pairModeProvider).post;
     final path = await captureToFile(_shareKey, pixelRatio: 2.5);
-    await SharePlus.instance.share(ShareParams(files: [XFile(path)], text: 'Our question of the day on Duosy $post'));
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(path)],
+        text:
+            'Our question of the day on Duosy $post\n'
+            'It’s an app for couples and best friends: a new question every day, and you see each other’s answers '
+            'once you’ve both replied. Try it with your person: ${AppConfig.siteUrl}',
+      ),
+    );
   }
 
   @override
@@ -207,14 +217,8 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                                 photo: partner?.photoUrl,
                                 text: q.answers[partnerUid] ?? '',
                               ).animate().flipV(begin: -0.5, duration: 600.ms, curve: Curves.easeOutBack),
-                              const SizedBox(height: 12),
-                              Text(
-                                'Duosy',
-                                style: context.tt.labelMedium?.copyWith(
-                                  color: const Color(0xFF7A1640),
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                              const SizedBox(height: 14),
+                              const AppCredit(line: 'A new question to share every day'),
                             ] else
                               const SizedBox(height: 8),
                           ],

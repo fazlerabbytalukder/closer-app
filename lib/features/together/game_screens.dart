@@ -1,7 +1,9 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
+import 'package:closer_app/core/ui/app_credit.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -767,10 +769,12 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
                           child: Text(
-                            'How well do you know me? · Duosy',
+                            'How well do you know me?',
                             style: context.tt.labelSmall?.copyWith(color: _deepPink, fontWeight: FontWeight.w700),
                           ),
                         ),
+                        const SizedBox(height: 20),
+                        const AppCredit(line: 'Find out how well you know each other'),
                       ],
                     ),
                   ),
@@ -815,7 +819,14 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
           foreground: Theme.of(context).brightness == Brightness.dark ? Colors.white : Brand.royal,
           onPressed: () async {
             final path = await captureToFile(_shareKey, pixelRatio: 2.5);
-            await SharePlus.instance.share(ShareParams(files: [XFile(path)]));
+            await SharePlus.instance.share(
+              ShareParams(
+                files: [XFile(path)],
+                text:
+                    'How well do we know each other? We played on Duosy, an app for couples and best friends. '
+                    'Try it with your person: ${AppConfig.siteUrl}',
+              ),
+            );
           },
         ),
         const SizedBox(height: 10),
