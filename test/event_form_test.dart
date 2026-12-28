@@ -53,6 +53,14 @@ void main() {
     expect(firstTimeFor(day, DateTime(2026, 12, 27, 19)), const TimeOfDay(hour: 20, minute: 0));
     expect(firstTimeFor(day, DateTime(2026, 12, 27, 23, 10)), isNull);
     expect(firstTimeFor(day, DateTime(2026, 12, 26, 23, 10)), const TimeOfDay(hour: 19, minute: 0));
+
+    const seven = TimeOfDay(hour: 19, minute: 0);
+    TimeOfDay at(int hour, int minute) => timeStillToCome(day, DateTime(2026, 12, 27, hour, minute), seven);
+    expect(at(12, 0), seven);
+    expect(at(20, 41), const TimeOfDay(hour: 21, minute: 0));
+    expect(at(23, 19), const TimeOfDay(hour: 23, minute: 20));
+    expect(at(23, 20), const TimeOfDay(hour: 23, minute: 25));
+    expect(at(23, 57), seven);
   });
 
   test('days read with the year only when it is another one', () {

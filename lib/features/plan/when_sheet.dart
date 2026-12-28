@@ -16,6 +16,16 @@ TimeOfDay? firstTimeFor(DateTime day, DateTime now, {TimeOfDay evening = const T
   return now.hour >= 23 ? null : TimeOfDay(hour: now.hour + 1, minute: 0);
 }
 
+/// [time] on [day], or one still to come when it has passed today: as
+/// [firstTimeFor], and late at night the next five minutes. In the day's last
+/// minutes nothing is left, so it stays.
+TimeOfDay timeStillToCome(DateTime day, DateTime now, TimeOfDay time) {
+  final first = firstTimeFor(day, now, evening: time);
+  if (first != null) return first;
+  final minute = (now.minute ~/ 5 + 1) * 5;
+  return minute < 60 ? TimeOfDay(hour: now.hour, minute: minute) : time;
+}
+
 /// "Tuesday 29 December", with the year when it isn't this one.
 String dayLabel(DateTime d, {DateTime? now}) =>
     DateFormat(d.year == (now ?? DateTime.now()).year ? 'EEEE d MMMM' : 'EEE d MMMM yyyy').format(d);
@@ -127,7 +137,9 @@ class _WhenSheetState extends State<_WhenSheet> {
                       labels: [for (final k in _Kind.values) k.label],
                       selected: _kind.index,
                       onSelect: (i) => setState(() {
-                        _kind = _Kind.values[i];
+                        final kind = _Kind.values[i];
+                        if (kind == _Kind.time && _kind != kind) _time = timeStillToCome(_date, DateTime.now(), _time);
+                        _kind = kind;
                         _pickingEnd = false;
                       }),
                     ),
