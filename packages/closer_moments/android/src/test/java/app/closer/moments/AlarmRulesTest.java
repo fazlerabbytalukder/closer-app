@@ -97,7 +97,7 @@ public class AlarmRulesTest {
         assertEquals("Up to Mon 7:00 PM, when it starts", AlarmRules.limit(at(6, 20, 0, 0), begins, false, false));
         assertEquals("Up to 24 hours", AlarmRules.limit(at(4, 9, 0, 0), begins, false, false));
         assertEquals("Until the end of the day", AlarmRules.limit(at(7, 9, 0, 0), at(7, 23, 59, 0), true, false));
-        assertEquals("It’s time now, so it can’t ring again", AlarmRules.limit(begins, begins, false, false));
+        assertEquals("", AlarmRules.limit(begins, begins, false, false));
     }
 
     @Test

@@ -91,10 +91,10 @@ final class AlarmRules {
         return days == 1 ? "Starts tomorrow" : "Starts in " + days + " days";
     }
 
-    /** Under the choices: how far it can go, or why it can't ring again. */
+    /** Under the choices: how far it can go; empty when it can't ring again. */
     static String limit(long now, long until, boolean allDay, boolean h24) {
         int max = maxMinutes(now, until);
-        if (max == 0) return allDay ? "The day is over, so it can’t ring again" : "It’s time now, so it can’t ring again";
+        if (max == 0) return "";
         if (max == MAX_MINUTES) return "Up to 24 hours";
         return allDay ? "Until the end of the day" : "Up to " + clockFrom(now, until, h24) + ", when it starts";
     }

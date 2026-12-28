@@ -257,7 +257,7 @@ final class Alarms {
         }
         return b.setSmallIcon(Moments.icon(context))
                 .setColor(0xFF6A3DF0)
-                .setContentTitle(a.text("emoji") + " " + a.text("title"))
+                .setContentTitle("⏰ " + a.text("title"))
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(
