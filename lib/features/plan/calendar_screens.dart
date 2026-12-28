@@ -929,18 +929,22 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       _title.text = widget.title ?? '';
       _virtual = widget.isVirtual ?? false;
       _applyCategoryDefaults(_category, keepEmoji: widget.emoji != null);
-      if (!_allDay) {
-        // Added in the evening for today: a time that's still to come.
-        final time = firstTimeFor(_date, now, evening: _time);
-        if (time == null) {
-          _allDay = true;
-        } else {
-          _time = time;
-        }
-      }
+      _stillToCome();
     }
     _categories = [_category, ...EventCategory.values.where((c) => c != _category)];
     _initial = _snapshot;
+  }
+
+  /// Something new for today, in the evening: a time that's still to come.
+  void _stillToCome() {
+    final now = DateTime.now();
+    if (_isAllDay || !_inPast || !DateUtils.isSameDay(_date, now)) return;
+    final time = firstTimeFor(_date, now, evening: _time);
+    if (time == null) {
+      _allDay = true;
+    } else {
+      _time = time;
+    }
   }
 
   /// What's on the form, to tell whether anything changed since it opened.
@@ -1405,234 +1409,234 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       isDirty: () => _dirty,
       what: 'your changes',
       child: Scaffold(
-        body: Column(
-          children: [
-            Expanded(
-              child: ClockFade(
-                child: ListView(
-                  padding: const EdgeInsets.only(bottom: Space.l),
-                  children: [
-                    VioletPageHeader(
-                      title: editing
-                          ? 'Edit'
-                          : _category == EventCategory.date
-                          ? 'Plan a ${mode == PairMode.friends ? 'hangout' : 'date'}'
-                          : 'Add to calendar',
-                      actions: [
-                        if (editing)
-                          IconButton(
-                            tooltip: 'Delete',
-                            color: Colors.white,
-                            icon: const AppIcon(AppIcons.delete),
-                            onPressed: _delete,
-                          ),
-                      ],
-                      child: _nameCard(hint),
+        // Always in reach, above the keyboard too; toasts show over it.
+        bottomNavigationBar: Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: PillButton(
+                label: editing ? 'Save' : 'Add to our calendar',
+                loading: _busy,
+                glow: !dark,
+                onPressed: _add,
+              ),
+            ),
+          ),
+        ),
+        body: ClockFade(
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: Space.l),
+            children: [
+              VioletPageHeader(
+                title: editing
+                    ? 'Edit'
+                    : _category == EventCategory.date
+                    ? 'Plan a ${mode == PairMode.friends ? 'hangout' : 'date'}'
+                    : 'Add to calendar',
+                actions: [
+                  if (editing)
+                    IconButton(
+                      tooltip: 'Delete',
+                      color: Colors.white,
+                      icon: const AppIcon(AppIcons.delete),
+                      onPressed: _delete,
                     ),
-                    // What kind: one line to swipe, the one it opened with first.
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      clipBehavior: Clip.none,
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-                      child: Row(
+                ],
+                child: _nameCard(hint),
+              ),
+              // What kind: one line to swipe, the one it opened with first.
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+                child: Row(
+                  children: [
+                    for (final (i, c) in _categories.indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      _ChoicePill(
+                        leading: Text(c.emojiFor(mode), style: const TextStyle(fontSize: 15)),
+                        label: c.labelFor(mode),
+                        selected: _category == c,
+                        onTap: () {
+                          final wasAllDay = _isAllDay;
+                          setState(() {
+                            _applyCategoryDefaults(c);
+                            _stillToCome();
+                          });
+                          // Birthdays, anniversaries and trips are all-day.
+                          if (_isAllDay && !wasAllDay) _sayWholeDays();
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _SoftCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (final (i, c) in _categories.indexed) ...[
-                            if (i > 0) const SizedBox(width: 8),
-                            _ChoicePill(
-                              leading: Text(c.emojiFor(mode), style: const TextStyle(fontSize: 15)),
-                              label: c.labelFor(mode),
-                              selected: _category == c,
-                              onTap: () {
-                                final wasAllDay = _isAllDay;
-                                setState(() => _applyCategoryDefaults(c));
-                                // Birthdays, anniversaries and trips are all-day.
-                                if (_isAllDay && !wasAllDay) _sayWholeDays();
+                          _choiceRow(
+                            icon: AppIcons.calendarToday,
+                            tone: SoftTone.pink,
+                            title: _endDate == null ? dayLabel(_date) : rangeLabel(_date, _endDate!),
+                            value: _endDate != null
+                                ? '${daysCovered(_date, _endDate!)} days'
+                                : _allDay
+                                ? 'All day'
+                                : _time.format(context),
+                            error: _inPast ? 'This has already passed. Tap to change it.' : null,
+                            onTap: _pickWhen,
+                          ),
+                          if (theirs != null)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(68, 0, 16, 12),
+                              child: Text(
+                                'That’s $theirs. Reminders reach you both at the same moment.',
+                                style: context.tt.bodySmall?.copyWith(
+                                  color: context.cs.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (_category == EventCategory.date) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _ChoicePill(
+                              leading: const AppIcon(AppIcons.favoriteFilled, size: 17),
+                              label: 'In person',
+                              selected: !_virtual,
+                              expand: true,
+                              onTap: () => setState(() => _virtual = false),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _ChoicePill(
+                              leading: const AppIcon(AppIcons.videocam, size: 18),
+                              label: 'Online',
+                              selected: _virtual,
+                              expand: true,
+                              onTap: () => setState(() => _virtual = true),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      _placeField(),
+                      const SizedBox(height: 12),
+                    ],
+                    _SoftCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          _choiceRow(
+                            icon: AppIcons.notifications,
+                            tone: SoftTone.yellow,
+                            title: 'Remind us',
+                            value: remindText,
+                            onTap: () => _pickRemind(presets, remind),
+                          ),
+                          const _Hairline(),
+                          _ToggleRow(
+                            title: 'Ring as an alarm',
+                            subtitle: 'Both phones ring until it’s stopped',
+                            value: _alarm,
+                            onChanged: (v) {
+                              setState(() => _alarm = v);
+                              if (v) unawaited(EventAlarms.requestPermissions());
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 10, 4, 14),
+                      child: Text(
+                        [
+                          if (_alarm)
+                            'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at $_allDayClock' : 'at the time') : '$remindLower${_isAllDay && !_atClock ? ' at $_allDayClock' : ''}'}, even with no internet.'
+                          else
+                            'You both get a notification ${remind == 0 ? atOnce : '$remindLower, and again $atOnce'}.',
+                          // An alarm at that very moment opens instead, with its sound.
+                          if (!_alarm || remind != 0)
+                            '${_isAllDay ? 'On the day at $_allDayClock' : 'At its time'} it also opens on both your screens, without a sound.',
+                        ].join(' '),
+                        style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
+                      ),
+                    ),
+                    _SoftCard(
+                      padding: EdgeInsets.zero,
+                      child: Column(
+                        children: [
+                          Semantics(
+                            expanded: _more,
+                            child: _choiceRow(
+                              icon: AppIcons.tune,
+                              tone: SoftTone.violet,
+                              title: 'More options',
+                              value: _moreSummary,
+                              arrow: AppIcons.expandMore,
+                              open: _more,
+                              onTap: () => setState(() => _more = !_more),
+                            ),
+                          ),
+                          if (_more) ...[
+                            const _Hairline(),
+                            _ToggleRow(
+                              title: 'Repeats every year',
+                              subtitle: 'Birthdays, anniversaries',
+                              value: _yearly,
+                              onChanged: (v) => setState(() => _yearly = v),
+                            ),
+                            const _Hairline(),
+                            _ToggleRow(
+                              title: 'Show as a countdown',
+                              subtitle: countdownLocked
+                                  ? 'Free plan includes ${FreeLimits.countdowns} countdowns'
+                                  : 'Big on Home and on the countdown widget',
+                              value: _countdown,
+                              onChanged: (v) {
+                                if (v && countdownLocked) {
+                                  context.push('/paywall?from=countdowns').ignore();
+                                  return;
+                                }
+                                setState(() => _countdown = v);
                               },
                             ),
                           ],
                         ],
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _SoftCard(
-                            padding: EdgeInsets.zero,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _choiceRow(
-                                  icon: AppIcons.calendarToday,
-                                  tone: SoftTone.pink,
-                                  title: _endDate == null ? dayLabel(_date) : rangeLabel(_date, _endDate!),
-                                  value: _endDate != null
-                                      ? '${daysCovered(_date, _endDate!)} days'
-                                      : _allDay
-                                      ? 'All day'
-                                      : _time.format(context),
-                                  error: _inPast ? 'This has already passed. Tap to change it.' : null,
-                                  onTap: _pickWhen,
-                                ),
-                                if (theirs != null)
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(68, 0, 16, 12),
-                                    child: Text(
-                                      'That’s $theirs. Reminders reach you both at the same moment.',
-                                      style: context.tt.bodySmall?.copyWith(
-                                        color: context.cs.primary,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          if (_category == EventCategory.date) ...[
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _ChoicePill(
-                                    leading: const AppIcon(AppIcons.favoriteFilled, size: 17),
-                                    label: 'In person',
-                                    selected: !_virtual,
-                                    expand: true,
-                                    onTap: () => setState(() => _virtual = false),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: _ChoicePill(
-                                    leading: const AppIcon(AppIcons.videocam, size: 18),
-                                    label: 'Online',
-                                    selected: _virtual,
-                                    expand: true,
-                                    onTap: () => setState(() => _virtual = true),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            _placeField(),
-                            const SizedBox(height: 12),
-                          ],
-                          _SoftCard(
-                            padding: EdgeInsets.zero,
-                            child: Column(
-                              children: [
-                                _choiceRow(
-                                  icon: AppIcons.notifications,
-                                  tone: SoftTone.yellow,
-                                  title: 'Remind us',
-                                  value: remindText,
-                                  onTap: () => _pickRemind(presets, remind),
-                                ),
-                                const _Hairline(),
-                                _ToggleRow(
-                                  title: 'Ring as an alarm',
-                                  subtitle: 'Both phones ring until it’s stopped',
-                                  value: _alarm,
-                                  onChanged: (v) {
-                                    setState(() => _alarm = v);
-                                    if (v) unawaited(EventAlarms.requestPermissions());
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 10, 4, 14),
-                            child: Text(
-                              [
-                                if (_alarm)
-                                  'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at $_allDayClock' : 'at the time') : '$remindLower${_isAllDay && !_atClock ? ' at $_allDayClock' : ''}'}, even with no internet.'
-                                else
-                                  'You both get a notification ${remind == 0 ? atOnce : '$remindLower, and again $atOnce'}.',
-                                // An alarm at that very moment opens instead, with its sound.
-                                if (!_alarm || remind != 0)
-                                  '${_isAllDay ? 'On the day at $_allDayClock' : 'At its time'} it also opens on both your screens, without a sound.',
-                              ].join(' '),
-                              style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
-                            ),
-                          ),
-                          _SoftCard(
-                            padding: EdgeInsets.zero,
-                            child: Column(
-                              children: [
-                                Semantics(
-                                  expanded: _more,
-                                  child: _choiceRow(
-                                    icon: AppIcons.tune,
-                                    tone: SoftTone.violet,
-                                    title: 'More options',
-                                    value: _moreSummary,
-                                    arrow: AppIcons.expandMore,
-                                    open: _more,
-                                    onTap: () => setState(() => _more = !_more),
-                                  ),
-                                ),
-                                if (_more) ...[
-                                  const _Hairline(),
-                                  _ToggleRow(
-                                    title: 'Repeats every year',
-                                    subtitle: 'Birthdays, anniversaries',
-                                    value: _yearly,
-                                    onChanged: (v) => setState(() => _yearly = v),
-                                  ),
-                                  const _Hairline(),
-                                  _ToggleRow(
-                                    title: 'Show as a countdown',
-                                    subtitle: countdownLocked
-                                        ? 'Free plan includes ${FreeLimits.countdowns} countdowns'
-                                        : 'Big on Home and on the countdown widget',
-                                    value: _countdown,
-                                    onChanged: (v) {
-                                      if (v && countdownLocked) {
-                                        context.push('/paywall?from=countdowns').ignore();
-                                        return;
-                                      }
-                                      setState(() => _countdown = v);
-                                    },
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          if (_more) ...[
-                            if (_category != EventCategory.date) ...[const SizedBox(height: 12), _placeField()],
-                            const SizedBox(height: 12),
-                            _FieldCard(
-                              controller: _note,
-                              maxLength: Countdown.maxNote,
-                              icon: AppIcons.notes,
-                              hint: 'Notes (optional)',
-                              multiline: true,
-                              onChanged: () => setState(() {}),
-                            ),
-                          ],
-                        ],
+                    if (_more) ...[
+                      if (_category != EventCategory.date) ...[const SizedBox(height: 12), _placeField()],
+                      const SizedBox(height: 12),
+                      _FieldCard(
+                        controller: _note,
+                        maxLength: Countdown.maxNote,
+                        icon: AppIcons.notes,
+                        hint: 'Notes (optional)',
+                        multiline: true,
+                        onChanged: () => setState(() {}),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
-            ),
-            // Always in reach, above the keyboard too.
-            SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: PillButton(
-                  label: editing ? 'Save' : 'Add to our calendar',
-                  loading: _busy,
-                  glow: !dark,
-                  onPressed: _add,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

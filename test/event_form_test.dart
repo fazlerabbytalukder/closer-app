@@ -69,6 +69,14 @@ void main() {
     expect(find.textContaining('already passed'), findsNothing);
   });
 
+  testWidgets('nor after changing the kind from an all-day one', (tester) async {
+    final today = DateTime(now.year, now.month, now.day);
+    await open(tester, EventEditScreen(initialDate: today, category: EventCategory.birthday));
+    await tester.tap(find.text('Meet-up'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('already passed'), findsNothing);
+  });
+
   testWidgets('the date shows once, and the rest waits under "More options"', (tester) async {
     await open(tester, EventEditScreen(initialDate: tomorrow));
     expect(find.text(dayLabel(tomorrow)), findsOneWidget);
@@ -89,6 +97,8 @@ void main() {
     await tester.tap(find.text('Add to our calendar'));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('Give it a name first'), findsOneWidget);
+    // It doesn't cover the button.
+    expect(find.text('Add to our calendar').hitTestable(), findsOneWidget);
     expect(tester.widget<TextField>(find.byType(TextField).first).focusNode!.hasFocus, isTrue);
     await tester.pumpAndSettle(const Duration(seconds: 1));
   });
