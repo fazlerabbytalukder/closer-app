@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/ui/plant_drawings.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The shared plant, drawn in code so it scales and animates smoothly.
+/// The shared plant, drawn in code so it scales and animates smoothly. It's
+/// the same drawing as on the home-screen widget.
 /// Stage 0 = seed in a pot … stage 8 = big plant in full bloom.
 class PlantArt extends StatelessWidget {
   const PlantArt({required this.stage, super.key, this.health = PlantHealth.healthy, this.size = 160, this.sway = 0});
@@ -35,137 +37,90 @@ class _PlantPainter extends CustomPainter {
   final bool wilted;
   final double sway;
 
-  static const _pot = Color(0xFFE08A5E);
-  static const _potDark = Color(0xFFC86F45);
-  static const _soil = Color(0xFF6B4A3A);
-
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final leaf = wilted ? const Color(0xFFB5B26A) : const Color(0xFF5DBB63);
-    final leafDark = wilted ? const Color(0xFF9A9455) : const Color(0xFF3F9A4A);
-    final petal = wilted ? const Color(0xFFD8A8B2) : const Color(0xFFFF6B8A);
-
-    // Pot.
-    final potTop = h * 0.68;
-    final potPath = Path()
-      ..moveTo(w * 0.28, potTop)
-      ..lineTo(w * 0.72, potTop)
-      ..lineTo(w * 0.66, h * 0.96)
-      ..quadraticBezierTo(w * 0.5, h * 0.99, w * 0.34, h * 0.96)
-      ..close();
-    canvas
-      ..drawPath(potPath, Paint()..color = _pot)
-      ..drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.24, potTop - h * 0.05, w * 0.52, h * 0.08),
-          Radius.circular(h * 0.03),
-        ),
-        Paint()..color = _potDark,
-      )
-      ..drawOval(Rect.fromLTWH(w * 0.29, potTop - h * 0.045, w * 0.42, h * 0.04), Paint()..color = _soil);
-
-    // Face on the pot (cute!).
-    final eye = Paint()..color = const Color(0xFF5A3426);
-    canvas
-      ..drawCircle(Offset(w * 0.43, h * 0.8), w * 0.012, eye)
-      ..drawCircle(Offset(w * 0.57, h * 0.8), w * 0.012, eye);
-    final smile = Path()
-      ..moveTo(w * 0.46, h * 0.835)
-      ..quadraticBezierTo(w * 0.5, wilted ? h * 0.82 : h * 0.86, w * 0.54, h * 0.835);
-    canvas.drawPath(
-      smile,
-      Paint()
-        ..color = const Color(0xFF5A3426)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.012
-        ..strokeCap = StrokeCap.round,
-    );
-
-    final base = Offset(w * 0.5, potTop - h * 0.03);
-    if (stage == 0) {
-      // Seed.
-      canvas.drawOval(
-        Rect.fromCenter(center: base.translate(0, -h * 0.015), width: w * 0.07, height: w * 0.05),
-        Paint()..color = const Color(0xFFB07A4F),
-      );
-      return;
-    }
-
-    // Stem height grows with stage.
-    final stemH = h * (0.1 + stage * 0.055);
-    final droop = wilted ? w * 0.12 : 0.0;
-    final swayX = sway * w * 0.025;
-    final top = base.translate(droop + swayX, -stemH + (wilted ? stemH * 0.25 : 0));
-    final ctrl = base.translate(-w * 0.05 + swayX * 0.5, -stemH * 0.55);
-    final stem = Path()
-      ..moveTo(base.dx, base.dy)
-      ..quadraticBezierTo(ctrl.dx, ctrl.dy, top.dx, top.dy);
-    canvas.drawPath(
-      stem,
-      Paint()
-        ..color = leafDark
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * (0.025 + stage * 0.002)
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Leaves along the stem.
-    final leafCount = math.min(2 + stage, 9);
-    final metrics = stem.computeMetrics().first;
-    for (var i = 0; i < leafCount; i++) {
-      final t = 0.25 + 0.7 * (i / math.max(leafCount - 1, 1));
-      final pos = metrics.getTangentForOffset(metrics.length * t)!.position;
-      final left = i.isEven;
-      final len = w * (0.08 + 0.012 * stage) * (1 - t * 0.35);
-      final angle = (left ? -1 : 1) * (wilted ? 0.35 : 0.9) + (wilted ? 0.9 : 0);
-      _leaf(
-        canvas,
-        pos,
-        len,
-        (left ? math.pi : 0) + (left ? angle : -angle) * 0.6 + (wilted ? 0.6 : 0),
-        i.isEven ? leaf : leafDark.withValues(alpha: 0.9),
-      );
-    }
-
-    // Flowers from stage 4.
-    if (stage >= 4) {
-      final flowers = stage - 3;
-      for (var i = 0; i < flowers; i++) {
-        final t = i == 0 ? 1.0 : 0.45 + 0.5 * (i / flowers);
-        final p = metrics.getTangentForOffset(metrics.length * t)!.position;
-        final off = i == 0 ? Offset.zero : Offset((i.isEven ? -1 : 1) * w * 0.1, -h * 0.02);
-        _flower(canvas, p + off, w * (i == 0 ? 0.075 : 0.05), petal);
-      }
-    } else {
-      // Bud.
-      canvas.drawCircle(top, w * 0.03, Paint()..color = leaf);
-    }
-  }
-
-  void _leaf(Canvas canvas, Offset at, double len, double angle, Color color) {
+    final drawing = plantDrawing(stage, wilted: wilted);
     canvas
       ..save()
-      ..translate(at.dx, at.dy)
-      ..rotate(angle);
-    final p = Path()
-      ..moveTo(0, 0)
-      ..quadraticBezierTo(len * 0.5, -len * 0.45, len, 0)
-      ..quadraticBezierTo(len * 0.5, len * 0.45, 0, 0);
-    canvas
-      ..drawPath(p, Paint()..color = color)
-      ..restore();
+      ..scale(size.width / 120, size.height / 120)
+      ..drawPath(_pathOf(plantShadow), Paint()..color = const Color(0x22000000))
+      ..save();
+    if (sway != 0) {
+      // Leans over from the soil (y = 73): the top moves the most.
+      canvas
+        ..translate(0, 73)
+        ..skew(-sway * 0.06, 0)
+        ..translate(0, -73);
+    }
+    for (final l in drawing.plant) {
+      _draw(canvas, l);
+    }
+    canvas.restore();
+    for (final l in drawing.pot) {
+      _draw(canvas, l);
+    }
+    for (final l in drawing.seed) {
+      _draw(canvas, l);
+    }
+    canvas.restore();
   }
 
-  void _flower(Canvas canvas, Offset c, double r, Color petal) {
-    for (var i = 0; i < 5; i++) {
-      final a = i * 2 * math.pi / 5 - math.pi / 2;
-      canvas.drawCircle(c + Offset(math.cos(a), math.sin(a)) * r * 0.75, r * 0.6, Paint()..color = petal);
+  void _draw(Canvas canvas, PlantLayer layer) {
+    final paint = Paint()..color = layer.color;
+    if (layer.stroke > 0) {
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = layer.stroke
+        ..strokeCap = StrokeCap.round;
     }
-    canvas.drawCircle(c, r * 0.45, Paint()..color = const Color(0xFFFFD166));
+    canvas.save();
+    if (layer.leaf case (final x, final y, final angle, final sx, final sy)) {
+      canvas
+        ..translate(x, y)
+        ..rotate(angle * math.pi / 180)
+        ..scale(sx, sy);
+    }
+    canvas
+      ..drawPath(_pathOf(layer.path), paint)
+      ..restore();
   }
 
   @override
   bool shouldRepaint(_PlantPainter old) => old.stage != stage || old.wilted != wilted || old.sway != sway;
 }
+
+final _paths = <String, Path>{};
+final _token = RegExp('([MLQCaZ])([^MLQCaZ]*)');
+final _number = RegExp(r'-?\d+(?:\.\d+)?');
+
+/// Reads the few path commands the plant drawings use. An `a` is always the
+/// first or second half of an oval.
+Path _pathOf(String data) => _paths.putIfAbsent(data, () {
+  final path = Path();
+  var at = Offset.zero;
+  for (final m in _token.allMatches(data)) {
+    final n = [for (final v in _number.allMatches(m[2]!)) double.parse(v[0]!)];
+    switch (m[1]) {
+      case 'M':
+        path.moveTo(n[0], n[1]);
+        at = Offset(n[0], n[1]);
+      case 'L':
+        path.lineTo(n[0], n[1]);
+        at = Offset(n[0], n[1]);
+      case 'Q':
+        path.quadraticBezierTo(n[0], n[1], n[2], n[3]);
+        at = Offset(n[2], n[3]);
+      case 'C':
+        for (var i = 0; i < n.length; i += 6) {
+          path.cubicTo(n[i], n[i + 1], n[i + 2], n[i + 3], n[i + 4], n[i + 5]);
+        }
+        at = Offset(n[n.length - 2], n[n.length - 1]);
+      case 'a':
+        at += Offset(n[5], n[6]);
+        path.arcToPoint(at, radius: Radius.elliptical(n[0], n[1]), clockwise: false);
+      case 'Z':
+        path.close();
+    }
+  }
+  return path;
+});

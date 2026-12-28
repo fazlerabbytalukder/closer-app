@@ -263,7 +263,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
 
   @override
   Widget build(BuildContext context) {
-    final p = paletteFor(widget.themeId);
+    final p = paletteFor(widget.themeId, WidgetTile.always);
     final me = ref.watch(authUidProvider).value;
     final pair = ref.watch(pairProvider).value;
     final name = ref.watch(partnerNameProvider);
@@ -286,12 +286,12 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
       size: WidgetPreviewBox.medium,
       child: WidgetFrame(
         palette: p,
-        padding: 6,
+        padding: 9,
         child: Row(
           children: [
             AspectRatio(
               aspectRatio: 1,
-              child: WidgetPhoto(palette: p, url: memory == null ? null : image, placeholder: mode.emoji),
+              child: WidgetPhoto(palette: p, url: memory == null ? null : image, placeholder: mode.emoji, radius: 18),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -307,14 +307,15 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
                         '“$message”',
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 14, height: 1.25),
+                        style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 16, height: 1.2),
                       ),
                     ),
-                    Text(
+                    WidgetSinceText(
                       AlwaysWithMe.sinceLabel(pair?.lastMetAt, now, mode: mode),
+                      strong: p.text,
+                      soft: p.muted,
+                      fontSize: 12,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: p.muted, fontWeight: FontWeight.w700, fontSize: 11),
                     ),
                   ],
                 ),

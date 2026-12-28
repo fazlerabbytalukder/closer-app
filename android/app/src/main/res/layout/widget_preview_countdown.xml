@@ -2,27 +2,41 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_preview_bg"
-    android:gravity="center"
+    android:background="@drawable/widget_rounded_bg"
+    android:backgroundTint="@color/widget_orange"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="14dp">
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:background="@drawable/widget_pill"
+        android:backgroundTint="@color/widget_ink"
+        android:paddingHorizontal="11dp"
+        android:paddingVertical="5dp"
+        android:maxLines="2"
         android:text="✈️"
-        android:textSize="20sp" />
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="12"
-        android:textColor="@color/widget_classic_primary"
-        android:textSize="44sp"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
         android:textStyle="bold" />
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:maxLines="1"
+        android:maxLines="2"
+        android:text="12"
+        android:textColor="@color/widget_ink"
+        android:textSize="48sp"
+        android:textStyle="bold"
+        android:includeFontPadding="false" />
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:maxLines="2"
         android:text="days to Paris"
-        android:textColor="@color/widget_classic_text"
-        android:textSize="13sp" />
+        android:textColor="@color/widget_ink"
+        android:textSize="12sp"
+        android:textStyle="bold" />
 </LinearLayout>

@@ -75,7 +75,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
         title: 'Always with me',
         subtitle: 'A memory, a sweet line, time apart',
         sizes: 'S · M · L',
-        preview: _AlwaysMini(themeId: shown),
+        preview: AlwaysSmallPreview(themeId: shown),
         onAdd: () => context.push('/always'),
       ),
     ];
@@ -95,7 +95,8 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Keep $name on your home screen ${ref.watch(pairModeProvider).emoji}',
+                    // The emoji never goes to a line of its own.
+                    'Keep $name on your home screen\u00A0${ref.watch(pairModeProvider).emoji}',
                     style: context.tt.headlineSmall?.copyWith(fontSize: 24),
                   ),
                   const SizedBox(height: 4),
@@ -119,7 +120,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _Heading(icon: AppIcons.palette, title: 'Theme', trailing: paletteFor(shown).name),
+                        _Heading(icon: AppIcons.palette, title: 'Theme', trailing: themeColorsFor(shown).name),
                         const SizedBox(height: Space.s),
                         SizedBox(
                           // Room for the names, also with big phone text.
@@ -131,7 +132,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                             itemBuilder: (context, i) {
                               final id = WidgetThemes.all[i];
                               return _ThemeSwatch(
-                                palette: paletteFor(id),
+                                colors: themeColorsFor(id),
                                 selected: current == id,
                                 previewing: _preview == id && _preview != current,
                                 locked: WidgetThemes.plus.contains(id) && !plus,
@@ -197,7 +198,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
       return Column(
         children: [
           CloserButton(
-            label: 'Unlock ${paletteFor(id).name} with Plus',
+            label: 'Unlock ${themeColorsFor(id).name} with Plus',
             kind: CloserButtonKind.accent,
             onPressed: () => context.push('/paywall?from=themes'),
           ),
@@ -213,7 +214,10 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                 if (!mounted) return;
                 HapticFeedback.mediumImpact().ignore();
                 setState(() => _preview = null);
-                showToast(context, 'Trying ${paletteFor(id).name} for 24 hours ${ref.read(pairModeProvider).emoji}');
+                showToast(
+                  context,
+                  'Trying ${themeColorsFor(id).name} for 24 hours ${ref.read(pairModeProvider).emoji}',
+                );
               },
             ),
           ],
@@ -221,7 +225,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
       );
     }
     return CloserButton(
-      label: 'Use ${paletteFor(id).name} on my widgets',
+      label: 'Use ${themeColorsFor(id).name} on my widgets',
       icon: AppIcons.check,
       onPressed: () => _apply(id),
     );
@@ -233,7 +237,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     if (ok && mounted) {
       HapticFeedback.mediumImpact().ignore();
       setState(() => _preview = null);
-      showToast(context, 'Your widgets are ${paletteFor(id).name} now ${ref.read(pairModeProvider).emoji}');
+      showToast(context, 'Your widgets are ${themeColorsFor(id).name} now ${ref.read(pairModeProvider).emoji}');
     }
   }
 }
@@ -291,46 +295,28 @@ class _WidgetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    // Figma: white card, preview filling the width, title + size chip,
-    // description and a solid violet "+ Add" pill.
+    // Figma: white card, preview filling the width, title,
+    // description, sizes and a solid violet "+ Add" pill.
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          // The sizes go under the name when they don't fit beside it.
-          child: SizedBox(
-            width: double.infinity,
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                Text(info.title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.15)),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: SoftTone.violet.fill(context),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    info.sizes,
-                    style: context.tt.labelSmall?.copyWith(
-                      color: SoftTone.violet.ink(context),
-                      fontSize: 9,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          child: Text(info.title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.15)),
         ),
         const SizedBox(height: 3),
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Text(info.subtitle, style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.25)),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            info.sizes,
+            style: context.tt.labelSmall?.copyWith(color: SoftTone.violet.ink(context), fontWeight: FontWeight.w700),
           ),
         ),
         const SizedBox(height: 8),
@@ -372,43 +358,17 @@ class _WidgetCard extends StatelessWidget {
   }
 }
 
-/// The medium "Always with me" widget shrunk into a gallery tile.
-class _AlwaysMini extends ConsumerWidget {
-  const _AlwaysMini({required this.themeId});
-
-  final String themeId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final p = paletteFor(themeId);
-    return WidgetPreviewBox(
-      child: WidgetFrame(
-        palette: p,
-        padding: 5,
-        child: WidgetPhoto(
-          palette: p,
-          placeholder: ref.watch(pairModeProvider).emoji,
-          overlay: const FitText(
-            'Saw each other 3 h ago',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 10),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A theme: its gradient with a heart, a check when in use.
+/// A theme: its four widget colours, with a check when in use.
 class _ThemeSwatch extends StatelessWidget {
   const _ThemeSwatch({
-    required this.palette,
+    required this.colors,
     required this.selected,
     required this.previewing,
     required this.locked,
     required this.onTap,
   });
 
-  final WidgetPalette palette;
+  final WidgetThemeColors colors;
   final bool selected;
   final bool previewing;
   final bool locked;
@@ -416,12 +376,11 @@ class _ThemeSwatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final g = palette.gradient;
     final ring = selected || previewing;
     return Semantics(
       button: true,
       selected: selected,
-      label: '${palette.name} theme${locked ? ', Plus' : ''}',
+      label: '${colors.name} theme${locked ? ', Plus' : ''}',
       child: GestureDetector(
         onTap: onTap,
         child: SizedBox(
@@ -435,35 +394,39 @@ class _ThemeSwatch extends StatelessWidget {
                   borderRadius: BorderRadius.circular(17),
                   border: Border.all(color: ring ? context.cs.primary : Colors.transparent, width: 2),
                 ),
-                child: Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(13),
-                    color: palette.bg,
-                    gradient: g == null
-                        ? null
-                        : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: g),
-                    border: g == null ? Border.all(color: context.cs.outlineVariant) : null,
-                    boxShadow: [
-                      BoxShadow(color: palette.bg.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 4)),
-                    ],
-                  ),
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      AppIcon(
-                        selected ? AppIcons.check : AppIcons.favoriteFilled,
-                        color: palette.text.withValues(alpha: selected ? 1 : 0.85),
-                        size: 20,
-                      ),
-                      if (locked)
-                        const Positioned(
-                          top: 4,
-                          right: 4,
-                          child: AppIcon(AppIcons.workspacePremiumFilled, size: 15, color: Brand.amber),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: SizedBox.square(
+                    dimension: 42,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Column(
+                          children: [
+                            for (final row in [
+                              [WidgetTile.photo, WidgetTile.countdown],
+                              [WidgetTile.always, WidgetTile.plant],
+                            ])
+                              Expanded(
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [for (final t in row) Expanded(child: ColoredBox(color: colors[t].bg))],
+                                ),
+                              ),
+                          ],
                         ),
-                    ],
+                        if (selected || locked)
+                          Container(
+                            width: 24,
+                            height: 24,
+                            alignment: Alignment.center,
+                            decoration: const BoxDecoration(color: Color(0xFF1D1B22), shape: BoxShape.circle),
+                            child: selected
+                                ? const AppIcon(AppIcons.check, color: Colors.white, size: 15)
+                                : const AppIcon(AppIcons.workspacePremiumFilled, color: Brand.amber, size: 15),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -471,7 +434,7 @@ class _ThemeSwatch extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  palette.name,
+                  colors.name,
                   maxLines: 1,
                   style: context.tt.labelSmall?.copyWith(fontWeight: ring ? FontWeight.w700 : FontWeight.w500),
                 ),

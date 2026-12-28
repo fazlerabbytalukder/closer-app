@@ -15,7 +15,6 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -36,19 +35,27 @@ import androidx.glance.text.TextStyle
 import com.duosy.app.MainActivity
 import com.duosy.app.R
 import com.duosy.app.widgets.ui.Chip
+import com.duosy.app.widgets.ui.FullBleedPadding
 import com.duosy.app.widgets.ui.OnPhoto
+import com.duosy.app.widgets.ui.OnPhotoMuted
+import com.duosy.app.widgets.ui.RingBadge
 import com.duosy.app.widgets.ui.ScrimModifier
+import com.duosy.app.widgets.ui.SinceText
 import com.duosy.app.widgets.ui.WidgetContainer
 import com.duosy.app.widgets.ui.WidgetMessage
 import com.duosy.app.widgets.ui.WidgetPalette
 import com.duosy.app.widgets.ui.WidgetSizes
 import com.duosy.app.widgets.ui.WidgetTheme
+import com.duosy.app.widgets.ui.WidgetTile
 import com.duosy.app.widgets.ui.WidgetUtils
+import com.duosy.app.widgets.ui.WithRealSize
+import com.duosy.app.widgets.ui.fittedSp
+import com.duosy.app.widgets.ui.linesIn
+import com.duosy.app.widgets.ui.realSize
 import com.duosy.app.widgets.ui.roundedIfSupported
-import com.duosy.app.work.WidgetRefreshWorker
+import com.duosy.app.widgets.ui.textGrowth
 import es.antonborri.home_widget.HomeWidgetGlanceState
 import es.antonborri.home_widget.HomeWidgetGlanceStateDefinition
-import es.antonborri.home_widget.HomeWidgetGlanceWidgetReceiver
 import es.antonborri.home_widget.actionStartActivity
 
 /**
@@ -63,13 +70,14 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
     override val stateDefinition: GlanceStateDefinition<*> = HomeWidgetGlanceStateDefinition()
 
     override val sizeMode: SizeMode = SizeMode.Responsive(
-        setOf(WidgetSizes.SMALL, WidgetSizes.MEDIUM, WidgetSizes.LARGE),
+        setOf(WidgetSizes.SMALL, WidgetSizes.ROOMY, WidgetSizes.MEDIUM, WidgetSizes.LARGE),
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             GlanceTheme {
-                Content(currentState<HomeWidgetGlanceState>())
+                val state = currentState<HomeWidgetGlanceState>()
+                WithRealSize(state) { Content(state) }
             }
         }
     }
@@ -95,7 +103,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
         val context = LocalContext.current
         val prefs = state.preferences
         val size = LocalSize.current
-        val palette = WidgetTheme.palette(prefs.themeId())
+        val palette = WidgetTheme.palette(prefs.themeId(), WidgetTile.ALWAYS)
         val onClick = actionStartActivity<MainActivity>(context, Uri.parse(WidgetLinks.ALWAYS))
 
         if (!prefs.bool(WidgetKeys.PAIRED)) {
@@ -109,7 +117,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
         val tall = WidgetSizes.isTall(size)
         val bitmap = WidgetUtils.decodeSampled(
             prefs.str(WidgetKeys.ALWAYS_PHOTO_PATH),
-            if (wide && tall) 600 else 400,
+            if (wide && tall) 600 else 480,
         )
         val s = State(
             image = bitmap?.let { ImageProvider(it) },
@@ -119,7 +127,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
             friends = prefs.isFriends(),
         )
 
-        WidgetContainer(palette, onClick, padding = 6.dp) {
+        WidgetContainer(palette, onClick, padding = if (wide) 9.dp else FullBleedPadding) {
             when {
                 wide && tall -> LargeLayout(s, palette)
                 wide -> MediumLayout(s, palette)
@@ -128,10 +136,10 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
         }
     }
 
-    /** Memory photo (or a big 💞, 👯 for best friends), optionally with the "since" line on a dark fade. */
+    /** Memory photo (or the badge in its place), optionally with the "since" line on a dark fade. */
     @Composable
     private fun Photo(s: State, palette: WidgetPalette, modifier: GlanceModifier, sinceOnPhoto: Boolean) {
-        Box(modifier = modifier.roundedIfSupported(16.dp).background(palette.surface), contentAlignment = Alignment.Center) {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
             if (s.image != null) {
                 Image(
                     provider = s.image,
@@ -140,21 +148,19 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
                     modifier = GlanceModifier.fillMaxSize(),
                 )
             } else {
-                Text(if (s.friends) "👯" else "💞", style = TextStyle(fontSize = 40.sp))
+                RingBadge(badge(s), palette, size = 84.dp, emojiSize = 36.sp)
             }
-            if (sinceOnPhoto) {
+            if (sinceOnPhoto && s.image != null) {
                 Column(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.Bottom) {
-                    Box(modifier = ScrimModifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 16.dp, bottom = 8.dp)) {
-                        Text(
-                            text = s.since,
-                            maxLines = 2,
-                            style = TextStyle(color = OnPhoto, fontSize = 12.sp, fontWeight = FontWeight.Bold),
-                        )
+                    Box(modifier = ScrimModifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 24.dp, bottom = 12.dp)) {
+                        SinceText(s.since, OnPhoto, OnPhotoMuted, 15 / textGrowth(), GlanceModifier.fillMaxWidth())
                     }
                 }
             }
         }
     }
+
+    private fun badge(s: State) = if (s.friends) "👯" else "💞"
 
     @Composable
     private fun Message(s: State, palette: WidgetPalette, maxLines: Int, sizeSp: Int, modifier: GlanceModifier = GlanceModifier) {
@@ -163,7 +169,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
             text = "“${s.message}”",
             maxLines = maxLines,
             modifier = modifier,
-            style = TextStyle(color = palette.text, fontSize = sizeSp.sp, fontWeight = FontWeight.Bold),
+            style = TextStyle(color = palette.text, fontSize = fittedSp(sizeSp.toFloat()).sp, fontWeight = FontWeight.Bold),
         )
     }
 
@@ -171,26 +177,40 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
 
     @Composable
     private fun SmallLayout(s: State, palette: WidgetPalette) {
-        Photo(s, palette, GlanceModifier.fillMaxSize(), sinceOnPhoto = true)
+        if (s.image != null) {
+            Photo(s, palette, GlanceModifier.fillMaxSize(), sinceOnPhoto = true)
+            return
+        }
+        Column(modifier = GlanceModifier.fillMaxSize().padding(14.dp)) {
+            val roomy = WidgetSizes.isRoomy(LocalSize.current)
+            RingBadge(badge(s), palette, size = if (roomy) 36.dp else 28.dp, emojiSize = if (roomy) 15.sp else 12.sp)
+            Spacer(GlanceModifier.defaultWeight())
+            SinceText(
+                s.since,
+                palette.text,
+                palette.textMuted,
+                (if (roomy) 19 else 14) / textGrowth(),
+                GlanceModifier.fillMaxWidth(),
+                live = palette.live,
+            )
+        }
     }
 
     /** Photo left; "Always with me" chip, the sweet line and time since you met. */
     @Composable
     private fun MediumLayout(s: State, palette: WidgetPalette) {
+        // What the chip and up to two lines of "since" leave.
+        val space = realSize().height - 42.dp - (fittedSp(44f) * textGrowth()).dp
         Row(modifier = GlanceModifier.fillMaxSize()) {
-            Photo(s, palette, GlanceModifier.fillMaxHeight().width(140.dp), sinceOnPhoto = false)
-            Spacer(GlanceModifier.width(10.dp))
+            Photo(s, palette, GlanceModifier.fillMaxHeight().width(130.dp).roundedIfSupported(20.dp), sinceOnPhoto = false)
+            Spacer(GlanceModifier.width(12.dp))
             Column(modifier = GlanceModifier.fillMaxHeight().defaultWeight().padding(top = 4.dp, bottom = 4.dp, end = 4.dp)) {
                 Chip(LocalContext.current.getString(alwaysChip(s)), palette)
                 Spacer(GlanceModifier.height(6.dp))
                 Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    Message(s, palette, maxLines = 3, sizeSp = 14)
+                    Message(s, palette, maxLines = linesIn(space, 16, 3), sizeSp = 16)
                 }
-                Text(
-                    text = s.since,
-                    maxLines = 2,
-                    style = TextStyle(color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Bold),
-                )
+                SinceText(s.since, palette.text, palette.textMuted, fittedSp(12f), GlanceModifier.fillMaxWidth(), live = palette.live)
             }
         }
     }
@@ -199,13 +219,24 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
     private fun LargeLayout(s: State, palette: WidgetPalette) {
         Column(modifier = GlanceModifier.fillMaxSize()) {
             Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                Photo(s, palette, GlanceModifier.fillMaxSize(), sinceOnPhoto = true)
+                Photo(s, palette, GlanceModifier.fillMaxSize().roundedIfSupported(20.dp), sinceOnPhoto = true)
                 Box(modifier = GlanceModifier.padding(8.dp)) {
                     Chip(LocalContext.current.getString(alwaysChip(s)), palette)
                 }
             }
             Spacer(GlanceModifier.height(8.dp))
-            Message(s, palette, maxLines = 3, sizeSp = 15, modifier = GlanceModifier.padding(horizontal = 4.dp))
+            Message(s, palette, maxLines = 3, sizeSp = 17, modifier = GlanceModifier.padding(horizontal = 4.dp))
+            if (s.image == null) {
+                Spacer(GlanceModifier.height(4.dp))
+                SinceText(
+                    s.since,
+                    palette.text,
+                    palette.textMuted,
+                    13f,
+                    GlanceModifier.fillMaxWidth().padding(horizontal = 4.dp),
+                    live = palette.live,
+                )
+            }
         }
     }
 
@@ -226,11 +257,6 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
     }
 }
 
-class AlwaysWithMeWidgetReceiver : HomeWidgetGlanceWidgetReceiver<AlwaysWithMeWidget>() {
+class AlwaysWithMeWidgetReceiver : DuosyWidgetReceiver() {
     override val glanceAppWidget = AlwaysWithMeWidget()
-
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        WidgetRefreshWorker.schedule(context)
-    }
 }

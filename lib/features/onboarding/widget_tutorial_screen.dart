@@ -563,13 +563,12 @@ class _SamplePhoto extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = paletteFor(WidgetThemes.classic);
+    final p = paletteFor(WidgetThemes.classic, WidgetTile.photo);
     final from = ref.watch(pairModeProvider) == PairMode.friends ? '👋' : '💌';
-    const label = TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11);
     return WidgetPreviewBox(
       child: WidgetFrame(
         palette: p,
-        padding: 5,
+        padding: 0,
         child: WidgetPhoto(
           palette: p,
           photo: Stack(
@@ -579,16 +578,8 @@ class _SamplePhoto extends ConsumerWidget {
               Positioned(right: 0, bottom: 4, width: 84, child: Image.asset('assets/home/header_mascots.png')),
             ],
           ),
-          badge: const WidgetHeartBadge(),
-          overlay: Row(
-            children: [
-              Expanded(
-                child: Text('$from $name', maxLines: 1, overflow: TextOverflow.ellipsis, style: label),
-              ),
-              const SizedBox(width: 4),
-              Text('now', style: label.copyWith(fontSize: 9.5, color: const Color(0xD1FFFFFF))),
-            ],
-          ),
+          badge: WidgetBadge(from == '👋' ? '✨' : '❤️', palette: p, size: 28),
+          chip: WidgetChip('$from $name', trailing: 'now', palette: p),
         ),
       ),
     );

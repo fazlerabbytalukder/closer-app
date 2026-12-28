@@ -1,5 +1,9 @@
 /// App-wide feature switches.
 abstract final class AppConfig {
+  /// The legal pages, from the `web` folder.
+  static final privacyUrl = Uri.parse('https://duosy-f5bc2.web.app/privacy');
+  static final termsUrl = Uri.parse('https://duosy-f5bc2.web.app/terms');
+
   /// Duosy Plus subscription, paywall, free-tier limits and ads.
   ///
   /// While false, everything is free and unlimited: no paywall, no ad slots,

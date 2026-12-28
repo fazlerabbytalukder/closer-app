@@ -6,7 +6,7 @@
     android:viewportHeight="120">
     <path android:fillColor="#22000000" android:pathData="M30,114 a30,4 0 1,0 60,0 a30,4 0 1,0 -60,0 Z"/>
     <path android:strokeColor="#9C8F4E" android:strokeWidth="3.5" android:strokeLineCap="round" android:pathData="M60,73 Q61.8,68.5 69.0,64"/>
-    <group android:translateX="78.8" android:translateY="60" android:rotation="35" android:scaleX="0.45" android:scaleY="0.45">
+    <group android:translateX="69.0" android:translateY="64" android:rotation="35" android:scaleX="0.45" android:scaleY="0.45">
         <path android:fillColor="#B3A55C" android:pathData="M0,0 C5,-9 17,-10 24,-1 C17,6 6,6 0,0 Z"/>
         <path android:strokeColor="#8F8445" android:strokeWidth="1.2" android:strokeLineCap="round" android:pathData="M1,0 C8,-2 15,-2 22,-1"/>
     </group>

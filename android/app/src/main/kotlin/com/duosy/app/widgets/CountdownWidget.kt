@@ -16,12 +16,12 @@ import androidx.glance.appwidget.provideContent
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
-import androidx.glance.layout.padding
-import androidx.glance.layout.height
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
 import androidx.glance.layout.width
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.text.FontWeight
@@ -31,16 +31,18 @@ import androidx.glance.text.TextStyle
 import com.duosy.app.MainActivity
 import com.duosy.app.R
 import com.duosy.app.widgets.ui.Chip
-import com.duosy.app.widgets.ui.EmojiBubble
+import com.duosy.app.widgets.ui.RingBadge
 import com.duosy.app.widgets.ui.WidgetContainer
 import com.duosy.app.widgets.ui.WidgetMessage
 import com.duosy.app.widgets.ui.WidgetPalette
 import com.duosy.app.widgets.ui.WidgetSizes
 import com.duosy.app.widgets.ui.WidgetTheme
-import com.duosy.app.work.WidgetRefreshWorker
+import com.duosy.app.widgets.ui.WidgetTile
+import com.duosy.app.widgets.ui.WithRealSize
+import com.duosy.app.widgets.ui.fittedSp
+import com.duosy.app.widgets.ui.textGrowth
 import es.antonborri.home_widget.HomeWidgetGlanceState
 import es.antonborri.home_widget.HomeWidgetGlanceStateDefinition
-import es.antonborri.home_widget.HomeWidgetGlanceWidgetReceiver
 import es.antonborri.home_widget.actionStartActivity
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -50,12 +52,15 @@ class CountdownWidget : GlanceAppWidget() {
 
     override val stateDefinition: GlanceStateDefinition<*> = HomeWidgetGlanceStateDefinition()
 
-    override val sizeMode: SizeMode = SizeMode.Responsive(setOf(WidgetSizes.SMALL, WidgetSizes.MEDIUM))
+    override val sizeMode: SizeMode = SizeMode.Responsive(
+        setOf(WidgetSizes.SMALL, WidgetSizes.ROOMY, WidgetSizes.MEDIUM, WidgetSizes.ROOMY_MEDIUM),
+    )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             GlanceTheme {
-                Content(currentState<HomeWidgetGlanceState>())
+                val state = currentState<HomeWidgetGlanceState>()
+                WithRealSize(state) { Content(state) }
             }
         }
     }
@@ -64,7 +69,7 @@ class CountdownWidget : GlanceAppWidget() {
     private fun Content(state: HomeWidgetGlanceState) {
         val context = LocalContext.current
         val prefs = state.preferences
-        val palette = WidgetTheme.palette(prefs.themeId())
+        val palette = WidgetTheme.palette(prefs.themeId(), WidgetTile.COUNTDOWN)
         val onClick = actionStartActivity<MainActivity>(context, Uri.parse(WidgetLinks.COUNTDOWNS))
 
         if (!prefs.bool(WidgetKeys.PAIRED)) {
@@ -90,41 +95,38 @@ class CountdownWidget : GlanceAppWidget() {
         val emoji = prefs.str(if (useNext) WidgetKeys.COUNTDOWN_NEXT_EMOJI else WidgetKeys.COUNTDOWN_EMOJI)
             .ifEmpty { if (friends) "🎉" else "💕" }
         val wide = WidgetSizes.isWide(LocalSize.current)
+        val roomy = WidgetSizes.isRoomy(LocalSize.current)
 
-        WidgetContainer(palette, onClick, padding = 14.dp) {
+        WidgetContainer(palette, onClick, padding = if (roomy) 14.dp else 12.dp) {
             when {
                 days == 0L -> Today(palette, emoji, title, context)
                 wide -> Row(
                     modifier = GlanceModifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    EmojiBubble(emoji, palette, size = 68.dp, emojiSize = 32.sp)
-                    Spacer(GlanceModifier.width(14.dp))
                     Column(modifier = GlanceModifier.defaultWeight()) {
                         val chip = if (friends) R.string.widget_countdown_chip_friends else R.string.widget_countdown_chip
                         Chip(context.getString(chip), palette)
                         Row(verticalAlignment = Alignment.Bottom) {
-                            BigNumber(days, palette, 44)
+                            BigNumber(days, palette, if (roomy) 48 else 36)
                             Spacer(GlanceModifier.width(6.dp))
                             Text(
                                 text = context.resources.getQuantityString(R.plurals.widget_days_unit, days.toInt()),
                                 maxLines = 1,
-                                modifier = GlanceModifier.padding(bottom = 8.dp),
-                                style = TextStyle(color = palette.textMuted, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                                modifier = GlanceModifier.padding(bottom = 9.dp),
+                                style = TextStyle(color = palette.text, fontSize = fittedSp(16f).sp, fontWeight = FontWeight.Bold),
                             )
                         }
-                        if (title.isNotEmpty()) Label(title, palette, TextAlign.Start, 14)
+                        if (title.isNotEmpty()) Label(title, palette, TextAlign.Start, 14, maxLines = 1)
                     }
+                    Spacer(GlanceModifier.width(12.dp))
+                    RingBadge(emoji, palette, size = 72.dp, emojiSize = 30.sp)
                 }
                 else -> Column(modifier = GlanceModifier.fillMaxSize()) {
-                    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        EmojiBubble(emoji, palette, size = 34.dp, emojiSize = 17.sp)
-                        Spacer(GlanceModifier.defaultWeight())
-                        Text(if (friends) "🎉" else "💕", style = TextStyle(fontSize = 12.sp))
-                    }
+                    RingBadge(emoji, palette, size = if (roomy) 36.dp else 28.dp, emojiSize = if (roomy) 15.sp else 12.sp)
                     Spacer(GlanceModifier.defaultWeight())
-                    BigNumber(days, palette, 40)
-                    Label(daysLabel(context, days, title), palette, TextAlign.Start, 12)
+                    BigNumber(days, palette, if (roomy) 60 else 32)
+                    Label(daysLabel(context, days, title), palette, TextAlign.Start, if (roomy) 13 else 12, maxLines = 1)
                 }
             }
         }
@@ -132,24 +134,26 @@ class CountdownWidget : GlanceAppWidget() {
 
     @Composable
     private fun BigNumber(days: Long, palette: WidgetPalette, sizeSp: Int) {
+        // Big already: it doesn't grow with the phone's text size, so the words under it stay in view.
+        val size = sizeSp / textGrowth()
         Text(
             text = days.toString(),
             maxLines = 1,
             style = TextStyle(
                 color = palette.text,
-                fontSize = if (days >= 1000) (sizeSp - 10).sp else sizeSp.sp,
+                fontSize = (if (days >= 1000) size * 0.7f else size).sp,
                 fontWeight = FontWeight.Bold,
             ),
         )
     }
 
     @Composable
-    private fun Label(text: String, palette: WidgetPalette, align: TextAlign, sizeSp: Int) {
+    private fun Label(text: String, palette: WidgetPalette, align: TextAlign, sizeSp: Int, maxLines: Int = 2) {
         Text(
             text = text,
-            maxLines = 2,
+            maxLines = maxLines,
             modifier = if (align == TextAlign.Center) GlanceModifier.fillMaxWidth() else GlanceModifier,
-            style = TextStyle(color = palette.textMuted, fontSize = sizeSp.sp, fontWeight = FontWeight.Bold, textAlign = align),
+            style = TextStyle(color = palette.textMuted, fontSize = fittedSp(sizeSp.toFloat()).sp, fontWeight = FontWeight.Bold, textAlign = align),
         )
     }
 
@@ -160,14 +164,15 @@ class CountdownWidget : GlanceAppWidget() {
             verticalAlignment = Alignment.CenterVertically,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            EmojiBubble(emoji, palette, size = 48.dp, emojiSize = 24.sp)
-            Spacer(GlanceModifier.height(6.dp))
+            val roomy = WidgetSizes.isRoomy(LocalSize.current)
+            RingBadge(emoji, palette, size = if (roomy) 48.dp else 36.dp, emojiSize = if (roomy) 20.sp else 15.sp)
+            Spacer(GlanceModifier.height(if (roomy) 6.dp else 2.dp))
             Text(
                 text = context.getString(R.string.widget_countdown_today),
                 maxLines = 1,
-                style = TextStyle(color = palette.text, fontSize = 22.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = palette.text, fontSize = fittedSp(if (roomy) 22f else 18f).sp, fontWeight = FontWeight.Bold),
             )
-            if (title.isNotEmpty()) Label(title, palette, TextAlign.Center, 13)
+            if (title.isNotEmpty()) Label(title, palette, TextAlign.Center, 13, maxLines = if (roomy) 2 else 1)
         }
     }
 
@@ -195,11 +200,6 @@ class CountdownWidget : GlanceAppWidget() {
     }
 }
 
-class CountdownWidgetReceiver : HomeWidgetGlanceWidgetReceiver<CountdownWidget>() {
+class CountdownWidgetReceiver : DuosyWidgetReceiver() {
     override val glanceAppWidget = CountdownWidget()
-
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        WidgetRefreshWorker.schedule(context)
-    }
 }

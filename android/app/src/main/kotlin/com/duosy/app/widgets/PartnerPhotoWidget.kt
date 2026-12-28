@@ -1,7 +1,11 @@
 package com.duosy.app.widgets
 
 import android.content.Context
+import android.graphics.Typeface
 import android.net.Uri
+import android.text.TextPaint
+import android.text.TextUtils
+import android.util.TypedValue
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -16,7 +20,6 @@ import androidx.glance.LocalSize
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -33,38 +36,43 @@ import androidx.glance.layout.width
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import com.duosy.app.MainActivity
 import com.duosy.app.R
 import com.duosy.app.widgets.ui.Chip
-import com.duosy.app.widgets.ui.HeartBadge
+import com.duosy.app.widgets.ui.FullBleedPadding
 import com.duosy.app.widgets.ui.OnPhoto
-import com.duosy.app.widgets.ui.OnPhotoMuted
+import com.duosy.app.widgets.ui.RingBadge
 import com.duosy.app.widgets.ui.ScrimModifier
 import com.duosy.app.widgets.ui.WidgetContainer
 import com.duosy.app.widgets.ui.WidgetMessage
 import com.duosy.app.widgets.ui.WidgetPalette
 import com.duosy.app.widgets.ui.WidgetSizes
 import com.duosy.app.widgets.ui.WidgetTheme
+import com.duosy.app.widgets.ui.WidgetTile
 import com.duosy.app.widgets.ui.WidgetUtils
+import com.duosy.app.widgets.ui.WithRealSize
+import com.duosy.app.widgets.ui.fittedSp
+import com.duosy.app.widgets.ui.linesIn
+import com.duosy.app.widgets.ui.realSize
 import com.duosy.app.widgets.ui.roundedIfSupported
+import com.duosy.app.widgets.ui.textGrowth
 import com.duosy.app.work.WidgetRefreshWorker
 import es.antonborri.home_widget.HomeWidgetGlanceState
 import es.antonborri.home_widget.HomeWidgetGlanceStateDefinition
-import es.antonborri.home_widget.HomeWidgetGlanceWidgetReceiver
 import es.antonborri.home_widget.actionStartActivity
 
 /**
- * Partner's latest photo / note / doodle in a gradient frame, with "💌 Sam · 2m" on a
- * dark fade. S 2×2, M 4×2, L 4×4. Tap → closer://reply.
+ * Partner's latest photo / note / doodle: edge to edge with a "💌 Sam · 2m ago" pill (S), or
+ * inset on the theme's tile beside or under who sent it (M, L). S 2×2, M 4×2, L 4×4. Tap → closer://reply.
  */
 class PartnerPhotoWidget : GlanceAppWidget() {
 
     override val stateDefinition: GlanceStateDefinition<*> = HomeWidgetGlanceStateDefinition()
 
     override val sizeMode: SizeMode = SizeMode.Responsive(
-        setOf(WidgetSizes.SMALL, WidgetSizes.MEDIUM, WidgetSizes.LARGE),
+        setOf(WidgetSizes.SMALL, WidgetSizes.ROOMY, WidgetSizes.MEDIUM, WidgetSizes.LARGE),
     )
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
@@ -76,7 +84,8 @@ class PartnerPhotoWidget : GlanceAppWidget() {
 
         provideContent {
             GlanceTheme {
-                Content(currentState<HomeWidgetGlanceState>())
+                val state = currentState<HomeWidgetGlanceState>()
+                WithRealSize(state) { Content(state) }
             }
         }
     }
@@ -86,7 +95,7 @@ class PartnerPhotoWidget : GlanceAppWidget() {
         val context = LocalContext.current
         val prefs = state.preferences
         val size = LocalSize.current
-        val palette = WidgetTheme.palette(prefs.themeId())
+        val palette = WidgetTheme.palette(prefs.themeId(), WidgetTile.PHOTO)
         val onClick = actionStartActivity<MainActivity>(context, Uri.parse(WidgetLinks.REPLY))
 
         val partner = prefs.str(WidgetKeys.PARTNER_NAME)
@@ -108,7 +117,7 @@ class PartnerPhotoWidget : GlanceAppWidget() {
         val maxSide = when {
             wide && tall -> 600
             wide -> 400
-            else -> 300
+            else -> 480 // fills the whole widget
         }
         val bitmap = WidgetUtils.decodeSampled(path, maxSide)
 
@@ -138,7 +147,7 @@ class PartnerPhotoWidget : GlanceAppWidget() {
             ),
         )
 
-        WidgetContainer(palette, onClick, padding = 6.dp) {
+        WidgetContainer(palette, onClick, padding = if (wide) 9.dp else FullBleedPadding) {
             when {
                 wide && tall -> LargeLayout(item, palette)
                 wide -> MediumLayout(item, palette)
@@ -161,13 +170,20 @@ class PartnerPhotoWidget : GlanceAppWidget() {
     )
 
     /**
-     * The photo in a thin gradient frame, with a dark fade at the bottom for
-     * "💌 Sam · 2m" (and the caption when [showCaption]). A text-only note
-     * becomes a big quote instead.
+     * The photo, with the caption on a dark fade when [showCaption] and a
+     * "💌 Sam · 2m ago" pill when [showFrom]. A text-only note becomes a big
+     * quote on the tile instead.
      */
     @Composable
-    private fun Media(item: Item, palette: WidgetPalette, modifier: GlanceModifier, showCaption: Boolean, noteMaxLines: Int) {
-        Box(modifier = modifier.roundedIfSupported(16.dp).background(palette.surface)) {
+    private fun Media(
+        item: Item,
+        palette: WidgetPalette,
+        modifier: GlanceModifier,
+        showCaption: Boolean,
+        showFrom: Boolean,
+        noteMaxLines: Int,
+    ) {
+        Box(modifier = modifier) {
             if (item.image != null) {
                 Image(
                     provider = item.image,
@@ -175,24 +191,35 @@ class PartnerPhotoWidget : GlanceAppWidget() {
                     contentScale = ContentScale.Crop,
                     modifier = GlanceModifier.fillMaxSize(),
                 )
+                val caption = showCaption && item.caption.isNotEmpty()
                 Column(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.Bottom) {
-                    Column(modifier = ScrimModifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 18.dp, bottom = 8.dp)) {
-                        if (showCaption && item.caption.isNotEmpty()) {
+                    Column(
+                        modifier = (if (caption) ScrimModifier else GlanceModifier).fillMaxWidth()
+                            .padding(start = 10.dp, end = 10.dp, top = 22.dp, bottom = 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        if (caption) {
                             Text(
                                 text = item.caption,
                                 maxLines = 2,
-                                style = TextStyle(color = OnPhoto, fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                                modifier = GlanceModifier.fillMaxWidth().padding(bottom = if (showFrom) 6.dp else 0.dp),
+                                style = TextStyle(
+                                    color = OnPhoto,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = if (showFrom) TextAlign.Center else TextAlign.Start,
+                                ),
                             )
                         }
-                        FromRow(item, OnPhoto, OnPhotoMuted)
+                        if (showFrom) Chip(fromLine(item), palette)
                     }
                 }
             } else {
-                NoteCard(item, palette, noteMaxLines)
+                NoteCard(item, palette, showFrom, noteMaxLines)
             }
             if (item.heart) {
-                Box(modifier = GlanceModifier.fillMaxSize().padding(7.dp), contentAlignment = Alignment.TopEnd) {
-                    HeartBadge(item.heartEmoji, palette)
+                Box(modifier = GlanceModifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.TopEnd) {
+                    RingBadge(item.heartEmoji, palette, size = 34.dp, emojiSize = 13.sp)
                 }
             }
         }
@@ -200,92 +227,134 @@ class PartnerPhotoWidget : GlanceAppWidget() {
 
     /** Text-only note: a big quote signed by the partner. */
     @Composable
-    private fun NoteCard(item: Item, palette: WidgetPalette, maxLines: Int) {
+    private fun NoteCard(item: Item, palette: WidgetPalette, showFrom: Boolean, maxLines: Int) {
+        val size = realSize()
+        val wide = WidgetSizes.isWide(LocalSize.current)
+        // The lowest widget has room for the words only.
+        val signed = showFrom && size.height >= 140.dp
+        val pill = if (signed) 18.dp + (fittedSp(14f) * textGrowth()).dp else 0.dp
+        val space = size.height - (if (wide) 42.dp else 24.dp) - (fittedSp(30f) * textGrowth()).dp - pill
         Column(
             modifier = GlanceModifier.fillMaxSize().padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("❝", style = TextStyle(color = palette.textMuted, fontSize = 22.sp, fontWeight = FontWeight.Bold))
+            Text("❝", style = TextStyle(color = palette.textMuted, fontSize = fittedSp(24f).sp, fontWeight = FontWeight.Bold))
             Text(
                 text = item.caption,
-                maxLines = maxLines,
-                style = TextStyle(color = palette.text, fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                maxLines = linesIn(space, 17, maxLines),
+                style = TextStyle(color = palette.text, fontSize = fittedSp(17f).sp, fontWeight = FontWeight.Bold),
             )
-            Spacer(GlanceModifier.height(6.dp))
-            FromRow(item, palette.text, palette.textMuted)
+            if (signed) {
+                Spacer(GlanceModifier.height(8.dp))
+                Chip(fromLine(item, edges = if (wide) 68 else 50), palette)
+            }
         }
     }
 
-    /** "💌 Sam" ("👋 Sam" for best friends) · "2m ago". */
+    /**
+     * "💌 Sam · 2m ago" ("👋 Sam" for best friends). When it can't all fit, the
+     * emoji goes and then the end of the name, never the time.
+     */
     @Composable
-    private fun FromRow(item: Item, fg: ColorProvider, muted: ColorProvider) {
-        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "${if (item.friends) "👋" else "💌"} ${item.partner}",
-                maxLines = 1,
-                modifier = GlanceModifier.defaultWeight(),
-                style = TextStyle(color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold),
-            )
-            if (item.time.isNotEmpty()) {
-                Spacer(GlanceModifier.width(6.dp))
-                Text(text = item.time, maxLines = 1, style = TextStyle(color = muted, fontSize = 11.sp))
-            }
+    private fun fromLine(item: Item, edges: Int = 50): String {
+        val metrics = LocalContext.current.resources.displayMetrics
+        val paint = TextPaint().apply {
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, fittedSp(11f), metrics)
+            typeface = Typeface.DEFAULT_BOLD
         }
+        val emoji = if (item.friends) "👋 " else "💌 "
+        val time = if (item.time.isEmpty()) "" else " · ${item.time}"
+        if (item.partner.isEmpty()) return emoji + item.time
+        // Less the pill's own [edges] and those around it.
+        val room = (realSize().width.value - edges) * metrics.density
+        fun name(beside: String): String =
+            TextUtils.ellipsize(item.partner, paint, room - paint.measureText(beside), TextUtils.TruncateAt.END).toString()
+        fun good(name: String) = name == item.partner || name.length >= 5
+
+        name(emoji + time).let { if (good(it)) return emoji + it + time }
+        name(time).let { if (good(it) || item.time.isEmpty()) return it + time }
+        return emoji + item.time
     }
 
     @Composable
     private fun SmallLayout(item: Item, palette: WidgetPalette, size: DpSize) {
-        Media(item, palette, GlanceModifier.fillMaxSize(), showCaption = size.height >= 170.dp, noteMaxLines = 4)
+        Media(
+            item,
+            palette,
+            GlanceModifier.fillMaxSize(),
+            showCaption = WidgetSizes.isRoomy(size),
+            showFrom = true,
+            noteMaxLines = 3,
+        )
     }
 
-    /** Photo on the left; "From Sam" chip, caption and mood on the gradient. */
+    /** Photo on the left; "From Sam" pill, caption and mood on the tile. */
     @Composable
     private fun MediumLayout(item: Item, palette: WidgetPalette) {
+        if (item.image == null) {
+            Media(item, palette, GlanceModifier.fillMaxSize(), showCaption = false, showFrom = true, noteMaxLines = 3)
+            return
+        }
+        // What the pill and the line under the caption leave.
+        val space = realSize().height - 44.dp - (fittedSp(28f) * textGrowth()).dp
         Row(modifier = GlanceModifier.fillMaxSize()) {
-            Media(item, palette, GlanceModifier.fillMaxHeight().width(140.dp), showCaption = false, noteMaxLines = 4)
-            Spacer(GlanceModifier.width(10.dp))
+            Media(
+                item,
+                palette,
+                GlanceModifier.fillMaxHeight().width(130.dp).roundedIfSupported(20.dp),
+                showCaption = false,
+                showFrom = false,
+                noteMaxLines = 3,
+            )
+            Spacer(GlanceModifier.width(12.dp))
             Column(modifier = GlanceModifier.fillMaxHeight().defaultWeight().padding(top = 4.dp, bottom = 4.dp, end = 4.dp)) {
                 Chip("${if (item.friends) "👋" else "💕"} From ${item.partner}", palette)
-                Spacer(GlanceModifier.height(6.dp))
+                Spacer(GlanceModifier.height(8.dp))
                 Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
-                    if (item.image != null && item.caption.isNotEmpty()) {
-                        Text(
-                            text = item.caption,
-                            maxLines = 3,
-                            style = TextStyle(color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold),
-                        )
-                    } else if (item.image != null) {
-                        Text(
-                            text = "Thinking of you 💭",
-                            maxLines = 2,
-                            style = TextStyle(color = palette.text, fontSize = 15.sp, fontWeight = FontWeight.Bold),
-                        )
-                    }
-                }
-                Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = item.mood,
-                        maxLines = 1,
-                        modifier = GlanceModifier.defaultWeight(),
-                        style = TextStyle(color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                        text = item.caption.ifEmpty { "Thinking of you 💭" },
+                        maxLines = linesIn(space, 17, 3),
+                        style = TextStyle(color = palette.text, fontSize = fittedSp(17f).sp, fontWeight = FontWeight.Bold),
                     )
-                    if (item.time.isNotEmpty()) {
-                        Text(item.time, maxLines = 1, style = TextStyle(color = palette.textMuted, fontSize = 11.sp))
-                    }
                 }
+                Text(
+                    text = listOf(item.mood, item.time).filter { it.isNotEmpty() }.joinToString(" · "),
+                    maxLines = 1,
+                    style = TextStyle(color = palette.textMuted, fontSize = fittedSp(12f).sp, fontWeight = FontWeight.Medium),
+                )
             }
         }
     }
 
-    /** Big photo with the caption on the fade, mood chip underneath. */
+    /** Who sent it on top, like a contact card, and the big photo under it. */
     @Composable
     private fun LargeLayout(item: Item, palette: WidgetPalette) {
         Column(modifier = GlanceModifier.fillMaxSize()) {
-            Media(item, palette, GlanceModifier.fillMaxWidth().defaultWeight(), showCaption = true, noteMaxLines = 8)
-            if (item.mood.isNotEmpty()) {
-                Spacer(GlanceModifier.height(6.dp))
-                Chip(item.mood, palette)
+            Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                RingBadge(if (item.friends) "👋" else "💌", palette, size = 46.dp, emojiSize = 19.sp)
+                Spacer(GlanceModifier.width(10.dp))
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    Text(
+                        text = item.partner,
+                        maxLines = 1,
+                        style = TextStyle(color = palette.text, fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                    )
+                    Text(
+                        text = listOf(item.mood, item.time).filter { it.isNotEmpty() }.joinToString(" · "),
+                        maxLines = 1,
+                        style = TextStyle(color = palette.textMuted, fontSize = fittedSp(12f).sp, fontWeight = FontWeight.Medium),
+                    )
+                }
             }
+            Spacer(GlanceModifier.height(9.dp))
+            Media(
+                item,
+                palette,
+                GlanceModifier.fillMaxWidth().defaultWeight().roundedIfSupported(20.dp),
+                showCaption = true,
+                showFrom = false,
+                noteMaxLines = 8,
+            )
         }
     }
 
@@ -295,11 +364,6 @@ class PartnerPhotoWidget : GlanceAppWidget() {
     }
 }
 
-class PartnerPhotoWidgetReceiver : HomeWidgetGlanceWidgetReceiver<PartnerPhotoWidget>() {
+class PartnerPhotoWidgetReceiver : DuosyWidgetReceiver() {
     override val glanceAppWidget = PartnerPhotoWidget()
-
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        WidgetRefreshWorker.schedule(context)
-    }
 }

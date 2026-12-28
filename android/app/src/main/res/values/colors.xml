@@ -9,36 +9,12 @@
     <color name="closer_text">#1C2433</color>
     <color name="closer_text_muted">#6B7385</color>
 
-    <!-- Widget themes: classic ("Duosy" gradient #1737E2 → #FF5C9A, white text).
-         Only the widget-picker preview layouts use these; WidgetTheme.kt has the live values. -->
-    <color name="widget_classic_bg">#1737E2</color>
-    <color name="widget_classic_surface">#38FFFFFF</color>
-    <color name="widget_classic_primary">#FFFFFF</color>
-    <color name="widget_classic_text">#FFFFFF</color>
-    <color name="widget_classic_text_muted">#D9FFFFFF</color>
-    <color name="widget_classic_accent">#FFFFFF</color>
-    <!-- blush -->
-    <color name="widget_blush_bg">#FFF1F4</color>
-    <color name="widget_blush_surface">#FFDDE5</color>
-    <color name="widget_blush_primary">#FF6B8A</color>
-    <color name="widget_blush_text">#3A1F27</color>
-    <color name="widget_blush_accent">#FF6B8A</color>
-    <!-- midnight -->
-    <color name="widget_midnight_bg">#141A2E</color>
-    <color name="widget_midnight_surface">#222B45</color>
-    <color name="widget_midnight_primary">#8FB4FF</color>
-    <color name="widget_midnight_text">#F2F4FA</color>
-    <color name="widget_midnight_accent">#FF8FA6</color>
-    <!-- mint -->
-    <color name="widget_mint_bg">#ECF8EE</color>
-    <color name="widget_mint_surface">#D3F0D8</color>
-    <color name="widget_mint_primary">#2E9E52</color>
-    <color name="widget_mint_text">#1D3323</color>
-    <color name="widget_mint_accent">#FF6B8A</color>
-    <!-- sunset -->
-    <color name="widget_sunset_bg">#FFF3E6</color>
-    <color name="widget_sunset_surface">#FFE0C2</color>
-    <color name="widget_sunset_primary">#F07B3F</color>
-    <color name="widget_sunset_text">#3B2416</color>
-    <color name="widget_sunset_accent">#FF6B8A</color>
+    <!-- The default "Duosy" widget theme, for the widget picker's previews only;
+         WidgetTheme.kt has the live values. -->
+    <color name="widget_ink">#1D1B22</color>
+    <color name="widget_lilac">#E9B9FB</color>
+    <color name="widget_orange">#FF5A36</color>
+    <color name="widget_lime">#D6F078</color>
+    <color name="widget_dark">#232129</color>
+    <color name="widget_dark_muted">#A5A1B0</color>
 </resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Soft light disc behind the plant. Its own size, so it can be scaled to fit. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <size android:width="120dp" android:height="120dp" />
+    <solid android:color="#40FFFFFF" />
+</shape>

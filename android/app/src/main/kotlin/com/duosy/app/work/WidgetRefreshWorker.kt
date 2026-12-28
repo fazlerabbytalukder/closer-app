@@ -101,8 +101,7 @@ class WidgetRefreshWorker(
         private suspend fun refresh(context: Context, widget: GlanceAppWidget) {
             val ids = GlanceAppWidgetManager(context).getGlanceIds(widget.javaClass)
             for (id in ids) {
-                // Same as HomeWidgetGlanceWidgetReceiver.onUpdate: touch the state so Glance
-                // re-reads SharedPreferences, then redraw them all.
+                // Touch the state so Glance re-reads SharedPreferences, then redraw them all.
                 updateAppWidgetState(context, HomeWidgetGlanceStateDefinition(), id) { state: HomeWidgetGlanceState ->
                     state
                 }

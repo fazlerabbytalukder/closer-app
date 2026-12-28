@@ -651,7 +651,7 @@ void main() {
         'Days until you’re together',
         'Your shared plant and streak',
         'A memory, a sweet line, time apart',
-        'Saw each other 3 h ago',
+        '9\u00A0days since we met',
       ]) {
         expect(_cut(tester, find.text(t)), isFalse, reason: '$t at $width, $text');
       }

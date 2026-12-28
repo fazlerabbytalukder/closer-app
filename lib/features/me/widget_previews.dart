@@ -1,5 +1,6 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/clock.dart';
@@ -9,90 +10,253 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Widget theme palettes — must match WidgetTheme.kt and the
-/// `res/drawable/widget_bg_*.xml` gradients.
+/// Which widget a palette is for: a theme gives each its own tile colour.
+enum WidgetTile { photo, countdown, plant, always }
+
+/// Colours of one widget: a flat [bg] with bold text and solid chips.
 class WidgetPalette {
-  const WidgetPalette({
-    required this.id,
-    required this.name,
-    required Color bg,
-    required this.surface,
-    required this.primary,
-    required this.text,
-    required this.accent,
-    this.gradient,
-  }) : _solid = bg;
+  const WidgetPalette(this.bg, this.text, this.muted, this.chip, this.onChip, this.disc);
 
-  /// A gradient theme: white text on a diagonal gradient with frosted chips.
-  const WidgetPalette.gradient(this.id, this.name, List<Color> colors)
-    : gradient = colors,
-      _solid = const Color(0x00000000),
-      surface = const Color(0x38FFFFFF),
-      primary = Colors.white,
-      text = Colors.white,
-      accent = Colors.white;
-
-  final String id;
-  final String name;
-  final Color _solid;
-
-  /// Solid background, or the gradient's first colour.
-  Color get bg => gradient?.first ?? _solid;
-
-  /// Chips, frames and bubbles drawn over the background.
-  final Color surface;
-  final Color primary;
+  final Color bg;
   final Color text;
-  final Color accent;
+  final Color muted;
 
-  /// Diagonal gradient (top-left → bottom-right); null = solid [bg].
-  final List<Color>? gradient;
+  /// Pills and the ring of a badge.
+  final Color chip;
+  final Color onChip;
 
-  Color get muted => text.withValues(alpha: 0.8);
-
-  static const heart = Color(0xFFFF4F7B);
+  /// The bright disc inside a badge.
+  final Color disc;
 }
 
-const widgetPalettes = <String, WidgetPalette>{
-  WidgetThemes.classic: WidgetPalette.gradient('classic', 'Duosy', [
-    Color(0xFF1737E2),
-    Color(0xFF7A4BE8),
-    Color(0xFFFF5C9A),
+/// A widget theme: its name and a palette per [WidgetTile], in that order.
+class WidgetThemeColors {
+  const WidgetThemeColors(this.name, this.tiles);
+
+  final String name;
+  final List<WidgetPalette> tiles;
+
+  WidgetPalette operator [](WidgetTile tile) => tiles[tile.index];
+}
+
+/// Must match WidgetTheme.kt. (Material You is only a sample here: the real
+/// widgets take the phone's own colours.)
+const widgetPalettes = <String, WidgetThemeColors>{
+  WidgetThemes.classic: WidgetThemeColors('Duosy', [
+    WidgetPalette(
+      Color(0xFFE9B9FB),
+      Color(0xFF1D1B22),
+      Color(0xFF5A4166),
+      Color(0xFF1D1B22),
+      Color(0xFFFFFFFF),
+      Color(0xFFD6F078),
+    ),
+    WidgetPalette(
+      Color(0xFFFF5A36),
+      Color(0xFF1D1B22),
+      Color(0xFF3D1A14),
+      Color(0xFF1D1B22),
+      Color(0xFFFFFFFF),
+      Color(0xFFE9B9FB),
+    ),
+    WidgetPalette(
+      Color(0xFFD6F078),
+      Color(0xFF1D1B22),
+      Color(0xFF4A5426),
+      Color(0xFF1D1B22),
+      Color(0xFFFFFFFF),
+      Color(0xFFFF5A36),
+    ),
+    WidgetPalette(
+      Color(0xFF232129),
+      Color(0xFFFFFFFF),
+      Color(0xFFA5A1B0),
+      Color(0xFF3A3742),
+      Color(0xFFFFFFFF),
+      Color(0xFFE9B9FB),
+    ),
   ]),
-  WidgetThemes.blush: WidgetPalette.gradient('blush', 'Blush', [
-    Color(0xFFFF5C8A),
-    Color(0xFFFF7FA3),
-    Color(0xFFFFB0C8),
+  WidgetThemes.blush: WidgetThemeColors('Blush', [
+    WidgetPalette(
+      Color(0xFFFFC4D6),
+      Color(0xFF3B0E1F),
+      Color(0xFF7A3450),
+      Color(0xFF3B0E1F),
+      Color(0xFFFFE9F0),
+      Color(0xFFFFEFD9),
+    ),
+    WidgetPalette(
+      Color(0xFFFF7BA3),
+      Color(0xFF3B0E1F),
+      Color(0xFF4F1229),
+      Color(0xFF3B0E1F),
+      Color(0xFFFFE9F0),
+      Color(0xFFFFC4D6),
+    ),
+    WidgetPalette(
+      Color(0xFFFFEFD9),
+      Color(0xFF3B0E1F),
+      Color(0xFF7A4A52),
+      Color(0xFF3B0E1F),
+      Color(0xFFFFE9F0),
+      Color(0xFFFF7BA3),
+    ),
+    WidgetPalette(
+      Color(0xFF4A1026),
+      Color(0xFFFFE9F0),
+      Color(0xFFD79BB0),
+      Color(0xFF6B2440),
+      Color(0xFFFFE9F0),
+      Color(0xFFFF7BA3),
+    ),
   ]),
-  WidgetThemes.midnight: WidgetPalette.gradient('midnight', 'Midnight', [
-    Color(0xFF141033),
-    Color(0xFF2E1F66),
-    Color(0xFF5B2E8C),
+  WidgetThemes.midnight: WidgetThemeColors('Midnight', [
+    WidgetPalette(
+      Color(0xFF2A2A31),
+      Color(0xFFFFFFFF),
+      Color(0xFFA9A9B4),
+      Color(0xFF43434D),
+      Color(0xFFFFFFFF),
+      Color(0xFFE9B9FB),
+    ),
+    WidgetPalette(
+      Color(0xFF1B1B20),
+      Color(0xFFDDF56B),
+      Color(0xFFA9A9B4),
+      Color(0xFF35353D),
+      Color(0xFFFFFFFF),
+      Color(0xFFDDF56B),
+    ),
+    WidgetPalette(
+      Color(0xFF2F3A34),
+      Color(0xFFFFFFFF),
+      Color(0xFFAEBDB4),
+      Color(0xFF1B1B20),
+      Color(0xFFFFFFFF),
+      Color(0xFFDDF56B),
+    ),
+    WidgetPalette(
+      Color(0xFF1B1B20),
+      Color(0xFFE9B9FB),
+      Color(0xFFA9A9B4),
+      Color(0xFF35353D),
+      Color(0xFFFFFFFF),
+      Color(0xFFE9B9FB),
+    ),
   ]),
-  WidgetThemes.mint: WidgetPalette.gradient('mint', 'Mint', [Color(0xFF0E9F85), Color(0xFF2DBE8F), Color(0xFF7EDDB0)]),
-  WidgetThemes.sunset: WidgetPalette.gradient('sunset', 'Sunset', [
-    Color(0xFFFF5E62),
-    Color(0xFFFF8C5A),
-    Color(0xFFFFC371),
+  WidgetThemes.mint: WidgetThemeColors('Mint', [
+    WidgetPalette(
+      Color(0xFFBDE8CF),
+      Color(0xFF0E2F27),
+      Color(0xFF35614F),
+      Color(0xFF0E2F27),
+      Color(0xFFEFFBEF),
+      Color(0xFFD8F27C),
+    ),
+    WidgetPalette(
+      Color(0xFF12463A),
+      Color(0xFFD8F27C),
+      Color(0xFFA3CDB6),
+      Color(0xFF0A2C24),
+      Color(0xFFEFFBEF),
+      Color(0xFFBDE8CF),
+    ),
+    WidgetPalette(
+      Color(0xFFD8F27C),
+      Color(0xFF0E2F27),
+      Color(0xFF465A22),
+      Color(0xFF0E2F27),
+      Color(0xFFEFFBEF),
+      Color(0xFFBDE8CF),
+    ),
+    WidgetPalette(
+      Color(0xFFF6F2E3),
+      Color(0xFF0E2F27),
+      Color(0xFF5F6E62),
+      Color(0xFF0E2F27),
+      Color(0xFFEFFBEF),
+      Color(0xFFBDE8CF),
+    ),
   ]),
-  WidgetThemes.dynamic: WidgetPalette(
-    id: 'dynamic',
-    name: 'Material You',
-    bg: Color(0xFFF3EDF7),
-    surface: Color(0xFFE8DEF8),
-    primary: Color(0xFF6750A4),
-    text: Color(0xFF1D1B20),
-    accent: Color(0xFF6750A4),
-  ),
+  WidgetThemes.sunset: WidgetThemeColors('Sunset', [
+    WidgetPalette(
+      Color(0xFFFFD0A6),
+      Color(0xFF2E1028),
+      Color(0xFF704234),
+      Color(0xFF2E1028),
+      Color(0xFFFFF0E0),
+      Color(0xFFFFD45E),
+    ),
+    WidgetPalette(
+      Color(0xFFFF6B3D),
+      Color(0xFF2E1028),
+      Color(0xFF42122A),
+      Color(0xFF2E1028),
+      Color(0xFFFFF0E0),
+      Color(0xFFFFD45E),
+    ),
+    WidgetPalette(
+      Color(0xFFFFD45E),
+      Color(0xFF2E1028),
+      Color(0xFF68431F),
+      Color(0xFF2E1028),
+      Color(0xFFFFF0E0),
+      Color(0xFFFF6B3D),
+    ),
+    WidgetPalette(
+      Color(0xFF3A1533),
+      Color(0xFFFFE7D1),
+      Color(0xFFCFA0B5),
+      Color(0xFF5B2A50),
+      Color(0xFFFFF0E0),
+      Color(0xFFFFD45E),
+    ),
+  ]),
+  WidgetThemes.dynamic: WidgetThemeColors('Material You', [
+    WidgetPalette(
+      Color(0xFFE8DEF8),
+      Color(0xFF1D192B),
+      Color(0xFF1D192B),
+      Color(0xFF322F35),
+      Color(0xFFF5EFF7),
+      Color(0xFFEADDFF),
+    ),
+    WidgetPalette(
+      Color(0xFF6750A4),
+      Color(0xFFFFFFFF),
+      Color(0xFFFFFFFF),
+      Color(0xFF322F35),
+      Color(0xFFF5EFF7),
+      Color(0xFFEADDFF),
+    ),
+    WidgetPalette(
+      Color(0xFFFFD8E4),
+      Color(0xFF31111D),
+      Color(0xFF31111D),
+      Color(0xFF322F35),
+      Color(0xFFF5EFF7),
+      Color(0xFFEADDFF),
+    ),
+    WidgetPalette(
+      Color(0xFFF3EDF7),
+      Color(0xFF1D1B20),
+      Color(0xFF49454F),
+      Color(0xFF322F35),
+      Color(0xFFF5EFF7),
+      Color(0xFFEADDFF),
+    ),
+  ]),
 };
 
-WidgetPalette paletteFor(String id) => widgetPalettes[id] ?? widgetPalettes[WidgetThemes.classic]!;
+WidgetThemeColors themeColorsFor(String id) => widgetPalettes[id] ?? widgetPalettes[WidgetThemes.classic]!;
+
+WidgetPalette paletteFor(String id, WidgetTile tile) => themeColorsFor(id)[tile];
 
 // ------------------------------------------------------------- building blocks
 
-/// The widget's rounded body: the theme gradient with soft light bubbles.
+/// The widget's flat rounded body.
 class WidgetFrame extends StatelessWidget {
-  const WidgetFrame({required this.palette, required this.child, super.key, this.padding = 10, this.radius = 22});
+  const WidgetFrame({required this.palette, required this.child, super.key, this.padding = 11, this.radius = 26});
 
   final WidgetPalette palette;
   final Widget child;
@@ -100,72 +264,45 @@ class WidgetFrame extends StatelessWidget {
   final double radius;
 
   @override
+  Widget build(BuildContext context) => Container(
+    clipBehavior: Clip.antiAlias,
+    padding: EdgeInsets.all(padding),
+    decoration: BoxDecoration(borderRadius: BorderRadius.circular(radius), color: palette.bg),
+    child: child,
+  );
+}
+
+/// Solid pill ("💕 Next date"). [trailing] ("17h ago") is never cut.
+class WidgetChip extends StatelessWidget {
+  const WidgetChip(this.text, {required this.palette, super.key, this.trailing, this.fontSize = 10});
+
+  final String text;
+  final String? trailing;
+  final WidgetPalette palette;
+  final double fontSize;
+
+  @override
   Widget build(BuildContext context) {
-    final g = palette.gradient;
+    final style = TextStyle(color: palette.onChip, fontWeight: FontWeight.w700, fontSize: fontSize);
     return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        color: palette.bg,
-        gradient: g == null ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: g),
-        boxShadow: [BoxShadow(color: palette.bg.withValues(alpha: 0.35), blurRadius: 18, offset: const Offset(0, 8))],
-      ),
-      child: Stack(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(color: palette.chip, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          if (g != null) ...[
-            const Positioned(right: -40, top: -50, child: _LightBubble(size: 120, alpha: 0.12)),
-            const Positioned(left: -30, bottom: -40, child: _LightBubble(size: 90, alpha: 0.08)),
-          ],
-          Positioned.fill(
-            child: Padding(padding: EdgeInsets.all(padding), child: child),
+          Flexible(
+            child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
           ),
+          if (trailing != null) Text(' · $trailing', maxLines: 1, style: style),
         ],
       ),
     );
   }
 }
 
-class _LightBubble extends StatelessWidget {
-  const _LightBubble({required this.size, required this.alpha});
-
-  final double size;
-  final double alpha;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: Colors.white.withValues(alpha: alpha),
-    ),
-  );
-}
-
-/// Frosted chip ("💕 Next date").
-class WidgetChip extends StatelessWidget {
-  const WidgetChip(this.text, {required this.palette, super.key, this.fontSize = 10});
-
-  final String text;
-  final WidgetPalette palette;
-  final double fontSize;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(color: palette.surface, borderRadius: BorderRadius.circular(999)),
-    child: Text(
-      text,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(color: palette.text, fontWeight: FontWeight.w700, fontSize: fontSize),
-    ),
-  );
-}
-
-/// An emoji in a frosted circle.
-class WidgetEmojiBubble extends StatelessWidget {
-  const WidgetEmojiBubble(this.emoji, {required this.palette, super.key, this.size = 30});
+/// An emoji on a bright disc in a dark ring.
+class WidgetBadge extends StatelessWidget {
+  const WidgetBadge(this.emoji, {required this.palette, super.key, this.size = 30});
 
   final String emoji;
   final WidgetPalette palette;
@@ -175,22 +312,74 @@ class WidgetEmojiBubble extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(color: palette.surface, shape: BoxShape.circle),
-    child: Text(emoji, style: TextStyle(fontSize: size * 0.5)),
+    padding: EdgeInsets.all(size * 0.12),
+    decoration: BoxDecoration(color: palette.chip, shape: BoxShape.circle),
+    child: Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: palette.disc, shape: BoxShape.circle),
+      child: Text(emoji, style: TextStyle(fontSize: size * 0.4, height: 1.2)),
+    ),
   );
 }
 
-/// A photo with an optional dark fade at the bottom for white text.
+final _sinceValue = RegExp(r'\d+ (h ago|days?)');
+
+/// "Saw each other 3 h ago" with the time in [strong] and the rest in [soft];
+/// all [strong] when there's no time in it.
+class WidgetSinceText extends StatelessWidget {
+  const WidgetSinceText(
+    this.text, {
+    required this.strong,
+    required this.soft,
+    required this.fontSize,
+    super.key,
+    this.maxLines = 3,
+  });
+
+  final String text;
+  final Color strong;
+  final Color soft;
+  final double fontSize;
+  final int maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = _sinceValue.firstMatch(text);
+    return Text.rich(
+      TextSpan(
+        children: [
+          if (m == null)
+            TextSpan(text: text)
+          else ...[
+            TextSpan(text: text.substring(0, m.start)),
+            TextSpan(
+              // Never broken over two lines.
+              text: m[0]!.replaceAll(' ', '\u00A0'),
+              style: TextStyle(color: strong),
+            ),
+            TextSpan(text: text.substring(m.end)),
+          ],
+        ],
+      ),
+      maxLines: maxLines,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(color: m == null ? strong : soft, fontWeight: FontWeight.w700, fontSize: fontSize, height: 1.2),
+    );
+  }
+}
+
+/// A photo with a pill or words at the bottom; a dark fade behind [caption].
 class WidgetPhoto extends StatelessWidget {
   const WidgetPhoto({
     required this.palette,
     super.key,
     this.url,
     this.photo,
-    this.overlay,
+    this.caption = '',
+    this.chip,
     this.placeholder = '💞',
     this.badge,
+    this.radius = 0,
   });
 
   final WidgetPalette palette;
@@ -198,68 +387,75 @@ class WidgetPhoto extends StatelessWidget {
 
   /// Drawn instead of [url] (a sample picture).
   final Widget? photo;
-  final Widget? overlay;
+  final String caption;
+  final Widget? chip;
   final String placeholder;
   final Widget? badge;
 
+  /// 0 for a photo that fills the widget.
+  final double radius;
+
   @override
   Widget build(BuildContext context) {
+    final empty = photo == null && url == null;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
-      child: ColoredBox(
-        color: palette.surface,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            if (photo != null)
-              photo!
-            else if (url == null)
-              Center(child: Text(placeholder, style: const TextStyle(fontSize: 34)))
-            else
-              AppImage(url),
-            if (overlay != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(9, 18, 9, 7),
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x00000000), Color(0x4D000000), Color(0xB3000000)],
-                    ),
-                  ),
-                  child: overlay,
+      borderRadius: BorderRadius.circular(radius),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (photo != null)
+            photo!
+          else if (url == null)
+            Align(
+              alignment: chip == null ? Alignment.center : const Alignment(0, -0.35),
+              child: WidgetBadge(placeholder, palette: palette, size: 56),
+            )
+          else
+            AppImage(url),
+          if (caption.isNotEmpty || chip != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(9, 22, 9, 9),
+                decoration: caption.isEmpty || empty
+                    ? null
+                    : const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0x00000000), Color(0x8C000000), Color(0xCC000000)],
+                        ),
+                      ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (caption.isNotEmpty)
+                      Text(
+                        caption,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: empty ? palette.text : Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11,
+                          letterSpacing: 0,
+                        ),
+                      ),
+                    if (caption.isNotEmpty && chip != null) const SizedBox(height: 4),
+                    ?chip,
+                  ],
                 ),
               ),
-            if (badge != null) Positioned(top: 6, right: 6, child: badge!),
-          ],
-        ),
+            ),
+          if (badge != null) Positioned(top: 8, right: 8, child: badge!),
+        ],
       ),
     );
   }
 }
-
-/// Pink heart badge for a fresh "thinking of you" tap.
-class WidgetHeartBadge extends StatelessWidget {
-  const WidgetHeartBadge({super.key, this.emoji = '❤️'});
-
-  final String emoji;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 24,
-    height: 24,
-    alignment: Alignment.center,
-    decoration: const BoxDecoration(color: WidgetPalette.heart, shape: BoxShape.circle),
-    child: Text(emoji, style: const TextStyle(fontSize: 11)),
-  );
-}
-
-const _onPhoto = TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11);
-const _onPhotoMuted = TextStyle(color: Color(0xD1FFFFFF), fontWeight: FontWeight.w600, fontSize: 9.5);
 
 /// Lays a widget out at its real size ([small] 2×2, or [medium]) and scales
 /// it to fit, so it looks the same at any preview size (and with any phone
@@ -296,7 +492,7 @@ class PhotoWidgetPreview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = paletteFor(themeId);
+    final p = paletteFor(themeId, WidgetTile.photo);
     final me = ref.watch(authUidProvider).value;
     final pair = ref.watch(pairProvider).value;
     final name = ref.watch(partnerNameProvider);
@@ -306,18 +502,18 @@ class PhotoWidgetPreview extends ConsumerWidget {
     return WidgetPreviewBox(
       child: WidgetFrame(
         palette: p,
-        padding: 5,
+        padding: latest == null ? 11 : 0,
         child: latest == null
             ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  WidgetEmojiBubble(friends ? '📸' : '💌', palette: p, size: 40),
-                  const SizedBox(height: 8),
+                  WidgetBadge(friends ? '📸' : '💌', palette: p, size: 36),
+                  const Spacer(),
                   Text(
                     'Waiting for $name’s first photo',
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 12),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 14, height: 1.2),
                   ),
                 ],
               )
@@ -325,29 +521,9 @@ class PhotoWidgetPreview extends ConsumerWidget {
                 palette: p,
                 url: image,
                 placeholder: friends ? '📸' : '💌',
-                badge: const WidgetHeartBadge(),
-                overlay: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (latest.caption.isNotEmpty)
-                      Text(latest.caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: _onPhoto),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${friends ? '👋' : '💌'} $name',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _onPhoto,
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(timeAgo(latest.sentAt), style: _onPhotoMuted),
-                      ],
-                    ),
-                  ],
-                ),
+                badge: image == null ? null : WidgetBadge(friends ? '✨' : '❤️', palette: p, size: 28),
+                caption: latest.caption,
+                chip: WidgetChip('${friends ? '👋' : '💌'} $name', trailing: timeAgo(latest.sentAt), palette: p),
               ),
       ),
     );
@@ -362,7 +538,7 @@ class CountdownWidgetPreview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = paletteFor(themeId);
+    final p = paletteFor(themeId, WidgetTile.countdown);
     final list = ref.watch(countdownsProvider).value ?? const <Countdown>[];
     final c = list.isEmpty ? null : list.first;
     final days = c?.daysLeft(DateTime.now());
@@ -372,38 +548,44 @@ class CountdownWidgetPreview extends ConsumerWidget {
         palette: p,
         child: c == null
             ? Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  WidgetEmojiBubble('📅', palette: p, size: 34),
-                  const SizedBox(height: 6),
+                  WidgetBadge('📅', palette: p),
+                  const Spacer(),
                   Text(
                     'Add a date',
-                    style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 11),
+                    style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 17),
                   ),
                 ],
               )
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    children: [
-                      WidgetEmojiBubble(c.emoji.isEmpty ? corner : c.emoji, palette: p, size: 26),
-                      const Spacer(),
-                      Text(corner, style: const TextStyle(fontSize: 9)),
-                    ],
-                  ),
-                  const Spacer(),
-                  FittedBox(
-                    child: Text(
-                      days == 0 ? 'Today!' : '$days',
-                      style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 30, height: 1),
+                  WidgetBadge(c.emoji.isEmpty ? corner : c.emoji, palette: p),
+                  // As big as the room above the words allows.
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          days == 0 ? 'Today!' : '$days',
+                          style: TextStyle(
+                            color: p.text,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 56,
+                            height: 1,
+                            letterSpacing: -2,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                   Text(
                     days == 0 ? c.title : '${days == 1 ? 'day' : 'days'} to ${c.title}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: p.muted, fontWeight: FontWeight.w700, fontSize: 9.5),
+                    style: TextStyle(color: p.muted, fontWeight: FontWeight.w700, fontSize: 11, height: 1.2),
                   ),
                 ],
               ),
@@ -420,22 +602,57 @@ class PlantWidgetPreview extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = paletteFor(themeId);
+    final p = paletteFor(themeId, WidgetTile.plant);
     final pair = ref.watch(pairProvider).value;
     final streak = pair?.streak.count ?? 0;
     return WidgetPreviewBox(
       child: WidgetFrame(
         palette: p,
-        padding: 8,
-        child: Column(
+        padding: 9,
+        child: Stack(
           children: [
-            Expanded(
-              child: FittedBox(
-                child: PlantArt(stage: pair?.plant.stage ?? 0, health: pair?.plant.health ?? PlantHealth.healthy),
+            Positioned.fill(
+              top: 16,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(color: Color(0x40FFFFFF), shape: BoxShape.circle),
+                child: FittedBox(
+                  child: PlantArt(stage: pair?.plant.stage ?? 0, health: pair?.plant.health ?? PlantHealth.healthy),
+                ),
               ),
             ),
-            const SizedBox(height: 3),
-            WidgetChip(streak > 0 ? '🔥 $streak' : '🌱 Day 1', palette: p),
+            WidgetChip(streak > 0 ? '🔥 $streak' : '🌱 Day 1', palette: p, fontSize: 12),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// "Always with me" widget (small) without a photo, as AlwaysWithMeWidget.kt
+/// draws it.
+class AlwaysSmallPreview extends ConsumerWidget {
+  const AlwaysSmallPreview({required this.themeId, super.key});
+
+  final String themeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = paletteFor(themeId, WidgetTile.always);
+    final mode = ref.watch(pairModeProvider);
+    return WidgetPreviewBox(
+      child: WidgetFrame(
+        palette: p,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            WidgetBadge(mode.emoji, palette: p),
+            const Spacer(),
+            WidgetSinceText(
+              AlwaysWithMe.sinceLabel(ref.watch(pairProvider).value?.lastMetAt, DateTime.now(), mode: mode),
+              strong: p.text,
+              soft: p.muted,
+              fontSize: 18,
+            ),
           ],
         ),
       ),

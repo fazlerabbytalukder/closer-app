@@ -103,6 +103,22 @@ void main() {
     expect(find.byType(EmailSignInScreen), findsOneWidget);
   });
 
+  testWidgets('Terms and Privacy Policy open their pages', (tester) async {
+    final opened = <Object?>[];
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'launch') opened.add((call.arguments as Map)['url']);
+      return true;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    await _open(tester, _Backend(), at: '/welcome');
+    for (final link in ['Terms', 'Privacy Policy']) {
+      await tester.tapOnText(find.textRange.ofSubstring(link));
+      await tester.pump();
+    }
+    expect(opened, ['https://duosy-f5bc2.web.app/terms', 'https://duosy-f5bc2.web.app/privacy']);
+  });
+
   testWidgets('no email sign-in in the offline demo', (tester) async {
     await _open(tester, _Backend(isSimulated: true), at: '/welcome');
     expect(find.text('Continue with Google'), findsOneWidget);

@@ -17,8 +17,6 @@ import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.provideContent
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
-import androidx.glance.layout.padding
-import androidx.glance.background
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.ContentScale
@@ -26,8 +24,8 @@ import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxHeight
 import androidx.glance.layout.fillMaxSize
-import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
+import androidx.glance.layout.padding
 import androidx.glance.layout.width
 import androidx.glance.state.GlanceStateDefinition
 import androidx.glance.text.FontWeight
@@ -42,11 +40,11 @@ import com.duosy.app.widgets.ui.WidgetMessage
 import com.duosy.app.widgets.ui.WidgetPalette
 import com.duosy.app.widgets.ui.WidgetSizes
 import com.duosy.app.widgets.ui.WidgetTheme
-import com.duosy.app.widgets.ui.roundedIfSupported
-import com.duosy.app.work.WidgetRefreshWorker
+import com.duosy.app.widgets.ui.WidgetTile
+import com.duosy.app.widgets.ui.WithRealSize
+import com.duosy.app.widgets.ui.fittedSp
 import es.antonborri.home_widget.HomeWidgetGlanceState
 import es.antonborri.home_widget.HomeWidgetGlanceStateDefinition
-import es.antonborri.home_widget.HomeWidgetGlanceWidgetReceiver
 import es.antonborri.home_widget.actionStartActivity
 
 /** Shared plant at its current stage + streak. S 2×2, M 4×2. Tap → closer://plant. */
@@ -59,7 +57,8 @@ class PlantWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             GlanceTheme {
-                Content(currentState<HomeWidgetGlanceState>())
+                val state = currentState<HomeWidgetGlanceState>()
+                WithRealSize(state) { Content(state) }
             }
         }
     }
@@ -68,7 +67,7 @@ class PlantWidget : GlanceAppWidget() {
     private fun Content(state: HomeWidgetGlanceState) {
         val context = LocalContext.current
         val prefs = state.preferences
-        val palette = WidgetTheme.palette(prefs.themeId())
+        val palette = WidgetTheme.palette(prefs.themeId(), WidgetTile.PLANT)
         val onClick = actionStartActivity<MainActivity>(context, Uri.parse(WidgetLinks.PLANT))
 
         if (!prefs.bool(WidgetKeys.PAIRED)) {
@@ -95,19 +94,7 @@ class PlantWidget : GlanceAppWidget() {
         WidgetContainer(palette, onClick, padding = 12.dp) {
             if (WidgetSizes.isWide(LocalSize.current)) {
                 Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    // The plant in a frosted "pot light".
-                    Box(
-                        modifier = GlanceModifier.fillMaxHeight().width(110.dp).background(palette.surface)
-                            .roundedIfSupported(20.dp).padding(6.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Image(
-                            provider = ImageProvider(drawable),
-                            contentDescription = plantCd,
-                            contentScale = ContentScale.Fit,
-                            modifier = GlanceModifier.fillMaxSize(),
-                        )
-                    }
+                    Plant(drawable, plantCd, GlanceModifier.fillMaxHeight().width(110.dp))
                     Spacer(GlanceModifier.width(14.dp))
                     Column(modifier = GlanceModifier.defaultWeight()) {
                         val friends = prefs.isFriends()
@@ -117,24 +104,36 @@ class PlantWidget : GlanceAppWidget() {
                         Text(
                             text = streakText,
                             maxLines = 2,
-                            style = TextStyle(color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Bold),
+                            style = TextStyle(color = palette.text, fontSize = fittedSp(17f).sp, fontWeight = FontWeight.Bold),
                         )
                         if (subtitle != null) SubText(subtitle, palette, TextAlign.Start)
                     }
                 }
             } else {
                 Box(modifier = GlanceModifier.fillMaxSize()) {
-                    Image(
-                        provider = ImageProvider(drawable),
-                        contentDescription = plantCd,
-                        contentScale = ContentScale.Fit,
-                        modifier = GlanceModifier.fillMaxSize().padding(top = 6.dp, bottom = 22.dp),
-                    )
-                    Box(modifier = GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-                        Chip(if (subtitle != null) "💧 $streakChip" else streakChip, palette, textSize = 12.sp)
-                    }
+                    Plant(drawable, plantCd, GlanceModifier.fillMaxSize().padding(top = 20.dp))
+                    Chip(if (subtitle != null) "💧 $streakChip" else streakChip, palette, textSizeSp = 13f, fixed = true)
                 }
             }
+        }
+    }
+
+    /** The plant in front of a soft light disc. */
+    @Composable
+    private fun Plant(drawable: Int, description: String, modifier: GlanceModifier) {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            Image(
+                provider = ImageProvider(R.drawable.widget_glow),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = GlanceModifier.fillMaxSize(),
+            )
+            Image(
+                provider = ImageProvider(drawable),
+                contentDescription = description,
+                contentScale = ContentScale.Fit,
+                modifier = GlanceModifier.fillMaxSize(),
+            )
         }
     }
 
@@ -143,7 +142,7 @@ class PlantWidget : GlanceAppWidget() {
         Text(
             text = text,
             maxLines = 1,
-            style = TextStyle(color = palette.textMuted, fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = align),
+            style = TextStyle(color = palette.textMuted, fontSize = fittedSp(12f).sp, fontWeight = FontWeight.Medium, textAlign = align),
         )
     }
 
@@ -164,11 +163,6 @@ class PlantWidget : GlanceAppWidget() {
     }
 }
 
-class PlantWidgetReceiver : HomeWidgetGlanceWidgetReceiver<PlantWidget>() {
+class PlantWidgetReceiver : DuosyWidgetReceiver() {
     override val glanceAppWidget = PlantWidget()
-
-    override fun onEnabled(context: Context) {
-        super.onEnabled(context)
-        WidgetRefreshWorker.schedule(context)
-    }
 }

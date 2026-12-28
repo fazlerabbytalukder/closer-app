@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/notifications.dart';
+import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -11,14 +13,17 @@ import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/me/settings_screens.dart' show confirmDeleteAccount, confirmSignOut;
+import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:confetti/confetti.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Welcome + Google sign-in.
 class WelcomeScreen extends ConsumerStatefulWidget {
@@ -30,6 +35,16 @@ class WelcomeScreen extends ConsumerStatefulWidget {
 
 class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
   bool _busy = false;
+
+  final _openTerms = TapGestureRecognizer()..onTap = () => launchUrl(AppConfig.termsUrl).ignore();
+  final _openPrivacy = TapGestureRecognizer()..onTap = () => launchUrl(AppConfig.privacyUrl).ignore();
+
+  @override
+  void dispose() {
+    _openTerms.dispose();
+    _openPrivacy.dispose();
+    super.dispose();
+  }
 
   static const _accounts = MethodChannel('app.closer/accounts');
 
@@ -157,6 +172,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                       const TextSpan(text: 'By continuing you agree to our '),
                                       TextSpan(
                                         text: 'Terms',
+                                        recognizer: _openTerms,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,
                                           color: strong,
@@ -167,6 +183,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                       const TextSpan(text: ' and '),
                                       TextSpan(
                                         text: 'Privacy Policy',
+                                        recognizer: _openPrivacy,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,
                                           color: strong,
@@ -271,37 +288,33 @@ class _MissYouTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The colours of the real photo widget.
+    final p = paletteFor(WidgetThemes.classic, WidgetTile.photo);
     return Container(
       width: 109,
       height: 109,
       decoration: BoxDecoration(
+        color: p.bg,
         borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFA357EA), Color(0xFFF0609E)],
-        ),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
         boxShadow: const [BoxShadow(color: Color(0x40311A8C), blurRadius: 22, offset: Offset(0, 10))],
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: 0.25)),
-            child: const AppIcon(AppIcons.mail, size: 19, color: Colors.white),
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: p.disc,
+              border: Border.all(color: p.chip, width: 5),
+            ),
+            child: AppIcon(AppIcons.mail, size: 18, color: p.text),
           ),
           const SizedBox(height: 10),
-          const Text(
+          Text(
             'Miss you!',
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-              color: Colors.white,
-            ),
+            style: TextStyle(fontFamily: AppTheme.fontFamily, fontWeight: FontWeight.w700, fontSize: 13, color: p.text),
           ),
         ],
       ),
