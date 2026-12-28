@@ -267,17 +267,23 @@ abstract final class WidgetBridge {
     }
   }
 
-  /// Whether the widget of this [receiver] is on the home screen.
-  static Future<bool> isInstalled(String receiver) async {
-    if (!Platform.isAndroid) return false;
+  /// Which of [WidgetReceivers.all] are on the home screen.
+  static Future<Set<String>> installedReceivers() async {
+    if (!Platform.isAndroid) return const {};
     try {
-      // Android names it without the package: ".widgets.PlantWidgetReceiver".
-      final name = receiver.substring(receiver.lastIndexOf('.'));
-      return (await HomeWidget.getInstalledWidgets()).any((w) => w.androidClassName?.endsWith(name) ?? false);
+      final names = [for (final w in await HomeWidget.getInstalledWidgets()) w.androidClassName ?? ''];
+      return {
+        for (final r in WidgetReceivers.all)
+          // Android names it without the package: ".widgets.PlantWidgetReceiver".
+          if (names.any((n) => n.endsWith(r.substring(r.lastIndexOf('.'))))) r,
+      };
     } on Object {
-      return false;
+      return const {};
     }
   }
+
+  /// Whether the widget of this [receiver] is on the home screen.
+  static Future<bool> isInstalled(String receiver) async => (await installedReceivers()).contains(receiver);
 
   static Future<Uri?> initialLaunchUri() async {
     try {

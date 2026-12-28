@@ -15,13 +15,21 @@ import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/me/always_with_me_screen.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
+import 'package:closer_app/features/me/widget_size_previews.dart';
+import 'package:closer_app/features/me/widget_sizes_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-final _canPinProvider = FutureProvider.autoDispose<bool>((ref) => WidgetBridge.canPin());
+/// Whether the launcher can add a widget by itself. Swapped in tests.
+@visibleForTesting
+final canPinProvider = FutureProvider.autoDispose<bool>((ref) => WidgetBridge.canPin());
+
+/// The widgets on the home screen, by receiver. Swapped in tests.
+@visibleForTesting
+final installedReceiversProvider = FutureProvider.autoDispose<Set<String>>((ref) => WidgetBridge.installedReceivers());
 
 /// "My widgets": a gallery of the live widgets to add, and the theme picker
 /// (F2, F11).
@@ -35,54 +43,86 @@ class WidgetsScreen extends ConsumerStatefulWidget {
 class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
   String? _preview;
 
+  /// What was on the home screen when last asked; null before the first answer.
+  Set<String>? _known;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back from the launcher: a widget may have been added, or removed.
+    _lifecycle = AppLifecycleListener(onResume: () => ref.invalidate(installedReceiversProvider));
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final plus = ref.watch(isPlusProvider);
-    final canPin = ref.watch(_canPinProvider).value ?? false;
+    final canPin = ref.watch(canPinProvider).value ?? false;
     final name = ref.watch(partnerNameProvider);
     final friends = ref.watch(pairModeProvider) == PairMode.friends;
     final current = ref.watch(myWidgetThemeProvider);
     final shown = _preview ?? current;
 
-    Future<void> pin(String receiver) async {
+    final installed = ref.watch(installedReceiversProvider).value ?? const {};
+    ref.listen(installedReceiversProvider, (_, next) {
+      if (next.isLoading || next.value == null) return;
+      final before = _known;
+      _known = next.value;
+      final added = before == null ? const <String>{} : next.value!.difference(before);
+      if (added.isEmpty) return;
+      HapticFeedback.mediumImpact().ignore();
+      final title = _tiles(name, friends: friends).firstWhere((t) => t.receiver == added.first).title;
+      showToast(context, '$title is on your home screen ${ref.read(pairModeProvider).emoji}');
+    });
+
+    Future<void> open(_GalleryTile t) async {
       HapticFeedback.selectionClick().ignore();
-      if (canPin) {
-        await WidgetBridge.requestPin(receiver);
-      } else {
-        showToast(context, 'Long-press your home screen → Widgets → Duosy');
-      }
+      final choice = await showWidgetSizes(
+        context,
+        tile: t.tile,
+        title: t.title,
+        about: t.about,
+        sizes: t.sizes,
+        themeId: shown,
+        canPin: canPin,
+        added: installed.contains(t.receiver),
+      );
+      if (choice == WidgetSheetChoice.add) await WidgetBridge.requestPin(t.receiver);
+      if (choice == WidgetSheetChoice.setLastMet && context.mounted) await context.push('/always');
     }
 
-    final tiles = {
-      WidgetTile.photo: _GalleryTile(
-        title: friends ? 'Latest photo' : 'Love photo',
-        about: '$name’s latest photo, note or doodle',
-        sizes: 'S · M · L',
-        onAdd: () => pin(WidgetReceivers.partnerPhoto),
-        preview: (size) => PhotoWidgetPreview(themeId: shown, size: size),
-      ),
-      WidgetTile.countdown: _GalleryTile(
-        title: 'Countdown',
-        about: 'Days until you’re together',
-        sizes: 'S · M',
-        onAdd: () => pin(WidgetReceivers.countdown),
-        preview: (size) => CountdownWidgetPreview(themeId: shown, size: size),
-      ),
-      WidgetTile.plant: _GalleryTile(
-        title: friends ? 'Streak plant' : 'Love plant',
-        about: 'Your shared plant and streak',
-        sizes: 'S · M',
-        onAdd: () => pin(WidgetReceivers.plant),
-        preview: (size) => PlantWidgetPreview(themeId: shown, size: size),
-      ),
-      WidgetTile.always: _GalleryTile(
-        title: 'Always with me',
-        about: 'A memory, a sweet line, time apart',
-        sizes: 'S · M · L',
-        onAdd: () => context.push('/always'),
-        preview: (_) => AlwaysWidgetPreview(themeId: shown),
-      ),
-    };
+    Future<void> add(_GalleryTile t) async {
+      // There already, or only by hand: the sheet says so.
+      if (!canPin || installed.contains(t.receiver)) return await open(t);
+      HapticFeedback.selectionClick().ignore();
+      await WidgetBridge.requestPin(t.receiver);
+    }
+
+    Widget view(WidgetTile tile, Size size, double label, {bool beside = false}) {
+      final t = _tiles(name, friends: friends).firstWhere((t) => t.tile == tile);
+      return _TileView(
+        tile: t,
+        preview: switch (tile) {
+          WidgetTile.photo => PhotoWidgetPreview(themeId: shown, size: size),
+          WidgetTile.countdown => CountdownWidgetPreview(themeId: shown, size: size),
+          WidgetTile.plant => PlantWidgetPreview(themeId: shown, size: size),
+          WidgetTile.always => AlwaysWidgetPreview(themeId: shown),
+        },
+        size: size,
+        label: label,
+        themeId: shown,
+        beside: beside,
+        added: installed.contains(t.receiver),
+        onOpen: () => open(t),
+        onAdd: () => add(t),
+      );
+    }
 
     return Scaffold(
       extendBody: true,
@@ -99,7 +139,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _Gallery(tiles: tiles, themeId: shown),
+                    _Gallery(view: view),
                     const SizedBox(height: Space.s),
                     const AdBanner(),
                   ],
@@ -292,7 +332,10 @@ class _Header extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text('Tap + to add a widget', style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
+                  Text(
+                    'Tap a widget to see its sizes, or + to add it',
+                    style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+                  ),
                 ],
               ),
             ),
@@ -307,10 +350,10 @@ class _Header extends StatelessWidget {
 /// and the plant beside it, "Always with me" across. Below each other when the
 /// text is too big for that.
 class _Gallery extends StatelessWidget {
-  const _Gallery({required this.tiles, required this.themeId});
+  const _Gallery({required this.view});
 
-  final Map<WidgetTile, _GalleryTile> tiles;
-  final String themeId;
+  /// A widget at a size, with room for its name under it, or beside it.
+  final Widget Function(WidgetTile tile, Size size, double label, {bool beside}) view;
 
   static const _gap = 12.0;
 
@@ -318,10 +361,9 @@ class _Gallery extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final width = box.maxWidth;
-      // Two lines of words, or the round button.
-      final label = math.max(40, 38 * context.textGrowth).toDouble();
-      Widget tile(WidgetTile t, Size size, {bool beside = false}) =>
-          _TileView(tile: tiles[t]!, size: size, label: label, themeId: themeId, beside: beside);
+      // Two lines of words, or the round button and room to hit it.
+      final label = math.max(44, 38 * context.textGrowth).toDouble();
+      Widget tile(WidgetTile t, Size size, {bool beside = false}) => view(t, size, label, beside: beside);
 
       final wide = tile(WidgetTile.always, Size(width, width / WidgetPreviewBox.medium.aspectRatio));
       if (width / context.textGrowth < 240) {
@@ -337,7 +379,7 @@ class _Gallery extends StatelessWidget {
         );
       }
       final side = math.max(128, (width - _gap) * 0.4).toDouble();
-      final small = Size(side, side * 0.8);
+      final small = Size(side, side * 0.77);
       return Column(
         children: [
           Row(
@@ -364,101 +406,159 @@ class _Gallery extends StatelessWidget {
 }
 
 class _GalleryTile {
-  const _GalleryTile({
-    required this.title,
-    required this.about,
-    required this.sizes,
-    required this.preview,
-    required this.onAdd,
-  });
+  const _GalleryTile(this.tile, this.receiver, {required this.title, required this.about, required this.sizes});
 
+  final WidgetTile tile;
+  final String receiver;
   final String title;
-
-  /// What it shows, for screen readers (sighted people see it).
   final String about;
-  final String sizes;
-
-  /// The live widget, laid out for a box of this size.
-  final Widget Function(Size size) preview;
-  final VoidCallback onAdd;
+  final List<WidgetSize> sizes;
 }
 
-/// A widget in the gallery: the live preview with its name, sizes and a round
-/// add button under it, or [beside] it. All of it adds the widget.
+List<_GalleryTile> _tiles(String name, {required bool friends}) => [
+  _GalleryTile(
+    WidgetTile.photo,
+    WidgetReceivers.partnerPhoto,
+    title: friends ? 'Latest photo' : 'Love photo',
+    about: '$name’s latest photo, note or doodle',
+    sizes: WidgetSize.values,
+  ),
+  const _GalleryTile(
+    WidgetTile.countdown,
+    WidgetReceivers.countdown,
+    title: 'Countdown',
+    about: 'Days until you’re together',
+    sizes: [WidgetSize.small, WidgetSize.medium],
+  ),
+  _GalleryTile(
+    WidgetTile.plant,
+    WidgetReceivers.plant,
+    title: friends ? 'Streak plant' : 'Love plant',
+    about: 'Your shared plant and streak',
+    sizes: const [WidgetSize.small, WidgetSize.medium],
+  ),
+  const _GalleryTile(
+    WidgetTile.always,
+    WidgetReceivers.alwaysWithMe,
+    title: 'Always with me',
+    about: 'A memory, a sweet line, time apart',
+    sizes: WidgetSize.values,
+  ),
+];
+
+/// A widget in the gallery: the live preview with its name and a round button
+/// under it, or [beside] it. The button adds it; the rest opens its sizes.
 class _TileView extends StatelessWidget {
   const _TileView({
     required this.tile,
+    required this.preview,
     required this.size,
     required this.label,
     required this.themeId,
     required this.beside,
+    required this.added,
+    required this.onOpen,
+    required this.onAdd,
   });
 
   final _GalleryTile tile;
+  final Widget preview;
   final Size size;
   final double label;
   final String themeId;
   final bool beside;
 
+  /// On the home screen already.
+  final bool added;
+  final VoidCallback onOpen;
+  final VoidCallback onAdd;
+
   @override
   Widget build(BuildContext context) {
-    final preview = SizedBox.fromSize(
+    final green = SoftTone.mint.ink(context);
+    final picture = SizedBox.fromSize(
       size: size,
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
-        child: KeyedSubtree(key: ValueKey(themeId), child: tile.preview(size)),
+        child: KeyedSubtree(key: ValueKey(themeId), child: preview),
       ),
     );
     final words = SizedBox(
       height: label,
-      child: Row(
-        children: [
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                FitText(tile.title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.2)),
-                FitText(tile.sizes, style: context.tt.labelSmall?.copyWith(color: context.cc.muted, height: 1.2)),
-              ],
+      child: Padding(
+        // The button is drawn over the end.
+        padding: const EdgeInsets.only(left: 6, right: 40),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FitText(tile.title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.2)),
+            FitText(
+              added ? 'Added' : '${tile.sizes.length} sizes',
+              style: context.tt.labelSmall?.copyWith(
+                color: added ? green : context.cc.muted,
+                fontWeight: added ? FontWeight.w700 : null,
+                height: 1.2,
+              ),
             ),
-          ),
-          const SizedBox(width: 4),
-          Container(
-            width: 32,
-            height: 32,
-            decoration: const BoxDecoration(color: Brand.royal, shape: BoxShape.circle),
-            child: const AppIcon(AppIcons.add, size: 18, color: Colors.white),
-          ),
-        ],
+          ],
+        ),
       ),
     );
-    return Semantics(
+    final body = Semantics(
       container: true,
       button: true,
       excludeSemantics: true,
-      label: 'Add ${tile.title}: ${tile.about}',
-      onTap: tile.onAdd,
+      label: '${tile.title}: ${tile.about}${added ? '. On your home screen' : ''}',
+      onTap: onOpen,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
           borderRadius: BorderRadius.circular(26),
-          onTap: tile.onAdd,
+          onTap: onOpen,
           child: beside
               ? Row(
                   children: [
-                    preview,
+                    picture,
                     const SizedBox(width: 6),
                     Expanded(child: words),
                   ],
                 )
-              : SizedBox(
-                  width: size.width,
-                  child: Column(children: [preview, words]),
-                ),
+              : Column(children: [picture, words]),
         ),
       ),
+    );
+    final button = Semantics(
+      container: true,
+      button: true,
+      excludeSemantics: true,
+      label: added ? '${tile.title} is added' : 'Add ${tile.title}',
+      onTap: onAdd,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onAdd,
+        child: SizedBox(
+          width: 44,
+          height: beside ? 44 : label,
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 250),
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                color: added ? SoftTone.mint.fill(context) : Brand.royal,
+                shape: BoxShape.circle,
+              ),
+              child: AppIcon(added ? AppIcons.check : AppIcons.add, size: 18, color: added ? green : Colors.white),
+            ),
+          ),
+        ),
+      ),
+    );
+    return SizedBox(
+      width: beside ? null : size.width,
+      child: Stack(alignment: beside ? Alignment.centerRight : Alignment.bottomRight, children: [body, button]),
     );
   }
 }

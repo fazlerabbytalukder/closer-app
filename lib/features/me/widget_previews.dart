@@ -464,6 +464,9 @@ class WidgetPreviewBox extends StatelessWidget {
   /// Figma: 316 x 150 inside the preview frame.
   static const medium = Size(316, 150);
 
+  /// 4×4.
+  static const large = Size(316, 316);
+
   final Size size;
   final Widget child;
 

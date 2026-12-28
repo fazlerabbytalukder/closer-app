@@ -11,6 +11,7 @@ import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/features/me/add_widget_steps.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:closer_app/features/onboarding/onboarding_screens.dart' show SampleNotice;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
@@ -264,10 +265,13 @@ class _StageState extends ConsumerState<_Stage> with SingleTickerProviderStateMi
                         top: phoneTop,
                         width: width,
                         height: _Phone.height * scale,
-                        child: FittedBox(child: _Phone(name: widget.name, story: _story, photo: _photo))
-                            .animate()
-                            .fadeIn(duration: 350.ms)
-                            .slideY(begin: 0.22, end: 0, duration: 800.ms, curve: Curves.easeOutCubic),
+                        child:
+                            FittedBox(
+                                  child: _Phone(name: widget.name, story: _story, photo: _photo),
+                                )
+                                .animate()
+                                .fadeIn(duration: 350.ms)
+                                .slideY(begin: 0.22, end: 0, duration: 800.ms, curve: Curves.easeOutCubic),
                       ),
                       Positioned(
                         left: math.max(-16, edge - 84),
@@ -685,8 +689,7 @@ class _Words extends StatelessWidget {
     return AnimatedSwitcher(
       duration: const Duration(milliseconds: 350),
       switchInCurve: Curves.easeOutCubic,
-      layoutBuilder: (current, previous) =>
-          Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
+      layoutBuilder: (current, previous) => Stack(alignment: Alignment.topCenter, children: [...previous, ?current]),
       child: Column(
         key: ValueKey(added),
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -719,7 +722,7 @@ class _Words extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          if (added) const _ResizeTip() else _StepsCard(title: canPin ? 'Or place it yourself' : 'How to add it'),
+          if (added) const _ResizeTip() else AddWidgetSteps(title: canPin ? 'Or place it yourself' : 'How to add it'),
         ],
       ),
     ).animate().fadeIn(delay: 150.ms, duration: 450.ms).slideY(begin: 0.06, end: 0, curve: Curves.easeOutCubic);
@@ -731,196 +734,6 @@ BoxDecoration _card(BuildContext context) => BoxDecoration(
   borderRadius: BorderRadius.circular(28),
   boxShadow: Theme.of(context).brightness == Brightness.dark ? null : softCardShadow,
 );
-
-const _steps = [
-  (AppIcons.touchApp, SoftTone.violet, 'Hold', 'an empty home screen spot'),
-  (AppIcons.widgets, SoftTone.pink, 'Find', '“Duosy” under Widgets'),
-  (AppIcons.addToHomeScreen, SoftTone.mint, 'Drop', 'the photo widget in place'),
-];
-
-/// Hold → Find → Drop, side by side, or under each other where the phone is
-/// too narrow (or the text too big) for three columns.
-class _StepsCard extends StatelessWidget {
-  const _StepsCard({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = MediaQuery.textScalerOf(context).scale(13) / 13;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
-      decoration: _card(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-              color: context.cc.muted,
-            ),
-          ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, box) {
-              if (box.maxWidth / 3 < 84 * text) {
-                return Column(
-                  children: [
-                    for (final (i, s) in _steps.indexed) ...[
-                      if (i > 0) const SizedBox(height: 14),
-                      _StepView(n: i + 1, step: s, row: true),
-                    ],
-                  ],
-                );
-              }
-              return Stack(
-                children: [
-                  Positioned(
-                    left: box.maxWidth / 6 + 32,
-                    right: box.maxWidth / 6 + 32,
-                    top: _StepView.badge / 2 - 1,
-                    height: 2,
-                    child: CustomPaint(
-                      painter: _DashPainter(
-                        color: inkOn(context, Brand.blue100).withValues(alpha: 0.8),
-                        gap: _StepView.badge + 16,
-                      ),
-                    ),
-                  ),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final (i, s) in _steps.indexed) Expanded(child: _StepView(n: i + 1, step: s)),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Two dashed stretches with a [gap] in the middle, where the second step is.
-class _DashPainter extends CustomPainter {
-  const _DashPainter({required this.color, required this.gap});
-
-  final Color color;
-  final double gap;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-    final y = size.height / 2;
-    final stretch = (size.width - gap) / 2;
-    if (stretch < 4) return;
-    for (final from in [0.0, stretch + gap]) {
-      for (var x = from; x <= from + stretch; x += 7) {
-        canvas.drawLine(Offset(x, y), Offset(math.min(x + 2, from + stretch), y), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashPainter old) => old.color != color || old.gap != gap;
-}
-
-class _StepView extends StatelessWidget {
-  const _StepView({required this.n, required this.step, this.row = false});
-
-  static const badge = 48.0;
-
-  final int n;
-  final (IconData, SoftTone, String, String) step;
-  final bool row;
-
-  @override
-  Widget build(BuildContext context) {
-    final (icon, tone, title, text) = step;
-    final ink = tone.ink(context);
-    final picture = SizedBox.square(
-      dimension: badge,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(17)),
-              child: Center(child: AppIcon(icon, size: 23, color: ink, twoTone: true)),
-            ),
-          ),
-          Positioned(
-            right: -5,
-            top: -5,
-            child: Container(
-              width: 20,
-              height: 20,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: ink,
-                shape: BoxShape.circle,
-                border: Border.all(color: context.cc.card, width: 2),
-              ),
-              child: Text(
-                '$n',
-                textScaler: TextScaler.noScaling,
-                style: _display.copyWith(fontSize: 10.5, height: 1, color: context.cc.card),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    final align = row ? TextAlign.start : TextAlign.center;
-    final words = Column(
-      crossAxisAlignment: row ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-      children: [
-        Text(
-          title,
-          textAlign: align,
-          style: _display.copyWith(fontSize: 16, height: 1.2, color: context.cs.onSurface),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          text,
-          textAlign: align,
-          style: TextStyle(
-            fontFamily: AppTheme.fontFamily,
-            fontWeight: FontWeight.w600,
-            fontSize: 13,
-            height: 1.3,
-            color: context.cc.muted,
-          ),
-        ),
-      ],
-    );
-    return MergeSemantics(
-      child: row
-          ? Row(
-              children: [
-                picture,
-                const SizedBox(width: 14),
-                Expanded(child: words),
-              ],
-            )
-          : Column(
-              children: [
-                picture,
-                const SizedBox(height: 8),
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: words),
-              ],
-            ),
-    );
-  }
-}
 
 /// Once it's there: the widget can be made bigger.
 class _ResizeTip extends StatelessWidget {

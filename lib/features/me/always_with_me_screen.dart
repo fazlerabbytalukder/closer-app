@@ -12,6 +12,7 @@ import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
+import 'package:closer_app/features/me/widget_size_previews.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -235,9 +236,10 @@ class _Bullet extends StatelessWidget {
 /// Flutter preview of the medium "Always with me" widget (same content and
 /// layout rules as AlwaysWithMeWidget.kt).
 class AlwaysWidgetPreview extends ConsumerStatefulWidget {
-  const AlwaysWidgetPreview({required this.themeId, super.key});
+  const AlwaysWidgetPreview({required this.themeId, super.key, this.size = WidgetSize.medium});
 
   final String themeId;
+  final WidgetSize size;
 
   @override
   ConsumerState<AlwaysWidgetPreview> createState() => _AlwaysWidgetPreviewState();
@@ -282,6 +284,9 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
       partnerTap: tap != null && tap.senderId == partnerUid ? tap : null,
     );
 
+    final since = AlwaysWithMe.sinceLabel(pair?.lastMetAt, now, mode: mode);
+    if (widget.size == WidgetSize.small) return _small(p, mode, image, since);
+    if (widget.size == WidgetSize.large) return _large(p, mode, image, since, message);
     return WidgetPreviewBox(
       size: WidgetPreviewBox.medium,
       child: WidgetFrame(
@@ -310,17 +315,105 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
                         style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 16, height: 1.2),
                       ),
                     ),
-                    WidgetSinceText(
-                      AlwaysWithMe.sinceLabel(pair?.lastMetAt, now, mode: mode),
-                      strong: p.text,
-                      soft: p.muted,
-                      fontSize: 12,
-                      maxLines: 1,
-                    ),
+                    WidgetSinceText(since, strong: p.text, soft: p.muted, fontSize: 12, maxLines: 1),
                   ],
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// "Saw each other 3 h ago" over the memory.
+  Widget _onPhoto(String? image, WidgetPalette p, String since, {required double size, Widget? chip}) => Stack(
+    fit: StackFit.expand,
+    children: [
+      WidgetPhoto(palette: p, url: image),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 0,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 24, 12, 11),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0x00000000), Color(0x8C000000), Color(0xCC000000)],
+            ),
+          ),
+          child: WidgetSinceText(
+            since,
+            strong: Colors.white,
+            soft: const Color(0xD9FFFFFF),
+            fontSize: size,
+            maxLines: 2,
+          ),
+        ),
+      ),
+      if (chip != null) Positioned(left: 8, top: 8, child: chip),
+    ],
+  );
+
+  Widget _small(WidgetPalette p, PairMode mode, String? image, String since) => WidgetPreviewBox(
+    child: WidgetFrame(
+      palette: p,
+      padding: image == null ? 11 : 0,
+      child: image != null
+          ? _onPhoto(image, p, since, size: 13)
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                WidgetBadge(mode.emoji, palette: p),
+                const Spacer(),
+                WidgetSinceText(since, strong: p.text, soft: p.muted, fontSize: 17),
+              ],
+            ),
+    ),
+  );
+
+  Widget _large(WidgetPalette p, PairMode mode, String? image, String since, String message) {
+    final chip = WidgetChip('${mode.emoji} Always with me', palette: p);
+    return WidgetPreviewBox(
+      size: WidgetPreviewBox.large,
+      child: WidgetFrame(
+        palette: p,
+        padding: 9,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: image != null
+                  ? ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
+                      child: _onPhoto(image, p, since, size: 15, chip: chip),
+                    )
+                  : Stack(
+                      children: [
+                        Center(child: WidgetBadge(mode.emoji, palette: p, size: 84)),
+                        Positioned(left: 8, top: 8, child: chip),
+                      ],
+                    ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                '“$message”',
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 17, height: 1.2),
+              ),
+            ),
+            if (image == null) ...[
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: WidgetSinceText(since, strong: p.text, soft: p.muted, fontSize: 13, maxLines: 1),
+              ),
+            ],
           ],
         ),
       ),
