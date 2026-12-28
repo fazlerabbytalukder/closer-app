@@ -74,16 +74,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
         child: ListView(
           padding: const EdgeInsets.only(bottom: Space.xl),
           children: [
-            PlainPageHeader(
-              title: 'Your plant',
-              actions: [
-                CircleIconButton(
-                  icon: AppIcons.info,
-                  tooltip: 'How it works',
-                  onTap: () => _showGuide(context, plus: plus, partner: name, plant: plant),
-                ),
-              ],
-            ),
+            const PlainPageHeader(title: 'Your plant'),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Column(
