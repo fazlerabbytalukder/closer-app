@@ -6,6 +6,7 @@ import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -320,6 +321,14 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
     showToast(context, 'Now tap the answer that’s true for you', icon: AppIcons.touchAppFilled, tone: SoftTone.mint);
   }
 
+  /// Whether leaving now would lose something.
+  bool get _dirty {
+    final q = _existing;
+    if (q == null) return [_text, ..._options].any((c) => c.text.trim().isNotEmpty);
+    return _loaded &&
+        (_text.text != q.text || _answer != q.answer || !listEquals([for (final c in _options) c.text], q.options));
+  }
+
   bool get _valid =>
       _text.text.trim().isNotEmpty &&
       _options.every((c) => c.text.trim().isNotEmpty) &&
@@ -379,109 +388,113 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
     _load();
     final name = ref.watch(partnerNameProvider);
     final editing = widget.questionId != null;
-    return Scaffold(
-      body: Column(
-        children: [
-          PlainPageHeader(
-            title: editing ? 'Edit question' : 'New question',
-            boxed: true,
-            actions: [if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: _delete)],
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
-              children: [
-                // One child whether shown or not: a list knows its children by
-                // place, so the field below moving up closed the keyboard at
-                // the first letter.
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (!editing && _text.text.trim().isEmpty) ...[
-                      Text(
-                        'Need an idea? Tap one',
-                        style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 10),
-                      IdeaRow(
-                        children: [
-                          for (final (text, options) in _examples)
-                            ActionChip(label: FitText(text), onPressed: () => _useExample(text, options)),
-                        ],
-                      ),
-                      const SizedBox(height: Space.m),
-                    ],
-                  ],
-                ),
-                Text('Question', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _text,
-                  maxLength: MyQuestion.maxText,
-                  minLines: 1,
-                  maxLines: 3,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: softFieldDecoration(
-                    context,
-                    hint: 'My favourite street food is…',
-                    max: MyQuestion.maxText,
-                    length: _text.text.length,
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  'Options · tap the one that’s true for you',
-                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$name has to guess it.',
-                  style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: Space.s),
-                for (var i = 0; i < _options.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _OptionField(
-                      controller: _options[i],
-                      index: i,
-                      chosen: _answer == i,
-                      onChoose: () => setState(() => _answer = i),
-                      onChanged: () => setState(() {}),
-                      onRemove: _options.length > MyQuestion.minOptions
-                          ? () => setState(() {
-                              _options.removeAt(i).dispose();
-                              if (_answer == i) {
-                                _answer = null;
-                              } else if (_answer != null && _answer! > i) {
-                                _answer = _answer! - 1;
-                              }
-                            })
-                          : null,
-                    ),
-                  ),
-                if (_options.length < MyQuestion.maxOptions)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(backgroundColor: SoftTone.violet.fill(context)),
-                      onPressed: () => setState(() => _options.add(TextEditingController())),
-                      icon: const AppIcon(AppIcons.add, size: 18),
-                      label: const Text('Add option'),
-                    ),
-                  ),
-                const SizedBox(height: 22),
-                PillButton(
-                  label: editing ? 'Save' : 'Add question',
-                  loading: _saving,
-                  onPressed: _saving ? null : _save,
-                  color: _valid ? Brand.royal : Brand.royal.withValues(alpha: 0.55),
-                ),
-              ],
+    return DiscardGuard(
+      isDirty: () => _dirty,
+      what: 'this question',
+      child: Scaffold(
+        body: Column(
+          children: [
+            PlainPageHeader(
+              title: editing ? 'Edit question' : 'New question',
+              boxed: true,
+              actions: [if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: _delete)],
             ),
-          ),
-        ],
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
+                children: [
+                  // One child whether shown or not: a list knows its children by
+                  // place, so the field below moving up closed the keyboard at
+                  // the first letter.
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (!editing && _text.text.trim().isEmpty) ...[
+                        Text(
+                          'Need an idea? Tap one',
+                          style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        const SizedBox(height: 10),
+                        IdeaRow(
+                          children: [
+                            for (final (text, options) in _examples)
+                              ActionChip(label: FitText(text), onPressed: () => _useExample(text, options)),
+                          ],
+                        ),
+                        const SizedBox(height: Space.m),
+                      ],
+                    ],
+                  ),
+                  Text('Question', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _text,
+                    maxLength: MyQuestion.maxText,
+                    minLines: 1,
+                    maxLines: 3,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: softFieldDecoration(
+                      context,
+                      hint: 'My favourite street food is…',
+                      max: MyQuestion.maxText,
+                      length: _text.text.length,
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Options · tap the one that’s true for you',
+                    style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '$name has to guess it.',
+                    style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: Space.s),
+                  for (var i = 0; i < _options.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _OptionField(
+                        controller: _options[i],
+                        index: i,
+                        chosen: _answer == i,
+                        onChoose: () => setState(() => _answer = i),
+                        onChanged: () => setState(() {}),
+                        onRemove: _options.length > MyQuestion.minOptions
+                            ? () => setState(() {
+                                _options.removeAt(i).dispose();
+                                if (_answer == i) {
+                                  _answer = null;
+                                } else if (_answer != null && _answer! > i) {
+                                  _answer = _answer! - 1;
+                                }
+                              })
+                            : null,
+                      ),
+                    ),
+                  if (_options.length < MyQuestion.maxOptions)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        style: TextButton.styleFrom(backgroundColor: SoftTone.violet.fill(context)),
+                        onPressed: () => setState(() => _options.add(TextEditingController())),
+                        icon: const AppIcon(AppIcons.add, size: 18),
+                        label: const Text('Add option'),
+                      ),
+                    ),
+                  const SizedBox(height: 22),
+                  PillButton(
+                    label: editing ? 'Save' : 'Add question',
+                    loading: _saving,
+                    onPressed: _saving ? null : _save,
+                    color: _valid ? Brand.royal : Brand.royal.withValues(alpha: 0.55),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

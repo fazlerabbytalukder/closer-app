@@ -656,6 +656,16 @@ void main() {
     }
   });
 
+  testWidgets('a question being written isn’t thrown away by Back', (tester) async {
+    await _open(tester, const MyQuestionEditor());
+    await tester.enterText(find.byType(TextField).first, 'My favourite tea is…');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Discard this question?'), findsOneWidget);
+    await _close(tester);
+  });
+
   testWidgets('every idea can be reached and tapped', (tester) async {
     await _open(tester, const TimelineEditScreen(), width: 360, height: 640);
     final (_, last) = TimelineEntry.presetsFor(PairMode.friends).last;
