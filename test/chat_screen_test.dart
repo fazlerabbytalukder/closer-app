@@ -21,6 +21,7 @@ class ChatBackend extends Fake implements CloserBackend {
   final sent = <ChatDraft>[];
   final reactions = <(String, String?)>[];
   final hidden = <(String, bool)>[];
+  final deleted = <String>[];
 
   @override
   bool get isSimulated => true;
@@ -34,6 +35,8 @@ class ChatBackend extends Fake implements CloserBackend {
   Future<void> setTyping({required bool typing}) async {}
   @override
   Future<String?> resolveImage(String? ref) async => null;
+  @override
+  Future<void> deleteMessage(ChatMessage message) async => deleted.add(message.id);
   @override
   Future<void> hideMessage(String messageId, {required bool hidden}) async => this.hidden.add((messageId, hidden));
   @override
@@ -128,17 +131,16 @@ ChatMessage text(
   ReplyRef? replyTo,
   bool saved = false,
   Set<String> hiddenFor = const {},
-}) =>
-    ChatMessage(
-      id: id,
-      senderId: from,
-      text: words,
-      createdAt: DateTime.now().subtract(Duration(minutes: minutesAgo)),
-      replyTo: replyTo,
-      ttl: ChatTtl.never,
-      savedBy: saved ? me : null,
-      hiddenFor: hiddenFor,
-    );
+}) => ChatMessage(
+  id: id,
+  senderId: from,
+  text: words,
+  createdAt: DateTime.now().subtract(Duration(minutes: minutesAgo)),
+  replyTo: replyTo,
+  ttl: ChatTtl.never,
+  savedBy: saved ? me : null,
+  hiddenFor: hiddenFor,
+);
 
 void main() {
   testWidgets('an empty chat says hi and offers a first line, which waits in the box', (tester) async {
@@ -228,10 +230,15 @@ void main() {
     final backend = await openChat(tester, messages: [text('m1', sam, 'Dinner at eight?', 5)]);
     await tester.longPress(find.text('Dinner at eight?'));
     await tester.pumpAndSettle();
-    for (final row in ['Reply', 'Save in chat', 'Copy']) {
-      expect(find.text(row), findsOneWidget);
+    for (final button in ['Reply', 'Copy', 'Save', 'Delete']) {
+      expect(find.text(button), findsOneWidget);
     }
-    expect(find.text('Delete for both of us'), findsNothing, reason: 'it isn’t yours');
+    // The reactions are right above the message, not over it.
+    final message = tester.getRect(find.text('Dinner at eight?'));
+    final reactions = tester.getRect(find.text('😍'));
+    expect(reactions.bottom, lessThan(message.top));
+    expect(reactions.bottom, greaterThan(message.top - 60));
+    expect(tester.getRect(find.text('Reply')).top, greaterThan(message.bottom));
     await tester.tap(find.text('😍'));
     await tester.pumpAndSettle();
     expect(backend.reactions, [('m1', '😍')]);
@@ -247,27 +254,131 @@ void main() {
     await closeChat(tester);
   });
 
-  testWidgets('delete for me: on anyone’s message, and it can be taken back', (tester) async {
+  testWidgets('"+" has more reactions, and one from there can be taken back', (tester) async {
+    final backend = await openChat(tester, messages: [text('m1', sam, 'Dinner at eight?', 5)]);
+    await tester.longPress(find.text('Dinner at eight?'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('More reactions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('🔥'));
+    await tester.pumpAndSettle();
+    expect(backend.reactions, [('m1', '🔥')]);
+    await closeChat(tester);
+
+    final again = await openChat(
+      tester,
+      messages: [
+        ChatMessage(id: 'm1', senderId: sam, text: 'Hot', createdAt: DateTime.now(), reactions: const {me: '🔥'}),
+      ],
+    );
+    await tester.longPress(find.text('Hot'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('🔥').last);
+    await tester.pumpAndSettle();
+    expect(again.reactions, [('m1', null)]);
+    await closeChat(tester);
+  });
+
+  testWidgets('the message menu fits a small phone with big text, in a dark chat too', (tester) async {
+    for (final dark in [false, true]) {
+      await openChat(
+        tester,
+        size: const Size(320, 640),
+        text: 2,
+        dark: dark,
+        messages: [text('m1', sam, 'Dinner at eight?', 5), text('m2', me, 'Yes please', 4)],
+      );
+      await tester.longPress(find.text('Yes please'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(tester.getRect(find.text('😍')).bottom, lessThan(tester.getRect(find.text('Reply')).top));
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Delete (1)'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Delete for both of us'), findsOneWidget);
+      await tester.tapAt(const Offset(160, 20));
+      await tester.pumpAndSettle();
+      await closeChat(tester);
+    }
+  });
+
+  testWidgets('choose messages and delete them for me, then take it back', (tester) async {
     final backend = await openChat(
       tester,
-      messages: [text('m1', sam, 'Dinner at eight?', 5), text('m2', me, 'Yes please', 4)],
+      messages: [text('m1', sam, 'Dinner at eight?', 5), text('m2', me, 'Yes please', 4), text('m3', me, 'Or nine', 3)],
     );
-    for (final (words, mine) in [('Dinner at eight?', false), ('Yes please', true)]) {
-      await tester.longPress(find.text(words));
-      await tester.pumpAndSettle();
-      expect(find.text('Delete for me'), findsOneWidget);
-      expect(find.text('Sam still has it'), findsOneWidget);
-      expect(find.text('Delete for both of us'), mine ? findsOneWidget : findsNothing);
-      if (mine) break;
-      await tester.tap(find.text('Delete for me'));
-      await tester.pumpAndSettle();
-      expect(backend.hidden, [('m1', true)]);
-      await tester.tap(find.text('Undo'));
-      await tester.pumpAndSettle();
-      expect(backend.hidden, [('m1', true), ('m1', false)]);
-    }
-    await tester.tapAt(const Offset(200, 60));
+    await tester.longPress(find.text('Dinner at eight?'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete messages'), findsOneWidget);
+    expect(find.text('Delete (1)'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+    await tester.tap(find.text('Yes please'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sam still has them'), findsOneWidget);
+    expect(find.text('Delete for both of us'), findsNothing, reason: 'one of them isn’t yours');
+    await tester.tap(find.text('Delete for me'));
+    await tester.pumpAndSettle();
+    expect(backend.hidden, [('m1', true), ('m2', true)]);
+    expect(find.text('Delete messages'), findsNothing);
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(backend.hidden.skip(2), [('m1', false), ('m2', false)]);
+    expect(backend.deleted, isEmpty);
+    await closeChat(tester);
+  });
+
+  testWidgets('only your own go for both; Back stops choosing, not the chat', (tester) async {
+    final backend = await openChat(tester, messages: [text('m1', me, 'Yes please', 4), text('m2', me, 'Or nine', 3)]);
+    await tester.longPress(find.text('Yes please'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    // Unticked: nothing to delete.
+    await tester.tap(find.text('Yes please'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete (0)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete for me'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Delete messages'), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+
+    await tester.longPress(find.text('Or nine'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes please'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete (2)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete for both of us'));
+    await tester.pumpAndSettle();
+    expect(backend.deleted, ['m1', 'm2']);
+    expect(backend.hidden, isEmpty);
+    await closeChat(tester);
+  });
+
+  testWidgets('a "Message deleted" line can be taken away too, only for you', (tester) async {
+    final backend = await openChat(
+      tester,
+      messages: [ChatMessage(id: 'm1', senderId: me, createdAt: DateTime.now(), deletedAt: DateTime.now())],
+    );
+    await tester.longPress(find.text('🚫 Message deleted'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete for both of us'), findsNothing);
+    await tester.tap(find.text('Delete for me'));
+    await tester.pumpAndSettle();
+    expect(backend.hidden, [('m1', true)]);
     await closeChat(tester);
   });
 

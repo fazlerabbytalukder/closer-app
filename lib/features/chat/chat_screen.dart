@@ -25,6 +25,7 @@ import 'package:closer_app/core/ui/voice.dart';
 import 'package:closer_app/features/call/call_alerts_help.dart';
 import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
+import 'package:closer_app/features/chat/chat_message_menu.dart';
 import 'package:closer_app/features/chat/chat_outbox.dart';
 import 'package:closer_app/features/chat/chat_photos.dart';
 import 'package:closer_app/features/chat/chat_style.dart';
@@ -42,8 +43,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_compress/video_compress.dart';
-
-const _chatReactions = ['❤️', '😂', '😍', '🥺', '😮', '👍'];
 
 /// Private chat (F11): text, photos, voice messages, disappearing snaps,
 /// replies, reactions, "typing…" and "Seen". Screenshots and saved photos
@@ -83,6 +82,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   /// Scrolled up, away from the newest message: a button leads back.
   final _farUp = ValueNotifier(false);
   ReplyRef? _replyTo;
+
+  /// Ids ticked to delete; null when not choosing.
+  Set<String>? _selected;
   bool _recording = false;
   bool _sending = false;
   DateTime _lastTypingSent = DateTime(0);
@@ -798,116 +800,38 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _ => 'It stays until you delete it',
   };
 
-  /// Out of your own chat only, with a moment to take it back.
-  Future<void> _deleteForMe(ChatMessage m) async {
-    final backend = ref.read(backendProvider);
-    final messenger = ScaffoldMessenger.of(context);
-    if (!await runAction(context, () => backend.hideMessage(m.id, hidden: true)) || !mounted) return;
-    showToastCard(
-      messenger,
-      message: 'Deleted for you',
-      icon: AppIcons.delete,
-      actionLabel: 'Undo',
-      onAction: () => unawaited(
-        backend.hideMessage(m.id, hidden: false).catchError((Object e) => debugPrint('undo delete: $e')),
-      ),
-      duration: const Duration(seconds: 5),
-    );
-  }
-
-  Future<void> _actions(ChatMessage m, String? me) async {
-    if (m.isDeleted || m.isEvent) return;
+  Future<void> _actions(ChatMessage m, String? me, RenderBox at) async {
+    if (m.isEvent) return;
     hapticMedium();
-    final mine = m.senderId == me;
-    final current = me == null ? null : m.reactions[me];
-    // Close the keyboard before any sheet or viewer opens over the chat:
-    // otherwise closing it hands focus back to the composer and the keyboard
-    // pops up again on its own.
+    // Close the keyboard before anything opens over the chat: otherwise
+    // closing it hands focus back to the composer and the keyboard pops up
+    // again on its own.
     FocusManager.instance.primaryFocus?.unfocus();
-    final action = await showAppSheet<String>(
+    // Nothing left to do with it but take the line away.
+    if (m.isDeleted) return _startSelecting(m);
+    final current = me == null ? null : m.reactions[me];
+    final canDownload = m.type == MessageType.photo && m.mediaPath != null;
+    final action = await showChatMessageMenu(
       context,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(color: SoftTone.violet.fill(ctx), borderRadius: BorderRadius.circular(999)),
-                child: Row(
-                  children: [
-                    for (final e in _chatReactions)
-                      Expanded(
-                        child: _ReactionChoice(
-                          emoji: e,
-                          chosen: current == e,
-                          onTap: () => Navigator.pop(ctx, 'react:$e'),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
-              Material(
-                color: choiceGround(ctx),
-                borderRadius: BorderRadius.circular(20),
-                clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    _SheetRow(
-                      icon: AppIcons.reply,
-                      tone: SoftTone.violet,
-                      title: 'Reply',
-                      onTap: () => Navigator.pop(ctx, 'reply'),
-                    ),
-                    if (m.canSave)
-                      _SheetRow(
-                        icon: m.isSaved ? AppIcons.bookmarkRemove : AppIcons.bookmarkAdd,
-                        tone: SoftTone.yellow,
-                        title: m.isSaved ? 'Unsave' : 'Save in chat',
-                        subtitle: m.isSaved ? _afterUnsave(m) : 'Never disappears',
-                        onTap: () => Navigator.pop(ctx, 'keep'),
-                      ),
-                    if (m.type == MessageType.text)
-                      _SheetRow(
-                        icon: AppIcons.copy,
-                        tone: SoftTone.blue,
-                        title: 'Copy',
-                        onTap: () => Navigator.pop(ctx, 'copy'),
-                      ),
-                    if (m.type == MessageType.photo && m.mediaPath != null)
-                      _SheetRow(
-                        icon: AppIcons.download,
-                        tone: SoftTone.mint,
-                        title: 'Save to phone',
-                        subtitle: mine ? null : '$_partnerName will see that you saved it',
-                        onTap: () => Navigator.pop(ctx, 'save'),
-                      ),
-                    if (!m.uploading)
-                      _SheetRow(
-                        icon: AppIcons.delete,
-                        tone: SoftTone.red,
-                        title: 'Delete for me',
-                        subtitle: '$_partnerName still has it',
-                        destructive: true,
-                        onTap: () => Navigator.pop(ctx, 'hide'),
-                      ),
-                    if (mine)
-                      _SheetRow(
-                        icon: AppIcons.delete,
-                        tone: SoftTone.red,
-                        title: 'Delete for both of us',
-                        destructive: true,
-                        onTap: () => Navigator.pop(ctx, 'delete'),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+      message: at,
+      mine: m.senderId == me,
+      reaction: current,
+      note: canDownload && m.senderId != me ? '$_partnerName will see it if you download the photo' : null,
+      actions: [
+        const ChatMenuAction(id: 'reply', icon: AppIcons.reply, label: 'Reply', tone: SoftTone.violet),
+        if (m.type == MessageType.text)
+          const ChatMenuAction(id: 'copy', icon: AppIcons.copy, label: 'Copy', tone: SoftTone.blue),
+        if (canDownload)
+          const ChatMenuAction(id: 'save', icon: AppIcons.download, label: 'Download', tone: SoftTone.mint),
+        if (m.canSave)
+          ChatMenuAction(
+            id: 'keep',
+            icon: m.isSaved ? AppIcons.bookmarkRemove : AppIcons.bookmarkAdd,
+            label: m.isSaved ? 'Unsave' : 'Save',
+            tone: SoftTone.yellow,
           ),
-        ),
-      ),
+        const ChatMenuAction(id: 'delete', icon: AppIcons.delete, label: 'Delete', tone: SoftTone.red),
+      ],
     );
     if (action == null || !mounted) return;
     final backend = ref.read(backendProvider);
@@ -923,11 +847,88 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       await _savePhoto(m, me);
     } else if (action == 'keep') {
       await _toggleSave(m);
-    } else if (action == 'hide') {
-      await _deleteForMe(m);
     } else if (action == 'delete') {
-      await runAction(context, () => backend.deleteMessage(m));
+      _startSelecting(m);
     }
+  }
+
+  void _startSelecting(ChatMessage m) => setState(() => _selected = {m.id});
+
+  void _stopSelecting() => setState(() => _selected = null);
+
+  void _toggleSelected(ChatMessage m) {
+    final ids = _selected;
+    if (ids == null) return;
+    hapticSoft();
+    setState(() => ids.contains(m.id) ? ids.remove(m.id) : ids.add(m.id));
+  }
+
+  /// Asks whose chat [chosen] go from, then deletes them.
+  Future<void> _deleteSelected(List<ChatMessage> chosen, String? me) async {
+    if (chosen.isEmpty) return;
+    final many = chosen.length > 1;
+    final forBoth = chosen.every((m) => m.senderId == me && !m.isDeleted);
+    final who = await showAppSheet<String>(
+      context,
+      builder: (ctx) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              many ? 'Delete ${chosen.length} messages?' : 'Delete this message?',
+              textAlign: TextAlign.center,
+              style: ctx.tt.titleMedium,
+            ),
+            const SizedBox(height: 12),
+            Material(
+              color: choiceGround(ctx),
+              borderRadius: BorderRadius.circular(20),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  _SheetRow(
+                    icon: AppIcons.delete,
+                    tone: SoftTone.red,
+                    title: 'Delete for me',
+                    subtitle: '$_partnerName still has ${many ? 'them' : 'it'}',
+                    destructive: true,
+                    onTap: () => Navigator.pop(ctx, 'me'),
+                  ),
+                  if (forBoth)
+                    _SheetRow(
+                      icon: AppIcons.delete,
+                      tone: SoftTone.red,
+                      title: 'Delete for both of us',
+                      destructive: true,
+                      onTap: () => Navigator.pop(ctx, 'both'),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (who == null || !mounted) return;
+    _stopSelecting();
+    final backend = ref.read(backendProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    if (who == 'both') {
+      await runAction(context, () => Future.wait([for (final m in chosen) backend.deleteMessage(m)]));
+      return;
+    }
+    Future<void> hide({required bool hidden}) =>
+        Future.wait([for (final m in chosen) backend.hideMessage(m.id, hidden: hidden)]);
+    if (!await runAction(context, () => hide(hidden: true)) || !mounted) return;
+    showToastCard(
+      messenger,
+      message: many ? '${chosen.length} messages deleted for you' : 'Deleted for you',
+      icon: AppIcons.delete,
+      actionLabel: 'Undo',
+      onAction: () => unawaited(hide(hidden: false).catchError((Object e) => debugPrint('undo delete: $e'))),
+      duration: const Duration(seconds: 5),
+    );
   }
 
   String get _partnerName => ref.read(partnerNameProvider);
@@ -995,8 +996,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       for (final p in pending)
         if (!sentIds.contains(p.messageId) && !inPlace.containsKey(p.messageId)) p,
     ]).reversed.toList();
-    // A run of photos sent together is one row (one Messenger-style grid).
-    final rows = groupChatAlbums(messages);
+    final selected = _selected;
+    // A run of photos sent together is one row (one Messenger-style grid);
+    // apart while choosing, so each can be ticked.
+    final rows = selected == null
+        ? groupChatAlbums(messages)
+        : [
+            for (final m in messages) [m],
+          ];
+    final chosen = [
+      if (selected != null)
+        for (final m in messages)
+          if (selected.contains(m.id)) m,
+    ];
     final partnerState = partnerUid == null ? null : states[partnerUid];
     final typing = partnerState?.isTyping(DateTime.now()) ?? false;
     final partnerRead = partnerState?.readAt;
@@ -1009,16 +1021,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
     final empty = messages.isEmpty && outgoing.isEmpty;
 
-    return Scaffold(
+    final page = Scaffold(
       // Messages run the full height of the screen, under the frosted bars.
       extendBody: true,
       extendBodyBehindAppBar: true,
       appBar: PreferredSize(
         // The most it may take; it's as tall as what's in it.
         preferredSize: const Size.fromHeight(200),
-        child: _header(name: name, partner: partner, mood: partnerMood, typing: typing, ttl: ttl),
+        child: selected != null
+            ? _selectHeader()
+            : _header(name: name, partner: partner, mood: partnerMood, typing: typing, ttl: ttl),
       ),
-      bottomNavigationBar: _composer(name: name, me: me),
+      bottomNavigationBar: selected != null ? _deleteBar(chosen, me) : _composer(name: name, me: me),
       body: Builder(
         builder: (context) {
           // What the header and the composer cover (they grow with the text
@@ -1188,24 +1202,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                   onOpenPhoto: _photoOpener(messages, m, me),
                                 )
                               else
-                                _Bubble(
-                                  message: m,
-                                  mine: m.senderId == me,
-                                  me: me,
-                                  name: name,
-                                  photo: partner?.photoUrl,
-                                  first: !groupedWithPrev,
-                                  tail: !groupedWithNext,
-                                  seen: seen,
-                                  delivered: delivered,
-                                  onLongPress: () => _actions(m, me),
-                                  onSwipeReply: () => _reply(m),
-                                  // An album saves photo by photo (long-press one).
-                                  onSwipeSave: row.length == 1 && m.canSave ? () => _toggleSave(m) : null,
-                                  onOpenSnap: () => _openSnap(m, me, name),
-                                  album: row.length > 1 ? row : null,
-                                  onLongPressPhoto: (p) => _actions(p, me),
-                                  onSavePhoto: (p) => _savePhoto(p, me),
+                                _selectable(
+                                  m,
+                                  _Bubble(
+                                    message: m,
+                                    mine: m.senderId == me,
+                                    me: me,
+                                    name: name,
+                                    photo: partner?.photoUrl,
+                                    first: !groupedWithPrev,
+                                    tail: !groupedWithNext,
+                                    seen: seen,
+                                    delivered: delivered,
+                                    onLongPress: (at) => _actions(m, me, at),
+                                    onSwipeReply: () => _reply(m),
+                                    // An album saves photo by photo (long-press one).
+                                    onSwipeSave: row.length == 1 && m.canSave ? () => _toggleSave(m) : null,
+                                    onOpenSnap: () => _openSnap(m, me, name),
+                                    album: row.length > 1 ? row : null,
+                                    onLongPressPhoto: (p, at) => _actions(p, me, at),
+                                    onSavePhoto: (p) => _savePhoto(p, me),
+                                  ),
                                 ),
                             ],
                           );
@@ -1228,7 +1245,62 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         },
       ),
     );
+    return PopScope(
+      canPop: selected == null,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _stopSelecting();
+      },
+      child: page,
+    );
   }
+
+  /// [bubble], with a circle to tick while choosing messages to delete.
+  Widget _selectable(ChatMessage m, Widget bubble) {
+    final selected = _selected;
+    if (selected == null) return bubble;
+    return ChatSelectRow(selected: selected.contains(m.id), onTap: () => _toggleSelected(m), child: bubble);
+  }
+
+  /// The bar at the top while choosing messages to delete.
+  Widget _selectHeader() => Builder(
+    builder: (context) => Padding(
+      padding: EdgeInsets.fromLTRB(12, MediaQuery.paddingOf(context).top + 8, 12, 0),
+      child: ChatGlass(
+        padding: const EdgeInsets.fromLTRB(7, 7, 16, 7),
+        child: Row(
+          children: [
+            _RoundIconButton(icon: AppIcons.arrowBack, tooltip: 'Stop choosing', onTap: _stopSelecting),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Delete messages',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.tt.titleLarge?.copyWith(fontSize: 18, height: 1.15),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  Widget _deleteBar(List<ChatMessage> chosen, String? me) => Builder(
+    builder: (context) => Padding(
+      padding: EdgeInsets.fromLTRB(12, 0, 12, MediaQuery.paddingOf(context).bottom + 10),
+      child: ChatGlass(
+        padding: const EdgeInsets.all(6),
+        child: PillButton(
+          label: 'Delete (${chosen.length})',
+          icon: AppIcons.delete,
+          height: 50,
+          glow: false,
+          color: const Color(0xFFE11D48),
+          onPressed: chosen.isEmpty ? null : () => _deleteSelected(chosen, me),
+        ),
+      ),
+    ),
+  );
 
   /// The frosted bar at the top: back, your partner (their photo and name
   /// open their profile), a call, and how long messages stay.
@@ -2469,7 +2541,7 @@ class _Bubble extends StatefulWidget {
   final List<ChatMessage>? album;
 
   /// Long-press on one photo of an [album]: that photo's actions.
-  final void Function(ChatMessage photo)? onLongPressPhoto;
+  final void Function(ChatMessage photo, RenderBox at)? onLongPressPhoto;
 
   /// The download button in the full-screen photo viewer.
   final Future<void> Function(ChatMessage photo)? onSavePhoto;
@@ -2489,7 +2561,9 @@ class _Bubble extends StatefulWidget {
 
   /// On their phone, not opened yet.
   final bool delivered;
-  final VoidCallback onLongPress;
+
+  /// Told where the message is on the screen.
+  final void Function(RenderBox at) onLongPress;
 
   /// Swipe left.
   final VoidCallback onSwipeReply;
@@ -2508,6 +2582,8 @@ class _BubbleState extends State<_Bubble> {
     final save = widget.onSavePhoto;
     return save == null ? null : (i) => save(photos[i]);
   }
+
+  RenderBox get _box => context.findRenderObject()! as RenderBox;
 
   double _drag = 0;
 
@@ -2570,7 +2646,7 @@ class _BubbleState extends State<_Bubble> {
                     if (p.mediaPath != null) p,
                 ]),
               ),
-              onLongPress: widget.onLongPressPhoto == null ? null : () => widget.onLongPressPhoto!(album[i]),
+              onLongPress: widget.onLongPressPhoto == null ? null : () => widget.onLongPressPhoto!(album[i], _box),
               child: _ChatPhoto(message: album[i]),
             ),
           ),
@@ -2747,7 +2823,7 @@ class _BubbleState extends State<_Bubble> {
           );
 
     return GestureDetector(
-      onLongPress: widget.onLongPress,
+      onLongPress: () => widget.onLongPress(_box),
       onHorizontalDragUpdate: m.isDeleted
           ? null
           : (d) => setState(() => _drag = (_drag + d.delta.dx).clamp(-_maxDrag, canSave ? _maxDrag : 0)),
@@ -3090,38 +3166,7 @@ class _SendCircle extends StatelessWidget {
   }
 }
 
-/// One of the quick reactions in the long-press sheet.
-class _ReactionChoice extends StatelessWidget {
-  const _ReactionChoice({required this.emoji, required this.chosen, required this.onTap});
-
-  final String emoji;
-  final bool chosen;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: chosen,
-      child: Material(
-        color: chosen ? ChatColors.raised(context) : Colors.transparent,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            height: 48,
-            child: Center(
-              child: Text(emoji, textScaler: TextScaler.noScaling, style: const TextStyle(fontSize: 28, height: 1.2)),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// One thing to do with a message, in the long-press sheet.
+/// One thing to do with a message, in a sheet.
 class _SheetRow extends StatelessWidget {
   const _SheetRow({
     required this.icon,
