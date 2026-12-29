@@ -7,6 +7,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -68,6 +69,46 @@ void main() {
     }
     expect(seen.toSet(), {'/splash'});
     await close(tester);
+  });
+
+  testWidgets('a notification for a dock page switches to it, any other opens on top', (tester) async {
+    final root = GlobalKey<NavigatorState>();
+    GoRoute page(String path, {GlobalKey<NavigatorState>? on}) => GoRoute(
+      path: path,
+      parentNavigatorKey: on,
+      builder: (_, _) => Scaffold(body: Text('at $path')),
+    );
+    final router = GoRouter(
+      navigatorKey: root,
+      initialLocation: '/home',
+      routes: [
+        StatefulShellRoute.indexedStack(
+          builder: (_, _, shell) => shell,
+          branches: [
+            for (final p in ['/home', '/together', '/compose', '/memories', '/me'])
+              StatefulShellBranch(routes: [page(p)]),
+          ],
+        ),
+        page('/plant', on: root),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    for (final (to, canPop) in [
+      ('/plant', true),
+      ('/home', false),
+      ('/home', false),
+      ('/memories', false),
+      ('/plant', true),
+      ('/together', false),
+    ]) {
+      openRoute(router, to);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: to);
+      expect(find.text('at $to'), findsOneWidget, reason: to);
+      expect(router.canPop(), canPop, reason: to);
+    }
   });
 
   testWidgets('signed out: leaves the splash', (tester) async {

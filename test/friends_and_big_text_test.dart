@@ -37,6 +37,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _NoBackend extends Fake implements CloserBackend {
+  static final deleted = <String>[];
+  @override
+  Future<void> deleteCountdown(String id) async => deleted.add(id);
   @override
   Future<void> submitGameAnswers(String gameId, List<int> answers) async {}
   @override
@@ -567,6 +570,39 @@ void main() {
       expect(find.textContaining('Love'), couple ? findsNWidgets(2) : findsNothing);
       await _close(tester);
     }
+  });
+
+  testWidgets('an event is deleted from its card, after asking', (tester) async {
+    _NoBackend.deleted.clear();
+    final event = Countdown(
+      id: 'e',
+      title: 'A long weekend by the sea',
+      date: DateTime.now().add(const Duration(days: 50)),
+      hasTime: true,
+      createdBy: 'me',
+    );
+    for (final text in [TextScaler.noScaling, _PhoneText.large, _PhoneText.largest]) {
+      await _open(tester, const CalendarScreen(), text: text, width: 360, height: 3000, events: [event]);
+      expect(tester.takeException(), isNull);
+      final bin = find.byTooltip('Delete A long weekend by the sea');
+      expect(bin, findsOneWidget);
+      final button = find.ancestor(of: bin, matching: find.byType(IconButton));
+      expect(tester.getSize(button).shortestSide, greaterThanOrEqualTo(44));
+      await _close(tester);
+    }
+    await _open(tester, const CalendarScreen(), height: 3000, events: [event]);
+    final bin = find.byTooltip('Delete A long weekend by the sea');
+    await tester.tap(bin);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Cancel'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(_NoBackend.deleted, isEmpty);
+    await tester.tap(bin);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Delete'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(_NoBackend.deleted, ['e']);
+    await _close(tester);
   });
 
   group('planning', () {

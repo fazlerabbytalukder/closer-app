@@ -664,7 +664,21 @@ String? partnerTimeAt(DateTime instant, AppUser? partner, String name) {
   return '${sameDay ? '' : '${DateFormat.E().format(theirs)} '}${clockTime(theirs)} for $name';
 }
 
-/// One event in a list. [day] shows "Day 2 of 4" for multi-day events.
+/// Asks, then deletes [event] for both. True once it's gone.
+Future<bool> _deleteEvent(BuildContext context, WidgetRef ref, Countdown event) async {
+  final backend = ref.read(backendProvider);
+  final yes = await confirm(
+    context,
+    title: 'Delete it?',
+    body: '“${event.title}” will be removed for both of you.',
+    ok: 'Delete',
+    destructive: true,
+  );
+  if (!yes || !context.mounted) return false;
+  return await runAction(context, () => backend.deleteCountdown(event.id));
+}
+
+/// One event in a list, with a bin to delete it from there. [day] shows "Day 2 of 4" for multi-day events.
 class EventTile extends ConsumerWidget {
   const EventTile({required this.event, super.key, this.day});
 
@@ -709,7 +723,7 @@ class EventTile extends ConsumerWidget {
             borderRadius: BorderRadius.circular(22),
             onTap: () => context.push('/calendar/edit?id=${e.id}'),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+              padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
               child: Row(
                 children: [
                   Container(
@@ -732,7 +746,7 @@ class EventTile extends ConsumerWidget {
                             if (e.place.isNotEmpty) e.place,
                             if (e.isDate && e.isVirtual) 'online' else if (e.isDate) 'in person',
                           ].join(' · '),
-                          maxLines: 3,
+                          maxLines: 4,
                           overflow: TextOverflow.ellipsis,
                           style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                         ),
@@ -758,6 +772,11 @@ class EventTile extends ConsumerWidget {
                       ),
                     ),
                   ],
+                  IconButton(
+                    tooltip: 'Delete ${e.title}',
+                    icon: AppIcon(AppIcons.delete, size: 21, color: context.cc.muted),
+                    onPressed: () => _deleteEvent(context, ref, e),
+                  ),
                 ],
               ),
             ),
@@ -1187,16 +1206,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   }
 
   Future<void> _delete() async {
-    final yes = await confirm(
-      context,
-      title: 'Delete it?',
-      body: '“${_existing!.title}” will be removed for both of you.',
-      ok: 'Delete',
-      destructive: true,
-    );
-    if (!yes || !mounted) return;
-    final ok = await runAction(context, () => ref.read(backendProvider).deleteCountdown(_existing!.id));
-    if (ok && mounted) context.pop();
+    if (await _deleteEvent(context, ref, _existing!) && mounted) context.pop();
   }
 
   /// Pink card on the header edge: the emoji and the name (Figma "add event

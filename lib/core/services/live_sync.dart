@@ -295,7 +295,8 @@ class LiveSync {
           channel: Channels.taps,
           title: '$name ${partnerTap.info.line(pair.mode)}',
           body: 'Tap to send one back',
-          route: '/home',
+          // Where one is sent back, as from the push (fcm_background).
+          route: '/reply',
           id: 1002,
         );
       }

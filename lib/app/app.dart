@@ -90,7 +90,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
           ? null
           : () {
               if (route == '/call' && CallScreen.isOpen) return;
-              unawaited(router.push(route));
+              openRoute(router, route);
             },
     );
   }
@@ -128,7 +128,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
           if (starting && route == '/home') return;
           // Already in the chat: don't stack a second copy on top of it.
           if (route == '/chat' && ChatScreen.isOpen) return;
-          unawaited(router.push(route));
+          openRoute(router, route);
         }),
       );
     }

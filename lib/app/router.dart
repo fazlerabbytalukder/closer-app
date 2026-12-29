@@ -67,6 +67,23 @@ final pendingInviteProvider = NotifierProvider<PendingInvite, String?>(PendingIn
 
 final _rootKey = GlobalKey<NavigatorState>();
 
+/// The dock's own pages. Pushing one on top of the shell it already lives in
+/// breaks the app (the same page twice), so they are gone to instead.
+const _dockRoutes = {'/home', '/together', '/compose', '/memories', '/me'};
+
+/// Opens [route] from outside the app's own buttons (a notification, a
+/// widget, an in-app banner): on top of what's open, or by switching to it
+/// when it is one of the dock's pages.
+void openRoute(GoRouter router, String route) {
+  if (!_dockRoutes.contains(route)) {
+    unawaited(router.push(route));
+    return;
+  }
+  // Going there closes what's open, and closing a call hangs it up.
+  if (CallScreen.isOpen) return;
+  router.go(route);
+}
+
 const _publicRoutes = {'/welcome', '/intro', '/email'};
 // Routes an unpaired user with a profile may stay on (not /profile itself,
 // or saving the profile would never move on).
