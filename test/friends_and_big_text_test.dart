@@ -101,6 +101,7 @@ Future<void> _open(
   List<Capsule> capsules = const [],
   List<Countdown> events = const [],
   DailyQuestion? question,
+  List<MyQuestion> mine = const [],
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, height);
@@ -129,7 +130,7 @@ Future<void> _open(
         goodnightsProvider.overrideWith((_) => Stream.value(nights)),
         timelineProvider.overrideWith((_) => Stream.value(const [])),
         gamesProvider.overrideWith((_) => Stream.value(const [])),
-        myQuestionsProvider.overrideWith((_) => Stream.value(const [])),
+        myQuestionsProvider.overrideWith((_) => Stream.value(mine)),
         itemsProvider.overrideWith((_) => Stream.value(const [])),
         eventsProvider.overrideWith((_) => Stream.value(events)),
         todayQuestionProvider.overrideWith((_) => Stream.value(question)),
@@ -664,6 +665,26 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('Discard this question?'), findsOneWidget);
     await _close(tester);
+  });
+
+  testWidgets('Back from a saved question asks only if it was changed', (tester) async {
+    const saved = MyQuestion(id: 'q', authorUid: 'me', text: 'Tea or coffee?', options: ['Tea', 'Coffee'], answer: 0);
+    final asks = find.text('Discard this question?');
+    for (final (what, change) in <(String, Future<void> Function()?)>[
+      ('nothing', null),
+      ('the question', () => tester.enterText(find.byType(TextField).first, 'Tea?')),
+      ('an option', () => tester.enterText(find.byType(TextField).last, 'Water')),
+      ('the answer', () => tester.tap(find.bySemanticsLabel('This is my answer').last)),
+    ]) {
+      await _open(tester, const MyQuestionEditor(questionId: 'q'), mine: [saved]);
+      expect(find.text('Tea or coffee?'), findsOneWidget);
+      await change?.call();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.binding.handlePopRoute();
+      await tester.pump(const Duration(seconds: 1));
+      expect(asks, change == null ? findsNothing : findsOneWidget, reason: 'changed: $what');
+      await _close(tester);
+    }
   });
 
   testWidgets('every idea can be reached and tapped', (tester) async {
