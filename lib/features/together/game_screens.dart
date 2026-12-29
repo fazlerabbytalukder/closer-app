@@ -577,7 +577,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
       }
       body = _results(g, me, name);
     } else if (!myTurn || _busy || _sent) {
-      body = EmptyState(emoji: '⏳', title: _busy ? 'Sending…' : 'Waiting for $name', body: _statusText(g, me, name));
+      body = _busy ? EmptyState(emoji: '⏳', title: 'Sending…', body: _statusText(g, me, name)) : _waiting(g, me, name);
     } else if (_answers.length >= toAsk.length) {
       // Last chance to fix a wrong tap before the answers go.
       body = ListView(
@@ -593,6 +593,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
             kind: CloserButtonKind.secondary,
             onPressed: _back,
           ),
+          _cancelButton(g),
         ],
       );
     } else {
@@ -677,6 +678,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                 label: const Text('Previous question'),
               ),
             ),
+          _cancelButton(g),
         ],
       ).animate().fadeIn(duration: 250.ms).slideX(begin: 0.08);
     }
@@ -685,17 +687,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         children: [
           Column(
             children: [
-              PlainPageHeader(
-                title: g.subjectUid == me ? 'About you' : 'About $name',
-                actions: [
-                  if (g.status.isOpen)
-                    IconButton(
-                      tooltip: 'Cancel game',
-                      icon: const AppIcon(AppIcons.close),
-                      onPressed: () => _cancel(g),
-                    ),
-                ],
-              ),
+              PlainPageHeader(title: g.subjectUid == me ? 'About you' : 'About $name'),
               Expanded(child: body),
             ],
           ),
@@ -707,6 +699,38 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
       ),
     );
   }
+
+  /// Calls the game off for both. In words: a cross in the header looked like
+  /// the way out of the page.
+  Widget _cancelButton(Game g) => Center(
+    child: TextButton(
+      style: TextButton.styleFrom(foregroundColor: context.cs.error, backgroundColor: Colors.transparent),
+      onPressed: () => _cancel(g),
+      child: const Text('Cancel game'),
+    ),
+  );
+
+  /// The partner's turn: nothing to do here, so the way out comes first and
+  /// says the game goes on.
+  Widget _waiting(Game g, String? me, String name) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+      child: Column(
+        children: [
+          EmptyState(
+            emoji: '⏳',
+            title: 'Waiting for $name',
+            body: g.subjectUid == me
+                ? 'You can leave, the game stays open. We’ll let you know when $name has guessed.'
+                : 'You can leave, the game stays open. We’ll let you know when it’s your turn to guess.',
+          ),
+          PillButton(label: 'Leave for now', onPressed: () => context.canPop() ? context.pop() : context.go('/home')),
+          const SizedBox(height: Space.s),
+          _cancelButton(g),
+        ],
+      ),
+    ),
+  );
 
   Widget _results(Game g, String? me, String name) {
     final guesserName = g.guesserUid == me ? 'You' : name;

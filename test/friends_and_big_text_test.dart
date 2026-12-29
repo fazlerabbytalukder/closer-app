@@ -102,6 +102,7 @@ Future<void> _open(
   List<Countdown> events = const [],
   DailyQuestion? question,
   List<MyQuestion> mine = const [],
+  List<Game> games = const [],
 }) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = Size(width, height);
@@ -129,7 +130,7 @@ Future<void> _open(
         partnerProvider.overrideWith((_) => Stream.value(AppUser(uid: 'them', displayName: 'App', createdAt: since))),
         goodnightsProvider.overrideWith((_) => Stream.value(nights)),
         timelineProvider.overrideWith((_) => Stream.value(const [])),
-        gamesProvider.overrideWith((_) => Stream.value(const [])),
+        gamesProvider.overrideWith((_) => Stream.value(games)),
         myQuestionsProvider.overrideWith((_) => Stream.value(mine)),
         itemsProvider.overrideWith((_) => Stream.value(const [])),
         eventsProvider.overrideWith((_) => Stream.value(events)),
@@ -684,6 +685,44 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(asks, change == null ? findsNothing : findsOneWidget, reason: 'changed: $what');
       await _close(tester);
+    }
+  });
+
+  testWidgets('waiting in a game, you can leave without cancelling it', (tester) async {
+    for (final status in [GameStatus.subjectTurn, GameStatus.guesserTurn]) {
+      for (final text in [TextScaler.noScaling, _PhoneText.largest]) {
+        final game = Game(
+          id: 'g',
+          subjectUid: status == GameStatus.subjectTurn ? 'them' : 'me',
+          guesserUid: status == GameStatus.subjectTurn ? 'me' : 'them',
+          questions: const [
+            GameQuestion(text: 'Tea or coffee?', options: ['Tea', 'Coffee']),
+          ],
+          createdAt: DateTime.now(),
+          status: status,
+        );
+        await _open(tester, const Text('before'), width: 360, height: 640, text: text, games: [game]);
+
+        Navigator.of(tester.element(find.text('before')))
+            .push(MaterialPageRoute<void>(builder: (_) => const GamePlayScreen(gameId: 'g')));
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.takeException(), isNull);
+        expect(find.text('Waiting for App'), findsOneWidget);
+        // No cross that looks like a way out but cancels.
+        expect(find.byTooltip('Cancel game'), findsNothing);
+        await tester.ensureVisible(find.text('Cancel game'));
+        await tester.tap(find.text('Cancel game'));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('Cancel this game?'), findsOneWidget);
+        await tester.tap(find.text('Keep playing'));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.ensureVisible(find.text('Leave for now'));
+        await tester.tap(find.byTooltip('Back'));
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.text('before'), findsOneWidget);
+        await _close(tester);
+      }
     }
   });
 
