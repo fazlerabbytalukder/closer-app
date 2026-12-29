@@ -88,7 +88,7 @@ void main() {
   }
 
   group('while a page scrolls', () {
-    Future<void> pumpShell(WidgetTester tester) async {
+    Future<void> pumpShell(WidgetTester tester, {Widget? first}) async {
       final router = GoRouter(
         initialLocation: '/0',
         routes: [
@@ -100,9 +100,11 @@ void main() {
                   routes: [
                     GoRoute(
                       path: '/$i',
-                      builder: (_, _) => ListView(
-                        children: [for (var k = 0; k < 30; k++) SizedBox(height: 100, child: Text('$i-$k'))],
-                      ),
+                      builder: (_, _) => i == 0 && first != null
+                          ? first
+                          : ListView(
+                              children: [for (var k = 0; k < 30; k++) SizedBox(height: 100, child: Text('$i-$k'))],
+                            ),
                     ),
                   ],
                 ),
@@ -140,6 +142,26 @@ void main() {
       await drag(tester, -200);
       expect(shown(tester), isFalse);
       await drag(tester, 100);
+      expect(shown(tester), isTrue);
+    });
+
+    testWidgets('it is back when the page turns into one too short to scroll', (tester) async {
+      final long = ValueNotifier(true);
+      addTearDown(long.dispose);
+      await pumpShell(
+        tester,
+        first: ValueListenableBuilder(
+          valueListenable: long,
+          builder: (_, isLong, _) => ListView(
+            key: ValueKey(isLong),
+            children: [SizedBox(height: isLong ? 3000 : 100)],
+          ),
+        ),
+      );
+      await drag(tester, -200);
+      expect(shown(tester), isFalse);
+      long.value = false;
+      await tester.pumpAndSettle();
       expect(shown(tester), isTrue);
     });
 

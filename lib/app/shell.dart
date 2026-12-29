@@ -62,6 +62,15 @@ class _AppShellState extends State<AppShell> {
     return false;
   }
 
+  /// A page that opens, or changes size, while at its top or its end shows
+  /// the dock too: one that fits the screen can't be scrolled to bring it back.
+  bool _onMetrics(ScrollMetricsNotification n) {
+    final m = n.metrics;
+    final atAnEnd = m.pixels <= m.minScrollExtent || m.pixels >= m.maxScrollExtent;
+    if (mounted && m.axis == Axis.vertical && atAnEnd) _showDock(true);
+    return false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final shell = widget.shell;
@@ -76,7 +85,10 @@ class _AppShellState extends State<AppShell> {
       backgroundColor: Colors.transparent,
       body: NotificationListener<ScrollNotification>(
         onNotification: _onScroll,
-        child: SoftBackground(child: shell),
+        child: NotificationListener<ScrollMetricsNotification>(
+          onNotification: _onMetrics,
+          child: SoftBackground(child: shell),
+        ),
       ),
       bottomNavigationBar: AnimatedSlide(
         offset: Offset(0, _dockShown ? 0 : 1.3),
