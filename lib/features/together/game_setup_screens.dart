@@ -391,17 +391,28 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
               children: [
-                if (!editing && _text.text.trim().isEmpty) ...[
-                  Text('Need an idea? Tap one', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 10),
-                  IdeaRow(
-                    children: [
-                      for (final (text, options) in _examples)
-                        ActionChip(label: FitText(text), onPressed: () => _useExample(text, options)),
+                // One child whether shown or not: a list knows its children by
+                // place, so the field below moving up closed the keyboard at
+                // the first letter.
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (!editing && _text.text.trim().isEmpty) ...[
+                      Text(
+                        'Need an idea? Tap one',
+                        style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 10),
+                      IdeaRow(
+                        children: [
+                          for (final (text, options) in _examples)
+                            ActionChip(label: FitText(text), onPressed: () => _useExample(text, options)),
+                        ],
+                      ),
+                      const SizedBox(height: Space.m),
                     ],
-                  ),
-                  const SizedBox(height: Space.m),
-                ],
+                  ],
+                ),
                 Text('Question', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 TextField(

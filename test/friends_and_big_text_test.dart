@@ -13,8 +13,11 @@ import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/insights/insights_screen.dart';
 import 'package:closer_app/features/love/goodnight_screen.dart';
 import 'package:closer_app/features/love/letters_screens.dart';
+import 'package:closer_app/features/love/surprise_screens.dart';
 import 'package:closer_app/features/love/timeline_screens.dart';
 import 'package:closer_app/features/me/always_with_me_screen.dart';
+import 'package:closer_app/features/me/mood_screen.dart';
+import 'package:closer_app/features/me/relationship_screen.dart';
 import 'package:closer_app/features/me/widgets_screen.dart';
 import 'package:closer_app/features/memories/memories_screen.dart';
 import 'package:closer_app/features/plan/calendar_screens.dart';
@@ -623,6 +626,33 @@ void main() {
         expect(tester.getRect(field).top, lessThan(640 * 0.62), reason: '$page at $text');
         await _close(tester);
       }
+    }
+  });
+
+  testWidgets('typing never closes the keyboard', (tester) async {
+    for (final page in const <Widget>[
+      MyQuestionEditor(),
+      TimelineEditScreen(),
+      WriteLetterScreen(),
+      WishEditScreen(),
+      EventEditScreen(),
+      NewSurpriseScreen(type: SurpriseType.note),
+      NewSurpriseScreen(type: SurpriseType.gift),
+      MoodScreen(),
+      RelationshipScreen(),
+    ]) {
+      await _open(tester, page, height: 2400);
+      final fields = find.byType(TextField);
+      expect(fields, findsWidgets, reason: '$page');
+      for (var i = 0; i < fields.evaluate().length; i++) {
+        await tester.showKeyboard(fields.at(i));
+        for (final text in ['G', 'Gg', '']) {
+          tester.testTextInput.enterText(text);
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(tester.testTextInput.isVisible, isTrue, reason: '$page, field $i, "$text"');
+        }
+      }
+      await _close(tester);
     }
   });
 
