@@ -374,11 +374,26 @@ void main() {
           height: p.height,
           text: p.text,
         );
-        // Between the kinds on top and the Send button.
+        // Between the kinds on top and the dock.
         void onView(WidgetTester tester, Finder f) {
           final r = tester.getRect(f);
           expect(r.top, greaterThanOrEqualTo(tester.getRect(find.byType(TabBarView)).top - 0.5));
-          expect(r.bottom, lessThanOrEqualTo(tester.getRect(find.byType(TabBarView)).bottom + 0.5));
+          final end = tab ? _dockTop(tester) : tester.getRect(find.byType(TabBarView)).bottom;
+          expect(r.bottom, lessThanOrEqualTo(end + 0.5));
+        }
+
+        // At the end of every kind, not stuck over it.
+        Future<void> sendAtTheEnd(WidgetTester tester) async {
+          final button = find.widgetWithText(PillButton, 'Send to App’s widget');
+          expect(button, findsOneWidget);
+          expect(find.ancestor(of: button, matching: find.byType(SingleChildScrollView)), findsOneWidget);
+          await tester.ensureVisible(find.text('Also save to Memories'));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.drag(find.text('Also save to Memories'), const Offset(0, -3000));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pump(const Duration(seconds: 1));
+          onView(tester, button);
+          expect(tester.takeException(), isNull);
         }
 
         testWidgets('Send has its photo buttons in view on $where', (tester) async {
@@ -386,20 +401,10 @@ void main() {
           expect(tester.takeException(), isNull);
           onView(tester, find.widgetWithText(InkWell, 'Camera'));
           onView(tester, find.widgetWithText(InkWell, 'Gallery'));
-          if (tab) {
-            final send = tester.getRect(find.widgetWithText(PillButton, 'Send to App’s widget'));
-            expect(send.bottom, lessThan(_dockTop(tester)));
-            expect(send.bottom, greaterThan(_dockTop(tester) - 30));
-          }
-          // The options are there, if need be after a scroll.
-          final secret = find.text('Send as a secret admirer 🕵️');
-          if (secret.evaluate().isEmpty) {
-            final list = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable));
-            await tester.scrollUntilVisible(secret, 60, scrollable: list.first);
-          }
-          await tester.ensureVisible(secret);
+          await tester.ensureVisible(find.text('Send as a secret admirer 🕵️'));
           await tester.pump();
-          expect(secret.hitTestable(), findsOneWidget);
+          expect(find.text('Send as a secret admirer 🕵️').hitTestable(), findsOneWidget);
+          await sendAtTheEnd(tester);
           await _close(tester);
         });
 
@@ -409,8 +414,15 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(seconds: 1));
           expect(tester.takeException(), isNull);
-          if (p.text == TextScaler.noScaling) onView(tester, find.byType(TextField));
+          if (p.text == TextScaler.noScaling) {
+            onView(tester, find.byType(TextField));
+            // The colours were hidden behind the options.
+            onView(tester, find.bySemanticsLabel(RegExp('background', caseSensitive: false)).first);
+          }
           // Shown smaller where it has to be, but sent at its full size.
+          expect(tester.renderObject<RenderBox>(find.byType(NoteCard)).size, Size.square(p.width - 84));
+          await sendAtTheEnd(tester);
+          // Scrolled away, but still there to be turned into the picture.
           expect(tester.renderObject<RenderBox>(find.byType(NoteCard)).size, Size.square(p.width - 84));
           await _close(tester);
         });
@@ -423,6 +435,7 @@ void main() {
           expect(tester.takeException(), isNull);
           if (p.text == TextScaler.noScaling) onView(tester, find.byType(PillButton).first);
           expect(find.text('Send as a secret admirer 🕵️'), findsNothing);
+          await sendAtTheEnd(tester);
           await _close(tester);
         });
 
@@ -443,6 +456,8 @@ void main() {
           );
           await tester.pump();
           expect(tester.getRect(find.byType(DoodleCanvas)), canvas);
+          expect(tester.widget<DoodleCanvas>(find.byType(DoodleCanvas)).controller.strokes, hasLength(1));
+          await sendAtTheEnd(tester);
           expect(tester.widget<DoodleCanvas>(find.byType(DoodleCanvas)).controller.strokes, hasLength(1));
           await _close(tester);
         });
