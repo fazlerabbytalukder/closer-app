@@ -38,6 +38,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _NoBackend extends Fake implements CloserBackend {
   @override
+  Future<void> submitGameAnswers(String gameId, List<int> answers) async {}
+  @override
   bool get isSimulated => true;
   @override
   Future<String?> resolveImage(String? ref) async => null;
@@ -724,6 +726,27 @@ void main() {
         await _close(tester);
       }
     }
+  });
+
+  testWidgets('with the guesses sent, there is nothing left to wait for or cancel', (tester) async {
+    final game = Game(
+      id: 'g',
+      subjectUid: 'them',
+      guesserUid: 'me',
+      questions: const [
+        GameQuestion(text: 'Tea or coffee?', options: ['Tea', 'Coffee']),
+      ],
+      createdAt: DateTime.now(),
+      status: GameStatus.guesserTurn,
+    );
+    await _open(tester, const GamePlayScreen(gameId: 'g'), games: [game]);
+    await tester.tap(find.text('Tea'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Send my answers'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Guesses sent'), findsOneWidget);
+    expect(find.text('Cancel game'), findsNothing);
+    await _close(tester);
   });
 
   testWidgets('every idea can be reached and tapped', (tester) async {

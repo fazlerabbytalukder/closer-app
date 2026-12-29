@@ -577,7 +577,12 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
       }
       body = _results(g, me, name);
     } else if (!myTurn || _busy || _sent) {
-      body = _busy ? EmptyState(emoji: '⏳', title: 'Sending…', body: _statusText(g, me, name)) : _waiting(g, me, name);
+      body = _busy
+          ? EmptyState(emoji: '⏳', title: 'Sending…', body: _statusText(g, me, name))
+          // Guesses in: the game is over, its score is on the way.
+          : myTurn && g.guesserUid == me
+          ? const EmptyState(emoji: '🎯', title: 'Guesses sent', body: 'Getting your score…')
+          : _waiting(g, me, name);
     } else if (_answers.length >= toAsk.length) {
       // Last chance to fix a wrong tap before the answers go.
       body = ListView(
