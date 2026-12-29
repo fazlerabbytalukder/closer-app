@@ -2954,6 +2954,7 @@ class ChatMessage {
     this.uploading = false,
     this.callAnswered = false,
     this.played = false,
+    this.hiddenFor = const {},
   });
 
   factory ChatMessage.fromJson(String id, Map<String, dynamic> j, {bool pending = false}) => ChatMessage(
@@ -2981,6 +2982,7 @@ class ChatMessage {
     thumb: PhotoThumb.parse(j['thumb']),
     callAnswered: j['answered'] == true,
     played: j['played'] == true,
+    hiddenFor: {...?(j['hiddenFor'] as List?)?.whereType<String>()},
     album: j['album'] as String?,
     uploading: j['uploading'] == true,
   );
@@ -3070,6 +3072,10 @@ class ChatMessage {
 
   /// Not yet confirmed by the server (sent offline).
   final bool pending;
+
+  /// Who deleted it for themselves only: gone from their chat, still in the
+  /// other's.
+  final Set<String> hiddenFor;
 
   bool get isDeleted => deletedAt != null;
 
@@ -3187,6 +3193,7 @@ class ChatMessage {
     if (uploading) 'uploading': true,
     if (callAnswered) 'answered': true,
     if (played) 'played': true,
+    if (hiddenFor.isNotEmpty) 'hiddenFor': hiddenFor.toList(),
   };
 }
 

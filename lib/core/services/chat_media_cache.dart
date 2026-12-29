@@ -306,7 +306,7 @@ abstract final class ChatMediaCache {
     for (final m in messages.sublist(start).reversed) {
       final ref = m.mediaPath;
       if (ref == null || m.pending) continue;
-      if (m.isDeleted || m.isExpired(now) || (m.isSnap && m.snapUsedUp)) {
+      if (m.isDeleted || m.hiddenFor.contains(me) || m.isExpired(now) || (m.isSnap && m.snapUsedUp)) {
         unawaited(forget(ref));
         continue;
       }

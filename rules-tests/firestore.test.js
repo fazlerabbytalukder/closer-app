@@ -5,6 +5,8 @@ import {after, before, beforeEach, describe, test} from "node:test";
 import {assertFails, assertSucceeds, initializeTestEnvironment} from "@firebase/rules-unit-testing";
 import {
   addDoc,
+  arrayRemove,
+  arrayUnion,
   collection,
   deleteDoc,
   deleteField,
@@ -470,6 +472,35 @@ describe("snaps and voice notes in 'after viewing' chats", () => {
     await assertFails(updateDoc(doc(alice(), `pairs/${PAIR}/messages/v1`), {played: true}));
     await assertFails(updateDoc(doc(bob(), `pairs/${PAIR}/messages/v1`), {played: true, text: "x"}));
     await assertSucceeds(updateDoc(doc(bob(), `pairs/${PAIR}/messages/v1`), {played: true}));
+  });
+});
+
+describe("a message deleted for one of them only", () => {
+  const seed = (id, data = {}) => env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), `pairs/${PAIR}/messages/${id}`), {...textMessage("alice"), createdAt: new Date(), ...data}));
+  const at = (who, id) => doc(who, `pairs/${PAIR}/messages/${id}`);
+
+  test("either member hides it for themselves and takes it back", async () => {
+    await seed("h1");
+    await assertSucceeds(updateDoc(at(bob(), "h1"), {hiddenFor: arrayUnion("bob")}));
+    await assertSucceeds(updateDoc(at(alice(), "h1"), {hiddenFor: arrayUnion("alice")}));
+    await assertSucceeds(updateDoc(at(bob(), "h1"), {hiddenFor: arrayRemove("bob")}));
+    // A saved one too, and it can still be deleted for both after.
+    await seed("h2", {ttl: "never", saved: true, savedBy: "bob", savedFrom: "day", hiddenFor: ["bob"]});
+    await assertSucceeds(updateDoc(at(alice(), "h2"), {hiddenFor: arrayUnion("alice")}));
+    await assertSucceeds(updateDoc(at(alice(), "h2"), {text: "", mediaPath: null, deletedAt: serverTimestamp(),
+      ttl: "day", saved: deleteField(), savedBy: deleteField(), savedFrom: deleteField()}));
+  });
+
+  test("never for the other one, and nothing else changes with it", async () => {
+    await seed("h3", {hiddenFor: ["alice"]});
+    await assertFails(updateDoc(at(bob(), "h3"), {hiddenFor: arrayRemove("alice")}));
+    await assertFails(updateDoc(at(bob(), "h3"), {hiddenFor: ["bob"]}));
+    await assertFails(updateDoc(at(bob(), "h3"), {hiddenFor: ["alice", "x"]}));
+    await assertFails(updateDoc(at(bob(), "h3"), {hiddenFor: "bob"}));
+    await assertFails(updateDoc(at(bob(), "h3"), {hiddenFor: arrayUnion("bob"), text: "changed"}));
+    await seed("h4");
+    await assertFails(updateDoc(at(bob(), "h4"), {hiddenFor: arrayUnion("alice")}));
   });
 });
 

@@ -2197,6 +2197,14 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
+  Future<void> hideMessage(String messageId, {required bool hidden}) async {
+    final pairId = await _requirePairId();
+    await _db.doc('pairs/$pairId/messages/$messageId').update({
+      'hiddenFor': hidden ? FieldValue.arrayUnion([_uid]) : FieldValue.arrayRemove([_uid]),
+    });
+  }
+
+  @override
   Future<void> setMessageSaved(ChatMessage message, {required bool saved}) async {
     if (!message.canSave || message.isSaved == saved) return;
     final pairId = await _requirePairId();

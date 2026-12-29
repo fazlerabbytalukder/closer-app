@@ -286,6 +286,10 @@ abstract class CloserBackend {
   /// is unsaved too, so it goes on its old disappearing schedule.
   Future<void> deleteMessage(ChatMessage message);
 
+  /// Either member: takes the message out of your own chat only ([hidden]
+  /// false puts it back). The partner still has it.
+  Future<void> hideMessage(String messageId, {required bool hidden});
+
   /// Either member: a saved message never disappears (its disappearing
   /// setting becomes "never"); unsaving puts the old setting back, so it
   /// goes on that schedule again. Only [ChatMessage.canSave] messages.

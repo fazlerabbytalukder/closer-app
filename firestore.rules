@@ -623,6 +623,15 @@ service cloud.firestore {
             && !('saved' in request.resource.data)
             && !('savedBy' in request.resource.data)
             && !('savedFrom' in request.resource.data))
+          // Either member deletes it for themselves only, or takes that back:
+          // just their own id goes in or out.
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenFor'])
+            && request.resource.data.hiddenFor is list
+            && request.resource.data.hiddenFor.size() <= 2
+            && request.resource.data.hiddenFor.toSet()
+                 .difference(resource.data.get('hiddenFor', []).toSet()).hasOnly([request.auth.uid])
+            && resource.data.get('hiddenFor', []).toSet()
+                 .difference(request.resource.data.hiddenFor.toSet()).hasOnly([request.auth.uid]))
           // The sender deletes it for both (content cleared, row kept). A
           // saved one is unsaved too, back on its old setting.
           || (resource.data.senderId == request.auth.uid

@@ -1489,6 +1489,18 @@ class LocalBackend implements CloserBackend {
   }
 
   @override
+  Future<void> hideMessage(String messageId, {required bool hidden}) async =>
+      hideMessageFor(_pairId, _me, messageId, hidden: hidden);
+
+  void hideMessageFor(String pairId, String uid, String messageId, {required bool hidden}) {
+    final raw = _sub('messages', pairId)[messageId] as Map<String, dynamic>?;
+    if (raw == null) return;
+    final others = ChatMessage.fromJson(messageId, raw).hiddenFor.where((u) => u != uid);
+    raw['hiddenFor'] = [...others, if (hidden) uid];
+    _commit();
+  }
+
+  @override
   Future<void> setMessageSaved(ChatMessage message, {required bool saved}) async =>
       setMessageSavedFor(_pairId, _me, message.id, saved: saved);
 

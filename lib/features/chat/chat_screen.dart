@@ -798,6 +798,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     _ => 'It stays until you delete it',
   };
 
+  /// Out of your own chat only, with a moment to take it back.
+  Future<void> _deleteForMe(ChatMessage m) async {
+    final backend = ref.read(backendProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await runAction(context, () => backend.hideMessage(m.id, hidden: true)) || !mounted) return;
+    showToastCard(
+      messenger,
+      message: 'Deleted for you',
+      icon: AppIcons.delete,
+      actionLabel: 'Undo',
+      onAction: () => unawaited(
+        backend.hideMessage(m.id, hidden: false).catchError((Object e) => debugPrint('undo delete: $e')),
+      ),
+      duration: const Duration(seconds: 5),
+    );
+  }
+
   Future<void> _actions(ChatMessage m, String? me) async {
     if (m.isDeleted || m.isEvent) return;
     hapticMedium();
@@ -867,6 +884,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                         subtitle: mine ? null : '$_partnerName will see that you saved it',
                         onTap: () => Navigator.pop(ctx, 'save'),
                       ),
+                    if (!m.uploading)
+                      _SheetRow(
+                        icon: AppIcons.delete,
+                        tone: SoftTone.red,
+                        title: 'Delete for me',
+                        subtitle: '$_partnerName still has it',
+                        destructive: true,
+                        onTap: () => Navigator.pop(ctx, 'hide'),
+                      ),
                     if (mine)
                       _SheetRow(
                         icon: AppIcons.delete,
@@ -897,6 +923,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       await _savePhoto(m, me);
     } else if (action == 'keep') {
       await _toggleSave(m);
+    } else if (action == 'hide') {
+      await _deleteForMe(m);
     } else if (action == 'delete') {
       await runAction(context, () => backend.deleteMessage(m));
     }
@@ -929,6 +957,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       for (final m in loaded.value ?? const <ChatMessage>[])
         // Stopped with ✕ while uploading: it's being taken back.
         if (!m.isExpired(DateTime.now()) &&
+            !m.hiddenFor.contains(me) &&
             !(m.uploading && ChatOutbox.cancelledIds.contains(m.id)) &&
             !(hidden.contains(m.id) && m.ttl == ChatTtl.viewed && !m.isSaved))
           m,

@@ -134,6 +134,19 @@ void main() {
       expect(now.ttl, ChatTtl.week);
     });
 
+    test('deleted for one stays for the other, and comes back on undo', () async {
+      final m = backend.writeMessage('p', 'a', const ChatDraft(text: 'hi', ttl: ChatTtl.week));
+      backend
+        ..hideMessageFor('p', 'a', m.id, hidden: true)
+        ..hideMessageFor('p', 'b', m.id, hidden: true)
+        ..hideMessageFor('p', 'b', m.id, hidden: true)
+        ..hideMessageFor('p', 'a', m.id, hidden: false);
+      final now = await read(m.id);
+      expect(now.hiddenFor, {'b'});
+      expect(now.text, 'hi');
+      expect(now.isDeleted, isFalse);
+    });
+
     test('a saved "after viewing" message survives leaving the chat', () async {
       final kept = backend.writeMessage('p', 'a', const ChatDraft(text: 'keep me', ttl: ChatTtl.viewed));
       final gone = backend.writeMessage('p', 'a', const ChatDraft(text: 'bye', ttl: ChatTtl.viewed));
