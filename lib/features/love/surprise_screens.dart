@@ -606,6 +606,30 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
     );
   }
 
+  /// Two rows that slide sideways: one under the other, the ideas pushed
+  /// everything else off the screen.
+  Widget _complimentIdeas() {
+    Widget row(int first) => Row(
+      children: [
+        for (var i = first; i < compliments.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(compliments[i]),
+              selected: _text.text == compliments[i],
+              onSelected: (_) => setState(() => _text.text = compliments[i]),
+            ),
+          ),
+      ],
+    );
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      // Up to the screen's edges, past the page's own margin.
+      clipBehavior: Clip.none,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [row(0), row(1)]),
+    );
+  }
+
   Widget _form(BuildContext context, String name) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
@@ -623,18 +647,6 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
             ),
           ],
           SurpriseType.compliment => [
-            Text('Pick one, or write your own', style: context.tt.titleSmall),
-            const SizedBox(height: Space.s),
-            for (final c in compliments)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 6),
-                child: ChoiceChip(
-                  label: Text(c, softWrap: true),
-                  selected: _text.text == c,
-                  onSelected: (_) => setState(() => _text.text = c),
-                ),
-              ),
-            const SizedBox(height: Space.s),
             TextField(
               controller: _text,
               maxLength: 300,
@@ -642,8 +654,12 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
               minLines: 1,
               onChanged: (_) => setState(() {}),
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'Your own compliment'),
+              decoration: const InputDecoration(hintText: 'Write a compliment'),
             ),
+            const SizedBox(height: Space.s),
+            Text('Or pick one', style: context.tt.titleSmall),
+            const SizedBox(height: Space.xs),
+            _complimentIdeas(),
           ],
           SurpriseType.gift => [
             GridView.count(

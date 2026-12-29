@@ -749,6 +749,28 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets('the compliment page fits on one screen, and every idea can be picked', (tester) async {
+    for (final text in [TextScaler.noScaling, _PhoneText.largest]) {
+      await _open(tester, const NewSurpriseScreen(type: SurpriseType.compliment), text: text);
+      expect(tester.takeException(), isNull);
+      if (text == TextScaler.noScaling) {
+        expect(tester.getRect(find.text('Send the surprise')).bottom, lessThan(914 - 24));
+      }
+      final field = find.byType(TextField);
+      expect(tester.getRect(field).bottom, lessThan(tester.getRect(find.text('Or pick one')).top));
+      for (final c in compliments) {
+        final chip = find.widgetWithText(ChoiceChip, c);
+        await tester.ensureVisible(chip);
+        await tester.pump(const Duration(milliseconds: 400));
+        await tester.tap(chip);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(tester.widget<TextField>(field).controller!.text, c);
+      }
+      expect(tester.takeException(), isNull);
+      await _close(tester);
+    }
+  });
+
   testWidgets('every idea can be reached and tapped', (tester) async {
     await _open(tester, const TimelineEditScreen(), width: 360, height: 640);
     final (_, last) = TimelineEntry.presetsFor(PairMode.friends).last;
