@@ -1,6 +1,7 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/plan/calendar_screens.dart';
 import 'package:closer_app/features/plan/when_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -198,6 +199,51 @@ void main() {
     );
     expect(find.text('Bring wine'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget);
+  });
+
+  testWidgets('day, time and Done are all in sight, nothing to scroll', (tester) async {
+    for (final (size, text) in [
+      (const Size(360, 640), 1.0),
+      (const Size(360, 740), 1.3),
+      (const Size(360, 800), 1.0),
+      (const Size(411, 914), 1.0),
+      (const Size(411, 914), 1.3),
+    ]) {
+      final why = '$size $text';
+      await open(
+        tester,
+        EventEditScreen(initialDate: tomorrow),
+        size: size,
+        text: text,
+      );
+      await tester.ensureVisible(find.text(dayLabel(tomorrow)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(dayLabel(tomorrow)));
+      await tester.pumpAndSettle();
+      for (final kind in ['At a time', 'All day', 'Several days']) {
+        await tester.tap(find.text(kind));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$why $kind');
+        final calendar = tester.getRect(find.byType(CalendarDatePicker));
+        final done = tester.getRect(find.byType(PillButton).last);
+        expect(
+          find.ancestor(of: find.byType(CalendarDatePicker), matching: find.byType(SingleChildScrollView)),
+          findsNothing,
+          reason: '$why $kind',
+        );
+        // Rows you can still hit.
+        expect((calendar.height - 52) / 7, greaterThanOrEqualTo(24), reason: '$why $kind');
+        if (kind == 'At a time') {
+          final wheels = tester.getRect(find.byType(TimeWheels));
+          expect(wheels.top, greaterThanOrEqualTo(calendar.bottom), reason: why);
+          expect(wheels.bottom, lessThanOrEqualTo(done.top), reason: why);
+        } else {
+          expect(calendar.bottom, lessThanOrEqualTo(done.top), reason: '$why $kind');
+        }
+        expect(done.bottom, lessThanOrEqualTo(size.height), reason: '$why $kind');
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets('it fits small phones and big text, the sheet too', (tester) async {

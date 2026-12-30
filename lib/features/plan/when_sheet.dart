@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -45,8 +47,15 @@ int daysCovered(DateTime from, DateTime to) =>
 Future<EventWhen?> showWhenSheet(BuildContext context, {required EventWhen initial, required DateTime firstDate}) =>
     showAppSheet<EventWhen>(
       context,
+      // Up to the status bar on a short phone: day and time both in sight.
+      maxHeight: _roomFor(context),
       builder: (_) => _WhenSheet(initial: initial, firstDate: DateUtils.dateOnly(firstDate)),
     );
+
+double _roomFor(BuildContext context) {
+  final screen = MediaQueryData.fromView(View.of(context));
+  return screen.size.height - screen.padding.top - math.max(screen.padding.bottom, 10) - 12;
+}
 
 enum _Kind {
   time('At a time'),
@@ -110,83 +119,109 @@ class _WhenSheetState extends State<_WhenSheet> {
     final first = end ? _date : widget.firstDate;
     final last = end ? DateUtils.addDaysToDate(_date, 365) : DateTime(now.year + 10, now.month, now.day);
     final shown = end ? _end : _date;
+    final timed = _kind == _Kind.time;
+    final above = [
+      SoftSheetHeader(
+        icon: const AppIcon(AppIcons.calendarToday),
+        title: 'When is it?',
+        subtitle: switch (_kind) {
+          _Kind.time => '${dayLabel(_date)}, ${_time.format(context)}',
+          _Kind.day => '${dayLabel(_date)}, all day',
+          _Kind.days => '${rangeLabel(_date, _end)}, ${_dayCount(_date, _end)}',
+        },
+      ),
+      const SizedBox(height: 10),
+      _Choices(
+        labels: [for (final k in _Kind.values) k.label],
+        selected: _kind.index,
+        onSelect: (i) => setState(() {
+          final kind = _Kind.values[i];
+          if (kind == _Kind.time && _kind != kind) _time = timeStillToCome(_date, DateTime.now(), _time);
+          _kind = kind;
+          _pickingEnd = false;
+        }),
+      ),
+      if (days) ...[
+        const SizedBox(height: 8),
+        _Choices(
+          labels: ['From ${DateFormat('d MMM').format(_date)}', 'Until ${DateFormat('d MMM').format(_end)}'],
+          selected: end ? 1 : 0,
+          onSelect: (i) => setState(() => _pickingEnd = i == 1),
+        ),
+      ],
+      const SizedBox(height: 4),
+    ];
+    final calendar = _Card(
+      child: CalendarDatePicker(
+        // It only reads its day once: a new one for each end.
+        key: ValueKey((end, first)),
+        initialDate: shown.isAfter(last) ? last : shown,
+        firstDate: first,
+        lastDate: shown.isAfter(last) ? shown : last,
+        onDateChanged: _pick,
+      ),
+    );
+    final scaler = MediaQuery.textScalerOf(context);
+    // The calendar's month line, then the weekdays and six weeks. Its rows
+    // take the height they are given.
+    double calendarHeight(double row) => 52 + 7 * row;
+    final leastRow = math.max(24, scaler.scale(14) + 8).toDouble();
+    final bestRow = math.max(40, leastRow).toDouble();
+    final choices = scaler.scale(14) * 1.45 + 30;
+    final around =
+        math.max(38, scaler.scale(18) * 1.15 + scaler.scale(13) * 1.5 + 2) +
+        10 +
+        choices * (days ? 2 : 1) +
+        (days ? 8 : 0) +
+        4;
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SoftSheetHeader(
-                      icon: const AppIcon(AppIcons.calendarToday),
-                      title: 'When is it?',
-                      subtitle: switch (_kind) {
-                        _Kind.time => '${dayLabel(_date)}, ${_time.format(context)}',
-                        _Kind.day => '${dayLabel(_date)}, all day',
-                        _Kind.days => '${rangeLabel(_date, _end)}, ${_dayCount(_date, _end)}',
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    _Choices(
-                      labels: [for (final k in _Kind.values) k.label],
-                      selected: _kind.index,
-                      onSelect: (i) => setState(() {
-                        final kind = _Kind.values[i];
-                        if (kind == _Kind.time && _kind != kind) _time = timeStillToCome(_date, DateTime.now(), _time);
-                        _kind = kind;
-                        _pickingEnd = false;
-                      }),
-                    ),
-                    if (days) ...[
-                      const SizedBox(height: 10),
-                      _Choices(
-                        labels: [
-                          'From ${DateFormat('d MMM').format(_date)}',
-                          'Until ${DateFormat('d MMM').format(_end)}',
-                        ],
-                        selected: end ? 1 : 0,
-                        onSelect: (i) => setState(() => _pickingEnd = i == 1),
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    _Card(
-                      child: CalendarDatePicker(
-                        // It only reads its day once: a new one for each end.
-                        key: ValueKey((end, first)),
-                        initialDate: shown.isAfter(last) ? last : shown,
-                        firstDate: first,
-                        lastDate: shown.isAfter(last) ? shown : last,
-                        onDateChanged: _pick,
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final room = box.maxHeight - around - 10 - 52;
+            Widget wheels(double rows) => _Card(
+              child: TimeWheels(time: _time, rows: rows, onChanged: (t) => setState(() => _time = t)),
+            );
+            // Three rows of the wheels when there is room, a bit less if not.
+            final rows = room - TimeWheels.heightOf(context, 3) >= calendarHeight(34) ? 3.0 : 2.3;
+            final fits = room - (timed ? TimeWheels.heightOf(context, rows) : 0) >= calendarHeight(leastRow);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // All in sight: the calendar takes what the rest leaves.
+                if (fits) ...[
+                  ...above,
+                  Flexible(
+                    child: SizedBox(height: calendarHeight(bestRow), child: calendar),
+                  ),
+                  if (timed) wheels(rows),
+                ] else
+                  // Very big text on a small phone.
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [...above, calendar, if (timed) wheels(3)],
                       ),
                     ),
-                    if (_kind == _Kind.time) ...[
-                      const SizedBox(height: 10),
-                      _Card(
-                        child: TimeWheels(time: _time, onChanged: (t) => setState(() => _time = t)),
-                      ),
-                    ],
-                  ],
+                  ),
+                const SizedBox(height: 10),
+                PillButton(
+                  label: 'Done',
+                  height: 52,
+                  onPressed: () => Navigator.pop(context, (
+                    date: _date,
+                    end: days ? _end : null,
+                    time: _time,
+                    allDay: _kind != _Kind.time,
+                  )),
                 ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            PillButton(
-              label: 'Done',
-              height: 52,
-              onPressed: () => Navigator.pop(context, (
-                date: _date,
-                end: days ? _end : null,
-                time: _time,
-                allDay: _kind != _Kind.time,
-              )),
-            ),
-          ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -265,10 +300,17 @@ class _Choices extends StatelessWidget {
 /// Hours and minutes to roll, with AM / PM beside them (none on a phone set
 /// to 24-hour time).
 class TimeWheels extends StatefulWidget {
-  const TimeWheels({required this.time, required this.onChanged, super.key});
+  const TimeWheels({required this.time, required this.onChanged, super.key, this.rows = 3});
 
   final TimeOfDay time;
   final ValueChanged<TimeOfDay> onChanged;
+
+  /// How many rows of numbers are in sight.
+  final double rows;
+
+  static double _extent(BuildContext context) => MediaQuery.textScalerOf(context).scale(22) + 18;
+
+  static double heightOf(BuildContext context, double rows) => _extent(context) * rows;
 
   @override
   State<TimeWheels> createState() => _TimeWheelsState();
@@ -350,11 +392,11 @@ class _TimeWheelsState extends State<TimeWheels> {
   @override
   Widget build(BuildContext context) {
     final t = widget.time;
-    final extent = MediaQuery.textScalerOf(context).scale(22) + 18;
+    final extent = TimeWheels._extent(context);
     final pm = t.hour >= 12;
     void half({required bool pm}) => widget.onChanged(t.replacing(hour: t.hour % 12 + (pm ? 12 : 0)));
     return SizedBox(
-      height: extent * 3,
+      height: extent * widget.rows,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -366,7 +408,7 @@ class _TimeWheelsState extends State<TimeWheels> {
           FittedBox(
             fit: BoxFit.scaleDown,
             child: SizedBox(
-              height: extent * 3,
+              height: extent * widget.rows,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

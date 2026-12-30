@@ -1257,7 +1257,7 @@ class SoftOptionTile extends StatelessWidget {
 /// with a slim drag handle (Material's own takes 48px), only as tall as
 /// what's in it. Lifted above the keyboard when a field in it has focus.
 /// Shown over the whole app: opened from a tab, it covers the dock too.
-Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder}) {
+Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder, double? maxHeight}) {
   return showModalBottomSheet<T>(
     context: context,
     useRootNavigator: true,
@@ -1274,7 +1274,7 @@ Future<T?> showAppSheet<T>(BuildContext context, {required WidgetBuilder builder
           context: ctx,
           removeBottom: true,
           child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * 0.85),
+            constraints: BoxConstraints(maxHeight: maxHeight ?? MediaQuery.sizeOf(ctx).height * 0.85),
             child: Material(
               color: ctx.cc.card,
               borderRadius: BorderRadius.circular(30),
