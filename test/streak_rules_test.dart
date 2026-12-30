@@ -121,4 +121,11 @@ void main() {
       expect(b.grewTo, isNull);
     });
   });
+
+  test('a freeze shows in the week only for the streak it kept', () {
+    const kept = Streak(count: 7, frozenDates: ['2026-12-27'], lastFrozeDate: '2026-12-29', brokeDate: '2026-12-01');
+    expect(kept.frozenDays(), {'2026-12-27', '2026-12-29'});
+    const broke = Streak(lastFrozeDate: '2026-12-28', lostCount: 7, brokeDate: '2026-12-29');
+    expect(broke.frozenDays(), isEmpty);
+  });
 }

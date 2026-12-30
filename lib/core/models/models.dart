@@ -427,8 +427,11 @@ class Streak {
   }
 
   /// The missed days (yyyy-mm-dd) a freeze covered: the streak went on
-  /// without counting them.
-  Set<String> frozenDays() => {...frozenDates, ?lastFrozeDate};
+  /// without counting them. Not the ones before it broke after all.
+  Set<String> frozenDays() => {
+    for (final d in {...frozenDates, ?lastFrozeDate})
+      if (brokeDate == null || d.compareTo(brokeDate!) > 0) d,
+  };
 
   /// Who has shown up on [today]; empty if [activeToday] is from another day.
   List<String> activeOn(String today) => activeDate == null || activeDate == today ? activeToday : const [];
