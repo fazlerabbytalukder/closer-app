@@ -637,6 +637,39 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('an opened letter can be shared, after seeing the picture', (tester) async {
+    final share = find.text('Share this letter');
+    // Sealed for you, or written by you and not out yet: nothing to share.
+    for (final id in ['l1', 'l4']) {
+      await open(tester, LetterScreen(capsuleId: id));
+      expect(share, findsNothing, reason: id);
+      await close(tester);
+    }
+    for (final (id, by) in [('l3', _name), ('l5', 'Alexandra')]) {
+      for (final (width, text) in [(360.0, 1.0), (320.0, 1.5)]) {
+        await open(
+          tester,
+          LetterScreen(capsuleId: id),
+          width: width,
+          text: text,
+        );
+        await tester.scrollUntilVisible(share, 200, scrollable: find.byType(Scrollable).first);
+        await tester.pump(const Duration(seconds: 1));
+        await tester.tap(share);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(tester.takeException(), isNull);
+        final sheet = find.byType(BottomSheet);
+        Finder inSheet(Finder f) => find.descendant(of: sheet, matching: f);
+        expect(inSheet(find.textContaining('ordinary Tuesday')), findsOneWidget);
+        expect(inSheet(find.textContaining('— $by, ')), findsOneWidget);
+        expect(inSheet(find.text('An app for couples & besties')), findsOneWidget);
+        expect(tester.getRect(inSheet(find.text('Share'))).bottom, lessThan(800));
+        await close(tester);
+      }
+    }
+  });
+
   testWidgets('big text: the widget gallery has whole names and lines', (tester) async {
     for (final (width, text) in [(360.0, 1.0), (360.0, 1.3), (320.0, 1.5)]) {
       await open(tester, const WidgetsScreen(), width: width, height: 3600, text: text);

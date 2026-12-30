@@ -11,6 +11,7 @@ import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
+import 'package:closer_app/features/love/letter_share.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -798,6 +799,7 @@ class _LetterScreenState extends ConsumerState<LetterScreen> {
       );
     }
     final mine = c.authorId == me;
+    final myName = ref.watch(meProvider).value?.displayName ?? 'Me';
     final canRead = mine || c.isUnlocked(now);
     final alreadyOpen = mine || c.openedAt != null || _opening;
 
@@ -835,8 +837,21 @@ class _LetterScreenState extends ConsumerState<LetterScreen> {
                   _Sealed(capsule: c, now: now, name: name)
                 else if (!alreadyOpen)
                   _Unopened(capsule: c, name: name, onOpen: () => _open(c))
-                else
-                  _Paper(capsule: c, name: name, mine: mine, animate: _opening),
+                else ...[
+                  LetterPaper(capsule: c, signature: mine ? 'you' : name, animate: _opening),
+                  // Your own isn't out in the world before they can read it.
+                  if (c.isUnlocked(now)) ...[
+                    const SizedBox(height: 30),
+                    PillButton(
+                      label: 'Share this letter',
+                      icon: AppIcons.iosShare,
+                      glow: false,
+                      color: SoftTone.pink.fill(context),
+                      foreground: inkOn(context, const Color(0xFFB0124F)),
+                      onPressed: () => showLetterShare(context, capsule: c, signature: mine ? myName : name),
+                    ),
+                  ],
+                ],
               ],
             ),
           ),
@@ -879,10 +894,13 @@ const _letterPink = Color(0xFFD6246E);
 
 /// White card with a soft shadow, tilted a touch (Figma letter cards).
 class _TiltedCard extends StatelessWidget {
-  const _TiltedCard({required this.child, this.angle = -0.03});
+  const _TiltedCard({required this.child, this.angle = -0.03, this.color});
 
   final Widget child;
   final double angle;
+
+  /// The theme's card when null.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
@@ -892,7 +910,7 @@ class _TiltedCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: context.cc.card,
+          color: color ?? context.cc.card,
           borderRadius: BorderRadius.circular(28),
           boxShadow: dark ? null : softCardShadow,
         ),
@@ -1202,13 +1220,17 @@ class _Unopened extends StatelessWidget {
 
 /// The opened letter: pink sheet inside a tilted white card, a heart badge
 /// on the corner and the signature at the bottom (Figma "open letter").
-class _Paper extends StatelessWidget {
-  const _Paper({required this.capsule, required this.name, required this.mine, required this.animate});
+class LetterPaper extends StatelessWidget {
+  const LetterPaper({required this.capsule, required this.signature, super.key, this.animate = false, this.edge});
 
   final Capsule capsule;
-  final String name;
-  final bool mine;
+
+  /// Who wrote it, under the letter.
+  final String signature;
   final bool animate;
+
+  /// The card around the sheet; the theme's when null.
+  final Color? edge;
 
   @override
   Widget build(BuildContext context) {
@@ -1217,6 +1239,7 @@ class _Paper extends StatelessWidget {
       children: [
         _TiltedCard(
           angle: -0.025,
+          color: edge,
           child: Container(
             padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
             decoration: BoxDecoration(color: const Color(0xFFFFF0F4), borderRadius: BorderRadius.circular(20)),
@@ -1253,7 +1276,7 @@ class _Paper extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: Text(
-                    '— ${mine ? 'you' : name}, ${DateFormat('d MMMM yyyy').format(capsule.createdAt)}',
+                    '— $signature, ${DateFormat('d MMMM yyyy').format(capsule.createdAt)}',
                     style: const TextStyle(
                       fontFamily: 'Nunito',
                       fontWeight: FontWeight.w700,
