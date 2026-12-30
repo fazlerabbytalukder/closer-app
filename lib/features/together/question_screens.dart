@@ -218,7 +218,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                                 text: q.answers[partnerUid] ?? '',
                               ).animate().flipV(begin: -0.5, duration: 600.ms, curve: Curves.easeOutBack),
                               const SizedBox(height: 14),
-                              const AppCredit(line: 'A new question to share every day'),
+                              const AppCredit(),
                             ] else
                               const SizedBox(height: 8),
                           ],

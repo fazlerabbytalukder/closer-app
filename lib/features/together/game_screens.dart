@@ -803,7 +803,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                           ),
                         ),
                         const SizedBox(height: 20),
-                        const AppCredit(line: 'Find out how well you know each other'),
+                        const AppCredit(),
                       ],
                     ),
                   ),

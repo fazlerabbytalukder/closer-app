@@ -1,13 +1,10 @@
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The foot of a picture people post outside the app: what Duosy is and where
-/// to get it, for someone who has never heard of it.
+/// The foot of a picture people post outside the app: what Duosy is, for
+/// someone who has never heard of it.
 class AppCredit extends StatelessWidget {
-  const AppCredit({required this.line, super.key});
-
-  /// What they could do there too: "A new question to share every day".
-  final String line;
+  const AppCredit({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -25,12 +22,12 @@ class AppCredit extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Duosy · an app for two',
+                'Duosy',
                 style: context.tt.labelLarge?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700, height: 1.25),
               ),
               const SizedBox(height: 2),
               Text(
-                '$line. Get it on Google Play.',
+                'An app for couples & besties',
                 style: context.tt.labelMedium?.copyWith(color: plum, fontWeight: FontWeight.w600, height: 1.3),
               ),
             ],

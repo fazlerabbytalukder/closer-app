@@ -479,7 +479,7 @@ void main() {
       for (final text in [TextScaler.noScaling, _PhoneText.largest]) {
         await _open(tester, const QuestionScreen(), width: 360, height: 1400, text: text, question: q);
         expect(tester.takeException(), isNull);
-        for (final t in ['Duosy · an app for two', 'A new question to share every day. Get it on Google Play.']) {
+        for (final t in ['Duosy', 'An app for couples & besties']) {
           expect(find.text(t), findsOneWidget);
           expect(_cut(tester, find.text(t)), isFalse, reason: t);
         }
