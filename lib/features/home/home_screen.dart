@@ -1016,11 +1016,15 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 40),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                      child: Center(
-                        widthFactor: 1,
-                        heightFactor: 1,
-                        child: Text(k.label, style: context.tt.labelMedium),
+                      padding: const EdgeInsets.fromLTRB(13, 9, 16, 9),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // The one that flies up on the tap, and that they get.
+                          ExcludeSemantics(child: Text(k.emoji, style: const TextStyle(fontSize: 17, height: 1.2))),
+                          const SizedBox(width: 7),
+                          Text(k.label, style: context.tt.labelMedium),
+                        ],
                       ),
                     ),
                   ),
