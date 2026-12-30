@@ -1521,3 +1521,26 @@ class HeaderPage extends StatelessWidget {
     );
   }
 }
+
+/// The ✕ at the end of a card that can be put away. It fills the card's end,
+/// so it's easy to hit without opening the card.
+class CardCloseButton extends StatelessWidget {
+  const CardCloseButton({required this.onTap, super.key});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Hide this',
+    child: InkResponse(
+      onTap: onTap,
+      radius: 24,
+      child: SizedBox(
+        width: 44,
+        height: 48,
+        child: Center(child: AppIcon(AppIcons.close, size: 20, color: context.cc.muted)),
+      ),
+    ),
+  );
+}

@@ -197,12 +197,13 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                   textAlign: TextAlign.center,
                                   style: small,
                                 ),
-                              // Google Play's reviewers get in here.
+                              // Google Play's reviewers get in here too: what they're told to
+                              // tap is in docs/play-store-listing.md.
                               if (!backend.isSimulated)
                                 TextButton(
                                   onPressed: _busy ? null : () => context.push('/email'),
-                                  style: TextButton.styleFrom(foregroundColor: muted, textStyle: small),
-                                  child: const Text('Sign in with email'),
+                                  style: TextButton.styleFrom(foregroundColor: strong, textStyle: small.copyWith(fontSize: 14)),
+                                  child: const Text('Sign in or sign up with email', textAlign: TextAlign.center),
                                 ),
                             ],
                           ),

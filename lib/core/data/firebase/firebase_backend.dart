@@ -255,25 +255,18 @@ class FirebaseBackend implements CloserBackend {
 
   @override
   Future<void> signInWithEmail(String email, String password) async {
-    _openingDemo = true;
+    final demo = email.trim().toLowerCase() == demoEmail;
+    _openingDemo = demo;
     try {
       final UserCredential cred;
       try {
         cred = await _auth.signInWithEmailAndPassword(email: email.trim(), password: password);
       } on FirebaseAuthException catch (e) {
-        debugPrint('Email sign-in: ${e.code}');
-        throw switch (e.code) {
-          'network-request-failed' => const NetworkException(),
-          'too-many-requests' => const CloserException('Too many tries. Please wait a moment and try again.'),
-          'invalid-credential' ||
-          'invalid-email' ||
-          'user-not-found' ||
-          'wrong-password' => const CloserException('That email or password isn’t right.'),
-          _ => const CloserException('Sign-in failed. Please try again.'),
-        };
+        throw _emailError(e, 'Sign-in failed. Please try again.');
       }
       final user = cred.user;
       if (user == null) throw const CloserException('Sign-in failed.');
+      if (!demo) return await _ensureUserDoc(user);
       try {
         // Making the photos and the rest takes about 5 seconds, a bit more
         // when the server was asleep.
@@ -291,6 +284,50 @@ class FirebaseBackend implements CloserBackend {
     } finally {
       _openingDemo = false;
     }
+  }
+
+  @override
+  Future<void> signUpWithEmail(String email, String password) async {
+    // No one owns a .test address; the reviewers' account has one.
+    if (email.trim().toLowerCase().endsWith('.test')) throw const CloserException('That doesn’t look like an email.');
+    final UserCredential cred;
+    try {
+      cred = await _auth.createUserWithEmailAndPassword(email: email.trim(), password: password);
+    } on FirebaseAuthException catch (e) {
+      throw _emailError(e, 'Couldn’t make the account. Please try again.');
+    }
+    final user = cred.user;
+    if (user == null) throw const CloserException('Couldn’t make the account. Please try again.');
+    unawaited(user.sendEmailVerification().catchError((Object e) => debugPrint('verification mail: $e')));
+    await _ensureUserDoc(user);
+  }
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email.trim());
+    } on FirebaseAuthException catch (e) {
+      // Saying so would tell anyone who has an account here.
+      if (e.code == 'user-not-found') return;
+      throw _emailError(e, 'Couldn’t send the email. Please try again.');
+    }
+  }
+
+  static Exception _emailError(FirebaseAuthException e, String otherwise) {
+    debugPrint('Email account: ${e.code}');
+    return switch (e.code) {
+      'network-request-failed' => const NetworkException(),
+      'too-many-requests' => const CloserException('Too many tries. Please wait a moment and try again.'),
+      'invalid-email' => const CloserException('That doesn’t look like an email.'),
+      'email-already-in-use' => const CloserException(
+        'That email already has an account. Sign in, or continue with Google.',
+      ),
+      'weak-password' => const CloserException('Choose a stronger password.'),
+      'invalid-credential' ||
+      'user-not-found' ||
+      'wrong-password' => const CloserException('That email or password isn’t right.'),
+      _ => CloserException(otherwise),
+    };
   }
 
   /// Emulator only: real Google sign-in needs a real Firebase project, so

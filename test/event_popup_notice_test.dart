@@ -2,10 +2,12 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/event_popups.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/plan/event_popup_notice.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The yellow "Show events on your screen" card says where it leads before it
 /// leaves the app for the phone's Settings.
@@ -100,6 +102,51 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.textContaining('Couldn’t open Settings'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 1));
+  });
+
+  testWidgets('closed on Home it stays closed there, not in the calendar', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    Future<void> show({required bool onHome}) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          key: UniqueKey(),
+          overrides: [
+            prefsProvider.overrideWithValue(prefs),
+            eventsProvider.overrideWithValue(
+              AsyncData([
+                Countdown(
+                  id: 'e',
+                  title: 'Dinner',
+                  date: DateTime.now().add(const Duration(days: 3)),
+                  hasTime: true,
+                  createdBy: 'me',
+                ),
+              ]),
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.build(Brightness.light, PairMode.couple),
+            home: Scaffold(body: EventPopupNotice(onHome: onHome)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    final card = find.text('Show events on your screen');
+    await show(onHome: true);
+    await tester.tap(find.byType(CardCloseButton));
+    await tester.pumpAndSettle();
+    expect(card, findsNothing);
+    expect(opened, isEmpty, reason: 'the ✕ must not open the card');
+    expect(find.text('Your phone’s Settings open next'), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
+    await show(onHome: true);
+    expect(card, findsNothing);
+    await show(onHome: false);
+    expect(card, findsOneWidget);
+    expect(find.byType(CardCloseButton), findsNothing);
   });
 
   testWidgets('it fits a small phone with big text', (tester) async {

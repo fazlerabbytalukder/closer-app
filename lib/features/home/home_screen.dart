@@ -62,14 +62,20 @@ class HomeScreen extends ConsumerWidget {
                   children: [
                     const _FailedBanner(),
                     const _QueuedBanner(),
-                    const EventPopupNotice(),
+                    const EventPopupNotice(onHome: true),
                     _ProgressCard(me: me, pair: pair, name: name),
                     _Rituals(me: me, pair: pair, name: name),
                     const _LoveInbox(),
                     const _GoodnightCard(),
-                    if (installed == 0) ...[
+                    if (installed == 0 && !ref.watch(homeHiddenProvider).contains(HomeHidden.widgetNudge)) ...[
                       const SizedBox(height: 16),
-                      _WidgetNudge(onTap: () => context.push('/widgets')),
+                      _WidgetNudge(
+                        onTap: () => context.push('/widgets'),
+                        onClose: () {
+                          ref.read(homeHiddenProvider.notifier).hide(HomeHidden.widgetNudge).ignore();
+                          showHint(context, 'You’ll find widgets in the Me tab');
+                        },
+                      ),
                     ],
                     _Title('Latest from $name'),
                     _LatestCard(latest: latest, name: name),
@@ -585,7 +591,8 @@ class _Rituals extends ConsumerWidget {
 }
 
 /// Flat tinted row with a white icon tile and a chevron (letters, widget
-/// nudge). [dashed] draws the dotted outline from the design.
+/// nudge). [dashed] draws the dotted outline from the design; [onClose] puts
+/// a ✕ in place of the chevron.
 class _NoticeCard extends StatelessWidget {
   const _NoticeCard({
     required this.icon,
@@ -595,8 +602,10 @@ class _NoticeCard extends StatelessWidget {
     required this.onTap,
     this.subtitle,
     this.dashed = false,
+    this.onClose,
   });
 
+  final VoidCallback? onClose;
   final IconData icon;
   final Color iconColor;
   final Color color;
@@ -641,8 +650,12 @@ class _NoticeCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
-              AppIcon(AppIcons.chevronRight, color: context.cs.onSurface),
+              if (onClose != null)
+                CardCloseButton(onTap: onClose!)
+              else ...[
+                const SizedBox(width: 8),
+                AppIcon(AppIcons.chevronRight, color: context.cs.onSurface),
+              ],
             ],
           ),
         ),
@@ -681,9 +694,10 @@ class _DashedBorderPainter extends CustomPainter {
 }
 
 class _WidgetNudge extends StatelessWidget {
-  const _WidgetNudge({required this.onTap});
+  const _WidgetNudge({required this.onTap, required this.onClose});
 
   final VoidCallback onTap;
+  final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
@@ -694,6 +708,7 @@ class _WidgetNudge extends StatelessWidget {
       title: 'Add the Duosy widget to your home screen so you never miss a thing',
       dashed: true,
       onTap: onTap,
+      onClose: onClose,
     );
   }
 }

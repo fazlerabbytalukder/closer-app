@@ -7,6 +7,7 @@ import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/emoji_support.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
+import 'package:closer_app/features/lock/app_lock_gate.dart';
 import 'package:closer_app/features/onboarding/intro_screens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
@@ -54,7 +55,7 @@ Future<void> _start({required bool bubble}) async {
   runApp(
     ProviderScope(
       overrides: [backendProvider.overrideWithValue(backend), prefsProvider.overrideWithValue(prefs)],
-      child: bubble ? const BubbleChatApp() : const CloserApp(),
+      child: AppLockWatch(child: bubble ? const BubbleChatApp() : const CloserApp()),
     ),
   );
 }

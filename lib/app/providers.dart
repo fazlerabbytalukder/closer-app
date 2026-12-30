@@ -534,6 +534,23 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(ThemeModeNotifier.new);
 
+/// Cards closed on Home with their ✕, on this phone for good: what they
+/// offer is still on its own page.
+class HomeHidden extends Notifier<Set<String>> {
+  static const _key = 'home_hidden';
+  static const widgetNudge = 'widget_nudge';
+
+  @override
+  Set<String> build() => (ref.watch(prefsProvider).getStringList(_key) ?? const []).toSet();
+
+  Future<void> hide(String card) async {
+    state = {...state, card};
+    await ref.read(prefsProvider).setStringList(_key, state.toList());
+  }
+}
+
+final homeHiddenProvider = NotifierProvider<HomeHidden, Set<String>>(HomeHidden.new);
+
 /// Small persisted onboarding flags.
 class OnboardingFlags extends Notifier<Set<String>> {
   static const _key = 'onboarding_flags';

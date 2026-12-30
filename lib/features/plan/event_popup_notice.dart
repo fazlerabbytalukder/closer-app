@@ -20,9 +20,12 @@ final popupNeedProvider = FutureProvider.autoDispose<PopupNeed?>((ref) {
 
 /// Yellow card while something is planned but this phone can't open it at
 /// its time (your partner may have planned it, so it's asked here too).
-/// Nothing otherwise.
+/// Nothing otherwise. [onHome] it can be closed for good: the calendar and
+/// the date planner go on offering it.
 class EventPopupNotice extends ConsumerWidget {
-  const EventPopupNotice({super.key});
+  const EventPopupNotice({this.onHome = false, super.key});
+
+  final bool onHome;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,6 +33,8 @@ class EventPopupNotice extends ConsumerWidget {
     final now = DateTime.now();
     final planned = (ref.watch(eventsProvider).value ?? const <Countdown>[]).any((e) => e.beginsAt(now) != null);
     if (need == null || !planned) return const SizedBox.shrink();
+    final card = 'event_popups_${need.name}';
+    if (onHome && ref.watch(homeHiddenProvider).contains(card)) return const SizedBox.shrink();
     final (title, body) = switch (need) {
       PopupNeed.onTop => (
         'Show events on your screen',
@@ -61,7 +66,15 @@ class EventPopupNotice extends ConsumerWidget {
                     ],
                   ),
                 ),
-                AppIcon(AppIcons.chevronRight, color: SoftTone.yellow.ink(context)),
+                if (onHome)
+                  CardCloseButton(
+                    onTap: () {
+                      ref.read(homeHiddenProvider.notifier).hide(card).ignore();
+                      showHint(context, 'You can still turn this on from the calendar');
+                    },
+                  )
+                else
+                  AppIcon(AppIcons.chevronRight, color: SoftTone.yellow.ink(context)),
               ],
             ),
           ),

@@ -1,4 +1,5 @@
-// "Sign in with email": the way in for Google Play's reviewers.
+// Email and password: a new account, signing in (Google Play's reviewers do)
+// and a forgotten password.
 import 'dart:async';
 import 'dart:convert';
 
@@ -30,6 +31,15 @@ class _Backend extends Fake implements CloserBackend {
     tries.add((email, password));
     return answer.future;
   }
+
+  final made = <(String, String)>[];
+  final resets = <String>[];
+
+  @override
+  Future<void> signUpWithEmail(String email, String password) async => made.add((email, password));
+
+  @override
+  Future<void> sendPasswordReset(String email) async => resets.add(email);
 }
 
 /// The app's own fonts: with the test font nothing fits where it does on a phone.
@@ -96,8 +106,8 @@ void main() {
 
   testWidgets('the first screen leads to it, except in the offline demo', (tester) async {
     await _open(tester, _Backend(), at: '/welcome');
-    await tester.ensureVisible(find.text('Sign in with email'));
-    await tester.tap(find.text('Sign in with email'));
+    await tester.ensureVisible(find.text('Sign in or sign up with email'));
+    await tester.tap(find.text('Sign in or sign up with email'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(EmailSignInScreen), findsOneWidget);
@@ -122,7 +132,7 @@ void main() {
   testWidgets('no email sign-in in the offline demo', (tester) async {
     await _open(tester, _Backend(isSimulated: true), at: '/welcome');
     expect(find.text('Continue with Google'), findsOneWidget);
-    expect(find.text('Sign in with email'), findsNothing);
+    expect(find.textContaining('with email'), findsNothing);
   });
 
   testWidgets('signs in with what was typed and holds the router until it is ready', (tester) async {
@@ -161,6 +171,46 @@ void main() {
     await tester.pump(const Duration(seconds: 6));
   });
 
+  testWidgets('a new account needs a real address and 8 characters', (tester) async {
+    final backend = _Backend();
+    await _open(tester, backend);
+    await tester.tap(find.text('New here? Create an account'));
+    await tester.pump();
+    expect(find.text('Create your account'), findsOneWidget);
+    expect(find.text('Forgot password?'), findsNothing);
+    await tester.enterText(find.widgetWithText(TextField, 'Email'), 'someone@example');
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'longenough');
+    await tester.pump();
+    expect(_button(tester).onPressed, isNull, reason: 'no such address');
+    await tester.enterText(find.widgetWithText(TextField, 'Email'), 'someone@example.com');
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'short12');
+    await tester.pump();
+    expect(_button(tester).onPressed, isNull, reason: 'too short');
+    await tester.enterText(find.widgetWithText(TextField, 'Password'), 'longenough');
+    await tester.pump();
+    await tester.tap(find.byType(PillButton));
+    await tester.pump();
+    expect(backend.made, [('someone@example.com', 'longenough')]);
+    expect(backend.tries, isEmpty);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('a forgotten password: a link to the typed address', (tester) async {
+    final backend = _Backend();
+    await _open(tester, backend);
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(backend.resets, isEmpty);
+    expect(find.textContaining('Type your email first'), findsOneWidget);
+    await tester.enterText(find.widgetWithText(TextField, 'Email'), 'someone@example.com');
+    await tester.tap(find.text('Forgot password?'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(backend.resets, ['someone@example.com']);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('a link is on its way'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 6));
+  });
+
   testWidgets('the password is hidden until asked for', (tester) async {
     await _open(tester, _Backend());
     TextField password() => tester.widget(find.widgetWithText(TextField, 'Password'));
@@ -176,6 +226,13 @@ void main() {
         for (final at in ['/welcome', '/email']) {
           await _open(tester, _Backend(), at: at, width: width, height: height, text: text, brightness: brightness);
           expect(tester.takeException(), isNull, reason: at);
+          if (at == '/email') {
+            await tester.ensureVisible(find.text('New here? Create an account'));
+            await tester.pump();
+            await tester.tap(find.text('New here? Create an account'));
+            await tester.pump();
+            expect(tester.takeException(), isNull, reason: 'new account');
+          }
         }
       });
     }

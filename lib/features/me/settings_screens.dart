@@ -5,6 +5,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/app_lock.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
@@ -293,13 +294,21 @@ Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
     ok: 'Sign out',
   );
   if (!yes || !context.mounted) return;
+  await signOutOfPhone(ref);
+}
+
+/// Signs out and takes what this account had on the phone with it, the app
+/// lock too (its "Forgot PIN?" ends here).
+Future<void> signOutOfPhone(WidgetRef ref) async {
   final backend = ref.read(backendProvider);
   final flags = ref.read(onboardingFlagsProvider.notifier);
+  final lock = ref.read(appLockProvider.notifier);
   await WidgetBridge.clear();
   // Before signing out, while the account is known: its steps are kept
   // for when it signs in again.
   await flags.signedOut();
   await backend.signOut();
+  await lock.turnOff();
   await _clearPhone();
 }
 
@@ -324,6 +333,7 @@ Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
   // Read these now: once the account is gone the router leaves this screen.
   final backend = ref.read(backendProvider);
   final flags = ref.read(onboardingFlagsProvider.notifier);
+  final lock = ref.read(appLockProvider.notifier);
   final deleting = ref.read(accountDeletingProvider.notifier);
   final nav = Navigator.of(context, rootNavigator: true);
   // It can take minutes: a progress the user can't dismiss, and the router
@@ -356,6 +366,7 @@ Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
   if (ok) {
     await WidgetBridge.clear();
     await flags.clear();
+    await lock.turnOff();
     await _clearPhone();
   }
   deleting.value = false;
@@ -422,6 +433,19 @@ class PrivacyScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
               children: [
                 _PrivacyPromise(partner: name),
+                const _SettingsTitle('On this phone'),
+                _SettingsGroup(
+                  children: [
+                    _SettingsRow(
+                      icon: AppIcons.lock,
+                      tone: SoftTone.mint,
+                      title: 'App lock',
+                      subtitle: ref.watch(appLockProvider).on ? 'On' : 'Ask for a PIN to open Duosy',
+                      trailing: const _Chevron(),
+                      onTap: () => context.push('/app-lock'),
+                    ),
+                  ],
+                ),
                 if (paired) ...[
                   const _SettingsTitle('Your memories'),
                   _SettingsGroup(

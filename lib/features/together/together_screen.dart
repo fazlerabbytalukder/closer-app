@@ -114,6 +114,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (pair != null) const _ForToday(),
                   _SectionSwitch(selected: _section, loveBadge: fresh, onSelect: _select),
                   const SizedBox(height: 16),
                   ...switch (_section) {
@@ -391,6 +392,126 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
   }
 }
 
+/// The few things worth doing now, most pressing first, so nobody has to look
+/// through three sections for them. Gone when there's nothing left.
+class _ForToday extends ConsumerWidget {
+  const _ForToday();
+
+  static const _most = 3;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final me = ref.watch(authUidProvider).value;
+    final partner = ref.watch(partnerUidProvider);
+    final name = ref.watch(partnerNameProvider);
+    final now = ref.watch(clockProvider).value ?? DateTime.now();
+    final unread = ref.watch(unreadChatProvider);
+    final fresh = ref.watch(newCapsulesProvider).map((c) => c.kind).toSet();
+    final myTurn = (ref.watch(gamesProvider).value ?? const <Game>[])
+        .where(
+          (g) =>
+              (g.status == GameStatus.subjectTurn && g.subjectUid == me) ||
+              (g.status == GameStatus.guesserTurn && g.guesserUid == me),
+        )
+        .length;
+    final event = (ref.watch(eventsProvider).value ?? const <Countdown>[])
+        .where((e) => !e.isPast(now) && e.daysLeft(now) == 0)
+        .firstOrNull;
+    final q = ref.watch(todayQuestionProvider).value;
+    final tonight = ref.watch(tonightProvider);
+    final miss = ref.watch(todayMissMeterProvider);
+    final todos = (ref.watch(todosProvider).value ?? const <Todo>[]).where((t) => !t.isDone && t.assignee == me).length;
+
+    final all = <(IconData, SoftTone, String, String, String)>[
+      if (unread > 0)
+        (AppIcons.chatBubble, SoftTone.violet, '$unread new message${unread == 1 ? '' : 's'}', 'From $name', '/chat'),
+      if (fresh.contains(CapsuleKind.letter))
+        (AppIcons.mail, SoftTone.mint, 'Read your letter', 'One from $name just opened', '/letters'),
+      if (fresh.contains(CapsuleKind.surprise))
+        (AppIcons.cardGiftcard, SoftTone.yellow, 'Unwrap your surprise', 'From $name', '/surprises'),
+      if (event != null)
+        (AppIcons.calendarMonth, SoftTone.pink, '${event.emoji} ${event.title}', 'It’s today', '/calendar'),
+      if (myTurn > 0)
+        (
+          AppIcons.psychologyAlt,
+          SoftTone.violet,
+          'Your turn to play',
+          '$myTurn game${myTurn == 1 ? '' : 's'} with $name waiting',
+          '/games',
+        ),
+      if (q != null && !q.revealed && q.myAnswer == null)
+        (AppIcons.wbSunny, SoftTone.yellow, 'Answer today’s question', q.text, '/question'),
+      if (tonight != null && tonight.doneBy(partner) && !tonight.doneBy(me))
+        (AppIcons.bedtime, SoftTone.blue, 'Say goodnight back', '$name already did', '/goodnight'),
+      if (fresh.contains(CapsuleKind.reason))
+        (AppIcons.favorite, SoftTone.pink, 'Open today’s reason', 'A new one from $name', '/reasons'),
+      if (todos > 0)
+        (
+          AppIcons.checklist,
+          SoftTone.mint,
+          '$todos to-do${todos == 1 ? '' : 's'} for you',
+          'On your shared list',
+          '/todos',
+        ),
+      if (miss == null || (!miss.revealed && miss.myValue == null))
+        (AppIcons.speed, SoftTone.pink, 'Say how much you miss $name', 'It takes a second', '/miss-meter'),
+    ];
+    if (all.isEmpty) return const SizedBox.shrink();
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: context.cc.card,
+        borderRadius: BorderRadius.circular(28),
+        boxShadow: dark ? null : softCardShadow,
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
+              child: Text('For today', style: context.tt.titleMedium),
+            ),
+            for (final (icon, tone, title, subtitle, route) in all.take(_most))
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => context.push(route),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 18, 8),
+                  child: Row(
+                    children: [
+                      IconTile(icon: icon, tone: tone, size: 40, filled: true),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      AppIcon(AppIcons.chevronRight, size: 20, color: context.cc.muted),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Play / Love / Plan switch: white pill track, selected segment is a solid
 /// violet pill (Figma).
 class _SectionSwitch extends StatelessWidget {
@@ -662,11 +783,16 @@ class _StreakCard extends StatelessWidget {
     final today = DateTime(now.year, now.month, now.day);
     final counted = streak.countedDays();
     bool done(DateTime d) => counted.contains(dayKey(d));
+    final frozen = streak.frozenDays();
 
     // In calendar days, not 24-hour steps.
     final sunday = startOfWeek(today);
     final week = [for (var i = 0; i < 7; i++) DateTime(sunday.year, sunday.month, sunday.day + i)];
     const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    final frozenLabels = [
+      for (var i = 0; i < 7; i++)
+        if (frozen.contains(dayKey(week[i]))) labels[i],
+    ];
     final hot = streak.count > 0;
     final dark = Theme.of(context).brightness == Brightness.dark;
 
@@ -732,6 +858,7 @@ class _StreakCard extends StatelessWidget {
                         _DayDot(
                           day: week[i].day,
                           done: done(week[i]),
+                          frozen: frozen.contains(dayKey(week[i])),
                           today: week[i] == today,
                           future: week[i].isAfter(today),
                         ),
@@ -741,6 +868,14 @@ class _StreakCard extends StatelessWidget {
               ],
             ),
           ),
+          if (frozenLabels.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(
+              '❄️ A freeze covered ${frozenLabels.join(' and ')}',
+              textAlign: TextAlign.center,
+              style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+            ),
+          ],
         ],
       ),
     );
@@ -748,16 +883,38 @@ class _StreakCard extends StatelessWidget {
 }
 
 class _DayDot extends StatelessWidget {
-  const _DayDot({required this.day, required this.done, required this.today, required this.future});
+  const _DayDot({
+    required this.day,
+    required this.done,
+    required this.frozen,
+    required this.today,
+    required this.future,
+  });
 
   final int day;
   final bool done;
+
+  /// Missed, but a freeze kept the streak.
+  final bool frozen;
   final bool today;
   final bool future;
 
   @override
   Widget build(BuildContext context) {
     final filled = done || today;
+    if (frozen && !filled) {
+      return Semantics(
+        label: '$day, covered by a freeze',
+        excludeSemantics: true,
+        child: Container(
+          width: 32,
+          height: 32,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: SoftTone.blue.fill(context)),
+          child: const Text('❄️', textScaler: TextScaler.noScaling, style: TextStyle(fontSize: 15)),
+        ),
+      );
+    }
     return Container(
       width: 32,
       height: 32,

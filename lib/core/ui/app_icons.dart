@@ -33,6 +33,7 @@ abstract final class AppIcons {
   static const bookmarkRemove = IconData(0xe91d, fontFamily: 'IconsaxBold');
   static const brightnessAuto = IconData(0xe927, fontFamily: 'CocoLine');
   static const bubbleChart = IconData(0xeb06, fontFamily: 'IconsaxLinear');
+  static const backspace = IconData(0xf1b2, fontFamily: 'FluentRegular');
   static const build = IconData(0xf8c1, fontFamily: 'FluentRegular');
   static const calendarMonth = IconData(0xe916, fontFamily: 'CocoLine');
   static const calendarMonthFilled = IconData(0xe916, fontFamily: 'CocoBold');
@@ -73,6 +74,7 @@ abstract final class AppIcons {
   static const edit = IconData(0xe92e, fontFamily: 'CocoLine');
   static const editFilled = IconData(0xe92e, fontFamily: 'CocoBold');
   static const editNote = IconData(0xe931, fontFamily: 'CocoLine');
+  static const fingerprint = IconData(0xf409, fontFamily: 'FluentRegular');
   static const emojiEmotions = IconData(0xea32, fontFamily: 'IconsaxLinear');
   static const emojiEvents = IconData(0xe912, fontFamily: 'CocoLine');
   static const error = IconData(0xe9f6, fontFamily: 'IconsaxLinear');

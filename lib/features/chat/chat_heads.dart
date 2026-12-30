@@ -6,6 +6,7 @@ import 'package:closer_app/core/ui/offline_bar.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
+import 'package:closer_app/features/lock/app_lock_gate.dart';
 import 'package:closer_bubbles/closer_bubbles.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,7 +90,9 @@ class BubbleChatApp extends ConsumerWidget {
       // phone gets German pickers and buttons around English screens.
       supportedLocales: const [Locale('en')],
       // An empty chat here reads as "no internet", not "they sent nothing".
-      builder: (context, child) => StatusBarIcons(child: OfflineBar(child: child ?? const SizedBox.shrink())),
+      builder: (context, child) => StatusBarIcons(
+        child: AppLockGate(child: OfflineBar(child: child ?? const SizedBox.shrink())),
+      ),
       home: paired
           ? const ChatScreen(inBubble: true)
           : me.isLoading

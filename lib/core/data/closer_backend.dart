@@ -1,5 +1,8 @@
 import 'package:closer_app/core/models/models.dart';
 
+/// The Play reviewers' account (DEMO_EMAIL in functions/src/demo.ts).
+const demoEmail = 'demo@duosy.test';
+
 /// Free-tier limits (plan section 2). Plus removes them. Real enforcement is
 /// on the server; the app mirrors them for counters and paywall triggers.
 abstract final class FreeLimits {
@@ -39,10 +42,18 @@ abstract class CloserBackend {
   /// Google sign-in on Firebase; creates a local account on LocalBackend.
   Future<void> signInWithGoogle();
 
-  /// For accounts made by hand in the Firebase console: Google Play's
-  /// reviewers get one that is always connected to a made-up partner
-  /// (functions/src/demo.ts). There is no sign-up with an email.
+  /// An account with its own password. One of them, [demoEmail], is for
+  /// Google Play's reviewers and always connected to a made-up partner
+  /// (functions/src/demo.ts).
   Future<void> signInWithEmail(String email, String password);
+
+  /// Makes an account and signs in. Also mails a link to confirm the address:
+  /// not needed to go on, but a mistyped one can't get a new password.
+  Future<void> signUpWithEmail(String email, String password);
+
+  /// Mails a link to choose a new password. Never says whether the address
+  /// has an account.
+  Future<void> sendPasswordReset(String email);
   Future<void> signOut();
 
   // --------------------------------------------------------------- users

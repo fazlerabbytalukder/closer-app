@@ -3,4 +3,6 @@
     <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE" />
     <!-- Android 15+: be told when a screen recording shows the app. -->
     <uses-permission android:name="android.permission.DETECT_SCREEN_RECORDING" />
+    <!-- App lock: Android's fingerprint / face prompt (9+). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 </manifest>

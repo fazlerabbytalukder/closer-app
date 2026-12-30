@@ -97,8 +97,8 @@ https://duosy-f5bc2.web.app/privacy
 ```
 Do not use Google sign-in. Use this demo account:
 1. Tap "Skip" on the intro.
-2. Tap "Sign in with email" (below the Google button).
-3. Enter the username and password. It can take a minute.
+2. Tap "Sign in or sign up with email" (below the Google button).
+3. Enter the username and password and tap "Sign in". It can take a minute.
 4. Tap "Set up my widget", "I'll do it later", "Not now".
 
 It is already connected to a demo partner, Maya, with photos, chat and plans, so one phone is enough. No code or 2-step check. Maya is not real and does not reply.

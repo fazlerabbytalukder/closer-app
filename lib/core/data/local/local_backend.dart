@@ -213,6 +213,12 @@ class LocalBackend implements CloserBackend {
   Future<void> signInWithEmail(String email, String password) => signInWithGoogle();
 
   @override
+  Future<void> signUpWithEmail(String email, String password) => signInWithGoogle();
+
+  @override
+  Future<void> sendPasswordReset(String email) async {}
+
+  @override
   Future<void> signOut() async {
     _db['currentUid'] = null;
     _commit();

@@ -426,6 +426,10 @@ class Streak {
     return days;
   }
 
+  /// The missed days (yyyy-mm-dd) a freeze covered: the streak went on
+  /// without counting them.
+  Set<String> frozenDays() => {...frozenDates, ?lastFrozeDate};
+
   /// Who has shown up on [today]; empty if [activeToday] is from another day.
   List<String> activeOn(String today) => activeDate == null || activeDate == today ? activeToday : const [];
 

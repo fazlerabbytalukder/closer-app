@@ -116,6 +116,7 @@ public class CloserScreenGuardPlugin
 
     // --- This window ------------------------------------------------------
 
+    private final AppLockChannel appLock = new AppLockChannel();
     private MethodChannel channel;
     private Activity activity;
     private Lifecycle lifecycle;
@@ -182,12 +183,14 @@ public class CloserScreenGuardPlugin
     public void onAttachedToEngine(@NonNull FlutterPluginBinding binding) {
         channel = new MethodChannel(binding.getBinaryMessenger(), "app.closer/screen_guard");
         channel.setMethodCallHandler(this);
+        appLock.attach(binding.getBinaryMessenger());
     }
 
     @Override
     public void onDetachedFromEngine(@NonNull FlutterPluginBinding binding) {
         channel.setMethodCallHandler(null);
         channel = null;
+        appLock.detach();
     }
 
     // --- Activity ---------------------------------------------------------
@@ -195,6 +198,7 @@ public class CloserScreenGuardPlugin
     @Override
     public void onAttachedToActivity(@NonNull ActivityPluginBinding binding) {
         activity = binding.getActivity();
+        appLock.setActivity(activity);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             screenCapture = (Activity.ScreenCaptureCallback) () -> onScreenshot(this);
         }
@@ -230,6 +234,7 @@ public class CloserScreenGuardPlugin
         shotWindows.remove(this);
         resumed = false;
         activity = null;
+        appLock.setActivity(null);
         screenCapture = null;
         screenRecording = null;
     }

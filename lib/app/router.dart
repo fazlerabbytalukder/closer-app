@@ -8,6 +8,7 @@ import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:closer_app/features/home/home_screen.dart';
 import 'package:closer_app/features/insights/insights_screen.dart';
+import 'package:closer_app/features/lock/app_lock_screen.dart';
 import 'package:closer_app/features/love/goodnight_screen.dart';
 import 'package:closer_app/features/love/letters_screens.dart';
 import 'package:closer_app/features/love/reasons_screen.dart';
@@ -337,6 +338,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings', parentNavigatorKey: _rootKey, builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/relationship', parentNavigatorKey: _rootKey, builder: (_, _) => const RelationshipScreen()),
       GoRoute(path: '/partner', parentNavigatorKey: _rootKey, builder: (_, _) => const PartnerProfileScreen()),
+      GoRoute(path: '/app-lock', parentNavigatorKey: _rootKey, builder: (_, _) => const AppLockScreen()),
       GoRoute(path: '/privacy', parentNavigatorKey: _rootKey, builder: (_, _) => const PrivacyScreen()),
       GoRoute(path: '/help', parentNavigatorKey: _rootKey, builder: (_, _) => const HelpScreen()),
     ],

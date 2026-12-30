@@ -366,6 +366,7 @@ void main() {
     double height = 800,
     double text = 1,
     Brightness brightness = Brightness.light,
+    List<String> frozen = const [],
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, height);
@@ -388,6 +389,7 @@ void main() {
         activeToday: const ['them'],
         activeDate: dayKey(now),
         lastBothActiveDate: dayKey(ago(1)),
+        frozenDates: frozen,
       ),
       plant: const Plant(stage: 5),
       stats: const PairStats(itemsSent: 214, questionsAnswered: 66, tapsSent: 1240, goodnightsBoth: 48),
@@ -612,6 +614,38 @@ void main() {
       expect(tester.getSize(pills.first).height, line);
       await close(tester);
     });
+  });
+
+  testWidgets('a day a freeze covered has its own mark in the week', (tester) async {
+    // The pair's own week, in its time zone: Sunday is always in it, but
+    // when that's today it can't have been missed yet.
+    final today = wallClockIn('Asia/Dhaka');
+    final sunday = startOfWeek(DateTime(today.year, today.month, today.day));
+    await open(tester, const TogetherScreen(), text: 1.5);
+    expect(find.text('❄️'), findsNothing);
+    await close(tester);
+    await open(tester, const TogetherScreen(), text: 1.5, frozen: [dayKey(sunday)]);
+    expect(tester.takeException(), isNull);
+    expect(find.text('❄️'), sunday.day == today.day ? findsNothing : findsOneWidget);
+    expect(find.text('❄️ A freeze covered Sun'), findsOneWidget);
+    await close(tester);
+  });
+
+  testWidgets('Together starts with at most three things for today', (tester) async {
+    await open(tester, const TogetherScreen(), height: 2400);
+    expect(find.text('For today'), findsOneWidget);
+    final titles = [
+      'Read your letter',
+      'Unwrap your surprise',
+      'Your turn to play',
+      'Answer today’s question',
+      'Say goodnight back',
+      'Open today’s reason',
+      'Say how much you miss $_name',
+    ];
+    final shown = titles.where((t) => find.text(t).evaluate().isNotEmpty).length;
+    expect(shown, inInclusiveRange(1, 3));
+    await close(tester);
   });
 
   testWidgets('big text: today’s rituals and your partner’s time read whole', (tester) async {
