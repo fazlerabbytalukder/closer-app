@@ -21,6 +21,7 @@ import 'package:closer_app/core/ui/tap_guard.dart';
 import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/call/ongoing_call_bar.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
+import 'package:closer_app/features/onboarding/intro_screens.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_callkit_incoming/entities/entities.dart';
 import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
@@ -340,7 +341,11 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       builder: (context, child) => StatusBarIcons(
         child: UpdateGate(
           child: TapGuard(
-            child: OngoingCallBar(child: OfflineBar(child: child ?? const SizedBox.shrink())),
+            child: OngoingCallBar(
+              child: OfflineBar(
+                child: SplashUntilRouted(router: router, child: child ?? const SizedBox.shrink()),
+              ),
+            ),
           ),
         ),
       ),

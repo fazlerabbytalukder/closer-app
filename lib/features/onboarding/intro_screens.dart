@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -6,6 +8,7 @@ import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Colours used only by the dark splash/onboarding screens (Figma "Splash &
@@ -56,7 +59,8 @@ class SplashScreen extends StatelessWidget {
             final s = box.maxWidth / _designWidth;
             return Stack(
               children: [
-                const Positioned.fill(child: _NamePattern()),
+                // Never moves: painted once while the mascots do.
+                const Positioned.fill(child: RepaintBoundary(child: _NamePattern())),
                 _Glow(left: -150, top: 384, size: 720, color: _C.violetGlow, alpha: 0.85, scale: s),
                 _Glow(left: 90, top: 504, size: 460, color: _C.pinkGlow, alpha: 0.55, scale: s),
                 // Mascots sit on the bottom edge on any screen height.
@@ -69,10 +73,7 @@ class SplashScreen extends StatelessWidget {
                     child: OverflowBox(
                       alignment: Alignment.topLeft,
                       maxHeight: 567 * s,
-                      child: Image.asset('assets/onboarding/splash_mascots.png', width: 513 * s, height: 567 * s)
-                          .animate(autoPlay: !replay, value: replay ? 1 : 0)
-                          .fadeIn(duration: 500.ms)
-                          .slideY(begin: 0.12, end: 0, duration: 700.ms, curve: Curves.easeOutBack),
+                      child: SplashMascots(scale: s),
                     ),
                   ),
                 ),
@@ -117,6 +118,153 @@ class SplashScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Keeps the splash up until [router] knows its first page. The router shows
+/// nothing at all until then: a black blink in the middle of the splash.
+class SplashUntilRouted extends StatelessWidget {
+  const SplashUntilRouted({required this.router, required this.child, super.key});
+
+  final GoRouter router;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: router.routerDelegate,
+    child: child,
+    builder: (context, child) => Stack(
+      fit: StackFit.expand,
+      children: [child!, if (router.routerDelegate.currentConfiguration.isEmpty) const SplashScreen()],
+    ),
+  );
+}
+
+/// The splash's mascots: they come up, "Hey~" pops out of its tail, and while
+/// the app loads they breathe slowly and the bubble sways a little. Nothing
+/// else on the splash moves but the two sparkles, to keep it calm.
+class SplashMascots extends StatefulWidget {
+  const SplashMascots({required this.scale, super.key});
+
+  final double scale;
+
+  /// Seconds the mascots have been moving. Shared, as the splash is shown by
+  /// `main()` first and by the router after: the second one carries on
+  /// exactly where the first was.
+  @visibleForTesting
+  static final clock = ValueNotifier<double>(0);
+
+  @override
+  State<SplashMascots> createState() => _SplashMascotsState();
+}
+
+class _SplashMascotsState extends State<SplashMascots> with SingleTickerProviderStateMixin {
+  /// "Hey~" in the picture (1170 wide): nothing else is in this corner, so
+  /// it can move apart from the mascots. Its tail ends at [_tail].
+  static const _bubble = Rect.fromLTRB(0, 0, 600, 521);
+  static const _tail = Offset(543, 519);
+  static const _pictureWidth = 1170.0;
+
+  late final _ticker = createTicker(_tick);
+  Duration _last = Duration.zero;
+  bool _still = false;
+
+  void _tick(Duration elapsed) {
+    // Starting up drops frames: go on from where it was instead of jumping.
+    final step = math.min((elapsed - _last).inMicroseconds / 1e6, 0.05);
+    _last = elapsed;
+    SplashMascots.clock.value += step;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (_still) {
+      _ticker.stop();
+    } else if (!_ticker.isActive) {
+      _last = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  /// How far [t] is between [from] and [to], 0 to 1.
+  static double _part(double t, double from, double to) => ((t - from) / (to - from)).clamp(0, 1);
+
+  /// Back and forth between -1 and 1 every [period] seconds, growing from
+  /// rest at [from].
+  static double _sway(double t, double from, double period) =>
+      math.sin(2 * math.pi * math.max(0, t - from) / period) * _part(t, from, from + 1.5);
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.scale;
+    final toScreen = 513 * s / _pictureWidth;
+    final corner = Rect.fromLTRB(
+      _bubble.left * toScreen,
+      _bubble.top * toScreen,
+      _bubble.right * toScreen,
+      _bubble.bottom * toScreen,
+    );
+    final picture = Image.asset('assets/onboarding/splash_mascots.png', width: 513 * s, height: 567 * s);
+    final mascots = RepaintBoundary(
+      child: ClipPath(clipper: _Corner(corner, outside: true), child: picture),
+    );
+    final hey = RepaintBoundary(
+      child: ClipPath(clipper: _Corner(corner), child: picture),
+    );
+    return ValueListenableBuilder(
+      valueListenable: SplashMascots.clock,
+      builder: (context, clock, _) {
+        // Without animations: in place and at rest.
+        final t = _still ? 0.0 : clock;
+        final up = _still ? 1.0 : Curves.easeOutBack.transform(_part(t, 0, 0.7));
+        final pop = _still ? 1.0 : Curves.easeOutBack.transform(_part(t, 0.5, 0.95));
+        return Opacity(
+          opacity: _still ? 1 : _part(t, 0, 0.5),
+          child: Transform.translate(
+            offset: Offset(0, 68 * s * (1 - up) - 5 * s * _sway(t, 0.8, 3.6)),
+            child: Stack(
+              children: [
+                mascots,
+                Transform(
+                  key: const ValueKey('splash-hey'),
+                  origin: _tail * toScreen,
+                  transform: Matrix4.rotationZ(0.045 * _sway(t, 1, 2.8))..scaleByDouble(pop, pop, 1, 1),
+                  child: hey,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Only [corner] of the picture, or all but it.
+class _Corner extends CustomClipper<Path> {
+  const _Corner(this.corner, {this.outside = false});
+
+  final Rect corner;
+  final bool outside;
+
+  @override
+  Path getClip(Size size) {
+    final path = Path()..addRect(corner);
+    if (!outside) return path;
+    return path
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & size);
+  }
+
+  @override
+  bool shouldReclip(_Corner old) => old.corner != corner || old.outside != outside;
 }
 
 class _Pill extends StatelessWidget {
@@ -579,7 +727,13 @@ class _TilesArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const label = TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 10, letterSpacing: 1);
-    const big = TextStyle(fontFamily: _fredoka, fontVariations: AppTheme.displayVariations, fontWeight: FontWeight.w600, fontSize: 46, height: 1);
+    const big = TextStyle(
+      fontFamily: _fredoka,
+      fontVariations: AppTheme.displayVariations,
+      fontWeight: FontWeight.w600,
+      fontSize: 46,
+      height: 1,
+    );
     const caption = TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 12, height: 1.3);
     return Stack(
       clipBehavior: Clip.none,
