@@ -42,6 +42,7 @@ void main() {
       await tester.pumpAndSettle();
       final box = tester.getRect(pill());
       expect(box.width, lessThan(220));
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).clipBehavior, Clip.none);
       expect(box.center.dx, moreOrLessEquals(180, epsilon: 1));
       expect((ground(tester).computeLuminance() - context.cc.card.computeLuminance()).abs(), greaterThan(0.7));
       expect(tester.widget<AppIcon>(find.byType(AppIcon)).icon, AppIcons.check);

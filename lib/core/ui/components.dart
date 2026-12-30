@@ -480,6 +480,8 @@ void showToastCard(
         elevation: 0,
         padding: EdgeInsets.zero,
         behavior: SnackBarBehavior.floating,
+        // Its shadow and its pop go past its box.
+        clipBehavior: Clip.none,
         margin: const EdgeInsets.fromLTRB(Space.m, 0, Space.m, Space.m),
         content: ToastCard(
           message: message,
