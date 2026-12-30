@@ -75,6 +75,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
       showToast(
         context,
         queued ? const SendQueuedException().message : 'Sent to $name ${ref.read(pairModeProvider).post}',
+        icon: queued ? AppIcons.scheduleSend : null,
       );
       context.pop();
     }

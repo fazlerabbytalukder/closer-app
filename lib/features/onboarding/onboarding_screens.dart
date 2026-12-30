@@ -69,7 +69,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       opened = false;
     }
     if (!opened && context.mounted) {
-      showToast(context, 'Open Settings › Accounts › Add account › Google');
+      showHint(context, 'Open Settings › Accounts › Add account › Google');
     }
   }
 

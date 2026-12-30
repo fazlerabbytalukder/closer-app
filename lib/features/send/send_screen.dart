@@ -404,7 +404,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             : _secret && _type != ItemType.location
             ? 'Sent anonymously 🕵️ Reveal it from Memories when you’re ready'
             : 'Sent to $name’s widget ${ref.read(pairModeProvider).post}',
-        icon: queued ? AppIcons.scheduleSend : AppIcons.checkCircleFilled,
+        icon: queued ? AppIcons.scheduleSend : null,
       );
       final onSent = widget.onSent;
       onSent != null ? onSent() : context.pop();

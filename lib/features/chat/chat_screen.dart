@@ -677,7 +677,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       return;
     }
     if (m.snapUsedUp) {
-      showToast(context, m.isVideoSnap ? 'This snap is gone' : 'You’ve seen this photo. It’s locked 🔒');
+      showHint(context, m.isVideoSnap ? 'This snap is gone' : 'You’ve seen this photo. It’s locked 🔒');
       return;
     }
     // Opens only once it's on the phone, so it plays at once (the tile
@@ -750,7 +750,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final clip = await _recorder.stop();
     if (clip == null || !mounted) return;
     if (clip.durationMs < 700) {
-      showToast(context, 'Hold on a bit longer to record');
+      showHint(context, 'Hold on a bit longer to record');
       return;
     }
     await _send(

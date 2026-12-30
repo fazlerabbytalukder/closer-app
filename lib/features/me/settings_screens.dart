@@ -160,7 +160,7 @@ class SettingsScreen extends ConsumerWidget {
                                   if (h == null || !context.mounted) return;
                                   // The same hour both ends would silence nothing.
                                   if (h == prefs.quietEnd) {
-                                    return showToast(context, 'Pick a start different from the end');
+                                    return showHint(context, 'Pick a start different from the end');
                                   }
                                   update(prefs.copyWith(quietStart: () => h));
                                 },
@@ -175,7 +175,7 @@ class SettingsScreen extends ConsumerWidget {
                                   final h = await pickHour(prefs.quietEnd!);
                                   if (h == null || !context.mounted) return;
                                   if (h == prefs.quietStart) {
-                                    return showToast(context, 'Pick an end different from the start');
+                                    return showHint(context, 'Pick an end different from the start');
                                   }
                                   update(prefs.copyWith(quietEnd: () => h));
                                 },
@@ -215,12 +215,12 @@ class SettingsScreen extends ConsumerWidget {
                         // turned off in settings): open the settings page instead.
                         // A slower "no" was the user's own answer in the dialog.
                         if (asked.elapsedMilliseconds > 700) {
-                          showToast(context, 'Notifications are off. You can turn them on here any time.');
+                          showHint(context, 'Notifications are off. You can turn them on here any time.');
                           return;
                         }
                         final opened = await ChatBubbles.openNotificationSettings();
                         if (context.mounted) {
-                          showToast(
+                          showHint(
                             context,
                             opened
                                 ? 'Turn on “Allow notifications” for Duosy'
@@ -392,7 +392,7 @@ Future<void> exportAndShareMemories(BuildContext context, CloserBackend backend,
   final dir = Directory(path!);
   final files = dir.existsSync() ? dir.listSync().whereType<File>().map((f) => XFile(f.path)).toList() : <XFile>[];
   if (files.isEmpty) {
-    showToast(context, 'Nothing to export yet');
+    showHint(context, 'Nothing to export yet');
     return;
   }
   await SharePlus.instance.share(ShareParams(files: files, text: 'Duosy memories export'));

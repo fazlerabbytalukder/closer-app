@@ -121,7 +121,7 @@ Future<void> allowEventPopups(BuildContext context, {bool alarm = false}) async 
     );
     if (!(ok ?? false)) return;
     if (!await EventPopups.openSettings(need)) {
-      if (app.mounted) showToast(app, 'Couldn’t open Settings. Open them yourself and look for Duosy under Apps.');
+      if (app.mounted) showHint(app, 'Couldn’t open Settings. Open them yourself and look for Duosy under Apps.');
       return;
     }
   }

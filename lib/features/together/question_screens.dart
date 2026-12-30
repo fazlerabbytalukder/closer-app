@@ -725,7 +725,7 @@ class _QuestionPacksSheet extends ConsumerWidget {
           'already' => '$partnerName has confirmed. Pick ${p.title} again.',
           'night' => 'It’s night for $partnerName. Try again in their morning.',
           _ => 'You already asked $partnerName today.',
-        });
+        }, icon: reason == 'sent' ? null : AppIcons.info);
         return;
       }
       final today = ref.read(todayQuestionProvider).value;

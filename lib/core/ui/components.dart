@@ -369,10 +369,7 @@ class EmptyState extends StatelessWidget {
               width: 88,
               height: 88,
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: SoftTone.violet.fill(context),
-                borderRadius: BorderRadius.circular(28),
-              ),
+              decoration: BoxDecoration(color: SoftTone.violet.fill(context), borderRadius: BorderRadius.circular(28)),
               child: Text(emoji, style: const TextStyle(fontSize: 42)),
             ),
             const SizedBox(height: 18),
@@ -444,25 +441,29 @@ class RoundIconButton extends StatelessWidget {
   }
 }
 
-/// Shows a short message as a floating app-styled card: a white rounded
-/// card with the app's tinted icon tile (dark surface in dark mode).
-/// Without [icon] it shows a heart, since most toasts are good news.
+/// Says something was done, in a small dark pill with a tick (pale in dark
+/// mode): the opposite of the page's own cards, so it's never taken for one.
+/// For what's still to do or can't be done, see [showHint].
 void showToast(BuildContext context, String message, {IconData? icon, SoftTone? tone}) {
   showToastCard(
     ScaffoldMessenger.of(context),
     message: message,
-    icon: icon ?? AppIcons.favoriteFilled,
-    tone: tone ?? (icon == null ? SoftTone.pink : SoftTone.violet),
+    icon: icon ?? AppIcons.check,
+    tone: tone ?? (icon == null ? SoftTone.mint : SoftTone.violet),
   );
 }
 
-/// Same card through a messenger (for code without a BuildContext, such as
+/// [showToast] with an "i" instead of a tick: a tip, or why nothing happened.
+void showHint(BuildContext context, String message) =>
+    showToast(context, message, icon: AppIcons.info, tone: SoftTone.yellow);
+
+/// The same pill through a messenger (for code without a BuildContext, such as
 /// push notices), optionally with a [title] and one action button.
 void showToastCard(
   ScaffoldMessengerState messenger, {
   required String message,
   String? title,
-  IconData icon = AppIcons.favoriteFilled,
+  IconData icon = AppIcons.check,
   SoftTone tone = SoftTone.violet,
   String? actionLabel,
   VoidCallback? onAction,
@@ -497,7 +498,7 @@ void showToastCard(
     );
 }
 
-/// The card [showToast] shows.
+/// The pill [showToast] shows: only as wide as its words, in the middle.
 class ToastCard extends StatelessWidget {
   const ToastCard({
     required this.message,
@@ -519,22 +520,31 @@ class ToastCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final ink = context.cs.onSurface;
+    final ground = dark ? Colors.white : Brand.ink;
+    final words = dark ? Brand.ink : Colors.white;
     final title = this.title;
     final action = actionLabel;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 10, 14, 10),
+    final pill = Container(
+      constraints: const BoxConstraints(minHeight: 48, maxWidth: 480),
+      padding: const EdgeInsets.fromLTRB(9, 8, 9, 8),
       decoration: BoxDecoration(
-        color: dark ? Brand.darkSurfaceHigh : context.cc.card,
-        borderRadius: BorderRadius.circular(Radii.card),
-        border: Border.all(color: dark ? Colors.white.withValues(alpha: 0.08) : Brand.grey200),
-        boxShadow: dark ? null : Shadows.card,
+        color: ground,
+        borderRadius: BorderRadius.circular(25),
+        // Its edge on a black camera.
+        border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+        boxShadow: const [BoxShadow(color: Color(0x401E1B3A), blurRadius: 22, offset: Offset(0, 8))],
       ),
       child: Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          IconTile(icon: icon, tone: tone, filled: true),
-          const SizedBox(width: 12),
-          Expanded(
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(color: tone.background, shape: BoxShape.circle),
+            child: AppIcon(icon, size: 17, color: tone.icon),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -544,7 +554,7 @@ class ToastCard extends StatelessWidget {
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.tt.titleSmall?.copyWith(color: ink, fontWeight: FontWeight.w700),
+                    style: context.tt.titleSmall?.copyWith(color: words, fontWeight: FontWeight.w700),
                   ),
                 Text(
                   message,
@@ -554,27 +564,39 @@ class ToastCard extends StatelessWidget {
                       (title == null
                               ? context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700)
                               : context.tt.bodySmall)
-                          ?.copyWith(color: title == null ? ink : context.cc.muted, height: 1.3),
+                          ?.copyWith(color: title == null ? words : words.withValues(alpha: 0.78), height: 1.3),
                 ),
               ],
             ),
           ),
           if (action != null && onAction != null) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: 12),
             FilledButton(
               onPressed: onAction,
               style: FilledButton.styleFrom(
-                backgroundColor: tone.fill(context),
-                foregroundColor: tone.ink(context),
+                backgroundColor: words.withValues(alpha: dark ? 0.09 : 0.16),
+                foregroundColor: words,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                minimumSize: const Size(0, 36),
+                minimumSize: const Size(0, 34),
                 shape: const StadiumBorder(),
                 textStyle: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
               child: Text(action),
             ),
-          ],
+          ] else
+            const SizedBox(width: 9),
         ],
+      ),
+    );
+    // A small pop as it comes up; the eye catches it, nothing keeps moving.
+    return Center(
+      heightFactor: 1,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: MediaQuery.disableAnimationsOf(context) ? 1 : 0.86, end: 1),
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutBack,
+        builder: (_, v, child) => Transform.scale(scale: v, child: child),
+        child: pill,
       ),
     );
   }

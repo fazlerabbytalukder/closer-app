@@ -1123,7 +1123,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   /// whole days, so say what it became instead of changing it quietly.
   void _sayWholeDays() {
     if (_remindClock || _remind % Countdown.minutesPerDay == 0) return;
-    showToast(context, 'All-day reminders are in whole days: ${_remindText(_effectiveRemind, hasTime: false)}');
+    showHint(context, 'All-day reminders are in whole days: ${_remindText(_effectiveRemind, hasTime: false)}');
   }
 
   Future<void> _pickCustomRemind() async {
@@ -1373,7 +1373,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
 
   void _add() {
     if (_title.text.trim().isEmpty) {
-      showToast(context, 'Give it a name first');
+      showHint(context, 'Give it a name first');
       _titleFocus.requestFocus();
     } else if (_inPast) {
       unawaited(_pickWhen());

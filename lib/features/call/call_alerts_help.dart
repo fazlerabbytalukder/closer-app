@@ -35,7 +35,7 @@ Future<bool> showCallAlertsHelp(BuildContext context, {CallAlertStatus? status})
   if (!(go ?? false)) return false;
   final opened = await CallAlerts.openFix(s);
   if (!opened && context.mounted) {
-    showToast(context, 'Open Settings › Notifications › Duosy › Incoming calls');
+    showHint(context, 'Open Settings › Notifications › Duosy › Incoming calls');
   }
   return opened;
 }

@@ -127,7 +127,7 @@ class AlwaysWithMeScreen extends ConsumerWidget {
                     if (await WidgetBridge.canPin()) {
                       await WidgetBridge.requestPin(WidgetReceivers.alwaysWithMe);
                     } else if (context.mounted) {
-                      showToast(context, 'Long-press your home screen → Widgets → Duosy → Always with me');
+                      showHint(context, 'Long-press your home screen → Widgets → Duosy → Always with me');
                     }
                   },
                 ),

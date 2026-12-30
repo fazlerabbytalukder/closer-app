@@ -490,7 +490,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
         ? DateTime(day.year, day.month, day.day, h, m)
         : instantIn(zone, day.year, day.month, day.day, h, m);
     if (!at.isAfter(now)) {
-      showToast(context, 'Pick a moment in the future');
+      showHint(context, 'Pick a moment in the future');
       return;
     }
     setState(() {
@@ -502,7 +502,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
   Future<void> _seal() async {
     final at = _unlockAt;
     if (at == null) {
-      showToast(context, 'Choose when it opens');
+      showHint(context, 'Choose when it opens');
       return;
     }
     setState(() => _busy = true);

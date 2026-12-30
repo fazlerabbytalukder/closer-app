@@ -249,7 +249,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                       style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                     ),
                     TextButton(
-                      onPressed: () => showToast(
+                      onPressed: () => showHint(
                         context,
                         backend.isSimulated ? 'Nothing to restore in demo mode' : 'Restoring purchases…',
                       ),
