@@ -5,6 +5,7 @@ import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
+import 'package:closer_app/features/chat/chat_message_menu.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:closer_app/features/chat/chat_style.dart';
 import 'package:flutter/services.dart';
@@ -366,17 +367,34 @@ void main() {
     await closeChat(tester);
   });
 
-  testWidgets('a "Message deleted" line can be taken away too, only for you', (tester) async {
+  testWidgets('a "Message deleted" line has nothing to tick, but can be held to remove it', (tester) async {
+    final now = DateTime.now();
     final backend = await openChat(
       tester,
-      messages: [ChatMessage(id: 'm1', senderId: me, createdAt: DateTime.now(), deletedAt: DateTime.now())],
+      messages: [
+        ChatMessage(id: 'm1', senderId: sam, createdAt: now.subtract(const Duration(minutes: 9)), deletedAt: now),
+        text('m2', sam, 'Dinner at eight?', 5),
+      ],
     );
-    await tester.longPress(find.text('🚫 Message deleted'));
+    final line = find.text('🚫 Message deleted');
+    await tester.longPress(find.text('Dinner at eight?'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete (1)'));
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
+    expect(find.byType(ChatSelectRow), findsOneWidget);
+    expect(tester.getTopLeft(line).dx, tester.getTopLeft(find.text('Dinner at eight?')).dx);
+    await tester.tap(line, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete (1)'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.longPress(line);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete messages'), findsNothing);
+    expect(find.text('Remove this line?'), findsOneWidget);
     expect(find.text('Delete for both of us'), findsNothing);
-    await tester.tap(find.text('Delete for me'));
+    await tester.tap(find.text('Remove for me'));
     await tester.pumpAndSettle();
     expect(backend.hidden, [('m1', true)]);
     await closeChat(tester);

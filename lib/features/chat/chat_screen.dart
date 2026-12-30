@@ -808,7 +808,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // again on its own.
     FocusManager.instance.primaryFocus?.unfocus();
     // Nothing left to do with it but take the line away.
-    if (m.isDeleted) return _startSelecting(m);
+    if (m.isDeleted) return unawaited(_deleteSelected([m], me));
     final current = me == null ? null : m.reactions[me];
     final canDownload = m.type == MessageType.photo && m.mediaPath != null;
     final action = await showChatMessageMenu(
@@ -867,7 +867,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   Future<void> _deleteSelected(List<ChatMessage> chosen, String? me) async {
     if (chosen.isEmpty) return;
     final many = chosen.length > 1;
-    final forBoth = chosen.every((m) => m.senderId == me && !m.isDeleted);
+    // Only its "Message deleted" line is left.
+    final gone = chosen.every((m) => m.isDeleted);
+    final forBoth = !gone && chosen.every((m) => m.senderId == me);
     final who = await showAppSheet<String>(
       context,
       builder: (ctx) => SingleChildScrollView(
@@ -876,7 +878,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              many ? 'Delete ${chosen.length} messages?' : 'Delete this message?',
+              many
+                  ? 'Delete ${chosen.length} messages?'
+                  : gone
+                  ? 'Remove this line?'
+                  : 'Delete this message?',
               textAlign: TextAlign.center,
               style: ctx.tt.titleMedium,
             ),
@@ -890,8 +896,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                   _SheetRow(
                     icon: AppIcons.delete,
                     tone: SoftTone.red,
-                    title: 'Delete for me',
-                    subtitle: '$_partnerName still has ${many ? 'them' : 'it'}',
+                    title: gone ? 'Remove for me' : 'Delete for me',
+                    subtitle: gone ? null : '$_partnerName still has ${many ? 'them' : 'it'}',
                     destructive: true,
                     onTap: () => Navigator.pop(ctx, 'me'),
                   ),
@@ -1007,7 +1013,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final chosen = [
       if (selected != null)
         for (final m in messages)
-          if (selected.contains(m.id)) m,
+          if (selected.contains(m.id) && !m.isDeleted) m,
     ];
     final partnerState = partnerUid == null ? null : states[partnerUid];
     final typing = partnerState?.isTyping(DateTime.now()) ?? false;
@@ -1258,6 +1264,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   Widget _selectable(ChatMessage m, Widget bubble) {
     final selected = _selected;
     if (selected == null) return bubble;
+    // Deleted already: nothing to tick, but in line with the rest.
+    if (m.isDeleted) {
+      return Padding(
+        padding: const EdgeInsets.only(left: ChatSelectRow.inset),
+        child: IgnorePointer(child: bubble),
+      );
+    }
     return ChatSelectRow(selected: selected.contains(m.id), onTap: () => _toggleSelected(m), child: bubble);
   }
 

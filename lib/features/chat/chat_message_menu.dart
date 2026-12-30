@@ -289,6 +289,9 @@ class _ReactionChoice extends StatelessWidget {
 class ChatSelectRow extends StatelessWidget {
   const ChatSelectRow({required this.selected, required this.onTap, required this.child, super.key});
 
+  /// What the circle takes at the side: 24 and its margins.
+  static const inset = 36.0;
+
   final bool selected;
   final VoidCallback onTap;
   final Widget child;
