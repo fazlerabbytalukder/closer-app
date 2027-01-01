@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -17,7 +18,6 @@ import 'package:closer_app/features/call/call_screen.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Opens your partner's profile (from their photo or name anywhere).
@@ -46,14 +46,10 @@ class PartnerProfileScreen extends ConsumerWidget {
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const PlainPageHeader(title: 'Profile', boxed: true),
+            PlainPageHeader(title: context.l10n.ppProfile, boxed: true),
             Expanded(
               child: pair == null && me != null
-                  ? const EmptyState(
-                      emoji: '💞',
-                      title: 'Not connected',
-                      body: 'Connect with your person to see their profile.',
-                    )
+                  ? EmptyState(emoji: '💞', title: context.l10n.ppNot, body: context.l10n.ppNotBody)
                   : const SkeletonPage(),
             ),
           ],
@@ -61,18 +57,18 @@ class PartnerProfileScreen extends ConsumerWidget {
       );
     }
     if (partner == null && partnerAsync.isLoading) {
-      return const Scaffold(
+      return Scaffold(
         body: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            PlainPageHeader(title: 'Profile', boxed: true),
-            Expanded(child: SkeletonPage()),
+            PlainPageHeader(title: context.l10n.ppProfile, boxed: true),
+            const Expanded(child: SkeletonPage()),
           ],
         ),
       );
     }
     final now = DateTime.now();
-    final shownName = ref.watch(partnerNameProvider);
+    final shownName = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final realName = (partner?.displayName.isNotEmpty ?? false) ? partner!.displayName : '';
     final nick = pair.nicknames[me.uid] ?? '';
     final myLabel = ref.watch(myLabelForPartnerProvider);
@@ -81,7 +77,7 @@ class PartnerProfileScreen extends ConsumerWidget {
     final status = partner?.status;
     final couple = pair.mode == PairMode.couple;
     final days = pair.daysTogether(now);
-    final tally = days == null ? null : DayTally(days, couple ? 'together' : 'as friends');
+    final tally = days == null ? null : DayTally(days, couple ? context.l10n.tallyTogether : context.l10n.tallyFriends);
     final photo = partner?.photoUrl;
     final top = MediaQuery.paddingOf(context).top;
     final since = days != null && pair.anniversary != null ? pair.anniversary! : pair.pairedAt;
@@ -112,14 +108,17 @@ class PartnerProfileScreen extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(width: 6),
-                          Text('Profile', style: context.tt.headlineSmall?.copyWith(color: Colors.white, fontSize: 24)),
+                          Text(
+                            context.l10n.ppProfile,
+                            style: context.tt.headlineSmall?.copyWith(color: Colors.white, fontSize: 24),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 10),
                       Center(
                         child: Semantics(
                           button: photo != null && photo.isNotEmpty,
-                          label: 'Profile photo',
+                          label: context.l10n.ppPhoto,
                           child: GestureDetector(
                             onTap: photo == null || photo.isEmpty ? null : () => _showPhoto(context, photo),
                             child: Container(
@@ -161,10 +160,14 @@ class PartnerProfileScreen extends ConsumerWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          if (myLabel != null) _GlassChip('${myLabel.emoji} Your ${myLabel.title.toLowerCase()}'),
-                          if (theirLabel != null) _GlassChip('Calls you their ${theirLabel.title.toLowerCase()}'),
+                          if (myLabel != null)
+                            _GlassChip(
+                              context.l10n.ppYour(myLabel.emoji, context.l10n.inside(myLabel.titleIn(context.l10n))),
+                            ),
+                          if (theirLabel != null)
+                            _GlassChip(context.l10n.ppCallsYou(context.l10n.inside(theirLabel.titleIn(context.l10n)))),
                           if (myLabel == null && theirLabel == null)
-                            _GlassChip(couple ? '💞 Couple' : '✨ Best friends'),
+                            _GlassChip(couple ? context.l10n.ppCoupleChip : context.l10n.ppFriendsChip),
                         ],
                       ),
                       const SizedBox(height: 22),
@@ -172,20 +175,22 @@ class PartnerProfileScreen extends ConsumerWidget {
                         children: [
                           _Action(
                             icon: AppIcons.chatBubble,
-                            label: 'Message',
+                            label: context.l10n.ppMessage,
                             tone: SoftTone.violet,
                             onTap: () => context.push('/chat'),
                           ),
                           if (AppConfig.callsEnabled)
                             _Action(
                               icon: AppIcons.call,
-                              label: 'Call',
+                              label: context.l10n.ppCall,
                               tone: SoftTone.mint,
                               onTap: () => CallScreen.start(context, ref),
                             ),
                           _Action(
                             icon: AppIcons.favorite,
-                            label: ref.watch(pairModeProvider) == PairMode.friends ? 'Send a snap' : 'Send love',
+                            label: ref.watch(pairModeProvider) == PairMode.friends
+                                ? context.l10n.ppSnap
+                                : context.l10n.ppLove,
                             tone: SoftTone.pink,
                             onTap: () => context.go('/compose'),
                           ),
@@ -201,7 +206,7 @@ class PartnerProfileScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _SectionTitle('How $shownName is'),
+                  _SectionTitle(context.l10n.ppHow(shownName)),
                   IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -212,8 +217,10 @@ class PartnerProfileScreen extends ConsumerWidget {
                             leading: mood == null
                                 ? const AppIcon(AppIcons.sentimentSatisfiedAltFilled)
                                 : Text(mood.emoji, style: const TextStyle(fontSize: 22)),
-                            title: mood == null ? 'No mood today' : mood.label,
-                            subtitle: mood == null ? 'Hasn’t set one yet' : 'Set ${timeAgo(mood.updatedAt, now)}',
+                            title: mood == null ? context.l10n.ppNoMood : context.l10n.mood(mood.label),
+                            subtitle: mood == null
+                                ? context.l10n.ppNotSet
+                                : context.l10n.ppSet(timeAgo(mood.updatedAt, now: now, l10n: context.l10n)),
                           ),
                         ),
                         if (partner != null) ...[
@@ -227,28 +234,36 @@ class PartnerProfileScreen extends ConsumerWidget {
                   ).animate().fadeIn(delay: 180.ms, duration: 450.ms),
                   if (status != null && status.text.isNotEmpty) ...[
                     const SizedBox(height: 12),
-                    _StatusCard(text: status.text, when: timeAgo(status.updatedAt, now)),
+                    _StatusCard(
+                      text: context.l10n.content(status.text),
+                      when: timeAgo(status.updatedAt, now: now, l10n: context.l10n),
+                    ),
                   ],
-                  const _SectionTitle('You two'),
+                  _SectionTitle(context.l10n.ppYouTwo),
                   _TogetherCard(
-                    big: tally?.big,
-                    title: tally?.words ?? 'Connected on Duosy',
-                    since: 'Since ${DateFormat('d MMMM yyyy').format(since)}',
+                    big: tally?.bigIn(context.l10n),
+                    title: tally?.wordsIn(context.l10n) ?? context.l10n.inConnected,
+                    since: context.l10n.ppSince(context.l10n.date('d MMMM yyyy').format(since)),
                     pills: [
                       (
                         AppIcons.localFireDepartment,
-                        '${pair.streak.count} day streak · ${pair.streak.best > pair.streak.count ? 'best ${pair.streak.best}' : 'your best yet'}',
+                        pair.streak.best > pair.streak.count
+                            ? context.l10n.ppStreakBest(
+                                context.l10n.digits(pair.streak.count),
+                                context.l10n.digits(pair.streak.best),
+                              )
+                            : context.l10n.ppStreakYet(context.l10n.digits(pair.streak.count)),
                       ),
                       if (pair.lastMetAt case final met?)
-                        (AppIcons.people, 'Last together ${DateFormat('d MMM yyyy').format(met)}'),
+                        (AppIcons.people, context.l10n.ppLast(context.l10n.date('d MMM yyyy').format(met))),
                     ],
                   ).animate().fadeIn(delay: 240.ms, duration: 450.ms).slideY(begin: 0.06, end: 0),
                   const SizedBox(height: 16),
                   _TintRow(
                     icon: AppIcons.edit,
                     tone: SoftTone.violet,
-                    title: 'Nickname & what you call each other',
-                    subtitle: 'In relationship settings',
+                    title: context.l10n.ppNick,
+                    subtitle: context.l10n.ppInSettings,
                     onTap: () => context.push('/relationship'),
                   ),
                 ],
@@ -476,18 +491,21 @@ class _TheirTime extends StatelessWidget {
     final diffMin = (theirs.difference(mine).inMinutes / 15).round() * 15;
     final String subtitle;
     if (diffMin == 0) {
-      subtitle = 'Same time as you';
+      subtitle = context.l10n.ppSameTime;
     } else {
       final h = diffMin.abs() ~/ 60;
       final m = diffMin.abs() % 60;
-      final span = [if (h > 0) '$h h', if (m > 0) '$m min'].join(' ');
-      subtitle = '$span ${diffMin > 0 ? 'ahead of' : 'behind'} you';
+      final span = [
+        if (h > 0) context.l10n.ppH(context.l10n.digits(h)),
+        if (m > 0) context.l10n.ppMin(context.l10n.digits(m)),
+      ].join(' ');
+      subtitle = diffMin > 0 ? context.l10n.ppAhead(span) : context.l10n.ppBehind(span);
     }
     final night = theirs.hour >= 22 || theirs.hour < 7;
     return _InfoTile(
       tone: night ? SoftTone.violet : SoftTone.blue,
       leading: AppIcon(night ? AppIcons.bedtime : AppIcons.schedule),
-      title: 'It’s ${clockTime(theirs)} there',
+      title: context.l10n.ppIts(clockTime(theirs, context.l10n)),
       subtitle: subtitle,
     );
   }
@@ -520,7 +538,7 @@ class _StatusCard extends StatelessWidget {
               children: [
                 Text('“$text”', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.3)),
                 const SizedBox(height: 2),
-                Text('Status · $when', style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
+                Text(context.l10n.ppStatus(when), style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
               ],
             ),
           ),

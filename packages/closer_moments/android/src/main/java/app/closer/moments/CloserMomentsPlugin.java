@@ -29,6 +29,7 @@ public class CloserMomentsPlugin implements FlutterPlugin, ActivityAware, Method
     @Override
     public void onAttachedToEngine(@NonNull FlutterPluginBinding binding) {
         context = binding.getApplicationContext();
+        Words.load(context);
         channel = new MethodChannel(binding.getBinaryMessenger(), "closer_moments");
         channel.setMethodCallHandler(this);
     }
@@ -85,6 +86,13 @@ public class CloserMomentsPlugin implements FlutterPlugin, ActivityAware, Method
                         for (Map<String, Object> m : list) events.add(new AlarmStore.Alarm(new JSONObject(m)));
                     }
                     Alarms.set(context, events);
+                    result.success(null);
+                    break;
+                }
+                case "setWords": {
+                    Map<String, String> words = call.argument("words");
+                    String language = call.argument("language");
+                    if (words != null && language != null) Words.save(context, language, words);
                     result.success(null);
                     break;
                 }

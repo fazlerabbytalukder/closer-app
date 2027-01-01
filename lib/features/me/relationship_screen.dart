@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -11,7 +12,6 @@ import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Settings → Relationship: type (couple / best friends), what you call
@@ -62,28 +62,28 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
   Future<void> _changeMode(Pair pair, PairMode mode, String partnerName) async {
     if (mode == pair.mode) return;
     final toCouple = mode == PairMode.couple;
+    final l10n = context.l10n;
     final yes = await confirm(
       context,
-      title: toCouple ? 'Switch to couple?' : 'Switch to best friends?',
-      body:
-          'This changes it for both of you: colours, question packs and how the app talks about you two. '
-          '$partnerName will see the change too.',
-      ok: 'Switch',
+      title: toCouple ? context.l10n.relToCouple : context.l10n.relToFriends,
+      body: context.l10n.relSwitchBody(partnerName),
+      ok: context.l10n.relSwitch,
     );
     if (!yes) return;
-    await _update(mode: mode, done: toCouple ? 'You’re a couple now 💑' : 'You’re best friends now 👯');
+    await _update(mode: mode, done: toCouple ? l10n.relNowCouple : l10n.relNowFriends);
   }
 
   Future<void> _pickDate(Pair pair) async {
+    final l10n = context.l10n;
     final now = DateTime.now();
     final d = await showDatePicker(
       context: context,
       initialDate: pair.anniversary ?? pair.pairedAt,
       firstDate: DateTime(1950),
       lastDate: now,
-      helpText: pair.mode == PairMode.couple ? 'Together since' : 'Friends since',
+      helpText: pair.mode == PairMode.couple ? context.l10n.relTogetherSince : context.l10n.relFriendsSince,
     );
-    if (d != null) await _update(anniversary: d, done: 'Date saved');
+    if (d != null) await _update(anniversary: d, done: l10n.relDateSaved);
   }
 
   Future<void> _addAnniversaryCountdown(Pair pair) async {
@@ -97,7 +97,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
           .saveCountdown(
             Countdown(
               id: '',
-              title: couple ? 'Our anniversary' : 'Our friendiversary',
+              title: couple ? context.l10n.relAnniversary : context.l10n.relFriendiversary,
               date: a,
               emoji: couple ? '💑' : '👯',
               repeatsYearly: true,
@@ -105,7 +105,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
             ),
           ),
     );
-    if (ok && mounted) showToast(context, 'Added to your countdowns 📅');
+    if (ok && mounted) showToast(context, context.l10n.relAdded);
   }
 
   @override
@@ -116,9 +116,9 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
     final myLabel = ref.watch(myLabelForPartnerProvider);
     final theirLabel = ref.watch(partnerLabelForMeProvider);
     if (pair == null || me == null) {
-      return const HeaderPage(title: 'Relationship', body: SkeletonPage());
+      return HeaderPage(title: context.l10n.relTitle, body: const SkeletonPage());
     }
-    final realName = (partner?.displayName.isNotEmpty ?? false) ? partner!.displayName : 'your person';
+    final realName = (partner?.displayName.isNotEmpty ?? false) ? partner!.displayName : context.l10n.unknownPartner;
     final nick = pair.nicknames[me.uid] ?? '';
     if (!_nickLoaded) {
       _nick.text = nick;
@@ -145,7 +145,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
           children: [
             // ------------------------------------------------------ header
             VioletPageHeader(
-              title: 'Relationship',
+              title: context.l10n.relTitle,
               child: Container(
                 padding: const EdgeInsets.fromLTRB(16, 20, 16, 18),
                 decoration: BoxDecoration(
@@ -164,7 +164,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                       ring: context.cc.card,
                     ),
                     const SizedBox(height: 12),
-                    Text('You & $shownName', style: context.tt.titleLarge?.copyWith(fontSize: 24)),
+                    Text(context.l10n.relYouAnd(shownName), style: context.tt.titleLarge?.copyWith(fontSize: 24)),
                     const SizedBox(height: 4),
                     // The icon is part of the line: it stays by the first word when
                     // the line wraps.
@@ -184,13 +184,18 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                           ),
                           TextSpan(
                             text: [
-                              if (myLabel != null) myLabel.title else if (couple) 'Couple' else 'Best friends',
-                              if (days == 0)
-                                '${couple ? 'together' : 'friends'} since today'
-                              else if (days != null)
-                                '${couple ? 'together' : 'friends'} for $days day${days == 1 ? '' : 's'}'
+                              if (myLabel != null)
+                                myLabel.titleIn(context.l10n)
+                              else if (couple)
+                                context.l10n.relCouple
                               else
-                                'connected ${DateFormat('d MMM yyyy').format(pair.pairedAt)}',
+                                context.l10n.relBestFriends,
+                              if (days == 0)
+                                context.l10n.relSinceToday(couple ? 'couple' : 'friends')
+                              else if (days != null)
+                                context.l10n.relForDays(couple ? 'couple' : 'friends', days)
+                              else
+                                context.l10n.relConnected(context.l10n.date('d MMM yyyy').format(pair.pairedAt)),
                             ].join(' · '),
                           ),
                         ],
@@ -208,14 +213,14 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   // ------------------------------------------------- type
-                  const PageSectionTitle('Relationship type'),
+                  PageSectionTitle(context.l10n.relType),
                   Row(
                     children: [
                       Expanded(
                         child: _TypeTile(
                           icon: AppIcons.favorite,
                           tone: SoftTone.violet,
-                          title: 'Couple',
+                          title: context.l10n.relCouple,
                           selected: couple,
                           onTap: () => _changeMode(pair, PairMode.couple, realName),
                         ),
@@ -225,7 +230,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                         child: _TypeTile(
                           icon: AppIcons.people,
                           tone: SoftTone.mint,
-                          title: 'Best friends',
+                          title: context.l10n.relBestFriends,
                           selected: !couple,
                           onTap: () => _changeMode(pair, PairMode.friends, realName),
                         ),
@@ -233,50 +238,52 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                     ],
                   ),
                   const SizedBox(height: Space.s),
-                  _Hint(
-                    'Shared with $realName. It sets the colours, the question packs and how Duosy talks about you two.',
-                  ),
+                  _Hint(context.l10n.relShared(realName)),
 
                   // ------------------------------------------------- labels
-                  PageSectionTitle('$realName is my…'),
+                  PageSectionTitle(context.l10n.relIsMy(realName)),
                   _LabelChips(
                     mode: pair.mode,
                     selected: myLabel?.id,
                     onSelected: (id) {
-                      if (id != myLabel?.id) unawaited(_update(label: id, done: 'Saved'));
+                      if (id != myLabel?.id) unawaited(_update(label: id, done: context.l10n.chatSaved));
                     },
                   ),
                   const SizedBox(height: Space.s),
                   _Hint(
                     theirLabel == null
-                        ? '$realName hasn’t picked what you are to them yet.'
-                        : '$realName calls you their ${theirLabel.title.toLowerCase()} ${theirLabel.emoji}',
+                        ? context.l10n.relNotPicked(realName)
+                        : context.l10n.relCallsYou(
+                            realName,
+                            context.l10n.inside(theirLabel.titleIn(context.l10n)),
+                            theirLabel.emoji,
+                          ),
                   ),
 
                   // ----------------------------------------------- nickname
-                  const PageSectionTitle('Nickname'),
+                  PageSectionTitle(context.l10n.relNickname),
                   TextField(
                     controller: _nick,
                     maxLength: 24,
                     textCapitalization: TextCapitalization.words,
                     decoration: softFieldDecoration(
                       context,
-                      hint: 'Their nickname',
+                      hint: context.l10n.relTheirNick,
                       max: 24,
                       length: _nick.text.length,
                       clear: nick.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: 'Remove nickname',
+                              tooltip: context.l10n.relRemoveNick,
                               icon: const AppIcon(AppIcons.close),
                               onPressed: () {
                                 _nick.clear();
-                                unawaited(_update(nickname: '', done: 'Nickname removed'));
+                                unawaited(_update(nickname: '', done: context.l10n.relNickRemoved));
                               },
                             ),
                     ),
                     onChanged: (_) => setState(() {}),
-                    onSubmitted: (v) => _update(nickname: v, done: 'Nickname saved'),
+                    onSubmitted: (v) => _update(nickname: v, done: context.l10n.relNickSaved),
                   ),
                   if (_nick.text.trim() != nick)
                     Padding(
@@ -286,17 +293,17 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                         child: FilledButton(
                           onPressed: () {
                             FocusScope.of(context).unfocus();
-                            unawaited(_update(nickname: _nick.text, done: 'Nickname saved'));
+                            unawaited(_update(nickname: _nick.text, done: context.l10n.relNickSaved));
                           },
-                          child: const Text('Save nickname'),
+                          child: Text(context.l10n.relSaveNick),
                         ),
                       ),
                     ),
                   const SizedBox(height: Space.s),
-                  const _Hint('Only you see it. It replaces their name in your app and on your widget.'),
+                  _Hint(context.l10n.relOnlyYou),
 
                   // ------------------------------------------- anniversary
-                  PageSectionTitle(couple ? 'Together since' : 'Friends since'),
+                  PageSectionTitle(couple ? context.l10n.relTogetherSince : context.l10n.relFriendsSince),
                   _ToneCard(
                     tone: SoftTone.mint,
                     onTap: () => _pickDate(pair),
@@ -307,16 +314,16 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                         Expanded(
                           child: Text(
                             pair.anniversary == null
-                                ? 'Add the date you got together'
-                                : DateFormat('EEEE d MMMM yyyy').format(pair.anniversary!),
+                                ? context.l10n.relAddDate
+                                : context.l10n.date('EEEE d MMMM yyyy').format(pair.anniversary!),
                             style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
                         if (pair.anniversary != null)
                           IconButton(
-                            tooltip: 'Remove date',
+                            tooltip: context.l10n.relRemoveDate,
                             icon: const AppIcon(AppIcons.close),
-                            onPressed: () => _update(clearAnniversary: true, done: 'Date removed'),
+                            onPressed: () => _update(clearAnniversary: true, done: context.l10n.relDateRemoved),
                           )
                         else
                           const Padding(
@@ -329,28 +336,25 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                   if (pair.anniversary != null && !hasAnnivCountdown) ...[
                     const SizedBox(height: Space.s),
                     CloserButton(
-                      label: couple ? 'Count down to our anniversary' : 'Count down to our friendiversary',
+                      label: couple ? context.l10n.relCountAnn : context.l10n.relCountFr,
                       icon: AppIcons.eventRepeat,
                       kind: CloserButtonKind.secondary,
                       onPressed: () => _addAnniversaryCountdown(pair),
                     ),
                   ],
                   const SizedBox(height: Space.s),
-                  _Hint('Connected in Duosy on ${DateFormat('d MMMM yyyy').format(pair.pairedAt)}.'),
+                  _Hint(context.l10n.relConnectedOn(context.l10n.date('d MMMM yyyy').format(pair.pairedAt))),
 
                   // ---------------------------------------------- unpair
-                  const PageSectionTitle('Connection'),
+                  PageSectionTitle(context.l10n.relConnection),
                   _ToneCard(
                     tone: SoftTone.red,
                     onTap: () async {
                       final yes = await confirm(
                         context,
-                        title: 'Unpair from $realName?',
-                        body:
-                            'Your shared memories, questions, countdowns and plant are deleted after 7 days. '
-                            'Until then you can both still export them, or pair again with each other to keep everything. '
-                            '$realName will be notified.',
-                        ok: 'Unpair',
+                        title: context.l10n.relUnpairQ(realName),
+                        body: context.l10n.relUnpairBody(realName),
+                        ok: context.l10n.relUnpair,
                         destructive: true,
                       );
                       if (!yes || !context.mounted) return;
@@ -366,7 +370,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Unpair from $realName',
+                                context.l10n.relUnpairFrom(realName),
                                 style: context.tt.titleSmall?.copyWith(
                                   color: SoftTone.red.icon,
                                   fontWeight: FontWeight.w700,
@@ -374,7 +378,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Deletes your shared memories, questions, countdowns and plant',
+                                context.l10n.relUnpairWhat,
                                 style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                               ),
                             ],
@@ -445,7 +449,7 @@ class _LabelChips extends StatelessWidget {
       children: [
         for (final (i, l) in RelationLabel.forMode(mode).indexed)
           _LabelPill(
-            label: '${l.emoji} ${l.title}',
+            label: '${l.emoji} ${l.titleIn(context.l10n)}',
             tone: _tones[i % _tones.length],
             selected: selected == l.id,
             onTap: () => onSelected(l.id),

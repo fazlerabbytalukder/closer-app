@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -46,7 +47,7 @@ class WishlistScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(wishesProvider).hasValue) return const SkeletonScaffold(title: 'Wishlist');
+    if (!ref.watch(wishesProvider).hasValue) return SkeletonScaffold(title: context.l10n.wishTitle);
     // An empty list has the button on its card.
     final empty = ref.watch(wishesProvider).requireValue.every((w) => w.isGift);
     final bottomInset = MediaQuery.paddingOf(context).bottom;
@@ -55,11 +56,11 @@ class WishlistScreen extends ConsumerWidget {
       child: Scaffold(
         body: Stack(
           children: [
-            const Column(
+            Column(
               children: [
-                PlainPageHeader(title: 'Wishlist', titleSize: 22),
-                Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 6), child: _TabSwitch()),
-                Expanded(child: TabBarView(children: [_Together(), _Gifts()])),
+                PlainPageHeader(title: context.l10n.wishTitle, titleSize: 22),
+                const Padding(padding: EdgeInsets.fromLTRB(20, 4, 20, 6), child: _TabSwitch()),
+                const Expanded(child: TabBarView(children: [_Together(), _Gifts()])),
               ],
             ),
             Positioned(
@@ -115,7 +116,10 @@ class _TabSwitch extends StatelessWidget {
         overlayColor: const WidgetStatePropertyAll(Colors.transparent),
         splashFactory: NoSplash.splashFactory,
         labelPadding: const EdgeInsets.symmetric(horizontal: 10),
-        tabs: const [_TabLabel(AppIcons.favoriteFilled, 'Together'), _TabLabel(AppIcons.cardGiftcard, 'Gifts')],
+        tabs: [
+          _TabLabel(AppIcons.favoriteFilled, context.l10n.wishTogether),
+          _TabLabel(AppIcons.cardGiftcard, context.l10n.wishGifts),
+        ],
       ),
     );
   }
@@ -173,11 +177,15 @@ class _TogetherState extends ConsumerState<_Together> {
               clipBehavior: Clip.none,
               padding: const EdgeInsets.symmetric(horizontal: 20),
               children: [
-                _FilterPill(label: 'All', selected: _filter == null, onTap: () => setState(() => _filter = null)),
+                _FilterPill(
+                  label: context.l10n.commonAll,
+                  selected: _filter == null,
+                  onTap: () => setState(() => _filter = null),
+                ),
                 for (final c in categories)
                   _FilterPill(
                     emoji: c.emojiFor(mode),
-                    label: c.labelFor(mode),
+                    label: context.l10n.content(c.labelFor(mode)),
                     tone: _toneOf(c),
                     selected: _filter == c,
                     onTap: () => setState(() => _filter = c),
@@ -202,15 +210,17 @@ class _TogetherState extends ConsumerState<_Together> {
                 const _EmptyTogether()
               else ...[
                 _SectionTitle(
-                  _filter == null ? 'Ideas to try' : '${_filter!.emoji} ${_filter!.label}',
+                  _filter == null
+                      ? context.l10n.wishIdeas
+                      : '${_filter!.emoji} ${context.l10n.content(_filter!.label)}',
                   count: open.length,
                 ),
                 if (open.isEmpty)
                   _NoteCard(
                     emoji: done.isEmpty ? '💭' : '🎉',
                     tone: done.isEmpty ? SoftTone.violet : SoftTone.mint,
-                    title: done.isEmpty ? 'Nothing here yet' : 'All done here',
-                    body: done.isEmpty ? 'Add one with the button below' : 'You did everything on this list together',
+                    title: done.isEmpty ? context.l10n.wishNothing : context.l10n.commonAllDoneHere,
+                    body: done.isEmpty ? context.l10n.wishAddBelow : context.l10n.wishAllDone,
                   ),
                 for (final w in open) _WishCard(wish: w, showCategory: _filter == null),
                 if (done.isNotEmpty) ...[
@@ -242,7 +252,7 @@ class _Gifts extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final gifts = (ref.watch(wishesProvider).value ?? const <Wish>[]).where((w) => w.isGift).toList();
     final theirs = gifts.where((w) => w.ownerUid != me).toList();
     final mine = gifts.where((w) => w.ownerUid == me).toList();
@@ -250,23 +260,18 @@ class _Gifts extends ConsumerWidget {
       padding: EdgeInsets.fromLTRB(20, 12, 20, MediaQuery.paddingOf(context).bottom + 100),
       children: [
         _SecretCard(name: name),
-        _SectionTitle('$name wishes for', count: theirs.length),
+        _SectionTitle(context.l10n.wishTheirs(name), count: theirs.length),
         if (theirs.isEmpty)
-          const _NoteCard(
-            emoji: '🤫',
-            tone: SoftTone.pink,
-            title: 'Nothing yet',
-            body: 'Drop a hint that this list exists 😉',
-          )
+          _NoteCard(emoji: '🤫', tone: SoftTone.pink, title: context.l10n.replyNothing, body: context.l10n.wishHint)
         else
           for (final w in theirs) _WishCard(wish: w, claimable: true),
-        _SectionTitle('You wish for', count: mine.length),
+        _SectionTitle(context.l10n.wishYours, count: mine.length),
         if (mine.isEmpty)
           _NoteCard(
             emoji: '🎁',
             tone: SoftTone.pink,
-            title: 'Add things you’d love to get',
-            body: 'Only you can edit them. $name sees the list.',
+            title: context.l10n.wishAddLove,
+            body: context.l10n.wishOnlyYou(name),
             onTap: () => context.push('/wishlist/edit?category=gift'),
           )
         else
@@ -366,12 +371,17 @@ class _SummaryCard extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            open == 0 ? 'All dreams done!' : '$open idea${open == 1 ? '' : 's'} to try',
+                            open == 0 ? context.l10n.wishDreamsDone : context.l10n.wishToTry(open),
                             style: context.tt.headlineSmall?.copyWith(fontSize: 24, color: Colors.white, height: 1.15),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            done == 0 ? 'Pick one and make it happen 💫' : '$done done together so far ${ref.watch(pairModeProvider).emoji}',
+                            done == 0
+                                ? context.l10n.wishPick
+                                : context.l10n.wishDoneSoFar(
+                                    context.l10n.digits(done),
+                                    ref.watch(pairModeProvider).emoji,
+                                  ),
                             style: context.tt.bodySmall?.copyWith(fontSize: 13, color: white, height: 1.35),
                           ),
                         ],
@@ -445,10 +455,13 @@ class _SecretCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Secret gift list 🤫', style: context.tt.titleLarge?.copyWith(fontSize: 19, color: Brand.ink)),
+                    Text(
+                      context.l10n.wishSecretTitle,
+                      style: context.tt.titleLarge?.copyWith(fontSize: 19, color: Brand.ink),
+                    ),
                     const SizedBox(height: 4),
                     Text(
-                      '$name can secretly mark a gift as “I’ll get this”. You’ll never see which ones.',
+                      context.l10n.wishSecretBody(name),
                       style: context.tt.bodyMedium?.copyWith(fontSize: 13, height: 1.45, color: Brand.ink),
                     ),
                   ],
@@ -489,7 +502,7 @@ class _SectionTitle extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
               decoration: ShapeDecoration(color: SoftTone.violet.fill(context), shape: const StadiumBorder()),
               child: Text(
-                '$count',
+                context.l10n.digits(count),
                 style: context.tt.labelMedium?.copyWith(color: _isDark(context) ? Colors.white : Brand.royal),
               ),
             ),
@@ -606,23 +619,25 @@ class _EmptyTogether extends ConsumerWidget {
               child: const Text('🌠', style: TextStyle(fontSize: 42)),
             ).animate().scale(begin: const Offset(0.8, 0.8), duration: 400.ms, curve: Curves.easeOutBack),
             const SizedBox(height: 18),
-            Text('Dream up things to do', style: context.tt.headlineSmall?.copyWith(fontSize: 22)),
+            Text(context.l10n.wishDream, style: context.tt.headlineSmall?.copyWith(fontSize: 22)),
             const SizedBox(height: 6),
             Text(
-              'Restaurants to try, places to go, ${mode == PairMode.friends ? 'hangout' : 'date'} ideas, experiences. '
-              'Add them here and tick them off together.',
+              context.l10n.wishDreamBody(mode == PairMode.friends ? 'hangout' : 'date'),
               textAlign: TextAlign.center,
               style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.4),
             ),
             const SizedBox(height: 18),
             PillButton(
-              label: 'Add a wish',
+              label: context.l10n.wishAdd,
               icon: AppIcons.add,
               height: 52,
               onPressed: () => context.push('/wishlist/edit'),
             ),
             const SizedBox(height: 18),
-            Text('Or start with…', style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cc.muted)),
+            Text(
+              context.l10n.wishOrStart,
+              style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cc.muted),
+            ),
             const SizedBox(height: 10),
             Wrap(
               alignment: WrapAlignment.center,
@@ -634,7 +649,7 @@ class _EmptyTogether extends ConsumerWidget {
                     height: 40,
                     child: _FilterPill(
                       emoji: c.emojiFor(mode),
-                      label: c.labelFor(mode),
+                      label: context.l10n.content(c.labelFor(mode)),
                       tone: _toneOf(c),
                       selected: false,
                       onTap: () => context.push('/wishlist/edit?category=${c.name}'),
@@ -673,7 +688,12 @@ class _DoneToggle extends StatelessWidget {
             children: [
               AppIcon(AppIcons.checkCircleFilled, size: 18, color: SoftTone.mint.ink(context)),
               const SizedBox(width: 6),
-              Text('Done together ($count)', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: fg)),
+              Flexible(
+                child: Text(
+                  context.l10n.wishDoneTogether(context.l10n.digits(count)),
+                  style: context.tt.labelLarge?.copyWith(fontSize: 15, color: fg),
+                ),
+              ),
               const SizedBox(width: 2),
               AnimatedRotation(
                 turns: open ? 0.5 : 0,
@@ -760,9 +780,11 @@ class _WishCard extends ConsumerWidget {
                         runSpacing: 6,
                         children: [
                           if (showCategory)
-                            _MetaChip(label: '${w.category.emojiFor(mode)} ${w.category.labelFor(mode)}', tone: tone),
-                          if (w.price.isNotEmpty)
-                            _MetaChip(icon: AppIcons.sell, label: w.price, tone: SoftTone.yellow),
+                            _MetaChip(
+                              label: '${w.category.emojiFor(mode)} ${context.l10n.content(w.category.labelFor(mode))}',
+                              tone: tone,
+                            ),
+                          if (w.price.isNotEmpty) _MetaChip(icon: AppIcons.sell, label: w.price, tone: SoftTone.yellow),
                         ],
                       ),
                     ],
@@ -774,7 +796,7 @@ class _WishCard extends ConsumerWidget {
                         if (claimable)
                           _ActionPill(
                             icon: claimed ? AppIcons.check : AppIcons.cardGiftcard,
-                            label: claimed ? 'You’re getting this 🤫' : 'I’ll get this',
+                            label: claimed ? context.l10n.wishClaimed : context.l10n.wishClaim,
                             tone: SoftTone.pink,
                             solid: claimed ? _giftPink : null,
                             onTap: () async {
@@ -788,7 +810,9 @@ class _WishCard extends ConsumerWidget {
                         else
                           _ActionPill(
                             icon: done ? AppIcons.checkCircleFilled : AppIcons.check,
-                            label: done ? (w.isGift ? 'Got it 🎉' : 'Done ✓') : (w.isGift ? 'I got it' : 'We did it!'),
+                            label: done
+                                ? (w.isGift ? context.l10n.wishGot : context.l10n.wishDone)
+                                : (w.isGift ? context.l10n.wishIGot : context.l10n.wishWeDid),
                             tone: SoftTone.mint,
                             solid: done ? SoftTone.mint.icon : null,
                             onTap: () async {
@@ -799,7 +823,7 @@ class _WishCard extends ConsumerWidget {
                         if (w.url.isNotEmpty)
                           _ActionPill(
                             icon: AppIcons.openInNew,
-                            label: 'Open link',
+                            label: context.l10n.commonOpenLink,
                             tone: SoftTone.violet,
                             onTap: () => _openLink(w.url),
                           ),
@@ -878,7 +902,9 @@ class _ActionPill extends StatelessWidget {
               children: [
                 AppIcon(icon, size: 16, color: fg),
                 const SizedBox(width: 5),
-                Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: fg)),
+                Flexible(
+                  child: Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: fg)),
+                ),
               ],
             ),
           ),
@@ -929,7 +955,7 @@ class _AddWishButton extends StatelessWidget {
                   AppIcon(gifts ? AppIcons.cardGiftcard : AppIcons.add, size: 20, color: Colors.white),
                   const SizedBox(width: 8),
                   Text(
-                    gifts ? 'Add a gift wish' : 'Add a wish',
+                    gifts ? context.l10n.wishAddGift : context.l10n.wishAdd,
                     style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white),
                   ),
                 ],
@@ -1034,9 +1060,9 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
   Future<void> _delete(Wish e) async {
     final yes = await confirm(
       context,
-      title: 'Delete this wish?',
-      body: 'It’s removed for both of you.',
-      ok: 'Delete',
+      title: context.l10n.wishDeleteTitle,
+      body: context.l10n.commonRemovedBoth,
+      ok: context.l10n.chatDelete,
       destructive: true,
     );
     if (!yes || !mounted) return;
@@ -1058,16 +1084,18 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
 
     return DiscardGuard(
       isDirty: () => _dirty,
-      what: 'your changes',
+      what: DiscardWhat.changes,
       child: Scaffold(
         body: Column(
           children: [
             PlainPageHeader(
-              title: e == null ? (gift ? 'New gift wish' : 'New wish') : (readOnly ? 'Gift idea' : 'Edit wish'),
+              title: e == null
+                  ? (gift ? context.l10n.wishNewGift : context.l10n.wishNew)
+                  : (readOnly ? context.l10n.wishGiftIdea : context.l10n.wishEdit),
               titleSize: 22,
               actions: [
                 if (e != null && !readOnly)
-                  CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: () => _delete(e)),
+                  CircleIconButton(icon: AppIcons.delete, tooltip: context.l10n.chatDelete, onTap: () => _delete(e)),
               ],
             ),
             Expanded(
@@ -1118,7 +1146,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
     if (e.url.isNotEmpty) ...[
       const SizedBox(height: 16),
       PillButton(
-        label: 'Open link',
+        label: context.l10n.commonOpenLink,
         icon: AppIcons.openInNew,
         height: 52,
         glow: false,
@@ -1130,7 +1158,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
   ];
 
   List<Widget> _form(Iterable<WishCategory> categories, PairMode mode, bool gift) => [
-    Text('What kind?', style: context.tt.titleSmall),
+    Text(context.l10n.wishKind, style: context.tt.titleSmall),
     const SizedBox(height: 10),
     Wrap(
       spacing: 8,
@@ -1139,7 +1167,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
         for (final c in categories)
           _KindChip(
             emoji: c.emojiFor(mode),
-            label: c == WishCategory.gift ? 'Gift for me' : c.labelFor(mode),
+            label: c == WishCategory.gift ? context.l10n.wishGiftForMe : context.l10n.content(c.labelFor(mode)),
             tone: _toneOf(c),
             selected: _category == c,
             onTap: () => setState(() => _category = c),
@@ -1151,19 +1179,19 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
       _NoteCard(
         emoji: '🤫',
         tone: SoftTone.pink,
-        title: 'Only you can edit it',
-        body: '${ref.watch(partnerNameProvider)} can secretly say “I’ll get this”.',
+        title: context.l10n.wishOnlyYouTitle,
+        body: context.l10n.wishCanSay(context.l10n.partnerName(ref.watch(partnerNameProvider))),
       ),
     ],
     const SizedBox(height: 18),
     _SoftField(
       controller: _title,
       hint: switch (_category) {
-        WishCategory.gift => 'What would you love to get?',
-        WishCategory.restaurant => 'Which restaurant?',
-        WishCategory.travel => 'Where to?',
-        WishCategory.date => _category.labelFor(mode),
-        _ => 'What is it?',
+        WishCategory.gift => context.l10n.wishWhatGift,
+        WishCategory.restaurant => context.l10n.wishWhichRestaurant,
+        WishCategory.travel => context.l10n.wishWhereTo,
+        WishCategory.date => context.l10n.content(_category.labelFor(mode)),
+        _ => context.l10n.wishWhatIsIt,
       },
       max: Wish.maxTitle,
       radius: 27,
@@ -1172,7 +1200,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
     const SizedBox(height: 8),
     _SoftField(
       controller: _note,
-      hint: 'Notes (size, colour, why…)',
+      hint: context.l10n.wishNotes,
       max: Wish.maxNote,
       radius: 22,
       minLines: 2,
@@ -1181,7 +1209,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
     const SizedBox(height: 8),
     _SoftField(
       controller: _url,
-      hint: 'Link (optional)',
+      hint: context.l10n.wishLink,
       icon: AppIcons.link,
       max: Wish.maxUrl,
       radius: 27,
@@ -1189,7 +1217,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
       capitalize: false,
     ),
     const SizedBox(height: 8),
-    _SoftField(controller: _price, hint: 'Price (optional)', icon: AppIcons.sell, max: Wish.maxPrice, radius: 27),
+    _SoftField(controller: _price, hint: context.l10n.wishPrice, icon: AppIcons.sell, max: Wish.maxPrice, radius: 27),
     const SizedBox(height: 10),
     if (_newPhoto != null || _storedPhoto == null || _removePhoto)
       PhotoField(path: _newPhoto, onChanged: (p) => setState(() => _newPhoto = p))
@@ -1203,7 +1231,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
               right: 8,
               child: CircleIconButton(
                 icon: AppIcons.close,
-                tooltip: 'Remove photo',
+                tooltip: context.l10n.sendRemovePhoto,
                 onTap: () => setState(() => _removePhoto = true),
               ),
             ),
@@ -1212,7 +1240,7 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
       ),
     const SizedBox(height: 18),
     PillButton(
-      label: _existing == null ? 'Add to wishlist' : 'Save',
+      label: _existing == null ? context.l10n.wishAddTo : context.l10n.chatSave,
       icon: _existing == null ? (gift ? AppIcons.cardGiftcard : AppIcons.autoAwesomeFilled) : null,
       color: gift ? _giftPink : Brand.royal,
       loading: _busy,
@@ -1371,7 +1399,7 @@ class _SoftField extends StatelessWidget {
           child: ValueListenableBuilder(
             valueListenable: controller,
             builder: (context, value, _) => Text(
-              '${value.text.characters.length}/$max',
+              '${context.l10n.digits(value.text.characters.length)}/${context.l10n.digits(max)}',
               textAlign: TextAlign.right,
               style: context.tt.labelSmall?.copyWith(color: muted),
             ),

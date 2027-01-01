@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/plant_art.dart';
@@ -62,7 +63,7 @@ class _PhotoWide extends ConsumerWidget {
     final p = paletteFor(themeId, WidgetTile.photo);
     final me = ref.watch(authUidProvider).value;
     final pair = ref.watch(pairProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final latest = me == null ? null : pair?.latestItemByUser[pair.partnerOf(me)];
     final image = ref.watch(imageUrlProvider(latest?.thumbPath)).value;
     final friends = ref.watch(pairModeProvider) == PairMode.friends;
@@ -81,7 +82,7 @@ class _PhotoWide extends ConsumerWidget {
               WidgetBadge(friends ? '📸' : '💌', palette: p, size: 44),
               const Spacer(),
               Text(
-                'Waiting for $name’s first photo',
+                context.l10n.wdWaiting(name),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: _bold(p.text, 18),
@@ -93,7 +94,10 @@ class _PhotoWide extends ConsumerWidget {
     }
 
     final mood = Mood.current(ref.watch(partnerProvider).value?.mood, DateTime.now());
-    final line = [if (mood != null) '${mood.emoji} ${mood.label}', timeAgo(latest.sentAt)].join(' · ');
+    final line = [
+      if (mood != null) '${mood.emoji} ${context.l10n.mood(mood.label)}',
+      timeAgo(latest.sentAt, l10n: context.l10n),
+    ].join(' · ');
     Widget photo({String caption = ''}) =>
         WidgetPhoto(palette: p, url: image, placeholder: friends ? '📸' : '💌', caption: caption, radius: 18);
     return WidgetPreviewBox(
@@ -138,11 +142,11 @@ class _PhotoWide extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          WidgetChip('${friends ? '👋' : '💕'} From $name', palette: p),
+                          WidgetChip('${friends ? '👋' : '💕'} ${context.l10n.commonFrom(name)}', palette: p),
                           const SizedBox(height: 8),
                           Expanded(
                             child: Text(
-                              latest.caption.isEmpty ? 'Thinking of you 💭' : latest.caption,
+                              latest.caption.isEmpty ? context.l10n.wdThinking : latest.caption,
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style: _bold(p.text, 17),
@@ -185,21 +189,21 @@ class _CountdownWide extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  WidgetChip(friends ? '🎉 Next up' : '💕 Next date', palette: p),
+                  WidgetChip(friends ? context.l10n.wdNextUp : context.l10n.wdNextDate, palette: p),
                   const SizedBox(height: 4),
                   if (c == null)
-                    Text('Add a date', style: _bold(p.text, 22))
+                    Text(context.l10n.wdAddDate, style: _bold(p.text, 22))
                   else ...[
                     if (days == 0)
-                      Text('Today!', style: _bold(p.text, 34))
+                      Text(context.l10n.wdToday, style: _bold(p.text, 34))
                     else
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
-                          Text('$days', style: _bold(p.text, 48, height: 1.1)),
+                          Text(context.l10n.digits(days ?? 0), style: _bold(p.text, 48, height: 1.1)),
                           const SizedBox(width: 6),
-                          Text(days == 1 ? 'day' : 'days', style: _bold(p.text, 16)),
+                          Text(context.l10n.wdDaysWord(days ?? 0), style: _bold(p.text, 16)),
                         ],
                       ),
                     Text(c.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: _bold(p.muted, 14)),
@@ -250,14 +254,14 @@ class _PlantWide extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  WidgetChip(friends ? '🌱 Our streak plant' : '🌱 Our love plant', palette: p),
+                  WidgetChip(friends ? context.l10n.wdOurStreak : context.l10n.wdOurLove, palette: p),
                   const SizedBox(height: 6),
                   Text(
-                    streak > 0 ? '🔥 $streak day streak' : 'Start your streak today 🌱',
+                    streak > 0 ? context.l10n.plantStreak(context.l10n.digits(streak)) : context.l10n.wdStartStreak,
                     maxLines: 2,
                     style: _bold(p.text, 17),
                   ),
-                  if (health == PlantHealth.wilted) Text('Needs some love 💧', maxLines: 1, style: _bold(p.muted, 12)),
+                  if (health == PlantHealth.wilted) Text(context.l10n.wdNeeds, maxLines: 1, style: _bold(p.muted, 12)),
                 ],
               ),
             ),

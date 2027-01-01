@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart' show checkCapsule;
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -16,7 +17,6 @@ import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Letters from the future: write now, they open on a date you choose.
@@ -26,17 +26,17 @@ class LettersScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(capsulesProvider).hasValue) {
-      return const Scaffold(
+      return Scaffold(
         body: Column(
           children: [
-            PlainPageHeader(title: 'Letters from the future', boxed: true),
-            Expanded(child: SkeletonList()),
+            PlainPageHeader(title: context.l10n.lettersTitle, boxed: true),
+            const Expanded(child: SkeletonList()),
           ],
         ),
       );
     }
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final letters = (ref.watch(capsulesProvider).value ?? const <Capsule>[])
         .where((c) => c.kind == CapsuleKind.letter)
@@ -58,17 +58,16 @@ class LettersScreen extends ConsumerWidget {
       floatingActionButton: letters.isEmpty ? null : _WriteButton(onTap: () => context.push('/letters/write')),
       body: Column(
         children: [
-          const PlainPageHeader(title: 'Letters from the future', boxed: true),
+          PlainPageHeader(title: context.l10n.lettersTitle, boxed: true),
           Expanded(
             child: letters.isEmpty
                 ? ListView(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
                     children: [
                       _PinkNoticeCard(
-                        title: 'Write to the future',
-                        body:
-                            'Seal a letter, a photo or a promise for $name. It opens on the day you choose: an anniversary, a trip, or just a random Tuesday.',
-                        action: 'Write a letter',
+                        title: context.l10n.lettersEmpty,
+                        body: context.l10n.lettersEmptyBody(name),
+                        action: context.l10n.lettersWrite,
                         onAction: () => context.push('/letters/write'),
                       ),
                     ],
@@ -76,21 +75,23 @@ class LettersScreen extends ConsumerWidget {
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 110),
                     children: [
-                      if (forMe.isNotEmpty) section('For you from $name'),
+                      if (forMe.isNotEmpty) section(context.l10n.lettersForYou(name)),
                       for (final c in [...ready, ...sealed, ...read])
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: c.openedAt == null
                               // Not read yet: the big pink card with a mascot.
                               ? _PinkLetterCard(
-                                  title: c.title.isEmpty ? 'A letter from $name' : c.title,
-                                  pill: opensIn(c.unlockAt, now),
+                                  title: c.title.isEmpty ? context.l10n.letterFrom(name) : c.title,
+                                  pill: opensIn(c.unlockAt, now, l10n: context.l10n),
                                   ready: c.isUnlocked(now),
                                   onTap: () => context.push('/letters/${c.id}'),
                                 )
                               : _LetterRow(
-                                  title: c.title.isEmpty ? 'A letter from $name' : c.title,
-                                  subtitle: 'Opened ${DateFormat('d MMM yyyy').format(c.openedAt!)}',
+                                  title: c.title.isEmpty ? context.l10n.letterFrom(name) : c.title,
+                                  subtitle: context.l10n.letterOpened(
+                                    context.l10n.date('d MMM yyyy').format(c.openedAt!),
+                                  ),
                                   tone: SoftTone.mint,
                                   icon: AppIcons.mail,
                                   onTap: () => context.push('/letters/${c.id}'),
@@ -98,22 +99,28 @@ class LettersScreen extends ConsumerWidget {
                         ),
                       if (byMe.isNotEmpty) ...[
                         if (forMe.isNotEmpty) const SizedBox(height: 8),
-                        section('Written by you'),
+                        section(context.l10n.lettersByYou),
                       ],
                       for (final c in byMe)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: _LetterRow(
-                            title: c.title.isEmpty ? 'A letter for $name' : c.title,
+                            title: c.title.isEmpty ? context.l10n.letterFor(name) : c.title,
                             subtitle: c.openedAt != null
-                                ? '$name read it ${DateFormat('d MMM').format(c.openedAt!)} ${ref.watch(pairModeProvider).warm}'
+                                ? context.l10n.letterRead(
+                                    name,
+                                    context.l10n.date('d MMM').format(c.openedAt!),
+                                    ref.watch(pairModeProvider).warm,
+                                  )
                                 : c.isUnlocked(now)
-                                ? 'Delivered — waiting for $name to open it'
+                                ? context.l10n.letterDelivered(name)
                                 : opensIn(
                                     c.unlockAt,
                                     now,
                                     readerZone: otherZone(ref.watch(partnerProvider).value?.timezone, now),
-                                  ).replaceFirst('Opens', 'Opens for $name'),
+                                    forName: name,
+                                    l10n: context.l10n,
+                                  ),
                             tone: c.openedAt != null
                                 ? SoftTone.mint
                                 : (c.isUnlocked(now) ? SoftTone.pink : SoftTone.violet),
@@ -235,7 +242,7 @@ class _WriteButton extends StatelessWidget {
                 const AppIcon(AppIcons.edit, size: 18, color: Colors.white),
                 const SizedBox(width: 8),
                 Text(
-                  'Write a letter',
+                  context.l10n.lettersWrite,
                   style: context.tt.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
                 ),
               ],
@@ -412,12 +419,12 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
   bool get _friends => ref.watch(pairModeProvider) == PairMode.friends;
 
   List<String> get _titles => [
-    'Open when you miss me',
-    'Open when you’re sad',
-    'Open when you can’t sleep',
-    if (_friends) 'Open on our friendiversary' else 'Open on our anniversary',
-    'Open when you need a laugh',
-    'Open on your birthday',
+    context.l10n.letterTitleMiss,
+    context.l10n.letterTitleSad,
+    context.l10n.letterTitleSleep,
+    if (_friends) context.l10n.letterTitleFriends else context.l10n.letterTitleCouple,
+    context.l10n.letterTitleLaugh,
+    context.l10n.letterTitleBirthday,
   ];
 
   @override
@@ -444,16 +451,16 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
     }
 
     final out = <_When>[
-      (label: 'Tomorrow', at: at9(n.year, n.month, n.day + 1)),
-      (label: 'In a week', at: at9(n.year, n.month, n.day + 7)),
-      (label: 'In a month', at: onDay(n.year, n.month + 1, n.day)),
-      (label: 'In a year', at: onDay(n.year + 1, n.month, n.day)),
+      (label: context.l10n.letterTomorrow, at: at9(n.year, n.month, n.day + 1)),
+      (label: context.l10n.letterInWeek, at: at9(n.year, n.month, n.day + 7)),
+      (label: context.l10n.letterInMonth, at: onDay(n.year, n.month + 1, n.day)),
+      (label: context.l10n.letterInYear, at: onDay(n.year + 1, n.month, n.day)),
     ];
     final a = pair?.anniversary;
     if (a != null) {
       var next = onDay(n.year, a.month, a.day);
       if (!next.isAfter(now)) next = onDay(n.year + 1, a.month, a.day);
-      out.add((label: _friends ? 'Our friendiversary 👯' : 'Our anniversary 💞', at: next));
+      out.add((label: _friends ? context.l10n.letterOurFriends : context.l10n.letterOurCouple, at: next));
     }
     for (final c in countdowns.take(3)) {
       final d = c.nextOccurrence(now);
@@ -466,9 +473,12 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
 
   /// "Opens Friday 12 December 2026, 9:00 AM" on the reader's clock.
   String _opensStrip(DateTime at) {
+    final l10n = context.l10n;
     final zone = otherZone(ref.watch(partnerProvider).value?.timezone);
-    if (zone == null) return 'Opens ${dateAndTime('EEEE d MMMM yyyy', at)}';
-    return 'Opens ${dateAndTime('EEEE d MMMM yyyy', wallClockIn(zone, at))} their time';
+    if (zone == null) return l10n.opensWhen(l10n.onDate(dateAndTime('EEEE d MMMM yyyy', at, l10n: l10n)));
+    return l10n.opensWhen(
+      l10n.timeTheirs(l10n.onDate(dateAndTime('EEEE d MMMM yyyy', wallClockIn(zone, at), l10n: l10n))),
+    );
   }
 
   Future<void> _pickCustom() async {
@@ -478,7 +488,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
       initialDate: now.add(const Duration(days: 1)),
       firstDate: now,
       lastDate: DateTime(now.year + 20),
-      helpText: 'When should it open?',
+      helpText: context.l10n.letterWhenHelp,
     );
     if (day == null || !mounted) return;
     final time = await showTimePicker(context: context, initialTime: const TimeOfDay(hour: 9, minute: 0));
@@ -490,7 +500,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
         ? DateTime(day.year, day.month, day.day, h, m)
         : instantIn(zone, day.year, day.month, day.day, h, m);
     if (!at.isAfter(now)) {
-      showHint(context, 'Pick a moment in the future');
+      showHint(context, context.l10n.letterFuture);
       return;
     }
     setState(() {
@@ -502,7 +512,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
   Future<void> _seal() async {
     final at = _unlockAt;
     if (at == null) {
-      showHint(context, 'Choose when it opens');
+      showHint(context, context.l10n.letterChoose);
       return;
     }
     setState(() => _busy = true);
@@ -527,16 +537,17 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
     setState(() => _busy = false);
     if (ok) {
       hapticMedium();
-      // "Opens tomorrow at 8:00 AM" → "opens tomorrow at 8:00 AM".
-      final opens = opensIn(at, DateTime.now(), readerZone: otherZone(ref.read(partnerProvider).value?.timezone));
-      showToast(context, 'Sealed ${ref.read(pairModeProvider).post} ${opens[0].toLowerCase()}${opens.substring(1)}');
+      final l10n = context.l10n;
+      final zone = otherZone(ref.read(partnerProvider).value?.timezone);
+      final when = opensWhen(at, DateTime.now(), l10n, readerZone: zone);
+      showToast(context, when == null ? l10n.opensReady : l10n.letterSealed(ref.read(pairModeProvider).post, when));
       context.pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final pair = ref.watch(pairProvider).value;
     final countdowns = ref.watch(countdownsProvider).value ?? const <Countdown>[];
     final options = _options(pair, countdowns);
@@ -551,18 +562,18 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
 
     return DiscardGuard(
       isDirty: () => _dirty,
-      what: 'this letter',
+      what: DiscardWhat.letter,
       child: Scaffold(
         body: Column(
           children: [
-            PlainPageHeader(title: 'A letter for $name'),
+            PlainPageHeader(title: context.l10n.letterFor(name)),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
                 children: [
                   // Envelope title: white field with a live counter, then
                   // pastel suggestion pills.
-                  section('On the envelope'),
+                  section(context.l10n.letterEnvelope),
                   ListenableBuilder(
                     listenable: _title,
                     builder: (context, _) => DecoratedBox(
@@ -577,7 +588,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                         style: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
                         decoration: softFieldDecoration(
                           context,
-                          hint: 'Open when you miss me',
+                          hint: context.l10n.letterTitleMiss,
                           max: Capsule.maxTitle,
                           length: _title.text.length,
                         ),
@@ -602,7 +613,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                   const SizedBox(height: 22),
                   // The letter: pink sheet inside a white card, heart badge on
                   // the corner (same look as the opened letter).
-                  section('Your letter'),
+                  section(context.l10n.letterYours),
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
@@ -624,6 +635,11 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                             minLines: 8,
                             maxLines: 20,
                             maxLength: CapsuleContent.maxText,
+                            buildCounter: (context, {required currentLength, required isFocused, required maxLength}) =>
+                                Text(
+                                  '${context.l10n.digits(currentLength)}/${context.l10n.digits(maxLength!)}',
+                                  style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
+                                ),
                             textCapitalization: TextCapitalization.sentences,
                             style: TextStyle(
                               fontFamily: 'Nunito',
@@ -637,9 +653,8 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                               enabledBorder: InputBorder.none,
                               focusedBorder: InputBorder.none,
                               filled: false,
-                              hintText: 'Dear $name,\n\n',
+                              hintText: '${context.l10n.letterDear(name)}\n\n',
                               hintStyle: TextStyle(color: context.cc.muted, fontWeight: FontWeight.w600),
-                              counterStyle: context.tt.labelSmall?.copyWith(color: context.cc.muted),
                             ),
                           ),
                         ),
@@ -661,9 +676,13 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                     ],
                   ),
                   const SizedBox(height: 24),
-                  PhotoField(path: _photo, onChanged: (p) => setState(() => _photo = p), label: 'Tuck a photo inside'),
+                  PhotoField(
+                    path: _photo,
+                    onChanged: (p) => setState(() => _photo = p),
+                    label: context.l10n.letterPhoto,
+                  ),
                   const SizedBox(height: 24),
-                  section('When does it open?'),
+                  section(context.l10n.letterWhen),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -680,7 +699,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                           }),
                         ),
                       _SoftChip(
-                        label: 'Pick a date',
+                        label: context.l10n.letterPickDate,
                         icon: AppIcons.calendarToday,
                         fill: context.cc.card,
                         outlined: true,
@@ -717,7 +736,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                   ],
                   const SizedBox(height: 26),
                   PillButton(
-                    label: 'Seal the letter',
+                    label: context.l10n.letterSeal,
                     icon: AppIcons.lock,
                     color: _letterPink,
                     loading: _busy,
@@ -725,7 +744,7 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '$name will see the envelope, but not what’s inside, until it opens.',
+                    context.l10n.letterSealHint(name),
                     textAlign: TextAlign.center,
                     style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
                   ),
@@ -762,17 +781,17 @@ class _LetterScreenState extends ConsumerState<LetterScreen> {
   @override
   Widget build(BuildContext context) {
     if (!ref.watch(capsulesProvider).hasValue) {
-      return const Scaffold(
+      return Scaffold(
         body: Column(
           children: [
-            PlainPageHeader(title: 'Letter', boxed: true),
-            Expanded(child: SkeletonList(cards: 2)),
+            PlainPageHeader(title: context.l10n.letterTitle, boxed: true),
+            const Expanded(child: SkeletonList(cards: 2)),
           ],
         ),
       );
     }
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final c = (ref.watch(capsulesProvider).value ?? const <Capsule>[])
         .where((x) => x.id == widget.capsuleId)
@@ -781,16 +800,11 @@ class _LetterScreenState extends ConsumerState<LetterScreen> {
       return Scaffold(
         body: Column(
           children: [
-            const PlainPageHeader(title: 'Letter', boxed: true),
+            PlainPageHeader(title: context.l10n.letterTitle, boxed: true),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 14, 24, 16),
-                children: const [
-                  _PinkNoticeCard(
-                    title: 'This letter is gone',
-                    body: 'It was deleted, so there is nothing to open here.',
-                  ),
-                ],
+                children: [_PinkNoticeCard(title: context.l10n.letterGone, body: context.l10n.letterGoneBody)],
               ),
             ),
             const PeekingMascots(),
@@ -799,7 +813,7 @@ class _LetterScreenState extends ConsumerState<LetterScreen> {
       );
     }
     final mine = c.authorId == me;
-    final myName = ref.watch(meProvider).value?.displayName ?? 'Me';
+    final myName = ref.watch(meProvider).value?.displayName ?? context.l10n.letterMe;
     final canRead = mine || c.isUnlocked(now);
     final alreadyOpen = mine || c.openedAt != null || _opening;
 
@@ -807,19 +821,19 @@ class _LetterScreenState extends ConsumerState<LetterScreen> {
       body: Column(
         children: [
           PlainPageHeader(
-            title: mine ? 'Your letter for $name' : 'From $name',
+            title: mine ? context.l10n.letterYoursFor(name) : context.l10n.replyFrom(name),
             boxed: !canRead,
             actions: [
               if (mine && !c.isUnlocked(now))
                 CircleIconButton(
                   icon: AppIcons.delete,
-                  tooltip: 'Delete letter',
+                  tooltip: context.l10n.letterDelete,
                   onTap: () async {
                     final ok = await confirm(
                       context,
-                      title: 'Delete this letter?',
-                      body: '$name won’t get it.',
-                      ok: 'Delete',
+                      title: context.l10n.letterDeleteTitle,
+                      body: context.l10n.letterDeleteBody(name),
+                      ok: context.l10n.chatDelete,
                       destructive: true,
                     );
                     if (!ok || !context.mounted) return;
@@ -838,12 +852,12 @@ class _LetterScreenState extends ConsumerState<LetterScreen> {
                 else if (!alreadyOpen)
                   _Unopened(capsule: c, name: name, onOpen: () => _open(c))
                 else ...[
-                  LetterPaper(capsule: c, signature: mine ? 'you' : name, animate: _opening),
+                  LetterPaper(capsule: c, signature: mine ? context.l10n.letterYou : name, animate: _opening),
                   // Your own isn't out in the world before they can read it.
                   if (c.isUnlocked(now)) ...[
                     const SizedBox(height: 30),
                     PillButton(
-                      label: 'Share this letter',
+                      label: context.l10n.letterShare,
                       icon: AppIcons.iosShare,
                       glow: false,
                       color: SoftTone.pink.fill(context),
@@ -872,7 +886,7 @@ class _NoPeeking extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('No peeking! 🙈', style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+        Text(context.l10n.letterNoPeek, style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 10),
         SizedBox(
           height: 96,
@@ -1014,9 +1028,9 @@ class _Sealed extends StatelessWidget {
   Widget build(BuildContext context) {
     final left = capsule.unlockAt.difference(now);
     final parts = [
-      if (left.inDays > 0) '${left.inDays} d',
-      if (left.inDays < 30) '${left.inHours % 24} h',
-      if (left.inDays == 0) '${left.inMinutes % 60} min',
+      if (left.inDays > 0) context.l10n.letterLeftDays(context.l10n.digits(left.inDays)),
+      if (left.inDays < 30) context.l10n.letterLeftHours(context.l10n.digits(left.inHours % 24)),
+      if (left.inDays == 0) context.l10n.letterLeftMin(context.l10n.digits(left.inMinutes % 60)),
     ];
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Pink card: violet envelope with a lock, title, date, white countdown
@@ -1050,13 +1064,13 @@ class _Sealed extends StatelessWidget {
                     .moveY(begin: 0, end: -5, duration: 1600.ms, curve: Curves.easeInOut),
                 const SizedBox(height: 18),
                 Text(
-                  capsule.title.isEmpty ? 'A letter from $name' : capsule.title,
+                  capsule.title.isEmpty ? context.l10n.letterFrom(name) : capsule.title,
                   textAlign: TextAlign.center,
                   style: context.tt.headlineSmall?.copyWith(fontSize: 25, color: Brand.ink, height: 1.15),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Sealed until ${dateAndTime('EEEE d MMMM yyyy', capsule.unlockAt)}',
+                  context.l10n.letterSealedUntil(dateAndTime('EEEE d MMMM yyyy', capsule.unlockAt, l10n: context.l10n)),
                   textAlign: TextAlign.center,
                   style: context.tt.bodySmall?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
                 ),
@@ -1071,7 +1085,7 @@ class _Sealed extends StatelessWidget {
                       const SizedBox(width: 5),
                       Flexible(
                         child: FitText(
-                          '${parts.join(' ')} to go',
+                          context.l10n.letterToGo(parts.join(' ')),
                           style: context.tt.labelLarge?.copyWith(color: _letterPink, fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -1197,13 +1211,13 @@ class _Unopened extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  capsule.title.isEmpty ? 'A letter from $name' : capsule.title,
+                  capsule.title.isEmpty ? context.l10n.letterFrom(name) : capsule.title,
                   textAlign: TextAlign.center,
                   style: context.tt.headlineSmall?.copyWith(fontSize: 22),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Written ${DateFormat('d MMMM yyyy').format(capsule.createdAt)}',
+                  context.l10n.letterWritten(context.l10n.date('d MMMM yyyy').format(capsule.createdAt)),
                   style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
@@ -1212,7 +1226,7 @@ class _Unopened extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 26),
-        PillButton(label: 'Open the letter', icon: AppIcons.mail, color: _letterPink, onPressed: onOpen),
+        PillButton(label: context.l10n.letterOpen, icon: AppIcons.mail, color: _letterPink, onPressed: onOpen),
       ],
     );
   }
@@ -1276,7 +1290,7 @@ class LetterPaper extends StatelessWidget {
                 Align(
                   alignment: Alignment.centerRight,
                   child: Text(
-                    '— $signature, ${DateFormat('d MMMM yyyy').format(capsule.createdAt)}',
+                    '— $signature, ${context.l10n.date('d MMMM yyyy').format(capsule.createdAt)}',
                     style: const TextStyle(
                       fontFamily: 'Nunito',
                       fontWeight: FontWeight.w700,

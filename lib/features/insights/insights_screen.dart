@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -12,7 +13,6 @@ import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Chart colours from the Figma "insights screen": you in pink, your
@@ -210,13 +210,13 @@ class InsightsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(deepItemsProvider);
     final d = ref.watch(_insightsProvider);
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     if (d == null) {
-      return const Scaffold(
+      return Scaffold(
         body: Column(
           children: [
-            PlainPageHeader(title: 'Our insights', boxed: true),
-            Expanded(child: SkeletonPage()),
+            PlainPageHeader(title: context.l10n.insightsTitle, boxed: true),
+            const Expanded(child: SkeletonPage()),
           ],
         ),
       );
@@ -229,7 +229,7 @@ class InsightsScreen extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          const PlainPageHeader(title: 'Our insights', boxed: true),
+          PlainPageHeader(title: context.l10n.insightsTitle, boxed: true),
           Expanded(
             child: ListView(
               padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.paddingOf(context).bottom + 32),
@@ -237,7 +237,9 @@ class InsightsScreen extends ConsumerWidget {
                 _Hero(
                   tally: DayTally(
                     days,
-                    d.pair.anniversary == null ? 'on Duosy' : (couple ? 'together' : 'of friendship'),
+                    d.pair.anniversary == null
+                        ? context.l10n.inOnDuosy
+                        : (couple ? context.l10n.tallyTogether : context.l10n.inFriendship),
                   ),
                   streak: d.pair.streak.count,
                   best: d.pair.streak.best,
@@ -245,19 +247,19 @@ class InsightsScreen extends ConsumerWidget {
                   friends: !couple,
                 ),
                 _Milestones(d: d, name: name),
-                const _SectionTitle('Time together, week by week'),
+                _SectionTitle(context.l10n.inWeeks),
                 if (d.counts == Counts.failed) const _NotCounted() else _WeeklyChart(d: d, name: name, now: now),
-                const _SectionTitle('Who does what'),
+                _SectionTitle(context.l10n.inWho),
                 switch (d.counts) {
                   Counts.counting => const _CountingRows(),
                   Counts.ready => _Participation(d: d, name: name),
                   Counts.failed => const _NotCounted(),
                 },
-                const _SectionTitle('Mood, last 2 weeks'),
+                _SectionTitle(context.l10n.inMood),
                 _MoodTrend(d: d, name: name, now: now),
-                const _SectionTitle('By the numbers'),
+                _SectionTitle(context.l10n.inNumbers),
                 _Numbers(d: d, name: name),
-                const _SectionTitle('Memorable moments'),
+                _SectionTitle(context.l10n.inMoments),
                 _Moments(d: d),
               ],
             ),
@@ -370,25 +372,25 @@ class _Hero extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      tally.big,
+                      tally.bigIn(context.l10n),
                       style: context.tt.displayMedium?.copyWith(fontSize: 48, height: 1, color: Brand.ink),
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      tally.words,
+                      tally.wordsIn(context.l10n),
                       style: context.tt.titleSmall?.copyWith(fontSize: 20, height: 1.2, color: Brand.ink),
                     ),
                     const SizedBox(height: 12),
                     _HeroPill(
                       icon: AppIcons.localFireDepartment,
                       iconColor: const Color(0xFFC2185B),
-                      label: '$streak day streak · best $best',
+                      label: context.l10n.ppStreakBest(context.l10n.digits(streak), context.l10n.digits(best)),
                     ),
                     const SizedBox(height: 6),
                     _HeroPill(
                       icon: AppIcons.favoriteFilled,
                       iconColor: const Color(0xFFC2185B),
-                      label: '$taps ${friends ? 'heart' : 'love'} tap${taps == 1 ? '' : 's'}',
+                      label: context.l10n.inTaps(friends ? 'friends' : 'couple', taps),
                     ),
                   ],
                 ),
@@ -449,7 +451,7 @@ class _Legend extends StatelessWidget {
     );
     return Row(
       children: [
-        dot(_meColor, 'You'),
+        dot(_meColor, context.l10n.chatYou),
         const SizedBox(width: 16),
         Flexible(child: dot(_partnerColor, name)),
       ],
@@ -477,48 +479,78 @@ class _Milestones extends StatelessWidget {
         .where((c) => c.kind == CapsuleKind.reason && c.isUnlocked(DateTime.now()))
         .length;
     final list = <(IconData, String, bool, String)>[
-      (AppIcons.phoneIphone, 'Connected on Duosy', true, DateFormat('d MMM yyyy').format(d.pair.pairedAt)),
+      (AppIcons.phoneIphone, context.l10n.inConnected, true, context.l10n.date('d MMM yyyy').format(d.pair.pairedAt)),
       (
         AppIcons.photoCamera,
-        'First photo',
+        context.l10n.inFirstPhoto,
         first != null,
-        first == null ? 'Send one!' : DateFormat('d MMM yyyy').format(first.createdAt),
+        first == null ? context.l10n.inSendOne : context.l10n.date('d MMM yyyy').format(first.createdAt),
       ),
-      (AppIcons.localFireDepartment, '7-day streak', best >= 7, best >= 7 ? 'Done' : '$best / 7'),
-      (AppIcons.eco, '30-day streak', best >= 30, best >= 30 ? 'Done' : '$best / 30'),
-      (AppIcons.workspacePremium, '100-day streak', best >= 100, best >= 100 ? 'Done' : '$best / 100'),
-      (AppIcons.localFlorist, 'A whole year', best >= 365, best >= 365 ? 'Full bloom!' : '$best / 365'),
-      (AppIcons.collections, '100 shared memories', shared >= 100, '${math.min(shared, 100)} / 100'),
+      (
+        AppIcons.localFireDepartment,
+        context.l10n.in7,
+        best >= 7,
+        best >= 7 ? context.l10n.commonDone : '${context.l10n.digits(best)} / ${context.l10n.digits(7)}',
+      ),
+      (
+        AppIcons.eco,
+        context.l10n.in30,
+        best >= 30,
+        best >= 30 ? context.l10n.commonDone : '${context.l10n.digits(best)} / ${context.l10n.digits(30)}',
+      ),
+      (
+        AppIcons.workspacePremium,
+        context.l10n.in100,
+        best >= 100,
+        best >= 100 ? context.l10n.commonDone : '${context.l10n.digits(best)} / ${context.l10n.digits(100)}',
+      ),
+      (
+        AppIcons.localFlorist,
+        context.l10n.inYear,
+        best >= 365,
+        best >= 365 ? context.l10n.inBloom : '${context.l10n.digits(best)} / ${context.l10n.digits(365)}',
+      ),
+      (
+        AppIcons.collections,
+        context.l10n.in100Mem,
+        shared >= 100,
+        '${context.l10n.digits(math.min(shared, 100))} / ${context.l10n.digits(100)}',
+      ),
       (
         AppIcons.favorite,
-        d.pair.mode == PairMode.friends ? 'First hangout planned & done' : 'First date planned & done',
+        d.pair.mode == PairMode.friends ? context.l10n.inFirstHang : context.l10n.inFirstDate,
         datesDone.isNotEmpty,
-        datesDone.isEmpty ? 'Plan one' : DateFormat('d MMM yyyy').format(datesDone.first.date),
+        datesDone.isEmpty ? context.l10n.inPlanOne : context.l10n.date('d MMM yyyy').format(datesDone.first.date),
       ),
       (
         AppIcons.mail,
-        'First letter opened',
+        context.l10n.inFirstLetter,
         lettersRead.isNotEmpty,
-        lettersRead.isEmpty ? 'Write one' : DateFormat('d MMM yyyy').format(lettersRead.first.openedAt!),
+        lettersRead.isEmpty
+            ? context.l10n.inWriteOne
+            : context.l10n.date('d MMM yyyy').format(lettersRead.first.openedAt!),
       ),
       (
         AppIcons.volunteerActivism,
-        '25 reasons revealed',
+        context.l10n.in25,
         reasonsRevealed >= 25,
-        '${math.min(reasonsRevealed, 25)} / 25',
+        '${context.l10n.digits(math.min(reasonsRevealed, 25))} / ${context.l10n.digits(25)}',
       ),
       (
         AppIcons.wbSunny,
-        '50 daily questions',
+        context.l10n.in50,
         d.pair.stats.questionsAnswered >= 50,
-        '${math.min(d.pair.stats.questionsAnswered, 50)} / 50',
+        '${context.l10n.digits(math.min(d.pair.stats.questionsAnswered, 50))} / ${context.l10n.digits(50)}',
       ),
     ];
     final done = list.where((m) => m.$3).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionTitle('Milestones', subtitle: '$done of ${list.length} reached'),
+        _SectionTitle(
+          context.l10n.plantMilestones,
+          subtitle: context.l10n.inReached(context.l10n.digits(done), context.l10n.digits(list.length)),
+        ),
         SizedBox(
           // Figma: 124 × 136 cards; bigger when the phone's text is.
           height: 136 + 52 * (_textScale(context) - 1),
@@ -627,11 +659,8 @@ class _NotCounted extends ConsumerWidget {
   const _NotCounted();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => _EmptyPanel(
-    icon: AppIcons.cloudOff,
-    text: 'This needs the internet. Check your connection, then tap to try again.',
-    onTap: () => ref.invalidate(_countedProvider),
-  );
+  Widget build(BuildContext context, WidgetRef ref) =>
+      _EmptyPanel(icon: AppIcons.cloudOff, text: context.l10n.inOffline, onTap: () => ref.invalidate(_countedProvider));
 }
 
 /// "Who does what" while it's being counted.
@@ -640,7 +669,7 @@ class _CountingRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Counting',
+    label: context.l10n.inCounting,
     child: const _Panel(
       child: Shimmer(
         child: Column(
@@ -682,17 +711,14 @@ class _WeeklyChart extends StatelessWidget {
         children: [
           if (counting)
             Semantics(
-              label: 'Counting',
+              label: context.l10n.inCounting,
               child: const Shimmer(child: SkeletonBox(width: 190, height: 21, radius: 8)),
             )
           else
-            Text(
-              '$total thing${total == 1 ? '' : 's'} shared in 8 weeks',
-              style: context.tt.titleSmall?.copyWith(fontSize: 16),
-            ),
+            Text(context.l10n.inShared(total), style: context.tt.titleSmall?.copyWith(fontSize: 16)),
           const SizedBox(height: 2),
           Text(
-            'Photos, notes, messages, ${d.pair.mode == PairMode.friends ? 'letters' : 'love notes'}, goodnights and finished to-dos',
+            context.l10n.inSharedWhat(d.pair.mode == PairMode.friends ? 'friends' : 'couple'),
             style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: context.cc.muted),
           ),
           const SizedBox(height: 18),
@@ -718,13 +744,18 @@ class _WeeklyChart extends StatelessWidget {
                                     ),
                                 ]
                               : [
-                                  _Bar(value: mine / maxV, color: _meColor, delay: i * 60, tooltip: 'You: $mine'),
+                                  _Bar(
+                                    value: mine / maxV,
+                                    color: _meColor,
+                                    delay: i * 60,
+                                    tooltip: context.l10n.inBar(context.l10n.chatYou, context.l10n.digits(mine)),
+                                  ),
                                   const SizedBox(width: 3),
                                   _Bar(
                                     value: theirs / maxV,
                                     color: _partnerColor,
                                     delay: i * 60 + 30,
-                                    tooltip: '$name: $theirs',
+                                    tooltip: context.l10n.inBar(name, context.l10n.digits(theirs)),
                                   ),
                                 ],
                         ),
@@ -733,7 +764,7 @@ class _WeeklyChart extends StatelessWidget {
                         MediaQuery.withClampedTextScaling(
                           maxScaleFactor: 1.3,
                           child: Text(
-                            '${start.day}\n${i == 0 || weeks[i - 1].$1.month != start.month ? DateFormat('MMM').format(start) : ''}',
+                            '${context.l10n.digits(start.day)}\n${i == 0 || weeks[i - 1].$1.month != start.month ? context.l10n.date('MMM').format(start) : ''}',
                             maxLines: 2,
                             textAlign: TextAlign.center,
                             style: context.tt.labelSmall?.copyWith(fontSize: 11, height: 1.3, color: context.cc.muted),
@@ -832,14 +863,14 @@ class _Participation extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = [
-      (AppIcons.photoCamera, 'Photos & notes', d.split('items')),
-      (AppIcons.chatBubble, 'Chat messages', d.split('chat')),
-      (AppIcons.mail, 'Reasons, letters & surprises', d.split('love')),
-      (AppIcons.bedtime, 'Goodnights', d.split('goodnight')),
-      (AppIcons.taskAlt, 'To-dos finished', d.split('todos')),
+      (AppIcons.photoCamera, context.l10n.inW1, d.split('items')),
+      (AppIcons.chatBubble, context.l10n.inW2, d.split('chat')),
+      (AppIcons.mail, context.l10n.inW3, d.split('love')),
+      (AppIcons.bedtime, context.l10n.inW4, d.split('goodnight')),
+      (AppIcons.taskAlt, context.l10n.inW5, d.split('todos')),
     ].where((r) => r.$3.$1 + r.$3.$2 > 0).toList();
     if (rows.isEmpty) {
-      return const _EmptyPanel(icon: AppIcons.groups2, text: 'Start sharing and you’ll see who does what here.');
+      return _EmptyPanel(icon: AppIcons.groups2, text: context.l10n.inWNone);
     }
     final numbers = context.tt.labelLarge?.copyWith(fontSize: 16);
     return _Panel(
@@ -864,7 +895,7 @@ class _Participation extends StatelessWidget {
                   TextSpan(
                     children: [
                       TextSpan(
-                        text: '$mine',
+                        text: context.l10n.digits(mine),
                         style: numbers?.copyWith(color: _meColor),
                       ),
                       TextSpan(
@@ -872,7 +903,7 @@ class _Participation extends StatelessWidget {
                         style: numbers?.copyWith(color: context.cs.onSurface),
                       ),
                       TextSpan(
-                        text: '$theirs',
+                        text: context.l10n.digits(theirs),
                         style: numbers?.copyWith(color: _partnerColor),
                       ),
                     ],
@@ -930,14 +961,15 @@ class _MoodTrend extends StatelessWidget {
     if (mine.every((v) => v == null) && theirs.every((v) => v == null)) {
       return _EmptyPanel(
         icon: AppIcons.sentimentSatisfiedAltFilled,
-        text: 'Set your mood each day and your trends show up here 😊',
+        text: context.l10n.inMoodNone,
         onTap: () => context.push('/mood'),
       );
     }
     String common(String uid) {
       final counts = <String, int>{};
       for (final m in d.moods.where((m) => m.uid == uid)) {
-        counts['${m.emoji} ${m.label}'] = (counts['${m.emoji} ${m.label}'] ?? 0) + 1;
+        counts['${m.emoji} ${context.l10n.mood(m.label)}'] =
+            (counts['${m.emoji} ${context.l10n.mood(m.label)}'] ?? 0) + 1;
       }
       if (counts.isEmpty) return '–';
       return counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
@@ -967,17 +999,20 @@ class _MoodTrend extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                DateFormat('d MMM').format(days.first),
+                context.l10n.date('d MMM').format(days.first),
                 style: context.tt.labelMedium?.copyWith(fontSize: 12, color: context.cc.muted),
               ),
-              Text('Today', style: context.tt.labelMedium?.copyWith(fontSize: 12, color: context.cc.muted)),
+              Text(
+                context.l10n.plantToday,
+                style: context.tt.labelMedium?.copyWith(fontSize: 12, color: context.cc.muted),
+              ),
             ],
           ),
           const SizedBox(height: 12),
           _Legend(name: name),
           const SizedBox(height: 12),
-          Text('Your most common mood: ${common(d.me)}', style: line),
-          Text('$name’s most common mood: ${common(d.partner)}', style: line),
+          Text(context.l10n.inCommonYou(common(d.me)), style: line),
+          Text(context.l10n.inCommon(name, common(d.partner)), style: line),
         ],
       ),
     );
@@ -1074,37 +1109,44 @@ class _Numbers extends StatelessWidget {
     }
 
     final dates = d.events.where((e) => e.isDate && e.isPast(DateTime.now())).toList();
-    final dateWord = d.pair.mode == PairMode.friends ? 'hangouts' : 'dates';
+    final dateWord = d.pair.mode == PairMode.friends ? context.l10n.dateHangoutsIn : context.l10n.dateDatesIn;
     final ratings = [for (final e in dates) ...e.ratings.values];
     final bothGoodnight = math.max(s.goodnightsBoth, d.goodnights.where((g) => g.complete(d.pair.memberIds)).length);
     final missMe = avgMiss(d.me);
     final missThem = avgMiss(d.partner);
     final tiles = [
-      (AppIcons.photoCamera, SoftTone.pink, '${s.itemsSent}', 'photos, notes & doodles'),
-      (AppIcons.favorite, SoftTone.pink, '${s.tapsSent}', d.pair.mode == PairMode.friends ? 'heart taps' : 'love taps'),
-      (AppIcons.wbSunny, SoftTone.yellow, '${s.questionsAnswered}', 'questions answered together'),
+      (AppIcons.photoCamera, SoftTone.pink, context.l10n.digits(s.itemsSent), context.l10n.inN1),
+      (
+        AppIcons.favorite,
+        SoftTone.pink,
+        context.l10n.digits(s.tapsSent),
+        d.pair.mode == PairMode.friends ? context.l10n.inN2 : context.l10n.inN3,
+      ),
+      (AppIcons.wbSunny, SoftTone.yellow, context.l10n.digits(s.questionsAnswered), context.l10n.inN4),
       (
         AppIcons.trackChanges,
         SoftTone.violet,
-        avgGame == null ? '–' : '${(avgGame * 100).round()}%',
-        'average quiz score',
+        avgGame == null ? '–' : '${context.l10n.digits((avgGame * 100).round())}%',
+        context.l10n.inN5,
       ),
       (
         AppIcons.sentimentSatisfiedAlt,
         SoftTone.blue,
-        missMe == null ? '–' : '${missMe.round()}% · ${missThem?.round() ?? '–'}%',
-        'miss-o-meter (you · $name)',
+        missMe == null
+            ? '–'
+            : '${context.l10n.digits(missMe.round())}% · ${missThem == null ? '–' : context.l10n.digits(missThem.round())}%',
+        context.l10n.inN6(name),
       ),
       (
         AppIcons.calendarToday,
         SoftTone.mint,
-        '${dates.length}',
+        context.l10n.digits(dates.length),
         ratings.isEmpty
             ? dateWord
-            : '$dateWord · ${(ratings.reduce((a, b) => a + b) / ratings.length).toStringAsFixed(1)} ❤️ avg',
+            : context.l10n.inAvg(dateWord, context.l10n.decimal(ratings.reduce((a, b) => a + b) / ratings.length)),
       ),
-      (AppIcons.bedtime, SoftTone.blue, '$bothGoodnight', 'nights you both said goodnight'),
-      (AppIcons.mail, SoftTone.pink, '${d.capsules.length}', 'reasons, letters & surprises'),
+      (AppIcons.bedtime, SoftTone.blue, context.l10n.digits(bothGoodnight), context.l10n.inN7),
+      (AppIcons.mail, SoftTone.pink, context.l10n.digits(d.capsules.length), context.l10n.inN8),
     ];
     Widget tile((IconData, SoftTone, String, String) t) {
       final (icon, tone, value, label) = t;
@@ -1174,10 +1216,7 @@ class _Moments extends StatelessWidget {
       ..sort((a, b) => b.reactions.length.compareTo(a.reactions.length));
     final latest = [...d.timeline]..sort((a, b) => b.date.compareTo(a.date));
     if (loved.isEmpty && latest.isEmpty) {
-      return const _EmptyPanel(
-        icon: AppIcons.autoAwesome,
-        text: 'React to photos and add moments to your timeline to see them here.',
-      );
+      return _EmptyPanel(icon: AppIcons.autoAwesome, text: context.l10n.inMomentsNone);
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1237,7 +1276,7 @@ class _Moments extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        DateFormat('d MMM yyyy').format(t.date),
+                        context.l10n.date('d MMM yyyy').format(t.date),
                         style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
                       ),
                     ],

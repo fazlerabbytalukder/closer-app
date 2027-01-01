@@ -16,8 +16,10 @@ abstract final class Biometrics {
 
   static Future<bool> available() => _ask('canUseBiometrics');
 
-  /// True once Android recognised them.
-  static Future<bool> confirm(String title) => _ask('authenticate', title);
+  /// True once Android recognised them. [usePin] is the button that goes
+  /// back to the PIN.
+  static Future<bool> confirm(String title, {required String usePin}) =>
+      _ask('authenticate', {'title': title, 'usePin': usePin});
 
   /// Keeps the app's picture out of the recent apps (Android 13+).
   static Future<void> hideInRecents({required bool hide}) => _ask('hideInRecents', hide);

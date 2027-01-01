@@ -7,6 +7,7 @@ import 'package:closer_app/app/nav_dock.dart';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/services/location.dart';
@@ -209,10 +210,10 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   Future<void> _changePhoto() async {
     final source = await showSoftSheet<ImageSource>(
       context,
-      header: const SoftSheetHeader(
-        icon: AppIcon(AppIcons.addPhotoAlternate),
-        title: 'Another photo',
-        subtitle: 'Stickers and your caption stay.',
+      header: SoftSheetHeader(
+        icon: const AppIcon(AppIcons.addPhotoAlternate),
+        title: context.l10n.sendAnotherPhoto,
+        subtitle: context.l10n.sendAnotherHint,
         tone: SoftTone.pink,
       ),
       children: const [PhotoSourcePicks()],
@@ -238,11 +239,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
     } on MissingPluginException {
       // New native plugin (geolocator) not in this build: needs a full rebuild.
       if (mounted) {
-        showToast(
-          context,
-          'Location isn’t ready in this build — stop the app and run it again.',
-          icon: AppIcons.locationOffFilled,
-        );
+        showToast(context, context.l10n.sendLocationBuild, icon: AppIcons.locationOffFilled);
       }
       return;
     } on Object catch (e, st) {
@@ -251,7 +248,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
         return;
       }
       debugPrint('Location capture failed: $e\n$st');
-      if (mounted) showToast(context, 'Couldn’t open the camera or location ($e).', icon: AppIcons.locationOffFilled);
+      if (mounted) showToast(context, context.l10n.sendLocationOpenFailed('$e'), icon: AppIcons.locationOffFilled);
       return;
     }
     if (!mounted) return;
@@ -281,7 +278,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
     } on CloserException catch (e) {
       if (mounted) showToast(context, e.message, icon: AppIcons.locationOffFilled);
     } on Object {
-      if (mounted) showToast(context, 'Couldn’t find your location. Try again.', icon: AppIcons.locationOffFilled);
+      if (mounted) showToast(context, context.l10n.sendLocationNotFound, icon: AppIcons.locationOffFilled);
     } finally {
       if (mounted) setState(() => _locating = false);
     }
@@ -305,7 +302,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                 padding: const EdgeInsets.only(top: 6, bottom: 2),
                 child: Row(
                   children: [
-                    Text(name, style: ctx.tt.labelMedium?.copyWith(color: ctx.cc.muted)),
+                    Text(ctx.l10n.stickerPack(name), style: ctx.tt.labelMedium?.copyWith(color: ctx.cc.muted)),
                     if (isPlus && !plus) ...[
                       const SizedBox(width: 6),
                       const AppIcon(AppIcons.workspacePremiumFilled, size: 16, color: Brand.amber),
@@ -369,7 +366,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
       ItemType.doodle => _doodleKey,
       ItemType.location => _locationKey,
     };
-    final name = ref.read(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.read(partnerNameProvider));
     var queued = false;
     final ok = await runAction(context, () async {
       final path = await captureToFile(key, opaque: true);
@@ -400,10 +397,10 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
       showToast(
         context,
         queued
-            ? const SendQueuedException().message
+            ? context.l10n.sendQueued
             : _secret && _type != ItemType.location
-            ? 'Sent anonymously 🕵️ Reveal it from Memories when you’re ready'
-            : 'Sent to $name’s widget ${ref.read(pairModeProvider).post}',
+            ? context.l10n.sendAnonymous
+            : context.l10n.sendDone(name, ref.read(pairModeProvider).post),
         icon: queued ? AppIcons.scheduleSend : null,
       );
       final onSent = widget.onSent;
@@ -426,25 +423,25 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             children: [
               Text(ref.read(pairModeProvider).post, style: const TextStyle(fontSize: 36)),
               const SizedBox(height: Space.s),
-              Text('You’ve sent ${math.max(sent, FreeLimits.sendsPerDay)} today', style: ctx.tt.titleLarge),
+              Text(context.l10n.sendLimitTitle(math.max(sent, FreeLimits.sendsPerDay)), style: ctx.tt.titleLarge),
               const SizedBox(height: Space.s),
               Text(
                 adLeft
-                    ? 'Get unlimited sends with Duosy Plus — for both of you. Or watch a short ad for +${FreeLimits.rewardedExtraSends} more today.'
-                    : 'Get unlimited sends with Duosy Plus — for both of you. Or send more tomorrow.',
+                    ? context.l10n.sendLimitAd(context.l10n.digits(FreeLimits.rewardedExtraSends))
+                    : context.l10n.sendLimitTomorrow,
                 textAlign: TextAlign.center,
                 style: ctx.tt.bodyMedium?.copyWith(color: ctx.cc.muted),
               ),
               const SizedBox(height: Space.l),
               CloserButton(
-                label: 'Get Duosy Plus',
+                label: context.l10n.mePlusGet,
                 kind: CloserButtonKind.accent,
                 onPressed: () => Navigator.pop(ctx, 'plus'),
               ),
               if (adLeft) ...[
                 const SizedBox(height: Space.s),
                 CloserButton(
-                  label: 'Watch an ad for +${FreeLimits.rewardedExtraSends}',
+                  label: context.l10n.sendWatchAd(context.l10n.digits(FreeLimits.rewardedExtraSends)),
                   kind: CloserButtonKind.secondary,
                   onPressed: () => Navigator.pop(ctx, 'ad'),
                 ),
@@ -461,7 +458,9 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
       final rewarded = await Ads.showRewarded(context);
       if (rewarded && mounted) {
         final granted = await runAction(context, () => ref.read(backendProvider).grantRewardedSends());
-        if (granted && mounted) showToast(context, '+${FreeLimits.rewardedExtraSends} sends unlocked for today');
+        if (granted && mounted) {
+          showToast(context, context.l10n.sendUnlocked(context.l10n.digits(FreeLimits.rewardedExtraSends)));
+        }
       }
     }
   }
@@ -479,7 +478,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final left = ref.watch(sendsLeftProvider);
     final page = _page(context, name, left);
     // As a tab the draft simply waits while another tab is open.
@@ -508,7 +507,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   Widget _options(String name) => Column(
     children: [
       _OptionCard(
-        title: 'Also save to Memories',
+        title: context.l10n.sendSaveMemories,
         value: _saveToMemories,
         onChanged: (v) => setState(() => _saveToMemories = v),
       ),
@@ -516,8 +515,8 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
       if (_type != ItemType.location) ...[
         const SizedBox(height: 10),
         _OptionCard(
-          title: 'Send as a secret admirer 🕵️',
-          subtitle: '$name won’t see it’s from you until you reveal it',
+          title: context.l10n.sendSecret,
+          subtitle: context.l10n.sendSecretHint(name),
           value: _secret,
           onChanged: (v) => setState(() => _secret = v),
         ),
@@ -529,7 +528,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
   /// scrolling together. Not a lazy list: what gets sent is captured from
   /// the page, so it must stay built when it's scrolled out of sight.
   Widget _scrolling(List<Widget> children) {
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -545,7 +544,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                   _options(name),
                   const SizedBox(height: 14),
                   PillButton(
-                    label: 'Send to $name’s widget',
+                    label: context.l10n.sendToWidget(name),
                     icon: AppIcons.send,
                     loading: _sending,
                     onPressed: _canSend ? _send : null,
@@ -575,9 +574,9 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
           // Violet header with a close button and the four kinds as tiles
           // (Figma "send photo screen").
           VioletPageHeader(
-            title: 'Send',
+            title: context.l10n.navSend,
             leadingIcon: AppIcons.close,
-            leadingTooltip: 'Close',
+            leadingTooltip: context.l10n.commonClose,
             showLeading: !widget.inTab,
             backdropHeight: 156,
             actions: [
@@ -590,18 +589,18 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                     border: Border.all(color: Colors.white.withValues(alpha: 0.45)),
                   ),
                   child: Text(
-                    '$left of ${FreeLimits.sendsPerDay} left today',
+                    context.l10n.sendLeftToday(context.l10n.digits(left), context.l10n.digits(FreeLimits.sendsPerDay)),
                     style: context.tt.labelMedium?.copyWith(color: Colors.white),
                   ),
                 ),
             ],
             child: Row(
               children: [
-                for (final (i, t) in const [
-                  (AppIcons.photoCamera, 'Photo'),
-                  (AppIcons.stickyNote2, 'Note'),
-                  (AppIcons.edit, 'Doodle'),
-                  (AppIcons.locationOn, 'Location'),
+                for (final (i, t) in [
+                  (AppIcons.photoCamera, context.l10n.chatPhoto),
+                  (AppIcons.stickyNote2, context.l10n.sendNote),
+                  (AppIcons.edit, context.l10n.sendDoodle),
+                  (AppIcons.locationOn, context.l10n.sendLocation),
                 ].indexed) ...[
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
@@ -671,9 +670,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          _stickers.isEmpty
-                              ? 'Pinch to resize, drag to move, double-tap to fit or fill'
-                              : 'Drag stickers to move, pinch to resize, long-press to remove',
+                          _stickers.isEmpty ? context.l10n.sendPhotoHint : context.l10n.sendStickerHint,
                           style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -724,7 +721,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                   _GivesWay(child: Image.asset('assets/together/streak_mascot.png', width: 112, height: 124)),
                   const SizedBox(height: 10),
                   FitText(
-                    'Share a moment',
+                    context.l10n.sendShareMoment,
                     style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 24),
                     alignment: Alignment.center,
                   ),
@@ -736,12 +733,16 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                       children: [
                         _SourceButton(
                           icon: AppIcons.photoCamera,
-                          label: 'Camera',
+                          label: context.l10n.photoCamera,
                           primary: true,
                           onTap: () => _pick(ImageSource.camera),
                         ),
                         const SizedBox(width: 10),
-                        _SourceButton(icon: AppIcons.image, label: 'Gallery', onTap: () => _pick(ImageSource.gallery)),
+                        _SourceButton(
+                          icon: AppIcons.image,
+                          label: context.l10n.photoGallery,
+                          onTap: () => _pick(ImageSource.gallery),
+                        ),
                       ],
                     ),
                   ),
@@ -777,7 +778,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
           _photoKey,
           maxSide: math.max(240, _roomFor(context) - _belowPhoto),
           trailing: IconButton(
-            tooltip: 'Rotate',
+            tooltip: context.l10n.sendRotate,
             onPressed: () => _framer.currentState?.rotate(),
             icon: AppIcon(AppIcons.rotate90DegreesCw, color: context.cc.muted),
           ),
@@ -792,9 +793,13 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                 child: _CaptionPill(controller: _caption, maxLength: Item.maxCaption),
               ),
               const SizedBox(width: 10),
-              CircleIconButton(icon: AppIcons.emojiEmotions, tooltip: 'Add sticker', onTap: _pickStickers),
+              CircleIconButton(
+                icon: AppIcons.emojiEmotions,
+                tooltip: context.l10n.sendAddSticker,
+                onTap: _pickStickers,
+              ),
               const SizedBox(width: 10),
-              CircleIconButton(icon: AppIcons.refresh, tooltip: 'Choose another photo', onTap: _changePhoto),
+              CircleIconButton(icon: AppIcons.refresh, tooltip: context.l10n.sendOtherPhoto, onTap: _changePhoto),
             ],
           ),
         ),
@@ -905,7 +910,17 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               for (final c in colors)
-                _PenSwatch(color: c, selected: !_doodle.eraser && _doodle.color == c, onTap: () => _doodle.setColor(c)),
+                // A little smaller where seven don't fit side by side.
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: _PenSwatch(
+                      color: c,
+                      selected: !_doodle.eraser && _doodle.color == c,
+                      onTap: () => _doodle.setColor(c),
+                    ),
+                  ),
+                ),
             ],
           ),
           const SizedBox(height: 14),
@@ -936,19 +951,23 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                       min: 3,
                       max: 24,
                       onChanged: _doodle.setWidth,
-                      label: 'Pen size',
+                      label: context.l10n.sendPenSize,
                     ),
                   ),
                 ),
                 _ToolButton(
-                  tooltip: 'Eraser',
+                  tooltip: context.l10n.sendEraser,
                   icon: _doodle.eraser ? AppIcons.autoFixHigh : AppIcons.edit,
                   active: _doodle.eraser,
                   onTap: _doodle.toggleEraser,
                 ),
-                _ToolButton(tooltip: 'Undo', icon: AppIcons.undo, onTap: _doodle.isEmpty ? null : _doodle.undo),
                 _ToolButton(
-                  tooltip: photo == null ? 'Draw over a photo' : 'Remove photo',
+                  tooltip: context.l10n.chatUndo,
+                  icon: AppIcons.undo,
+                  onTap: _doodle.isEmpty ? null : _doodle.undo,
+                ),
+                _ToolButton(
+                  tooltip: photo == null ? context.l10n.sendDrawOver : context.l10n.sendRemovePhoto,
                   icon: photo == null ? AppIcons.image : AppIcons.hideImage,
                   onTap: () =>
                       photo == null ? _pick(ImageSource.gallery, forDoodle: true) : setState(() => _doodlePhoto = null),
@@ -1030,13 +1049,13 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Show where you are',
+                    context.l10n.sendWhere,
                     textAlign: TextAlign.center,
                     style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 24),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Snap a photo — we’ll stamp it with your place and time.',
+                    context.l10n.sendWhereHint,
                     textAlign: TextAlign.center,
                     style: context.tt.bodyMedium?.copyWith(color: Brand.ink.withValues(alpha: 0.85)),
                   ),
@@ -1044,7 +1063,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                   SizedBox(
                     width: 190,
                     child: PillButton(
-                      label: 'Open camera',
+                      label: context.l10n.sendOpenCamera,
                       icon: AppIcons.photoCamera,
                       height: 50,
                       loading: _locating,
@@ -1107,13 +1126,13 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
             const SizedBox(width: 10),
             CircleIconButton(
               icon: AppIcons.gpsFixed,
-              tooltip: 'Update location',
+              tooltip: context.l10n.sendUpdateLocation,
               onTap: _locating ? null : _refreshLocation,
             ),
             const SizedBox(width: 10),
             CircleIconButton(
               icon: AppIcons.photoCamera,
-              tooltip: 'Retake photo',
+              tooltip: context.l10n.sendRetake,
               onTap: _locating ? null : () => _captureLocation(retakeOnly: true),
             ),
           ],
@@ -1176,14 +1195,17 @@ class _LocationStamp extends StatelessWidget {
               children: [
                 Text(
                   g == null
-                      ? (locating ? 'Finding your location…' : 'Location unavailable')
-                      : (g.place.isEmpty ? 'Here right now' : g.place),
+                      ? (locating ? context.l10n.sendFinding : context.l10n.sendNoLocation)
+                      : (g.place.isEmpty ? context.l10n.sendHere : g.place),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: ink, fontFamily: 'Fredoka', fontWeight: FontWeight.w600, fontSize: 16),
                 ),
                 if (g != null) Text(g.coords, style: small),
-                Text(dateAndTime('EEE d MMM yyyy', time, separator: ' · '), style: small),
+                Text(
+                  dateAndTime('EEE d MMM yyyy', time, separator: ' · ', l10n: context.l10n),
+                  style: small,
+                ),
               ],
             ),
           ),
@@ -1206,7 +1228,7 @@ class _PenSwatch extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Pen colour',
+      label: context.l10n.sendPenColour,
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
@@ -1438,7 +1460,7 @@ class _CaptionPill extends StatelessWidget {
         textCapitalization: TextCapitalization.sentences,
         style: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
         decoration: InputDecoration(
-          hintText: 'Add a caption',
+          hintText: context.l10n.sendCaption,
           hintStyle: context.tt.bodyLarge?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
           counterText: '',
           filled: false,
@@ -1480,7 +1502,7 @@ class _NoteField extends StatelessWidget {
         style: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
         onChanged: (_) => onChanged(),
         decoration: InputDecoration(
-          hintText: 'Write something sweet…',
+          hintText: context.l10n.sendWriteSweet,
           hintStyle: context.tt.bodyLarge?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
           counterText: '',
           filled: false,
@@ -1491,7 +1513,7 @@ class _NoteField extends StatelessWidget {
           suffixIcon: Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Text(
-              '${controller.text.length}/$maxLength',
+              '${context.l10n.digits(controller.text.length)}/${context.l10n.digits(maxLength)}',
               style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
             ),
           ),
@@ -1513,7 +1535,7 @@ class _NoteSwatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Background ${background.id}',
+      label: context.l10n.sendBackground(background.id),
       selected: selected,
       button: true,
       child: GestureDetector(
@@ -1555,7 +1577,7 @@ class _FontPicker extends StatelessWidget {
   final String selected;
   final ValueChanged<String> onSelect;
 
-  static const _fonts = [('rounded', 'Rounded', null), ('serif', 'Serif', 'serif'), ('mono', 'Mono', 'monospace')];
+  static const _fonts = [('rounded', null), ('serif', 'serif'), ('mono', 'monospace')];
 
   @override
   Widget build(BuildContext context) {
@@ -1569,7 +1591,7 @@ class _FontPicker extends StatelessWidget {
       ),
       child: Row(
         children: [
-          for (final (id, label, family) in _fonts)
+          for (final (id, family) in _fonts)
             Expanded(
               child: Semantics(
                 button: true,
@@ -1592,7 +1614,7 @@ class _FontPicker extends StatelessWidget {
                         ],
                         Flexible(
                           child: FitText(
-                            label,
+                            context.l10n.sendFont(id),
                             style: context.tt.labelLarge?.copyWith(
                               fontFamily: family,
                               fontWeight: FontWeight.w700,

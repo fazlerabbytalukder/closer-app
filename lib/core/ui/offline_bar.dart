@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
@@ -83,7 +84,7 @@ class _OfflineBarState extends State<OfflineBar> {
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                          offline ? 'No internet · What you send goes out once you’re back' : 'Back online',
+                          offline ? context.l10n.uiOffline : context.l10n.uiOnline,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12.5),

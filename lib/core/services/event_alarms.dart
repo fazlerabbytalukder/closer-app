@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/event_popups.dart';
 import 'package:closer_moments/closer_moments.dart';
@@ -21,7 +22,7 @@ abstract final class EventAlarms {
   /// Every event still on with an alarm: the ones to ring, and the ones that
   /// rang or began a moment ago.
   @visibleForTesting
-  static List<MomentAlarm> plan(List<Countdown> events, DateTime now, {bool h24 = false}) {
+  static List<MomentAlarm> plan(List<Countdown> events, DateTime now, {bool h24 = false, AppLocalizations? l10n}) {
     final out = <MomentAlarm>[];
     for (final e in events) {
       if (!e.alarm || e.done) continue;
@@ -34,7 +35,7 @@ abstract final class EventAlarms {
         backup: at == begins && e.remindMinutesBefore > 0,
         emoji: e.emoji,
         title: e.title,
-        detail: EventPopups.detail(e, begins, h24: h24),
+        detail: EventPopups.detail(e, begins, h24: h24, l10n: l10n),
       );
       final at = e.nextAlarmAt(now);
       // The beginning it rings for: the first one from there on.
@@ -60,8 +61,9 @@ abstract final class EventAlarms {
           .then((_) async {
             final at = now ?? DateTime.now();
             final h24 = await MomentPopups.uses24Hour();
-            await MomentPopups.setAlarms(plan(events, at, h24: h24));
-            await EventPopups.sync(events, now: at, h24: h24, mode: mode);
+            final l10n = backgroundL10n(prefs);
+            await MomentPopups.setAlarms(plan(events, at, h24: h24, l10n: l10n));
+            await EventPopups.sync(events, now: at, h24: h24, mode: mode, l10n: l10n);
             await _cancelOld(prefs, at);
           })
           .catchError((Object e) => debugPrint('EventAlarms: $e'));

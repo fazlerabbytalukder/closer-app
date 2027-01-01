@@ -1,5 +1,6 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -17,7 +18,6 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -48,7 +48,7 @@ class MemoriesScreen extends ConsumerWidget {
 
     final groups = <String, List<Item>>{};
     for (final i in items) {
-      groups.putIfAbsent(DateFormat('MMMM yyyy').format(i.createdAt), () => []).add(i);
+      groups.putIfAbsent(context.l10n.date('MMMM yyyy').format(i.createdAt), () => []).add(i);
     }
 
     final top = MediaQuery.paddingOf(context).top;
@@ -82,14 +82,14 @@ class MemoriesScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Memories',
+                          context.l10n.memTitle,
                           style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
                         ),
                         const SizedBox(height: 22),
                         // With nothing saved yet, this month's pill still sits
                         // on the header edge, as in the Figma.
                         _MonthPill(
-                          entries.isEmpty ? DateFormat('MMMM yyyy').format(DateTime.now()) : entries.first.key,
+                          entries.isEmpty ? context.l10n.date('MMMM yyyy').format(DateTime.now()) : entries.first.key,
                         ),
                       ],
                     ),
@@ -232,7 +232,7 @@ class _Tile extends ConsumerWidget {
             onTap: () => context.push('/paywall?from=memories'),
             child: Semantics(
               button: true,
-              label: '${item.type.name}${item.caption.isEmpty ? '' : ': ${item.caption}'}',
+              label: '${context.l10n.memKind(item.type.name)}${item.caption.isEmpty ? '' : ': ${item.caption}'}',
               child: GestureDetector(
                 onTap: () => context.push('/item/${item.id}'),
                 child: Stack(
@@ -311,21 +311,21 @@ class _EmptyScrapbook extends StatelessWidget {
               color: dark ? Colors.white.withValues(alpha: 0.05) : const Color(0xFFF3EEFF),
               borderRadius: BorderRadius.circular(22),
             ),
-            child: const FittedBox(
+            child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(
                 children: [
                   _SampleNote(
-                    text: 'Haha I love this 😂',
-                    colors: [Color(0xFFC4F0CD), Color(0xFF86D197)],
-                    ink: Color(0xFF143F20),
+                    text: context.l10n.memSampleHaha,
+                    colors: const [Color(0xFFC4F0CD), Color(0xFF86D197)],
+                    ink: const Color(0xFF143F20),
                     tilt: -0.07,
                   ),
-                  SizedBox(width: 6),
+                  const SizedBox(width: 6),
                   _SampleNote(
-                    text: 'Love it 😍',
-                    colors: [Color(0xFFFFD0DB), Color(0xFFFF9FB6)],
-                    ink: Color(0xFF5A0F2A),
+                    text: context.l10n.replyLove,
+                    colors: const [Color(0xFFFFD0DB), Color(0xFFFF9FB6)],
+                    ink: const Color(0xFF5A0F2A),
                     tilt: 0.06,
                     reaction: '😘',
                   ),
@@ -335,18 +335,18 @@ class _EmptyScrapbook extends StatelessWidget {
           ).animate().fadeIn(duration: 400.ms).moveY(begin: 10, end: 0, curve: Curves.easeOutCubic),
           const SizedBox(height: 22),
           Text(
-            'Your scrapbook starts here',
+            context.l10n.memStart,
             textAlign: TextAlign.center,
             style: context.tt.headlineSmall?.copyWith(fontSize: 22),
           ),
           const SizedBox(height: 6),
           Text(
-            'Everything you two send is saved here, month by month.',
+            context.l10n.memStartBody,
             textAlign: TextAlign.center,
             style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.4),
           ),
           const SizedBox(height: 20),
-          PillButton(label: 'Send something', icon: AppIcons.addAPhoto, height: 52, onPressed: onSend),
+          PillButton(label: context.l10n.memSend, icon: AppIcons.addAPhoto, height: 52, onPressed: onSend),
         ],
       ),
     );
@@ -435,7 +435,7 @@ class ItemViewerScreen extends ConsumerWidget {
     final found = ref.watch(itemByIdProvider(itemId));
     final item = found.value;
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final image = ref.watch(imageUrlProvider(item?.storagePath)).value;
     return Scaffold(
       backgroundColor: Colors.black,
@@ -446,9 +446,9 @@ class ItemViewerScreen extends ConsumerWidget {
             ? null
             : Text(
                 item.senderId == me
-                    ? 'You'
+                    ? context.l10n.chatYou
                     : item.hidesSenderFrom(me)
-                    ? 'A secret admirer 🕵️'
+                    ? context.l10n.memAdmirer
                     : name,
                 // The app's title colour is dark: on black it hardly showed.
                 style: const TextStyle(color: Colors.white),
@@ -456,7 +456,7 @@ class ItemViewerScreen extends ConsumerWidget {
         actions: [
           if (image != null)
             IconButton(
-              tooltip: 'Share',
+              tooltip: context.l10n.commonShare,
               icon: const AppIcon(AppIcons.iosShare),
               onPressed: () => runAction(context, () async {
                 // A download URL: share the cached file (the photo is already on screen).
@@ -467,20 +467,20 @@ class ItemViewerScreen extends ConsumerWidget {
           // Sent the wrong one: take it back.
           if (item != null && item.senderId == me)
             IconButton(
-              tooltip: 'Take back',
+              tooltip: context.l10n.memTakeBack,
               icon: const AppIcon(AppIcons.delete),
               onPressed: () async {
                 final yes = await confirm(
                   context,
-                  title: 'Take this back?',
-                  body: 'It disappears for both of you, and from $name’s widget.',
-                  ok: 'Take back',
+                  title: context.l10n.memTakeBackTitle,
+                  body: context.l10n.memTakeBackBody(name),
+                  ok: context.l10n.memTakeBack,
                   destructive: true,
                 );
                 if (!yes || !context.mounted) return;
                 final ok = await runAction(context, () => ref.read(backendProvider).deleteItem(item.id));
                 if (ok && context.mounted) {
-                  showToast(context, 'Taken back');
+                  showToast(context, context.l10n.memTakenBack);
                   if (context.canPop()) context.pop();
                 }
               },
@@ -491,7 +491,7 @@ class ItemViewerScreen extends ConsumerWidget {
           ? Center(
               child: found.isLoading
                   ? const AppLoader(size: 44, color: Colors.white)
-                  : const Text('Not found', style: TextStyle(color: Colors.white)),
+                  : Text(context.l10n.memNotFound, style: const TextStyle(color: Colors.white)),
             )
           : Column(
               children: [
@@ -518,7 +518,7 @@ class ItemViewerScreen extends ConsumerWidget {
                           onPressed: () => launchUrl(geo.mapsUri, mode: LaunchMode.externalApplication),
                         ),
                       Text(
-                        dateAndTime('EEEE d MMMM yyyy', item.createdAt),
+                        dateAndTime('EEEE d MMMM yyyy', item.createdAt, l10n: context.l10n),
                         style: context.tt.bodySmall?.copyWith(color: Colors.white70),
                       ),
                     ],
@@ -545,13 +545,13 @@ class _SecretLine extends ConsumerWidget {
     if (item.revealedAt != null) {
       return Padding(
         padding: const EdgeInsets.only(top: Space.xs),
-        child: Text(mine ? 'You revealed yourself 💘' : 'Your secret admirer was $name 💘', style: style),
+        child: Text(mine ? context.l10n.memYouRevealed : context.l10n.memAdmirerWas(name), style: style),
       );
     }
     if (!mine) {
-      return const Padding(
-        padding: EdgeInsets.only(top: Space.xs),
-        child: Text('From a secret admirer… any guesses? 👀', style: style),
+      return Padding(
+        padding: const EdgeInsets.only(top: Space.xs),
+        child: Text(context.l10n.memGuess, style: style),
       );
     }
     return Padding(
@@ -559,17 +559,17 @@ class _SecretLine extends ConsumerWidget {
       child: TextButton.icon(
         style: TextButton.styleFrom(foregroundColor: Colors.white),
         icon: const Text('🕵️'),
-        label: const Text('Sent anonymously · Reveal it was you'),
+        label: Text(context.l10n.memSentSecret),
         onPressed: () async {
           final ok = await confirm(
             context,
-            title: 'Reveal yourself?',
-            body: '$name will find out this was from you.',
-            ok: 'Reveal',
+            title: context.l10n.memRevealTitle,
+            body: context.l10n.memRevealBody(name),
+            ok: context.l10n.memReveal,
           );
           if (!ok || !context.mounted) return;
           final done = await runAction(context, () => ref.read(backendProvider).revealSecret(item.id));
-          if (done && context.mounted) showToast(context, 'Revealed! 💘');
+          if (done && context.mounted) showToast(context, context.l10n.memRevealed);
         },
       ),
     );

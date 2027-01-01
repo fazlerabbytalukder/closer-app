@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -129,7 +130,7 @@ class _RecordingBarState extends State<RecordingBar> {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        IconButton(tooltip: 'Cancel recording', icon: const AppIcon(AppIcons.delete), onPressed: widget.onCancel),
+        IconButton(tooltip: context.l10n.voiceCancel, icon: const AppIcon(AppIcons.delete), onPressed: widget.onCancel),
         Container(
           width: 10,
           height: 10,
@@ -163,7 +164,7 @@ class _RecordingBarState extends State<RecordingBar> {
         ),
         const SizedBox(width: 8),
         IconButton.filled(
-          tooltip: 'Send voice message',
+          tooltip: context.l10n.voiceSend,
           style: IconButton.styleFrom(shape: const CircleBorder(), fixedSize: const Size.square(46)),
           icon: const AppIcon(AppIcons.sendFilled, size: 22),
           onPressed: widget.onDone,
@@ -323,14 +324,14 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
           _loading = false;
           _playing = false;
         });
-        showToast(context, 'Couldn’t play that voice message', icon: AppIcons.volumeOff);
+        showToast(context, context.l10n.voiceFailed, icon: AppIcons.volumeOff);
       }
     }
   }
 
   Widget _playButton(Color fg) => IconButton(
     padding: EdgeInsets.zero,
-    tooltip: _playing ? 'Pause' : 'Play voice message',
+    tooltip: _playing ? context.l10n.voicePause : context.l10n.voicePlay,
     icon: AppIcon(_playing ? AppIcons.pauseCircleFilled : AppIcons.playCircleFill, color: fg, size: 36),
     onPressed: widget.mediaPath == null ? null : _toggle,
   );
@@ -366,7 +367,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
                     if (!widget.sending && ChatMediaCache.waiting(path)) {
                       return IconButton(
                         padding: EdgeInsets.zero,
-                        tooltip: 'Download',
+                        tooltip: context.l10n.chatDownload,
                         icon: AppIcon(AppIcons.download, color: fg, size: 28),
                         onPressed: () => ChatMediaCache.ensure(backend, path, photo: false, force: true),
                       );
@@ -419,7 +420,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
           const SizedBox(width: 6),
           Semantics(
             button: true,
-            label: 'Playback speed ${_speedLabel(_speed)}',
+            label: context.l10n.voiceSpeed(_speedLabel(_speed)),
             child: GestureDetector(
               onTap: () => unawaited(_nextSpeed()),
               behavior: HitTestBehavior.opaque,

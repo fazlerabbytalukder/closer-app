@@ -12,6 +12,9 @@ abstract final class WidgetKeys {
   static const paired = 'paired';
   static const partnerName = 'partner_name';
 
+  /// The app's language ('en', 'bn', 'es'…): the widgets' own words are in it.
+  static const language = 'language';
+
   /// 'couple' | 'friends'
   static const mode = 'mode';
 

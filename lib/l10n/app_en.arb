@@ -1,0 +1,5697 @@
+{
+  "@@locale": "en",
+  "navHome": "Home",
+  "navTogether": "Together",
+  "navSend": "Send",
+  "navSendHint": "Send to their widget",
+  "navMemories": "Memories",
+  "navMe": "Me",
+  "commonCancel": "Cancel",
+  "commonOk": "OK",
+  "commonSomethingWrong": "Something went wrong. Please try again.",
+  "commonOn": "On",
+  "commonDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@commonDays": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "unknownPartner": "your person",
+  "discardTitle": "{what, select, letter{Discard this letter?} surprise{Discard this surprise?} changes{Discard your changes?} question{Discard this question?} other{Discard this?}}",
+  "@discardTitle": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "discardBody": "What you’ve written here will be lost.",
+  "discardOk": "Discard",
+  "relationLabel": "{id, select, girlfriend{Girlfriend} boyfriend{Boyfriend} partner{Partner} wife{Wife} husband{Husband} fiance{Fiancé(e)} best_friend{Best friend} bff{BFF} bestie{Bestie} sibling{Sibling} other{Partner}}",
+  "@relationLabel": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "meNotConnected": "Not connected",
+  "meIsYour": "{name} is your {label}",
+  "@meIsYour": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "meCoupleWith": "Couple with {name}",
+  "@meCoupleWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "meFriendsWith": "Best friends with {name}",
+  "@meFriendsWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "meSinceToday": "since today",
+  "meSinceDate": "since {date}",
+  "@meSinceDate": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "meSetMood": "Set your mood",
+  "meAddStatus": "Add a status for {name}",
+  "@meAddStatus": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "meWidgets": "Widgets",
+  "meWidgetsThemes": "My widgets & themes",
+  "widgetHelpTitle": "Widget not updating?",
+  "settingsTitle": "Settings",
+  "mePartnerProfile": "{name}’s profile",
+  "@mePartnerProfile": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsRelationship": "Relationship",
+  "meInsights": "Our insights",
+  "meNotificationsAppearance": "Notifications & appearance",
+  "privacyTitle": "Privacy & data",
+  "helpTitle": "Help & feedback",
+  "signOut": "Sign out",
+  "meDemoMode": "demo mode (on-device)",
+  "meEditProfile": "Edit profile",
+  "mePlusActive": "Duosy Plus is active",
+  "mePlusGet": "Get Duosy Plus",
+  "mePlusShared": "Shared with {name}",
+  "@mePlusShared": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mePlusPitch": "Unlimited sends, all packs, every memory — for both of you",
+  "settingsRelationshipRow": "Relationship type, labels & anniversary",
+  "settingsCouple": "Couple",
+  "settingsBestFriends": "Best friends",
+  "settingsNicknameFriends": "Nickname, friends since",
+  "settingsNicknameCouple": "Nickname, together since",
+  "settingsNotifications": "Notifications",
+  "settingsTaps": "Thinking-of-you taps",
+  "settingsDailyQuestion": "Daily question",
+  "settingsChat": "Chat & goodnights",
+  "settingsReminders": "Plant & calendar reminders",
+  "settingsPhotos": "Photos, notes & doodles",
+  "settingsPhotosHint": "Always delivered to your widget. Change the sound in Android settings.",
+  "settingsAlwaysOn": "Always on",
+  "settingsQuietHours": "Quiet hours",
+  "settingsQuietOn": "{from} – {to} · widget still updates silently",
+  "@settingsQuietOn": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsQuietOff": "Pause notifications at night",
+  "settingsFrom": "From",
+  "settingsTo": "To",
+  "settingsQuietStartSame": "Pick a start different from the end",
+  "settingsQuietEndSame": "Pick an end different from the start",
+  "settingsAllowNotifications": "Allow notifications",
+  "settingsAndroidPermission": "Android permission",
+  "settingsNotificationsOn": "Notifications are on",
+  "settingsNotificationsOff": "Notifications are off. You can turn them on here any time.",
+  "settingsTurnOnAllow": "Turn on “Allow notifications” for Duosy",
+  "settingsEnableInAndroid": "Enable notifications in Android settings",
+  "settingsCallPopup": "Incoming call pop-up",
+  "settingsCallPopupHint": "Let calls show on top of the screen",
+  "settingsLanguage": "Language",
+  "settingsLanguageSheetHint": "For Duosy on this phone. Your person keeps their own language.",
+  "settingsLanguagePhone": "Same as phone",
+  "settingsAppearance": "Appearance",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsTextSize": "Text size follows your Android font size setting.",
+  "signOutTitle": "Sign out?",
+  "signOutBody": "Your widgets will show “Open Duosy to connect” until you sign in again.",
+  "deleteTitle": "Delete your account?",
+  "deleteBody": "This permanently deletes your profile, everything you sent and your pairing. This cannot be undone.",
+  "deleteOk": "Delete forever",
+  "deleteProgress": "Deleting your account… This can take a few minutes.",
+  "exportBusy": "Your export is still being made. It opens when it’s ready.",
+  "exportStarted": "Making your export… This can take a few minutes. It opens when it’s ready.",
+  "exportEmpty": "Nothing to export yet",
+  "exportShareText": "Duosy memories export",
+  "privacyOnPhone": "On this phone",
+  "privacyAppLock": "App lock",
+  "privacyAppLockHint": "Ask for a PIN to open Duosy",
+  "privacyYourMemories": "Your memories",
+  "privacyExport": "Export our memories",
+  "privacyExportHint": "Photos + a JSON file",
+  "privacyUnpair": "Unpair from {name}",
+  "@privacyUnpair": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyUnpairHint": "Shared memories are deleted after 7 days",
+  "privacyUnpairTitle": "Unpair from {name}?",
+  "@privacyUnpairTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyUnpairBody": "Your shared memories, questions, countdowns and plant are deleted after 7 days. Until then you can both still export them, or pair again with each other to keep everything. {name} will be notified.",
+  "@privacyUnpairBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyUnpairOk": "Unpair",
+  "privacyAccount": "Account",
+  "privacyDelete": "Delete my account",
+  "privacyDeleteHint": "Permanently, with everything you sent",
+  "privacyLegal": "Legal",
+  "privacyPolicy": "Privacy policy",
+  "privacyTerms": "Terms of use",
+  "privacyByDesign": "Private by design",
+  "privacyPromise": "No public profiles, no search, no strangers. Only you and {name} can see what you share. Photo location data is removed. Data is encrypted in transit and at rest (not end-to-end).",
+  "@privacyPromise": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "privacyNoStrangers": "No strangers",
+  "privacyNoLocation": "No photo location",
+  "privacyEncrypted": "Encrypted",
+  "helpCommon": "Common questions",
+  "helpFastQ": "How fast do photos arrive?",
+  "helpFastA": "Usually within a few seconds. Some phones delay background work to save battery — see “Widget not updating?”.",
+  "helpPlusQ": "Is Duosy Plus shared?",
+  "helpPlusA": "Yes. One subscription covers both of you. If you unpair, Plus stays with whoever bought it.",
+  "helpConnectQ": "How do we connect?",
+  "helpConnectA": "One of you taps “Invite your person” and sends the 6-character code (or link). The other taps “I have a code” and enters it. You’re connected as soon as the code is accepted, as a couple or as best friends, whichever the inviter chose. You can change the relationship type later in Settings → Relationship.",
+  "helpStreakQ": "What counts for the streak?",
+  "helpStreakA": "Sending something, a heart tap, or answering the daily question. A day counts when you both do something.",
+  "helpChangeQ": "Can I change my person?",
+  "helpChangeA": "Unpair in Privacy & data, then invite someone new.",
+  "helpTouch": "Get in touch",
+  "helpReport": "Report a problem",
+  "helpReportHint": "Tell us what went wrong",
+  "helpRate": "Rate Duosy",
+  "helpRateHint": "It really helps us grow",
+  "helpHeroTitle": "How can we help?",
+  "helpHeroBody": "Quick answers below, or write to us. We read every message.",
+  "widgetHelpRefresh": "Refresh my widgets now",
+  "widgetHelpRefreshed": "Widgets refreshed",
+  "widgetHelpStuck": "Still stuck? Remove the widget and add it again, or restart your phone. Opening Duosy always refreshes the widget.",
+  "widgetHelpNote": "Some phones pause apps in the background to save battery, which can delay your widget. These steps fix it on most devices:",
+  "chatHeads": "Chat heads",
+  "chatHeadsOff": "Messages float over other apps, like Messenger",
+  "chatHeadsOn": "Messages float over other apps · tap to chat",
+  "chatHeadsBlocked": "Bubbles are off for Duosy · tap “Allow”",
+  "chatHeadsAllow": "Allow",
+  "bubbleNotPaired": "Open Duosy to connect with your person first 💞",
+  "widgetHelpSamsungSleeping": "Settings → Battery → Background usage limits → remove Duosy from “Sleeping apps”",
+  "widgetHelpXiaomiLock": "In Recents, long-press Duosy → lock it",
+  "widgetHelpHuaweiManual": "Settings → Battery → App launch → Duosy → Manage manually, enable all three",
+  "widgetHelpPixel": "Google Pixel & others",
+  "homeFindWidgets": "You’ll find widgets in the Me tab",
+  "homeLatestFrom": "Latest from {name}",
+  "@homeLatestFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeQueued": "{count} waiting to send · they’ll go out when you’re back online",
+  "@homeQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "homeFailedOne": "{what, select, photo{Your photo couldn’t be sent} note{Your note couldn’t be sent} doodle{Your doodle couldn’t be sent} voice_message{Your voice message couldn’t be sent} heart_tap{Your heart tap couldn’t be sent} letter{Your letter couldn’t be sent} surprise{Your surprise couldn’t be sent} answer{Your answer couldn’t be sent} snap{Your snap couldn’t be sent} tap{Your tap couldn’t be sent} other{Your message couldn’t be sent}}",
+  "@homeFailedOne": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "homeFailedMany": "{count} sends couldn’t go out",
+  "@homeFailedMany": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "homeMorning": "Good morning",
+  "homeHey": "Hey",
+  "homeEvening": "Good evening",
+  "homeGreeting": "{greeting}, {name}",
+  "@homeGreeting": {
+    "placeholders": {
+      "greeting": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeFeels": "{name} feels {mood}",
+  "@homeFeels": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mood": {
+        "type": "String"
+      }
+    }
+  },
+  "homeReady": "Ready for a good day with {name}?",
+  "@homeReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moodLabel": "{mood, select, Happy{Happy} Loved{Loved} Sleepy{Sleepy} Sick{Sick} Stressed{Stressed} Excited{Excited} Sad{Sad} Busy{Busy} Calm{Calm} Hungry{Hungry} Cold{Cold} Tired{Tired} other{Happy}}",
+  "@moodLabel": {
+    "placeholders": {
+      "mood": {
+        "type": "String"
+      }
+    }
+  },
+  "homeStreak": "Streak",
+  "homeDayUnit": "{count, plural, =1{day} other{days}}",
+  "@homeDayUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "homePlant": "Plant",
+  "homePlantWilted": "needs love",
+  "homePlantOf": "of 8 grown",
+  "homeCountdown": "Countdown",
+  "homeNextUp": "Next up",
+  "homeNextDate": "Next date",
+  "homeToday": "Today",
+  "homeAddOne": "add one",
+  "homeDaysLeftUnit": "{count, plural, =1{day left} other{days left}}",
+  "@homeDaysLeftUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "homeYouAnd": "You & {name}",
+  "@homeYouAnd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSendPhoto": "Send a photo",
+  "homeSendPhotoHint": "Land on {name}’s home screen",
+  "@homeSendPhotoHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeAnswerToday": "Answer today’s question",
+  "homeNewQuestion": "A new one every morning",
+  "homeSendTap": "Send a heart tap",
+  "homeSendTapHint": "A soft buzz that says “thinking of you”",
+  "homeWillFeel": "{name} will feel that {emoji}",
+  "@homeWillFeel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "homeProgress": "Today’s progress",
+  "homeAllDone": "All done 🎉",
+  "homeLeft": "{count} left",
+  "@homeLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "homeNext": "Next: {title}",
+  "@homeNext": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "homeRituals": "Today’s rituals",
+  "homeWidgetNudge": "Add the Duosy widget to your home screen so you never miss a thing",
+  "homeWaitingPhoto": "Waiting for {name}’s first photo",
+  "@homeWaitingPhoto": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSendFirst": "Why not send one first?",
+  "homeSecret": "Secret admirer",
+  "homeLatestSpoken": "Latest from {name}. {caption}. Open to reply",
+  "@homeLatestSpoken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "caption": {
+        "type": "String"
+      }
+    }
+  },
+  "homeReply": "Reply",
+  "homeTapSent": "Sent “{label}” {emoji}",
+  "@homeTapSent": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "homeHeartTap": "Heart tap",
+  "homeLoveTap": "Love tap",
+  "homeThinkingOf": "Thinking of {name}?",
+  "@homeThinkingOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTapHint": "Tap the heart, or send a little message",
+  "homeTapSpoken": "Send a thinking-of-you tap to {name}",
+  "@homeTapSpoken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tapLabel": "{kind, select, heart{Heart} thinking{Thinking of you} miss{Miss you} hug{Hug} kiss{Kiss} proud{Proud of you} love{Love you} other{Heart}}",
+  "@tapLabel": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "tapLine": "{kind, select, thinking{{name} can’t stop thinking about you} miss{{name} misses you so much} hug{{name} sent you a big warm hug} kiss{{name} sent you a kiss} proud{{name} is so proud of you} love{{name} loves you} other{{name} is thinking of you}}",
+  "@tapLine": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeBothAnswered": "Both answered — tap to see! 👀",
+  "homeWaitingFor": "Waiting for {name}…",
+  "@homeWaitingFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTheyAnswered": "{name} answered. Your turn!",
+  "@homeTheyAnswered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeUnlockAnswer": "Answer to unlock {name}’s answer",
+  "@homeUnlockAnswer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeQuestionOfDay": "Question of the day",
+  "homeChat": "Chat",
+  "homeChatUnread": "Chat, {count} unread",
+  "@homeChatUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "homeSaidGoodnight": "{name} said goodnight 💤",
+  "@homeSaidGoodnight": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGoodnight": "Goodnight ritual",
+  "homeGoodnightHint": "Share the best moment of your day",
+  "homeLetterOpened": "A letter from {name} just opened",
+  "@homeLetterOpened": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSurprise": "{name} sent you a surprise",
+  "@homeSurprise": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeReason": "Today’s reason from {name} is here",
+  "@homeReason": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTapOpen": "Tap to open",
+  "homeTapOpenMore": "Tap to open · {count} more waiting",
+  "@homeTapOpenMore": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "homeOnThisDay": "On this day",
+  "homeYearsAgo": "{count, plural, =1{1 year ago} other{{count} years ago}}",
+  "@homeYearsAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "agoNow": "just now",
+  "agoMinutes": "{count}m ago",
+  "@agoMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "agoHours": "{count}h ago",
+  "@agoHours": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "agoYesterday": "Yesterday",
+  "agoDays": "{count}d ago",
+  "@agoDays": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "popupShow": "Show events on your screen",
+  "popupShowHint": "So each one opens by itself at its time, even on the lock screen. Tap to allow.",
+  "popupAlarms": "Allow alarms",
+  "popupAlarmsHint": "So your events open and ring right on time on this phone. Tap to allow.",
+  "popupLater": "You can still turn this on from the calendar",
+  "popupAlarmTitle": "See your alarm when it rings",
+  "popupMissTitle": "Never miss it",
+  "popupAlarmBody": "It can open on your screen, even when your phone is locked, so you can turn it off or have it ring again later.",
+  "popupMissBody": "When it’s time, Duosy can open it on your screen, even over other apps or when your phone is locked. No sound.",
+  "popupOverlayStep": "Your phone’s Settings open next: find Duosy, turn on “Allow display over other apps”, then come back.",
+  "popupExactTitle": "Right on time",
+  "popupExactBody": "So your events open and ring on the minute. Your phone’s Settings open next: turn on “Allow setting alarms and reminders” for Duosy, then come back.",
+  "popupOpenSettings": "Open settings",
+  "popupNoSettings": "Couldn’t open Settings. Open them yourself and look for Duosy under Apps.",
+  "introBadge": "Couple & Bestie Widget",
+  "introHomeTitle": "Right on Their Home Screen",
+  "introHomeBody": "Send a photo, note or doodle that lands straight on their widget.",
+  "introTwoTitle": "For Couples & Besties",
+  "introTwoBody": "Countdowns, streaks, a shared plant and daily questions, made for two.",
+  "introPrivateTitle": "Private, Just for Two",
+  "introPrivateBody": "No strangers, no public profiles. Only you and your person.",
+  "introSkip": "Skip",
+  "introStart": "Get Started",
+  "introNext": "Next",
+  "introNewNote": "NEW NOTE",
+  "introThinking": "Thinking\nof you",
+  "introSent": "Sent",
+  "introCountdown": "COUNTDOWN",
+  "introDaysToGo": "days to go",
+  "introStreak": "STREAK",
+  "introDaysRow": "days in a row",
+  "introPlant": "OUR PLANT",
+  "introWatered": "Watered\ntoday",
+  "introQuestion": "DAILY QUESTION",
+  "introQuestionSample": "What made you smile today?",
+  "emailTypeFirst": "Type your email first, then tap “Forgot password?”",
+  "emailResetSent": "If that email has an account, a link is on its way. Check spam too.",
+  "commonBack": "Back",
+  "emailCreateTitle": "Create your account",
+  "emailSignInTitle": "Sign in with email",
+  "emailCreateHint": "We’ll send you a link to confirm your email. You can start right away.",
+  "emailSignInHint": "Used Google before? Go back and tap Continue with Google.",
+  "emailEmail": "Email",
+  "emailPassword": "Password",
+  "emailAtLeast": "At least {count} characters",
+  "@emailAtLeast": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "emailShow": "Show",
+  "emailHide": "Hide",
+  "emailCreate": "Create account",
+  "emailSignIn": "Sign in",
+  "emailBusy": "Getting your account ready. This can take up to a minute.",
+  "emailHave": "Have an account? Sign in",
+  "emailNew": "New here? Create an account",
+  "emailForgot": "Forgot password?",
+  "welcomeAddGoogle": "Add a Google account",
+  "welcomeAddGoogleBody": "There’s no Google account on this phone yet. Add one in your phone’s settings, then come back and tap Continue with Google.",
+  "welcomeAddAccount": "Add account",
+  "welcomeOpenSettings": "Open Settings › Accounts › Add account › Google",
+  "welcomeTitle": "Your favourite person,\nright on your home\nscreen",
+  "welcomeBody": "Send photos, notes and doodles that appear on their widget in seconds. For couples and best friends.",
+  "welcomeGoogle": "Continue with Google",
+  "welcomeDemo": "Demo mode: your account stays on this device and a simulated partner joins you.",
+  "welcomeAgree": "By continuing you agree to our ",
+  "welcomeTerms": "Terms",
+  "welcomeAnd": " and ",
+  "welcomePrivacy": "Privacy Policy",
+  "welcomeAge": ". 18+ only.",
+  "welcomeEmail": "Sign in or sign up with email",
+  "welcomeMissYou": "Miss you!",
+  "profileName": "Your name",
+  "profileHint": "e.g. Jamie",
+  "profileSave": "Save",
+  "profileTitle": "What should your person call you?",
+  "profileShows": "This shows on their widget.",
+  "profileContinue": "Continue",
+  "profileDelete": "Delete account",
+  "profilePhoto": "Change photo",
+  "profileTapPhoto": "Tap the photo to change it",
+  "profileAge": "I confirm I am 18 or older",
+  "connectedTitle": "You and {name} are connected!",
+  "@connectedTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "connectedBody": "Now add the Duosy widget so their photos land right on your home screen.",
+  "connectedSetUp": "Set up my widget",
+  "askNotifyTitle": "Know when {name} is thinking of you",
+  "@askNotifyTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "askNotifyBody": "We only notify you for things from {name}: new photos, heart taps, question reveals and your plant. You can fine-tune this anytime.",
+  "@askNotifyBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "askNotifyOn": "Turn on notifications",
+  "commonNotNow": "Not now",
+  "askNotifySample": "New photo 📸",
+  "pairWho": "Who are you connecting with?",
+  "pairWhoHint": "Duosy is just for two. You can change this later.",
+  "pairPartner": "My partner",
+  "pairPartnerHint": "Couple mode — love notes, spicy questions, anniversaries",
+  "pairFriend": "My best friend",
+  "pairFriendHint": "Best-friend mode — inside jokes, BFF questions, trips",
+  "pairSaveMemories": "Save your memories with {name}",
+  "@pairSaveMemories": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pairDeletedAfter": "They’re deleted after {date}. Export your photos and answers before then.",
+  "@pairDeletedAfter": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "pairDeletedAfterOr": "They’re deleted after {date}. Export your photos and answers before then, or pair with {name} again to get everything back.",
+  "@pairDeletedAfterOr": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pairExport": "Export memories",
+  "pairTheyAre": "They are my… (optional)",
+  "pairHow": "One of you sends an invite code, the other enters it. That’s it, you’re connected.",
+  "pairInvite": "Invite your person",
+  "pairHaveCode": "I have a code",
+  "pairInviteYour": "Invite your {label}",
+  "@pairInviteYour": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "pairInviteHint": "Send them this code (or the link). When they enter it in Duosy, you’re connected.",
+  "pairInviteFailed": "Couldn’t make your invite code",
+  "commonTryAgain": "Try again",
+  "pairYourCode": "Your code",
+  "pairCodeSpoken": "Invite code {code}",
+  "@pairCodeSpoken": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "pairCodeCopied": "Code copied",
+  "pairCopyCode": "Copy code",
+  "pairNewCode": "Get a new code",
+  "pairShareLink": "Share invite link",
+  "pairShareText": "Join me on Duosy 👋 so we can send things to each other’s home screen: {link} (code {code})",
+  "@pairShareText": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "pairWaiting": "Waiting for them to join…",
+  "pairDemoJoin": "Demo mode: a simulated partner will join in a few seconds.",
+  "pairEnterCode": "Enter their code",
+  "pairDemoCode": "Demo mode: any 6 characters connect you with a simulated partner.",
+  "pairFindCode": "Find it in their Duosy app under “Invite your person”.",
+  "pairInviteCode": "Invite code",
+  "pairConnect": "Connect",
+  "pairExpired": "This code has expired",
+  "pairExpiresMinute": "Expires in a minute",
+  "pairExpiresMinutes": "Expires in {count} minutes",
+  "@pairExpiresMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "pairExpiresHours": "Expires in {count} hours",
+  "@pairExpiresHours": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tutorialSpoken": "A phone’s home screen with a photo from {name} on the Duosy widget",
+  "@tutorialSpoken": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tutorialSentPhoto": "sent a photo",
+  "tutorialNow": "now",
+  "tutorialPutBefore": "Put ",
+  "tutorialPutAfter": " on your home screen",
+  "tutorialSetBefore": "All set! ",
+  "tutorialSetAfter": " is on your home screen",
+  "tutorialSetBody": "Everything they send now shows up there, no app to open.",
+  "tutorialPutBody": "The widget is the heart of Duosy. Everything they send shows up here instantly.",
+  "tutorialOrPlace": "Or place it yourself",
+  "tutorialHow": "How to add it",
+  "tutorialBigger": "Want bigger photos?",
+  "tutorialBiggerHint": "Long-press the widget and drag its edges.",
+  "tutorialAdd": "Add to home screen",
+  "commonDone": "Done",
+  "tutorialLater": "I’ll do it later",
+  "stepHold": "Hold",
+  "stepHoldHint": "an empty home screen spot",
+  "stepFind": "Find",
+  "stepFindHint": "“Duosy” under Widgets",
+  "stepDrop": "Drop",
+  "stepDropHint": "the photo widget in place",
+  "ttlLabel": "{ttl, select, viewed{After viewing} day{24 hours} week{7 days} month{1 month} year{1 year} other{Never}}",
+  "@ttlLabel": {
+    "placeholders": {
+      "ttl": {
+        "type": "String"
+      }
+    }
+  },
+  "ttlShort": "{ttl, select, viewed{Seen} day{24h} week{7d} month{1mo} year{1y} other{Off}}",
+  "@ttlShort": {
+    "placeholders": {
+      "ttl": {
+        "type": "String"
+      }
+    }
+  },
+  "ttlChoice": "{ttl, select, viewed{after seen} day{24 hours} week{7 days} month{1 month} year{1 year} other{off}}",
+  "@ttlChoice": {
+    "placeholders": {
+      "ttl": {
+        "type": "String"
+      }
+    }
+  },
+  "ttlDefault": "{label} (default)",
+  "@ttlDefault": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatYou": "You",
+  "chatTtlTitle": "Disappearing messages",
+  "chatTtlFirst": "New messages go this long after they’re sent, for both of you. Once you set it, only you can change it.",
+  "chatTtlMine": "New messages go this long after they’re sent, for both of you. Only you can change it.",
+  "chatTtlTheirs": "{name} set this, so only {name} can change it. Pick one to ask {name} for it.",
+  "@chatTtlTheirs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTtlViewedHint": "After viewing: gone once seen and the chat is closed.",
+  "chatTtlAsked": "Asked {name}. It changes when {name} accepts.",
+  "@chatTtlAsked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSendPhoto": "Send a photo",
+  "chatSendPhotoHint": "It shows up in your chat with {name}.",
+  "@chatSendPhotoHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSnapSeen": "{count, plural, =0{Not opened yet of {limit}} =1{Opened once of {limit}} other{Opened {count} times of {limit}}}",
+  "@chatSnapSeen": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSnapGone": "This snap is gone",
+  "chatPhotoLocked": "You’ve seen this photo. It’s locked 🔒",
+  "chatSavedPhotos": "Saved to your photos",
+  "chatMicOff": "Turn on the microphone to send voice messages",
+  "chatRecordFailed": "Couldn’t start recording",
+  "chatHoldLonger": "Hold on a bit longer to record",
+  "chatSavedToast": "Saved. This message won’t disappear",
+  "chatUnsaved": "Unsaved. {what}",
+  "@chatUnsaved": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "chatGoesIn": "It disappears in {label}",
+  "@chatGoesIn": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatGoesSeen": "It disappears once it’s been seen",
+  "chatStays": "It stays until you delete it",
+  "chatDownloadNote": "{name} will see it if you download the photo",
+  "@chatDownloadNote": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatReply": "Reply",
+  "chatCopy": "Copy",
+  "chatDownload": "Download",
+  "chatSave": "Save",
+  "chatUnsave": "Unsave",
+  "chatDelete": "Delete",
+  "chatCopied": "Copied",
+  "chatMoreReactions": "More reactions",
+  "chatDeleteMany": "Delete {count} messages?",
+  "@chatDeleteMany": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "chatRemoveLine": "Remove this line?",
+  "chatDeleteOne": "Delete this message?",
+  "chatRemoveForMe": "Remove for me",
+  "chatDeleteForMe": "Delete for me",
+  "chatStillHasMany": "{name} still has them",
+  "@chatStillHasMany": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatStillHasOne": "{name} still has it",
+  "@chatStillHasOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDeleteBoth": "Delete for both of us",
+  "chatDeletedMany": "{count} messages deleted for you",
+  "@chatDeletedMany": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "chatDeletedOne": "Deleted for you",
+  "chatUndo": "Undo",
+  "chatStopChoosing": "Stop choosing",
+  "chatDeleteMessages": "Delete messages",
+  "chatDeleteCount": "Delete ({count})",
+  "@chatDeleteCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "chatTyping": "typing…",
+  "chatJustTwo": "Just you two",
+  "chatAudioCall": "Audio call",
+  "chatOpenInDuosy": "Open in Duosy",
+  "chatReplyingSelf": "Replying to yourself",
+  "chatReplyingTo": "Replying to {name}",
+  "@chatReplyingTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatMessageHint": "Message {name}",
+  "@chatMessageHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRecordVoice": "Record a voice message",
+  "chatNounOf": "{kind, select, snap{snap} other{photo}}",
+  "@chatNounOf": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chatShotOf": "{who, select, mineOwn{You screenshotted your own {what}} mineTheirs{You screenshotted {name}’s {what}} theirsOwn{{name} screenshotted their own {what}} other{{name} screenshotted your {what}}}",
+  "@chatShotOf": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRecordedOf": "{who, select, mineOwn{You recorded your own {what}} mineTheirs{You recorded {name}’s {what}} theirsOwn{{name} recorded their own {what}} other{{name} recorded your {what}}}",
+  "@chatRecordedOf": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSavedOf": "{who, select, mineOwn{You saved your own photo} mineTheirs{You saved {name}’s photo} theirsOwn{{name} saved their own photo} other{{name} saved your photo}}",
+  "@chatSavedOf": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatEventYou": "{event, select, screenshot{You took a screenshot} recording{You recorded the screen} saved{You saved a photo} ttlOff{You turned auto-delete off} ttlAskOff{You asked for auto-delete off} other{You kept auto-delete as is}}",
+  "@chatEventYou": {
+    "placeholders": {
+      "event": {
+        "type": "String"
+      }
+    }
+  },
+  "chatEventThey": "{event, select, screenshot{{name} took a screenshot} recording{{name} recorded the screen} saved{{name} saved a photo} ttlOff{{name} turned auto-delete off} ttlAskOff{{name} asked for auto-delete off} other{{name} kept auto-delete as is}}",
+  "@chatEventThey": {
+    "placeholders": {
+      "event": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTtlYouSet": "You set auto-delete: {choice}",
+  "@chatTtlYouSet": {
+    "placeholders": {
+      "choice": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTtlTheySet": "{name} set auto-delete: {choice}",
+  "@chatTtlTheySet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "choice": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTtlYouAsked": "You asked for auto-delete: {choice}",
+  "@chatTtlYouAsked": {
+    "placeholders": {
+      "choice": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTtlTheyAsked": "{name} asked for auto-delete: {choice}",
+  "@chatTtlTheyAsked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "choice": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCallNotConnected": "Call didn’t connect",
+  "chatCallNoAnswer": "Call · No answer",
+  "chatCallMissed": "Missed call",
+  "chatCallTheyDeclined": "{name} declined the call",
+  "@chatCallTheyDeclined": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCallYouDeclined": "You declined the call",
+  "chatCallYou": "You called · {length}",
+  "@chatCallYou": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCallThey": "{name} called · {length}",
+  "@chatCallThey": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "chatUpdateApp": "Update the app to see this",
+  "chatCallAgain": "Call again",
+  "chatCallBack": "Call back",
+  "chatView": "View",
+  "chatTtlChanged": "✓ Changed",
+  "chatTtlTheyKept": "{name} kept it",
+  "@chatTtlTheyKept": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTtlYouKept": "You kept it",
+  "chatTtlTheyOff": "{name} turned it off",
+  "@chatTtlTheyOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTtlYouOff": "You turned it off",
+  "chatTtlTheyPicked": "{name} picked {choice}",
+  "@chatTtlTheyPicked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "choice": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTtlYouPicked": "You picked {choice}",
+  "@chatTtlYouPicked": {
+    "placeholders": {
+      "choice": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTtlReplaced": "Replaced",
+  "chatDecline": "Decline",
+  "chatAccept": "Accept",
+  "chatWaitingFor": "Waiting for {name}",
+  "@chatWaitingFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatNotChanged": "Not changed",
+  "chatSnap": "Snap",
+  "chatPhoto": "Photo",
+  "chatViewsLeft": "{count, plural, =1{1 view left} other{{count} views left}}",
+  "@chatViewsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "chatSending": "Sending…",
+  "chatTimes": "{count, plural, =1{once} =2{twice} other{{count} times}}",
+  "@chatTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "chatDelivered": "Delivered",
+  "chatDeliveredOpens": "Delivered · opens {times}",
+  "@chatDeliveredOpens": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "chatOpened": "Opened",
+  "chatSeenLocked": "Seen · locked",
+  "chatSeenAllLocked": "Seen {seen}/{limit} · locked",
+  "@chatSeenAllLocked": {
+    "placeholders": {
+      "seen": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSeenLeft": "Seen {seen}/{limit} · {left}",
+  "@chatSeenLeft": {
+    "placeholders": {
+      "seen": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSeenByMe": "{seen}/{limit} seen · {left}",
+  "@chatSeenByMe": {
+    "placeholders": {
+      "seen": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      },
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTapDownload": "Tap to download",
+  "chatDownloadsOnline": "Downloads when you’re online",
+  "chatLoadingPct": "Loading… {percent}%",
+  "@chatLoadingPct": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "chatLoading": "Loading…",
+  "chatTapView": "Tap to view",
+  "chatTapViewPhoto": "Tap to view photo",
+  "chatPhotosFailed": "{count, plural, =1{1 photo didn’t send · tap it to retry} other{{count} photos didn’t send · tap to retry}}",
+  "@chatPhotosFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "chatWaitingInternet": "Waiting for internet",
+  "chatSendingPhotos": "Sending {count} photos…",
+  "@chatSendingPhotos": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "chatSendingOf": "Sending {number} of {total}…",
+  "@chatSendingOf": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "chatRemove": "Remove",
+  "chatStopSending": "Stop sending",
+  "chatTapRetry": "{error} · Tap to retry",
+  "@chatTapRetry": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatWaiting": "Waiting…",
+  "chatPreparing": "Getting it ready… {percent}%",
+  "@chatPreparing": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSendingPct": "Sending… {percent}%",
+  "@chatSendingPct": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "chatVoiceLength": "🎤 Voice · {length}",
+  "@chatVoiceLength": {
+    "placeholders": {
+      "length": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPreview": "{kind, select, photo{📷 Photo} voice{🎤 Voice message} other{🎥 Snap}}",
+  "@chatPreview": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDeletedMessage": "🚫 Message deleted",
+  "chatSaved": "Saved",
+  "chatSeen": "Seen",
+  "chatTtlTip": "Disappearing messages: {label}",
+  "@chatTtlTip": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatCancelReply": "Cancel reply",
+  "chatSendSnapTip": "Send a disappearing snap",
+  "callLengthSec": "{s} sec",
+  "@callLengthSec": {
+    "placeholders": {
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "callLengthMin": "{m} min",
+  "@callLengthMin": {
+    "placeholders": {
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "callLengthMinSec": "{m} min {s} sec",
+  "@callLengthMinSec": {
+    "placeholders": {
+      "m": {
+        "type": "String"
+      },
+      "s": {
+        "type": "String"
+      }
+    }
+  },
+  "callLengthHr": "{h} hr",
+  "@callLengthHr": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      }
+    }
+  },
+  "callLengthHrMin": "{h} hr {m} min",
+  "@callLengthHrMin": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "chatSaveToPhone": "Save to phone",
+  "chatKept": "Messages are kept. Tap to make them disappear.",
+  "chatGoViewed": "Messages disappear once they’re seen and the chat is closed.",
+  "chatGoAfter": "Messages disappear after {label}.",
+  "@chatGoAfter": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatStarterHeyCouple": "Hey you 💜",
+  "chatStarterThinking": "Thinking of you 🥰",
+  "chatStarterDay": "How’s your day going?",
+  "chatStarterHeyFriend": "Hey you 👋",
+  "chatStarterGuess": "Guess what happened 😄",
+  "chatSayHi": "Say hi to {name}",
+  "@chatSayHi": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatOnlyTwo": "Just the two of you. No one else can see this chat.",
+  "chatNewest": "Newest messages",
+  "snapNoCamera": "This phone has no camera",
+  "snapAllowCamera": "Allow the camera in Settings to send a snap",
+  "snapAllowMic": "Allow the microphone in Settings to send a snap",
+  "snapCameraFailed": "The camera couldn’t start",
+  "snapTapStart": "Tap to start, tap again to stop",
+  "commonOpenSettings": "Open Settings",
+  "commonClose": "Close",
+  "snapSeconds": "{seconds}s snap",
+  "@snapSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "snapStop": "Stop recording",
+  "snapStart": "Start recording",
+  "snapSwitch": "Switch camera",
+  "snapTapStop": "Tap to stop",
+  "snapTapRecord": "Tap to record, up to {seconds} seconds",
+  "@snapTapRecord": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "photoCamera": "Camera",
+  "photoGallery": "Gallery",
+  "photoStaysHint": "It stays in your chat like any other message.",
+  "photoViewsHint": "{name} can open it {times}, then it locks. They can’t save it, and you’ll know if they screenshot it.",
+  "@photoViewsHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "photoNoLimit": "No limit",
+  "photoTimesUnit": "{count, plural, =1{time} other{times}}",
+  "@photoTimesUnit": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "photoViewTimes": "View {times}",
+  "@photoViewTimes": {
+    "placeholders": {
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "photoSend": "Send photo",
+  "snapSendTitle": "Send a snap",
+  "snapSendHint": "{name} can watch it {times}, then it’s gone. They can’t save it, and you’ll know if they screenshot it.",
+  "@snapSendHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "times": {
+        "type": "String"
+      }
+    }
+  },
+  "snapSend": "Send snap",
+  "snapOpenFailed": "Couldn’t open this. Try again.",
+  "snapFrom": "🎥 Snap from {name}",
+  "@snapFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "photoFrom": "📷 Photo from {name}",
+  "@photoFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "snapLast": "Last time, then it’s gone",
+  "photoLast": "Last view, then it locks 🔒",
+  "snapLeftAfter": "{count, plural, =1{1 view left after this} other{{count} views left after this}}",
+  "@snapLeftAfter": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "photoTapClose": "{text} · tap to close",
+  "@photoTapClose": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceCancel": "Cancel recording",
+  "voiceSend": "Send voice message",
+  "voiceFailed": "Couldn’t play that voice message",
+  "voicePause": "Pause",
+  "voicePlay": "Play voice message",
+  "voiceSpeed": "Playback speed {speed}",
+  "@voiceSpeed": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "cameraOffTitle": "Camera is off for Duosy",
+  "cameraOffBody": "Turn on the camera for Duosy in Settings to take a photo.",
+  "reactedOne": "{name} reacted {emoji}",
+  "@reactedOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "reactedToo": "{name} reacted {emoji} too",
+  "@reactedToo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "reactRemove": "Remove reaction {emoji}",
+  "@reactRemove": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "reactWith": "React with {emoji}",
+  "@reactWith": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "replyLove": "Love it 😍",
+  "replyMissFriend": "Miss you 🤗",
+  "replyMissCouple": "Miss you 💕",
+  "replyHaha": "Haha 😂",
+  "replyCallMe": "Call me? 📞",
+  "replyAww": "Aww 🥺",
+  "replySame": "Same! ✨",
+  "sendQueued": "No connection. It’ll send by itself when you’re back online 📶",
+  "replySent": "Sent to {name} {emoji}",
+  "@replySent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "replyFromSecret": "From a secret admirer 🕵️",
+  "replyFrom": "From {name}",
+  "@replyFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "replyNothing": "Nothing yet",
+  "replyNothingHint": "When they send something, it shows up here and on your widget.",
+  "replyQuick": "Quick reply",
+  "replyHeart": "Send a heart",
+  "stickerPack": "{pack, select, Besties{Besties} Love{Love} Fun{Fun} Cozy{Cozy} other{Seasonal}}",
+  "@stickerPack": {
+    "placeholders": {
+      "pack": {
+        "type": "String"
+      }
+    }
+  },
+  "sendAnotherPhoto": "Another photo",
+  "sendAnotherHint": "Stickers and your caption stay.",
+  "sendLocationBuild": "Location isn’t ready in this build — stop the app and run it again.",
+  "sendLocationOpenFailed": "Couldn’t open the camera or location ({error}).",
+  "@sendLocationOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "sendLocationNotFound": "Couldn’t find your location. Try again.",
+  "sendAnonymous": "Sent anonymously 🕵️ Reveal it from Memories when you’re ready",
+  "sendDone": "Sent to {name}’s widget {emoji}",
+  "@sendDone": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "sendLimitTitle": "You’ve sent {count} today",
+  "@sendLimitTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "sendLimitAd": "Get unlimited sends with Duosy Plus — for both of you. Or watch a short ad for +{number} more today.",
+  "@sendLimitAd": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sendLimitTomorrow": "Get unlimited sends with Duosy Plus — for both of you. Or send more tomorrow.",
+  "sendWatchAd": "Watch an ad for +{number}",
+  "@sendWatchAd": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sendUnlocked": "+{number} sends unlocked for today",
+  "@sendUnlocked": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "sendSaveMemories": "Also save to Memories",
+  "sendSecret": "Send as a secret admirer 🕵️",
+  "sendSecretHint": "{name} won’t see it’s from you until you reveal it",
+  "@sendSecretHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sendToWidget": "Send to {name}’s widget",
+  "@sendToWidget": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sendLeftToday": "{left} of {total} left today",
+  "@sendLeftToday": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "sendNote": "Note",
+  "sendDoodle": "Doodle",
+  "sendLocation": "Location",
+  "sendPhotoHint": "Pinch to resize, drag to move, double-tap to fit or fill",
+  "sendStickerHint": "Drag stickers to move, pinch to resize, long-press to remove",
+  "sendShareMoment": "Share a moment",
+  "sendRotate": "Rotate",
+  "sendAddSticker": "Add sticker",
+  "sendOtherPhoto": "Choose another photo",
+  "sendPenSize": "Pen size",
+  "sendEraser": "Eraser",
+  "sendDrawOver": "Draw over a photo",
+  "sendRemovePhoto": "Remove photo",
+  "sendWhere": "Show where you are",
+  "sendWhereHint": "Snap a photo — we’ll stamp it with your place and time.",
+  "sendOpenCamera": "Open camera",
+  "sendUpdateLocation": "Update location",
+  "sendRetake": "Retake photo",
+  "sendFinding": "Finding your location…",
+  "sendNoLocation": "Location unavailable",
+  "sendHere": "Here right now",
+  "sendPenColour": "Pen colour",
+  "sendCaption": "Add a caption",
+  "sendWriteSweet": "Write something sweet…",
+  "sendBackground": "Background {name}",
+  "@sendBackground": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sendFont": "{font, select, rounded{Rounded} serif{Serif} other{Mono}}",
+  "@sendFont": {
+    "placeholders": {
+      "font": {
+        "type": "String"
+      }
+    }
+  },
+  "memTitle": "Memories",
+  "memKind": "{kind, select, photo{Photo} note{Note} doodle{Doodle} location{Location} other{Memory}}",
+  "@memKind": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "memSampleHaha": "Haha I love this 😂",
+  "memStart": "Your scrapbook starts here",
+  "memStartBody": "Everything you two send is saved here, month by month.",
+  "memSend": "Send something",
+  "memAdmirer": "A secret admirer 🕵️",
+  "commonShare": "Share",
+  "memTakeBack": "Take back",
+  "memTakeBackTitle": "Take this back?",
+  "memTakeBackBody": "It disappears for both of you, and from {name}’s widget.",
+  "@memTakeBackBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memTakenBack": "Taken back",
+  "memNotFound": "Not found",
+  "memYouRevealed": "You revealed yourself 💘",
+  "memAdmirerWas": "Your secret admirer was {name} 💘",
+  "@memAdmirerWas": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memGuess": "From a secret admirer… any guesses? 👀",
+  "memSentSecret": "Sent anonymously · Reveal it was you",
+  "memRevealTitle": "Reveal yourself?",
+  "memRevealBody": "{name} will find out this was from you.",
+  "@memRevealBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "memReveal": "Reveal",
+  "memRevealed": "Revealed! 💘",
+  "calTitle": "Our calendar",
+  "commonAdd": "Add",
+  "calComingUp": "Coming up",
+  "calTodayBang": "Today!",
+  "calNothing": "Nothing planned",
+  "calNothingHint": "Tap to plan something together 💫",
+  "calPlanSomething": "Plan something",
+  "calPrevMonth": "Previous month",
+  "calNextMonth": "Next month",
+  "calEvents": "{count, plural, =1{1 event} other{{count} events}}",
+  "@calEvents": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calTimeFor": "{time} for {name}",
+  "@calTimeFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "calDeleteTitle": "Delete it?",
+  "calDeleteBody": "“{title}” will be removed for both of you.",
+  "@calDeleteBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "calUntilIn": "until {date}",
+  "@calUntilIn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "calAllDay": "All day",
+  "calAllDayIn": "all day",
+  "calEveryYearIn": "every year",
+  "calOnlineIn": "online",
+  "calInPersonIn": "in person",
+  "calDaysShort": "{days}d",
+  "@calDaysShort": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "calDeleteNamed": "Delete {title}",
+  "@calDeleteNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "unitMin": "min",
+  "unitHours": "{count, plural, =1{hour} other{hours}}",
+  "@unitHours": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "unitDays": "{count, plural, =1{day} other{days}}",
+  "@unitDays": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "unitWeeks": "{count, plural, =1{week} other{weeks}}",
+  "@unitWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "spanMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@spanMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "spanHours": "{count, plural, =1{1 hour} other{{count} hours}}",
+  "@spanHours": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "spanWeeks": "{count, plural, =1{1 week} other{{count} weeks}}",
+  "@spanWeeks": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "remindAtTime": "At the time",
+  "remindOnDay": "On the day",
+  "remindAtTimeIn": "at the time",
+  "remindOnDayIn": "on the day",
+  "remindBefore": "{span} before",
+  "@remindBefore": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "remindDayAt": "{count, plural, =1{The day before at {time}} other{{count} days before at {time}}}",
+  "@remindDayAt": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "remindDayAtIn": "{count, plural, =1{the day before at {time}} other{{count} days before at {time}}}",
+  "@remindDayAtIn": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "remindWhenAt": "{when} at {clock}",
+  "@remindWhenAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
+  "remindTitle": "Remind us before",
+  "remindNow": "Now: {when}, and again {again}.",
+  "@remindNow": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "again": {
+        "type": "String"
+      }
+    }
+  },
+  "remindBoth": "You both get a notification, and again {again}.",
+  "@remindBoth": {
+    "placeholders": {
+      "again": {
+        "type": "String"
+      }
+    }
+  },
+  "remindCustom": "Custom",
+  "remindWholeDays": "All-day reminders are in whole days: {when}",
+  "@remindWholeDays": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "calPickEmoji": "Pick an emoji",
+  "calPickEmojiHint": "It shows on the calendar and the countdown",
+  "calPlanWhat": "What’s the plan?",
+  "calChangeEmoji": "Change the emoji",
+  "calPlaceOnline": "Call link or app (optional)",
+  "calPlace": "Where (optional)",
+  "calSetNotes": "Notes",
+  "calSetYearly": "Every year",
+  "calSetCountdown": "Countdown",
+  "calMoreDate": "Notes, repeat, countdown",
+  "calMoreAll": "Place, notes, repeat, countdown",
+  "calNameFirst": "Give it a name first",
+  "calHintDate": "Dinner at Luigi’s",
+  "calHintTrip": "Paris trip",
+  "calHintCall": "Long call",
+  "calHintBirthday": "Sam’s birthday",
+  "calHintOther": "What’s happening?",
+  "calAddOurs": "Add to our calendar",
+  "commonEdit": "Edit",
+  "calPlanA": "{kind, select, hangout{Plan a hangout} other{Plan a date}}",
+  "@calPlanA": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "calAdd": "Add to calendar",
+  "calPassed": "This has already passed. Tap to change it.",
+  "calTheirsNote": "That’s {theirs}. Reminders reach you both at the same moment.",
+  "@calTheirsNote": {
+    "placeholders": {
+      "theirs": {
+        "type": "String"
+      }
+    }
+  },
+  "calInPerson": "In person",
+  "calOnline": "Online",
+  "calRemindUs": "Remind us",
+  "calAlarm": "Ring as an alarm",
+  "calAlarmHint": "Both phones ring until it’s stopped",
+  "calRings": "Your phones ring {when}, even with no internet.",
+  "@calRings": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "calNotified": "You both get a notification {when}.",
+  "@calNotified": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "calNotifiedTwice": "You both get a notification {when}, and again {again}.",
+  "@calNotifiedTwice": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "again": {
+        "type": "String"
+      }
+    }
+  },
+  "calOpensDay": "On the day at {clock} it also opens on both your screens, without a sound.",
+  "@calOpensDay": {
+    "placeholders": {
+      "clock": {
+        "type": "String"
+      }
+    }
+  },
+  "calOpensTime": "At its time it also opens on both your screens, without a sound.",
+  "calMore": "More options",
+  "calRepeats": "Repeats every year",
+  "calRepeatsHint": "Birthdays, anniversaries",
+  "calShowCountdown": "Show as a countdown",
+  "calCountdownFree": "{count, plural, =1{Free plan includes 1 countdown} other{Free plan includes {count} countdowns}}",
+  "@calCountdownFree": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "calCountdownHint": "Big on Home and on the countdown widget",
+  "calNotesHint": "Notes (optional)",
+  "remindTooClose": "It’s too close: you’ll both be reminded on the day",
+  "remindPassed": "This has passed",
+  "remindHelpOn": "Remind us on",
+  "remindHelpAt": "Remind us at",
+  "remindErrBefore": "Pick a time before the event",
+  "remindErrMax": "Pick something up to 60 days before",
+  "remindErrPassed": "That time has already passed",
+  "remindErrMidnight": "Pick a time after midnight",
+  "remindAskDays": "How many days before should we both get a nudge?",
+  "remindAskLong": "How long before should we both get a nudge?",
+  "remindLongHint": "How long before",
+  "remindUnit": "{unit, select, minutes{minutes} hours{hours} other{days}}",
+  "@remindUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "remindMax": "Pick something up to 60 days",
+  "remindOrDay": "Or pick a day & time",
+  "remindOrDate": "Or pick a date & time",
+  "commonSet": "Set",
+  "eventCategory": "{category, select, romantic{Date} hangout{Hangout} meetup{Meet-up} trip{Trip} call{Call} birthday{Birthday} anniversary{Anniversary} other{Other}}",
+  "@eventCategory": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "whenTitle": "When is it?",
+  "whenTime": "At a time",
+  "whenDays": "Several days",
+  "whenFrom": "From {date}",
+  "@whenFrom": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "whenUntil": "Until {date}",
+  "@whenUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "whenHour": "Hour",
+  "whenMinute": "Minute",
+  "opensReady": "Ready to open",
+  "opensWhen": "Opens {when}",
+  "@opensWhen": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "opensForWhen": "Opens for {name} {when}",
+  "@opensForWhen": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "opensMin": "in {minutes} min",
+  "@opensMin": {
+    "placeholders": {
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "opensDays": "{count, plural, =1{in 1 day} other{in {count} days}}",
+  "@opensDays": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "opensToday": "today at {time}",
+  "@opensToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "opensTomorrow": "tomorrow at {time}",
+  "@opensTomorrow": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "opensDayAt": "{day} at {time}",
+  "@opensDayAt": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timeTheirs": "{time} their time",
+  "@timeTheirs": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "photoAdd": "Add a photo",
+  "photoChange": "Change photo",
+  "capsuleFailed": "Couldn’t open this one. Try again later.",
+  "lettersTitle": "Letters from the future",
+  "lettersEmpty": "Write to the future",
+  "lettersEmptyBody": "Seal a letter, a photo or a promise for {name}. It opens on the day you choose: an anniversary, a trip, or just a random Tuesday.",
+  "@lettersEmptyBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lettersWrite": "Write a letter",
+  "lettersForYou": "For you from {name}",
+  "@lettersForYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "letterFrom": "A letter from {name}",
+  "@letterFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "letterFor": "A letter for {name}",
+  "@letterFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "letterOpened": "Opened {date}",
+  "@letterOpened": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "lettersByYou": "Written by you",
+  "letterRead": "{name} read it {date} {emoji}",
+  "@letterRead": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "letterDelivered": "Delivered — waiting for {name} to open it",
+  "@letterDelivered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "letterTitleMiss": "Open when you miss me",
+  "letterTitleSad": "Open when you’re sad",
+  "letterTitleSleep": "Open when you can’t sleep",
+  "letterTitleFriends": "Open on our friendiversary",
+  "letterTitleCouple": "Open on our anniversary",
+  "letterTitleLaugh": "Open when you need a laugh",
+  "letterTitleBirthday": "Open on your birthday",
+  "letterTomorrow": "Tomorrow",
+  "letterInWeek": "In a week",
+  "letterInMonth": "In a month",
+  "letterInYear": "In a year",
+  "letterOurFriends": "Our friendiversary 👯",
+  "letterOurCouple": "Our anniversary 💞",
+  "letterWhenHelp": "When should it open?",
+  "letterFuture": "Pick a moment in the future",
+  "letterChoose": "Choose when it opens",
+  "letterSealed": "Sealed {emoji} opens {when}",
+  "@letterSealed": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "letterEnvelope": "On the envelope",
+  "letterYours": "Your letter",
+  "letterDear": "Dear {name},",
+  "@letterDear": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "letterPhoto": "Tuck a photo inside",
+  "letterWhen": "When does it open?",
+  "letterPickDate": "Pick a date",
+  "letterSeal": "Seal the letter",
+  "letterSealHint": "{name} will see the envelope, but not what’s inside, until it opens.",
+  "@letterSealHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "letterTitle": "Letter",
+  "letterGone": "This letter is gone",
+  "letterGoneBody": "It was deleted, so there is nothing to open here.",
+  "letterMe": "Me",
+  "letterYoursFor": "Your letter for {name}",
+  "@letterYoursFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "letterDelete": "Delete letter",
+  "letterDeleteTitle": "Delete this letter?",
+  "letterDeleteBody": "{name} won’t get it.",
+  "@letterDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "letterYou": "you",
+  "letterShare": "Share this letter",
+  "letterNoPeek": "No peeking! 🙈",
+  "letterLeftDays": "{n} d",
+  "@letterLeftDays": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "letterLeftHours": "{n} h",
+  "@letterLeftHours": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "letterLeftMin": "{n} min",
+  "@letterLeftMin": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "letterSealedUntil": "Sealed until {date}",
+  "@letterSealedUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "letterToGo": "{left} to go",
+  "@letterToGo": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "letterWritten": "Written {date}",
+  "@letterWritten": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "letterOpen": "Open the letter",
+  "letterShareText": "A letter that waited for its day {emoji}\nDuosy is an app for couples and best friends: write a letter now, and it opens on the day you choose. Try it with your person: {url}",
+  "@letterShareText": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "letterSharePicture": "This is the picture people will see",
+  "plusBanner": "Unlimited sends and more with Duosy Plus — for both of you ✨",
+  "todoNewList": "New list",
+  "todoEditList": "Edit list",
+  "todoNewListHint": "Groceries, trip prep, the house… one list for each",
+  "todoEditListHint": "Rename it or pick a new emoji",
+  "todoListExample": "Groceries, Trip prep…",
+  "commonEmoji": "Emoji",
+  "todoSaveList": "Save list",
+  "todoDeleteList": "Delete list",
+  "commonDeleteNamed": "Delete “{title}”?",
+  "@commonDeleteNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "todoDeleteListBody": "Its tasks are deleted too, for both of you.",
+  "todoTitle": "Our to-dos",
+  "todoNewTask": "New task",
+  "todoEditTask": "Edit task",
+  "todoForWho": "For you, for them, or for both of you",
+  "todoShowAll": "Show everything",
+  "todoShowMine": "Show only mine",
+  "commonAll": "All",
+  "todoToDo": "To do",
+  "todoForYou": "{num} for you",
+  "@todoForYou": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "todoOverdueCount": "{num} overdue",
+  "@todoOverdueCount": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "todoAllDone": "All done!",
+  "todoLeft": "{num} to do",
+  "@todoLeft": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "todoTeamwork": "Nothing left here. Nice teamwork 💜",
+  "todoJustYours": "Just your tasks",
+  "todoTogether": "Tick them off together",
+  "todoNoneYou": "Nothing for you!",
+  "todoNone": "Nothing to do!",
+  "todoNoneBody": "Add a task for yourself, for them, or for both of you.",
+  "todoBoth": "Both",
+  "todoFirst": "Add your first task",
+  "commonAllDoneHere": "All done here",
+  "todoTicked": "Everything on this list is ticked off",
+  "todoDoneCount": "Done ({num})",
+  "@todoDoneCount": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "todoOverdue": "Overdue · {date}",
+  "@todoOverdue": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "todoDoneBy": "Done by {name}",
+  "@todoDoneBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "todoMarkUndone": "Mark as not done",
+  "todoMarkDone": "Mark as done",
+  "todoAdd": "Add a task",
+  "todoWeekend": "This weekend",
+  "todoWhat": "What needs doing?",
+  "todoList": "List",
+  "todoWho": "Who’s on it?",
+  "commonWhen": "When?",
+  "todoNoDate": "No date",
+  "todoAddTask": "Add task",
+  "todoDeleteTask": "Delete task",
+  "wishTitle": "Wishlist",
+  "wishTogether": "Together",
+  "wishGifts": "Gifts",
+  "wishIdeas": "Ideas to try",
+  "wishNothing": "Nothing here yet",
+  "wishAddBelow": "Add one with the button below",
+  "wishAllDone": "You did everything on this list together",
+  "wishTheirs": "{name} wishes for",
+  "@wishTheirs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wishHint": "Drop a hint that this list exists 😉",
+  "wishYours": "You wish for",
+  "wishAddLove": "Add things you’d love to get",
+  "wishOnlyYou": "Only you can edit them. {name} sees the list.",
+  "@wishOnlyYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wishDreamsDone": "All dreams done!",
+  "wishToTry": "{count, plural, =1{1 idea to try} other{{count} ideas to try}}",
+  "@wishToTry": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "wishPick": "Pick one and make it happen 💫",
+  "wishDoneSoFar": "{num} done together so far {emoji}",
+  "@wishDoneSoFar": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "wishSecretTitle": "Secret gift list 🤫",
+  "wishSecretBody": "{name} can secretly mark a gift as “I’ll get this”. You’ll never see which ones.",
+  "@wishSecretBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wishDream": "Dream up things to do",
+  "wishDreamBody": "{kind, select, hangout{Restaurants to try, places to go, hangout ideas, experiences. Add them here and tick them off together.} other{Restaurants to try, places to go, date ideas, experiences. Add them here and tick them off together.}}",
+  "@wishDreamBody": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "wishAdd": "Add a wish",
+  "wishOrStart": "Or start with…",
+  "wishDoneTogether": "Done together ({num})",
+  "@wishDoneTogether": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "wishClaimed": "You’re getting this 🤫",
+  "wishClaim": "I’ll get this",
+  "wishGot": "Got it 🎉",
+  "wishDone": "Done ✓",
+  "wishIGot": "I got it",
+  "wishWeDid": "We did it!",
+  "commonOpenLink": "Open link",
+  "wishAddGift": "Add a gift wish",
+  "wishDeleteTitle": "Delete this wish?",
+  "commonRemovedBoth": "It’s removed for both of you.",
+  "wishNewGift": "New gift wish",
+  "wishNew": "New wish",
+  "wishGiftIdea": "Gift idea",
+  "wishEdit": "Edit wish",
+  "wishKind": "What kind?",
+  "wishGiftForMe": "Gift for me",
+  "wishOnlyYouTitle": "Only you can edit it",
+  "wishCanSay": "{name} can secretly say “I’ll get this”.",
+  "@wishCanSay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wishWhatGift": "What would you love to get?",
+  "wishWhichRestaurant": "Which restaurant?",
+  "wishWhereTo": "Where to?",
+  "wishWhatIsIt": "What is it?",
+  "wishNotes": "Notes (size, colour, why…)",
+  "wishLink": "Link (optional)",
+  "wishPrice": "Price (optional)",
+  "wishAddTo": "Add to wishlist",
+  "dateWhat": "{kind, select, hangout{What kind of hangout?} other{What kind of date?}}",
+  "@dateWhat": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "datePickIdea": "Pick an idea, or plan one of your own",
+  "dateGoalHangout": "Your hangout goal",
+  "dateGoalDate": "Your date goal",
+  "dateOftenHangout": "How often do you want to hang out?",
+  "dateOftenDate": "How often do you want a date night together?",
+  "datePerWeek": "Per week",
+  "datePerMonth": "Per month",
+  "dateFewer": "Fewer",
+  "dateMore": "More",
+  "dateSaveGoal": "Save goal",
+  "dateRemoveGoal": "Remove goal",
+  "dateHangouts": "Hangouts",
+  "dateNight": "Date night",
+  "dateThisMonth": "this month",
+  "dateHangoutsIn": "hangouts",
+  "dateDatesIn": "dates",
+  "dateSoFar": "dates so far",
+  "dateAvg": "avg rating",
+  "dateHow": "How was it?",
+  "dateRate": "{kind, select, hangout{Rate your hangout, just for you two} other{Rate your date, just for you two}}",
+  "@dateRate": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "dateCalendar": "Calendar",
+  "dateOurHangouts": "Our hangouts",
+  "dateOurDates": "Our dates",
+  "datePlanHangout": "Plan a hangout",
+  "datePlanDate": "Plan a date",
+  "dateSetHangout": "Set a hangout goal",
+  "dateSetDate": "Set a date-night goal",
+  "dateLikeOne": "{kind, select, hangout{Like one hangout a week. We’ll keep track together.} other{Like one date a week. We’ll keep track together.}}",
+  "@dateLikeOne": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "dateSetGoal": "Set goal",
+  "dateReached": "{period, select, month{Goal reached this month! {emoji}} other{Goal reached this week! {emoji}}}",
+  "@dateReached": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "datePlanned": "{period, select, month{{n} more planned this month} other{{n} more planned this week}}",
+  "@datePlanned": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "dateToGo": "{period, select, month{{n} to go this month} other{{n} to go this week}}",
+  "@dateToGo": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "dateStreak": "{period, select, month{🔥 {n} months in a row} other{🔥 {n} weeks in a row}}",
+  "@dateStreak": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "dateGoalLabel": "{kind, select, hangoutMonth{{count, plural, =1{1 hangout a month} other{{count} hangouts a month}}} hangoutWeek{{count, plural, =1{1 hangout a week} other{{count} hangouts a week}}} dateMonth{{count, plural, =1{1 date a month} other{{count} dates a month}}} other{{count, plural, =1{1 date a week} other{{count} dates a week}}}}",
+  "@dateGoalLabel": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "dateHearts": "{count, plural, =1{1 heart} other{{count} hearts}}",
+  "@dateHearts": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "dateGreat": "Sounds like a great one {emoji}",
+  "@dateGreat": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "dateNoted": "Thanks! Noted for next time",
+  "dateNoneHangout": "No hangouts planned yet",
+  "dateNoneDate": "No dates planned yet",
+  "datePutIn": "Pick an idea and put it in the calendar 💫",
+  "dateFromWish": "From your wishlist",
+  "dateIdeas": "Ideas",
+  "dateOwn": "My own idea",
+  "surTitle": "Surprise me",
+  "surFor": "Surprise {name}",
+  "@surFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "surForYou": "For you",
+  "surUnwrapped": "Unwrapped",
+  "surSent": "Sent by you",
+  "surTheyUnwrapped": "{name} unwrapped it {emoji}",
+  "@surTheyUnwrapped": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "surDelivered": "Delivered {date}",
+  "@surDelivered": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "surArrives": "Arrives as a surprise {when}",
+  "@surArrives": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "surCallOffTitle": "Call off this surprise?",
+  "surCallOffBody": "It won’t arrive. {name} never knew it was coming.",
+  "@surCallOffBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "surCallOff": "Call it off",
+  "surCalledOff": "Called off",
+  "surSentYou": "{name} sent you a surprise!",
+  "@surSentYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "surTap": "Tap to unwrap",
+  "surFrom": "From {name} {emoji}",
+  "@surFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "surHeartBack": "Send a heart back",
+  "surScheduled": "Scheduled 🤫 They won’t see it coming",
+  "surSentToast": "Surprise sent 🎁",
+  "surNoteFor": "A secret note for {name}…",
+  "@surNoteFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "surPickPhoto": "Pick a photo",
+  "surMessage": "Add a message (optional)",
+  "surCompliment": "Write a compliment",
+  "surOrPick": "Or pick one",
+  "surNow": "Right now",
+  "surThem": "Surprise them",
+  "surRandom": "It arrives at a random moment in the next 24 hours. {name} won’t know when.",
+  "@surRandom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "surStraight": "{name} gets it straight away.",
+  "@surStraight": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "surSchedule": "Schedule the surprise",
+  "surSend": "Send the surprise",
+  "timeFriends": "Our friendship timeline",
+  "timeLove": "Our love timeline",
+  "timeFriendsHint": "Add the moments that matter: the day you met, your first trip, the nights you still laugh about. Both of you can add and edit them.",
+  "timeLoveHint": "Add the moments that matter: your first conversation, first date, trips, the day everything changed. Both of you can add and edit them.",
+  "timeAdd": "Add a moment",
+  "timeDelete": "Delete this moment?",
+  "commonGoneBoth": "It disappears for both of you.",
+  "timeEdit": "Edit moment",
+  "timeNew": "New moment",
+  "timeWhat": "What happened?",
+  "timeStory": "The story (optional)",
+  "timeAddOurs": "Add to our timeline",
+  "timeTapDate": "Tap to change the date",
+  "togTitle": "Together",
+  "togQuestion": "Question of the day",
+  "togNewEvery": "A new question every morning",
+  "togRevealedAnswers": "Revealed — see both answers",
+  "commonWaitingFor": "Waiting for {name}",
+  "@commonWaitingFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togKnowMe": "How well do you know me?",
+  "togGamesWaiting": "{count, plural, =1{1 game waiting for you} other{{count} games waiting for you}}",
+  "@togGamesWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "togAnswerSelf": "Answer about yourself, {name} guesses",
+  "@togAnswerSelf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togAdmirer": "Secret admirer",
+  "togAdmirerBody": "Send {name} an anonymous note or photo, reveal yourself later",
+  "@togAdmirerBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togPast": "Past questions",
+  "commonSeeAll": "See all",
+  "togChat": "Chat",
+  "togUnread": "{count, plural, =1{1 new message from {name}} other{{count} new messages from {name}}}",
+  "@togUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togChatBody": "Messages, photos and voice notes, just for you two",
+  "togNightRitual": "Goodnight ritual",
+  "togBothSaid": "You both said goodnight 💫",
+  "togSaidTurn": "{name} said goodnight. Your turn!",
+  "@togSaidTurn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togNightBody": "{kind, select, hug{Goodnight messages, best moments and a hug} other{Goodnight messages, best moments and a kiss}}",
+  "@togNightBody": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "reasonsLove": "100 reasons I love you",
+  "reasonsSpecial": "100 reasons you’re special",
+  "togNewReason": "A new reason from {name} is waiting!",
+  "@togNewReason": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togReasonsOf": "{num} of 100 from {name} · one opens every day",
+  "@togReasonsOf": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togLetters": "Letters from the future",
+  "togLetterOpened": "A letter just opened for you!",
+  "togSealed": "{count, plural, =1{1 sealed letter waiting for you} other{{count} sealed letters waiting for you}}",
+  "@togSealed": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "togWriteLater": "Write something {name} can open later",
+  "@togWriteLater": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togToUnwrap": "You have a surprise to unwrap!",
+  "togSurBody": "Secret notes, photos, compliments and gifts",
+  "togTimelineEmpty": "{kind, select, friends{First chat, first trip, every big moment} other{First chat, first date, every big moment}}",
+  "@togTimelineEmpty": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "togMoments": "{count, plural, =1{1 moment so far} other{{count} moments so far}}",
+  "@togMoments": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "shrineFriends": "Friendship shrine",
+  "shrineLove": "Love shrine",
+  "togShrineBuilt": "{name} built a shrine for you ✨",
+  "@togShrineBuilt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togShrineBody": "A little space dedicated to {name}",
+  "@togShrineBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alwaysTitle": "Always with me",
+  "togCalendar": "Our calendar",
+  "togCalendarBody": "{kind, select, friends{Hangouts, trips, birthdays and countdowns} other{Dates, trips, birthdays and countdowns}}",
+  "@togCalendarBody": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "lowToday": "today",
+  "lowTomorrow": "tomorrow",
+  "inDays": "{count, plural, =1{in 1 day} other{in {count} days}}",
+  "@inDays": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "togGoalSoFar": "{period, select, month{{goal} · {n} so far this month} other{{goal} · {n} so far this week}}",
+  "@togGoalSoFar": {
+    "placeholders": {
+      "period": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "togNext": "Next: {title}",
+  "@togNext": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "togPlanWith": "{kind, select, friends{Plan a hangout with {name}, in person or online} other{Plan a date with {name}, in person or online}}",
+  "@togPlanWith": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togTodosBody": "Shared lists for chores, trips and plans",
+  "togOpen": "{num} open",
+  "@togOpen": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "togOpenMine": "{num} open · {num2} for you",
+  "@togOpenMine": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "num2": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsTitle": "Our insights",
+  "togInsightsBody": "Milestones, moods and who does what",
+  "togWishBody": "{kind, select, friends{Gifts, restaurants, trips and hangout ideas} other{Gifts, restaurants, trips and date ideas}}",
+  "@togWishBody": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "togWishes": "{count, plural, =1{1 wish to make come true} other{{count} wishes to make come true}}",
+  "@togWishes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "plantTitle": "Your plant",
+  "togStreak": "🔥 {num} day streak · best {num2}",
+  "@togStreak": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "num2": {
+        "type": "String"
+      }
+    }
+  },
+  "togNewMessages": "{count, plural, =1{1 new message} other{{count} new messages}}",
+  "@togNewMessages": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "commonFrom": "From {name}",
+  "@commonFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togReadLetter": "Read your letter",
+  "togLetterFrom": "One from {name} just opened",
+  "@togLetterFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togUnwrap": "Unwrap your surprise",
+  "togIsToday": "It’s today",
+  "togYourTurn": "Your turn to play",
+  "togGamesWith": "{count, plural, =1{1 game with {name} waiting} other{{count} games with {name} waiting}}",
+  "@togGamesWith": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togAnswerToday": "Answer today’s question",
+  "togNightBack": "Say goodnight back",
+  "togAlready": "{name} already did",
+  "@togAlready": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togOpenReason": "Open today’s reason",
+  "togNewOne": "A new one from {name}",
+  "@togNewOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togTodosFor": "{count, plural, =1{1 to-do for you} other{{count} to-dos for you}}",
+  "@togTodosFor": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "togSharedList": "On your shared list",
+  "togSayMiss": "Say how much you miss {name}",
+  "@togSayMiss": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togSecond": "It takes a second",
+  "togForToday": "For today",
+  "togPlay": "Play",
+  "togLove": "Love",
+  "togPlan": "Plan",
+  "togBothPick": "Both pick how much, then reveal together",
+  "togWhoMore": "Revealed — see who misses who more",
+  "togWaitDots": "Waiting for {name}…",
+  "@togWaitDots": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togAnswered": "{name} answered. Your turn!",
+  "@togAnswered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "togHowMiss": "How much do you miss me?",
+  "togCollect": "Answered questions will collect here.",
+  "togDayStreak": "{count, plural, =1{1 Day Streak} other{{count} Days Streak}}",
+  "@togDayStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "togStartStreak": "Start a streak",
+  "togBestFreezes": "{count, plural, =1{Best {best} · 1 freeze left} other{Best {best} · {count} freezes left}}",
+  "@togBestFreezes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "best": {
+        "type": "String"
+      }
+    }
+  },
+  "togBothSend": "Both send something today to begin",
+  "togFreezeCovered": "❄️ A freeze covered {days}",
+  "@togFreezeCovered": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "commonAnd": "{a} and {b}",
+  "@commonAnd": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "togCoveredBy": "{num}, covered by a freeze",
+  "@togCoveredBy": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "plantStreak": "🔥 {num} day streak",
+  "@plantStreak": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "plantBest": "Best streak",
+  "plantStage": "Stage",
+  "plantFreezes": "Freezes left",
+  "plantToday": "Today",
+  "plantYou": "You interacted",
+  "plantThem": "{name} interacted",
+  "@plantThem": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plantCounts": "Sending something, a heart tap, or answering the daily question all count. A day counts when you both show up before midnight.",
+  "plantFreezesTitle": "Streak freezes",
+  "plantRefills": "Refills {date}",
+  "@plantRefills": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "plantFreezeBody": "{count, plural, =1{You get 1 freeze a month{extra}. If a day is missed, one is used automatically and your streak is kept. Unused freezes don’t carry over.} other{You get {count} freezes a month{extra}. If a day is missed, one is used automatically and your streak is kept. Unused freezes don’t carry over.}}",
+  "@plantFreezeBody": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "extra": {
+        "type": "String"
+      }
+    }
+  },
+  "plantWithPlus": " (3 with Plus)",
+  "plantGetMore": "Get more freezes with Plus",
+  "plantMilestones": "Milestones",
+  "commonYear1": "1 year",
+  "plantYears": "🌸 {num} years",
+  "@plantYears": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "plantHow": "How does the plant work?",
+  "plantThirsty": "Your plant is thirsty. Both of you interact today to revive it 💧",
+  "plantBloomKeep": "Full bloom 🌸 Keep your streak going together",
+  "plantBloomLeft": "{count, plural, =1{Bloom year {year}: 1 more day to go 🌸} other{Bloom year {year}: {count} more days to go 🌸}}",
+  "@plantBloomLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "plantUntil": "{count, plural, =1{1 more day until it grows into a {stage}} other{{count} more days until it grows into a {stage}}}",
+  "@plantUntil": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "lowYesterday": "yesterday",
+  "plantEnded": "Your {num}-day streak ended {day}",
+  "@plantEnded": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "plantEndedBody": "No freeze was left. Your plant kept its size and your best streak is saved. Both show up today to revive it.",
+  "plantCovered": "A freeze covered {day}",
+  "@plantCovered": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "plantCoveredBody": "Nobody lost anything: your {num}-day streak is safe.",
+  "@plantCoveredBody": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "plantTodayCounts": "Today counts!",
+  "plantComeBack": "Come back tomorrow to make it {num} days.",
+  "@plantComeBack": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "plantBothNeed": "Both of you still need to show up.",
+  "plantTheyIn": "{name} is in. Your turn!",
+  "@plantTheyIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plantYouIn": "You’re in. Waiting for {name}.",
+  "@plantYouIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plantRevive": "Revive your plant today",
+  "plantStart": "Start your streak today",
+  "plantTimeLeft": "{time} left today",
+  "@plantTimeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "plantHm": "{num}h {num2}m",
+  "@plantHm": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "num2": {
+        "type": "String"
+      }
+    }
+  },
+  "plantM": "{num}m",
+  "@plantM": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "plantRisky": "{who} No freezes left: if today is missed, the streak ends.",
+  "@plantRisky": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "plantSafe": "{who} If today is missed, a freeze is used automatically.",
+  "@plantSafe": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "plantG1": "Show up every day, both of you",
+  "plantG1b": "Send a photo, note or voice, tap the heart, or answer the daily question. A day counts once you AND {name} have done one of these before midnight.",
+  "@plantG1b": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "plantG2": "Your streak grows by one each day",
+  "plantG2b": "Doing more on the same day doesn’t add more. One day together = +1.",
+  "plantG3": "The plant grows at milestones",
+  "plantG3b": "1, 3, 7, 14, 30, 60 and 100 days, then full bloom at 1 year (365 days). It never shrinks.",
+  "plantG4": "A reminder at 8 pm",
+  "plantG4b": "If your streak is running and someone hasn’t shown up yet, they get a gentle nudge.",
+  "plantG5": "Missed a day? A freeze saves you",
+  "plantG5b": "{kind, select, plus{A freeze is used automatically and your streak is kept (it just doesn’t grow that day). You get 3 freezes each month. They refill on the 1st and don’t carry over.} other{A freeze is used automatically and your streak is kept (it just doesn’t grow that day). You get 1 freeze (3 with Plus) each month. They refill on the 1st and don’t carry over.}}",
+  "@plantG5b": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "plantG6": "No freezes left? The plant gets thirsty",
+  "plantG6b": "The streak goes back to 0 and the plant wilts. It never dies and keeps its size, and your best streak is saved. Show up together the next day to revive it. It grows again once your new streak reaches its next milestone.",
+  "plantG7": "After one year: bloom years",
+  "plantG7b": "At 365 days the plant is in full bloom. Keep going and every extra year together earns a bloom year: 2 years at 730 days, 3 years at 1,095 days and so on. You both get a notification on each one.",
+  "plantHowTitle": "How your plant works",
+  "plantHowBody": "You grow it together, one day at a time.",
+  "commonGotIt": "Got it",
+  "plantThirstyStage": "💧 Thirsty {stage}",
+  "@plantThirstyStage": {
+    "placeholders": {
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "plantBloomYear": "🌸 Full bloom · year {num}",
+  "@plantBloomYear": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "plantStageOf": "Stage {num} · {stage}",
+  "@plantStageOf": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "stage": {
+        "type": "String"
+      }
+    }
+  },
+  "gameGuessed": "Guessed {guess}",
+  "@gameGuessed": {
+    "placeholders": {
+      "guess": {
+        "type": "String"
+      }
+    }
+  },
+  "gameAnswer5": "Answer 5 questions about yourself",
+  "gameSwap": "{name} tries to guess your answers. Then swap!",
+  "@gameSwap": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameStart": "Start a new game",
+  "gameMine": "My questions",
+  "gameWriteOwn": "Write your own",
+  "gameWritten": "{num} written",
+  "@gameWritten": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSchedule": "Schedule",
+  "gameNone": "No games yet.",
+  "gameAboutYou": "About you",
+  "gameAbout": "About {name}",
+  "@gameAbout": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameYourTurn": "Your turn",
+  "gameScores": "Your scores",
+  "gameCount": "{count, plural, =1{1 game} other{{count} games}}",
+  "@gameCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "gamePerfect": "{num} perfect",
+  "@gamePerfect": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "gameYouKnow": "You know {name}",
+  "@gameYouKnow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameKnowsYou": "{name} knows you",
+  "@gameKnowsYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSAnswer": "Answer about yourself",
+  "gameSWaitAnswer": "Waiting for {name} to answer",
+  "@gameSWaitAnswer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSGuess": "Guess {name}’s answers",
+  "@gameSGuess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSWaitGuess": "Waiting for {name} to guess",
+  "@gameSWaitGuess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSScore": "Score {num}/{total}",
+  "@gameSScore": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSExpired": "Expired · nobody played for 2 days",
+  "gameSYou": "You cancelled it",
+  "gameSThey": "{name} cancelled it",
+  "@gameSThey": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commonOff": "Off",
+  "commonSoon": "Soon",
+  "commonTomorrow": "Tomorrow",
+  "gameNext": "Next: {when}",
+  "@gameNext": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "gameNextAboutYou": "Next: {when} · about you",
+  "@gameNextAboutYou": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "gameNextAbout": "Next: {when} · about {name}",
+  "@gameNextAbout": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameChatIScored": "🎯 How well do you know me? I scored {num}/{total} about {name}. {verdict}",
+  "@gameChatIScored": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "gameChatTheyScored": "🎯 How well do you know me? {name} scored {num}/{total} about me. {verdict}",
+  "@gameChatTheyScored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "num": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "verdict": {
+        "type": "String"
+      }
+    }
+  },
+  "gameSent": "Sent to the chat",
+  "gameCancelTitle": "Cancel this game?",
+  "gameCancelBody": "Nobody gets a score. You can start a new one any time.",
+  "gameCancel": "Cancel game",
+  "gameKeep": "Keep playing",
+  "gameNotFound": "Game not found",
+  "gameNotFoundBody": "It may have been from an earlier pairing.",
+  "gameExpired": "This game expired",
+  "gameCancelled": "Game cancelled",
+  "commonSending": "Sending…",
+  "gameGuessesSent": "Guesses sent",
+  "gameGetting": "Getting your score…",
+  "gameAllAnswered": "All answered",
+  "gameSendThem": "Send them, or go back to change your last one.",
+  "gameSendMine": "Send my answers",
+  "gameChangeLast": "Change my last answer",
+  "gameAsked": "{name} asked you ✍️",
+  "@gameAsked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameWhatSay": "What would {name} say?",
+  "@gameWhatSay": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gamePrev": "Previous question",
+  "gameLeaveGuess": "You can leave, the game stays open. We’ll let you know when {name} has guessed.",
+  "@gameLeaveGuess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameLeaveTurn": "You can leave, the game stays open. We’ll let you know when it’s your turn to guess.",
+  "gameLeave": "Leave for now",
+  "gameV1": "Soulmates! {emoji}",
+  "@gameV1": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "gameV2": "Nearly perfect ✨",
+  "gameV3": "Pretty close 😊",
+  "gameV4": "Room to learn 😅",
+  "gameV5": "Time for a deep talk 🙈",
+  "gameYouScored": "You scored",
+  "gameTheyScored": "{name} scored",
+  "@gameTheyScored": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gameAnswers": "The answers",
+  "gameShare": "Share result",
+  "gameShareText": "How well do we know each other? We played on Duosy, an app for couples and best friends. Try it with your person: {link}",
+  "@gameShareText": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "gameToChat": "Send to chat",
+  "gameAgain": "Play again — your turn to answer",
+  "gsWhich": "Which questions?",
+  "gsGuesses": "Your partner guesses your answers.",
+  "gs5of100": "5 of our 100 questions, new ones each time",
+  "gsWriteFirst": "Write your own questions first",
+  "gsUpTo5": "Pick up to 5 of yours. Ours fill the rest",
+  "gs2plus3": "2 of yours + 3 of ours",
+  "gsWriteOne": "Write a question of your own first",
+  "gsPickUpTo": "Pick up to {num}",
+  "@gsPickUpTo": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "gsPicked": "{num} picked · {num2} of ours make it 5",
+  "@gsPicked": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "num2": {
+        "type": "String"
+      }
+    }
+  },
+  "gsPicked5": "5 picked · all yours",
+  "gsPickOne": "Pick at least one",
+  "gsStart": "Start game",
+  "gsNew": "New question",
+  "gsAskSelf": "Ask about yourself",
+  "gsAskSelfBody": "Write questions only you know the answer to. {name} guesses them in a game.",
+  "@gsAskSelfBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gsOnlyYou": "Only you can see these. {name} meets them in a game.",
+  "@gsOnlyYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gsTapTrue": "Now tap the answer that’s true for you",
+  "gsWriteQ": "Write the question",
+  "gsFillAll": "Fill in every option",
+  "gsTapAnswer": "Tap the answer that’s true for you",
+  "gsDelete": "Delete this question?",
+  "gsDeleteBody": "It won’t come up in games any more.",
+  "gsEdit": "Edit question",
+  "gsIdea": "Need an idea? Tap one",
+  "gsQuestion": "Question",
+  "gsOptions": "Options · tap the one that’s true for you",
+  "gsHasToGuess": "{name} has to guess it.",
+  "@gsHasToGuess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gsAddOption": "Add option",
+  "gsAdd": "Add question",
+  "gsPickDay": "Pick at least one day",
+  "gsWillArrive": "Games will arrive {days} at {time}",
+  "@gsWillArrive": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "gsOff": "Schedule turned off",
+  "gsTitle": "Game schedule",
+  "gsAuto": "Send games automatically",
+  "gsTurns": "Taking turns: about you, then about {name}.",
+  "@gsTurns": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gsDays": "Days",
+  "gsEveryDay": "Every day",
+  "gsTime": "Time",
+  "commonChange": "Change",
+  "gsQuestions": "Questions",
+  "gs5short": "5 of our 100 questions",
+  "gsEach": "Each person’s own questions (ours if they have none)",
+  "gs2their": "2 of their own + 3 of ours",
+  "gsWaits": "A new game waits until the last one is finished.",
+  "gsMyAnswer": "This is my answer",
+  "gsOption": "Option {num}",
+  "@gsOption": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "gsRemoveOption": "Remove option",
+  "missTitle": "Miss-o-meter",
+  "missPast": "Past days",
+  "missHow": "How much do you miss {name} today?",
+  "@missHow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missAlready": "{name} already answered 👀 Your turn!",
+  "@missAlready": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missSecret": "Your answer stays secret until {name} answers too",
+  "@missSecret": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missLock": "Lock in my answer",
+  "missLocked": "Locked in: {num}% {emoji}",
+  "@missLocked": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "missWaiting": "Waiting for {name} to answer. You’ll both see the results at the same time.",
+  "@missWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missSync": "Perfectly in sync {emoji} You miss each other just the same.",
+  "@missSync": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "missWin": "You win this round — you miss {name} more 🥺",
+  "@missWin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missTheyMore": "{name} misses you more today 🥺",
+  "@missTheyMore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "missIn": "The results are in!",
+  "missTomorrow": "Come back tomorrow for a new round",
+  "missPillYou": "You {num}% {emoji}",
+  "@missPillYou": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "missPill": "{name} {num}% {emoji}",
+  "@missPill": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "num": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "qYear": "Year {num}",
+  "@qYear": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "qDay": "Day {num}",
+  "@qDay": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "qDayOf": "Day {num} of {total}",
+  "@qDayOf": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "qYearDay": "Year {num} · Day {num2} of {total}",
+  "@qYearDay": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "num2": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "qCount": "{num} questions",
+  "@qCount": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "qUpdated": "Answer updated",
+  "qShare": "Our question of the day on Duosy {emoji}\nIt’s an app for couples and best friends: a new question every day, and you see each other’s answers once you’ve both replied. Try it with your person: {link}",
+  "@qShare": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      },
+      "link": {
+        "type": "String"
+      }
+    }
+  },
+  "qChangePack": "Change question pack",
+  "qStillOpen": "STILL OPEN FROM YESTERDAY",
+  "qOfDay": "QUESTION OF THE DAY",
+  "qEarlier": "{name} answered this earlier — answer to unlock",
+  "@qEarlier": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qAnswered": "{name} answered — answer to unlock",
+  "@qAnswered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qHint": "Your answer… only revealed when you both answer",
+  "qUpdate": "Update my answer",
+  "qEditMine": "Edit my answer",
+  "qNudge": "Nudge {name}",
+  "@qNudge": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qNudged": "Nudged {name} {emoji}",
+  "@qNudged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "qReacted": "Reacted {emoji}",
+  "@qReacted": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "qShareCard": "Share this card",
+  "qStayOpen": "Unanswered questions stay open for a few days.",
+  "qArrives": "A new question arrives every morning.",
+  "qReact": "React {emoji}",
+  "@qReact": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "qNoPast": "No past questions yet",
+  "qNoPastBody": "Answer together each day to build your collection.",
+  "q18": "Are you 18 or older?",
+  "q18Body": "The Spicy pack contains mature questions for adults.",
+  "q18Ok": "I’m 18+",
+  "qConfirmToo": "{name} needs to confirm too",
+  "@qConfirmToo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qConfirmBody": "{pack} is for adults, so you both confirm you’re 18+. We’ll ask {name} to pick it too.",
+  "@qConfirmBody": {
+    "placeholders": {
+      "pack": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qAsk": "Ask {name}",
+  "@qAsk": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qAskedNow": "Asked {name} 🌶️",
+  "@qAskedNow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qConfirmed": "{name} has confirmed. Pick {pack} again.",
+  "@qConfirmed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pack": {
+        "type": "String"
+      }
+    }
+  },
+  "qNight": "It’s night for {name}. Try again in their morning.",
+  "@qNight": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qAlreadyAsked": "You already asked {name} today.",
+  "@qAlreadyAsked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "qPackNext": "{pack} starts with your next question",
+  "@qPackNext": {
+    "placeholders": {
+      "pack": {
+        "type": "String"
+      }
+    }
+  },
+  "qPackOn": "{pack} pack selected",
+  "@qPackOn": {
+    "placeholders": {
+      "pack": {
+        "type": "String"
+      }
+    }
+  },
+  "qPacks": "Question packs",
+  "qPacksBody": "What kind of questions you two get",
+  "gnTitle": "Goodnight",
+  "gnSweet": "Sweet dreams, you two 💫",
+  "gnTime": "Time to say goodnight",
+  "gnBoth": "You both said goodnight tonight.",
+  "gnShare": "Share the best part of your day with {name}.",
+  "@gnShare": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gnEarly": "The ritual is for the evening, but you can say goodnight early.",
+  "gnNotYet": "{name} hasn’t said goodnight yet",
+  "@gnNotYet": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gnWaiting": "Waiting for {name}’s goodnight…",
+  "@gnWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gnPast": "Past nights",
+  "gnP1": "Sweet dreams 💤",
+  "gnP2": "Goodnight, my friend 🌙",
+  "gnP3": "Goodnight, love you 🌙",
+  "gnP4": "Can’t wait for tomorrow ✨",
+  "gnP5": "Sleep tight 🧸",
+  "gnMic": "Allow the microphone to record a voice note",
+  "gnNoRecord": "Couldn’t start recording",
+  "gnSent": "Goodnight sent 🌙",
+  "gnYours": "Your goodnight",
+  "gnFor": "Goodnight message for {name}",
+  "@gnFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "gnBest": "Best moment of my day",
+  "gnSmile": "Something that made you smile today",
+  "gnRemoveVoice": "Remove voice note",
+  "gnVoice": "Voice note",
+  "gnIncluded": "{kind, select, hug{Hug included {emoji}} other{Kiss included {emoji}}}",
+  "@gnIncluded": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "gnAddKiss": "{kind, select, hug{Add a goodnight hug} other{Add a goodnight kiss}}",
+  "@gnAddKiss": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "gnSay": "Say goodnight",
+  "gnBestMoment": "✨ Best moment",
+  "rsByYou": "Written by you",
+  "rsNone": "No reasons yet",
+  "rsNoneBody": "When {name} writes reasons for you, one opens here every day.",
+  "@rsNoneBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rsSoFar": "Your reasons so far",
+  "rsOf": "{num} of {total} reasons",
+  "@rsOf": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "rsMore": "{name} has more to write ✍️",
+  "@rsMore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rsWaiting": "{num} waiting · next {when}",
+  "@rsWaiting": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "rsHere": "Reason #{num} is here!",
+  "@rsHere": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "rsTap": "Tap to open it",
+  "rsI1": "The way you…",
+  "rsI2": "You always…",
+  "rsI3": "I love it when you…",
+  "rsI4": "You make me feel…",
+  "rsI5": "Nobody else can…",
+  "rsToast": "{when} for {name} {emoji}",
+  "@rsToast": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "rsFirst": "Write your first reason",
+  "rsFirstBody": "Add as many as you like, up to 100. {name} gets one every morning.",
+  "@rsFirstBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rsAdd": "Add a reason",
+  "rsDelete": "Delete this reason?",
+  "rsDeleteBody": "{name} won’t get it.",
+  "@rsDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rsWritten": "{num} of {total} written · {num2} read by {name}",
+  "@rsWritten": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      },
+      "num2": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rsRead": "Read by {name} ✓",
+  "@rsRead": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rsDelivered": "Delivered, not read yet",
+  "rsNumber": "Reason #{num}",
+  "@rsNumber": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "rsWhy": "Why are they special?",
+  "rsAddBtn": "Add reason",
+  "shFor": "For {name}",
+  "@shFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shMade": "Made for you by {name}",
+  "@shMade": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shBestie": "For {name}, my bestie",
+  "@shBestie": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shWithLove": "For {name}, with love",
+  "@shWithLove": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shNotBuilt": "{name} hasn’t built your shrine yet",
+  "@shNotBuilt": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shBuildHint": "Build one for them first. Maybe they’ll take the hint 😉",
+  "shBuild": "Build theirs",
+  "shFavTitle": "A favourite thing",
+  "shFavSub": "What is it about them?",
+  "shFav": "Favourite {thing}",
+  "@shFav": {
+    "placeholders": {
+      "thing": {
+        "type": "String"
+      }
+    }
+  },
+  "shTheirFav": "Their favourite {thing}",
+  "@shTheirFav": {
+    "placeholders": {
+      "thing": {
+        "type": "String"
+      }
+    }
+  },
+  "shWriteHere": "Write it here",
+  "shMessage": "A message for them",
+  "shHeart": "Something from the heart",
+  "shName": "Name your shrine",
+  "shRemovePhoto": "Remove this photo?",
+  "shLeaves": "It leaves the shrine.",
+  "commonRemove": "Remove",
+  "commonPhotos": "Photos",
+  "shAddUpTo": "Add up to {num} photos of them",
+  "@shAddUpTo": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "shPhotosOf": "{num} of {total} photos",
+  "@shPhotosOf": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "shFavs": "Favourite things",
+  "shFavsBody": "Their favourite song, food, place…",
+  "shMessages": "Messages",
+  "shMessagesBody": "Leave little messages to read anytime",
+  "shMemories": "Shared memories",
+  "shMemoriesBody": "Pin favourite memories you sent each other",
+  "shLongPress": "Long-press anything to remove it. Your person sees this shrine in their “From you” tab.",
+  "shNoPhotos": "No photos yet",
+  "shNoMessages": "No messages yet",
+  "shNoPinned": "No memories pinned yet",
+  "commonRename": "Rename",
+  "shTheme": "{name} theme",
+  "@shTheme": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "shPin": "Pin a memory",
+  "shPinBody": "Pick one you sent each other",
+  "shNoMemories": "No memories yet",
+  "inOnDuosy": "on Duosy",
+  "inTogether": "together",
+  "inFriendship": "of friendship",
+  "tallyTogether": "together",
+  "tallyFriends": "as friends",
+  "inWeeks": "Time together, week by week",
+  "inWho": "Who does what",
+  "inMood": "Mood, last 2 weeks",
+  "inNumbers": "By the numbers",
+  "inMoments": "Memorable moments",
+  "inStreak": "{num} day streak · best {num2}",
+  "@inStreak": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "num2": {
+        "type": "String"
+      }
+    }
+  },
+  "inTaps": "{kind, select, friends{{count, plural, =1{1 heart tap} other{{count} heart taps}}} other{{count, plural, =1{1 love tap} other{{count} love taps}}}}",
+  "@inTaps": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "inConnected": "Connected on Duosy",
+  "inFirstPhoto": "First photo",
+  "inSendOne": "Send one!",
+  "in7": "7-day streak",
+  "in30": "30-day streak",
+  "in100": "100-day streak",
+  "inYear": "A whole year",
+  "inBloom": "Full bloom!",
+  "in100Mem": "100 shared memories",
+  "inFirstHang": "First hangout planned & done",
+  "inFirstDate": "First date planned & done",
+  "inPlanOne": "Plan one",
+  "inFirstLetter": "First letter opened",
+  "inWriteOne": "Write one",
+  "in25": "25 reasons revealed",
+  "in50": "50 daily questions",
+  "inReached": "{num} of {total} reached",
+  "@inReached": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "inOffline": "This needs the internet. Check your connection, then tap to try again.",
+  "inCounting": "Counting",
+  "inShared": "{count, plural, =1{1 thing shared in 8 weeks} other{{count} things shared in 8 weeks}}",
+  "@inShared": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "inSharedWhat": "{kind, select, friends{Photos, notes, messages, letters, goodnights and finished to-dos} other{Photos, notes, messages, love notes, goodnights and finished to-dos}}",
+  "@inSharedWhat": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "inBar": "{name}: {num}",
+  "@inBar": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "inW1": "Photos & notes",
+  "inW2": "Chat messages",
+  "inW3": "Reasons, letters & surprises",
+  "inW4": "Goodnights",
+  "inW5": "To-dos finished",
+  "inWNone": "Start sharing and you’ll see who does what here.",
+  "inMoodNone": "Set your mood each day and your trends show up here 😊",
+  "inCommonYou": "Your most common mood: {mood}",
+  "@inCommonYou": {
+    "placeholders": {
+      "mood": {
+        "type": "String"
+      }
+    }
+  },
+  "inCommon": "{name}’s most common mood: {mood}",
+  "@inCommon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mood": {
+        "type": "String"
+      }
+    }
+  },
+  "inN1": "photos, notes & doodles",
+  "inN2": "heart taps",
+  "inN3": "love taps",
+  "inN4": "questions answered together",
+  "inN5": "average quiz score",
+  "inN6": "miss-o-meter (you · {name})",
+  "@inN6": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "inAvg": "{what} · {avg} ❤️ avg",
+  "@inAvg": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "avg": {
+        "type": "String"
+      }
+    }
+  },
+  "inN7": "nights you both said goodnight",
+  "inN8": "reasons, letters & surprises",
+  "inMomentsNone": "React to photos and add moments to your timeline to see them here.",
+  "clSpeaker": "Speaker",
+  "clPhone": "Phone",
+  "clHeadphones": "Headphones",
+  "clBusy": "{name} is busy",
+  "@clBusy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clLeft": "{time} left today",
+  "@clLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "clGoChat": "Go to chat (the call keeps going)",
+  "clOffline": "{name}’s phone may be offline",
+  "@clOffline": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clMuted": "{name} muted",
+  "@clMuted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clWeakYou": "Your connection is weak",
+  "clWeak": "{name}’s connection is weak",
+  "@clWeak": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clSettings": "Open settings",
+  "clPath": "Permissions › Microphone › Allow",
+  "clUnmute": "Unmute",
+  "clMute": "Mute",
+  "clEnd": "End",
+  "haOff": "Notifications are off for Duosy, so calls can’t ring. Turn them on, then calls pop up on top.",
+  "haFull": "Android needs your OK to show a call on top of the screen and on the lock screen. Turn on “Allow full screen notifications” for Duosy.",
+  "haQuiet": "Calls are set to arrive quietly. In “Incoming calls”, turn on pop-up (or set it to Urgent).",
+  "haFloat": "On this phone new apps can’t pop up until you allow it. In “Incoming calls”, turn on “Floating notifications” / “Banners” (and lock screen), so calls show on top.",
+  "haFine": "Calls should already pop up on top. If one didn’t, check “Incoming calls” in Duosy’s notification settings.",
+  "haTitle": "Let calls pop up",
+  "haHint": "Open Settings › Notifications › Duosy › Incoming calls",
+  "ocSemantics": "Call with {name}, {status}. Tap to return to the call.",
+  "@ocSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "ocTap": "Tap to return",
+  "pwCalls": "1 hour of calls a day",
+  "pwPhotos": "Unlimited photos, notes & doodles",
+  "pwPacks": "{kind, select, couple{All question packs — deep talk, long distance, spicy} other{All question packs — deep talk, long distance}}",
+  "@pwPacks": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "pwCountdowns": "Unlimited countdowns",
+  "pwMemories": "Every memory, forever",
+  "pwThemes": "All widget themes & sticker packs",
+  "pwFreezes": "3 streak freezes a month",
+  "pwH1": "Hear each other every day",
+  "pwH2": "Keep the love flowing",
+  "pwH3": "Count down to everything",
+  "pwH4": "Keep every memory",
+  "pwH5": "Unlock every question pack",
+  "pwH6": "Make your widget yours",
+  "pwWelcome": "Welcome to Duosy Plus ✨ — {name} has it too",
+  "@pwWelcome": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pwOne": "One subscription for both you and {name}.",
+  "@pwOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pwYearly": "Yearly",
+  "pwPerYear": "/ year",
+  "pwNote": "{price} / month · save 50%",
+  "@pwNote": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "pwBest": "Best value",
+  "pwMonthly": "Monthly",
+  "pwPerMonth": "/ month",
+  "pwCancel": "Cancel anytime",
+  "pwHave": "You and {name} have Duosy Plus {emoji}",
+  "@pwHave": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "pwManage": "Manage subscription",
+  "pwSubscribe": "Subscribe",
+  "pwPriceYear": "{price}/year. Cancel anytime in Google Play.",
+  "@pwPriceYear": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "pwPriceMonth": "{price}/month. Cancel anytime in Google Play.",
+  "@pwPriceMonth": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "pwRestoring": "Restoring purchases…",
+  "pwRestore": "Restore purchases",
+  "pwOn": "Plus is on",
+  "lkOffPin": "Enter your PIN to turn the lock off",
+  "lkOff": "App lock is off",
+  "lkOn": "App lock is on",
+  "lkNow": "Enter your PIN now",
+  "lkChanged": "PIN changed",
+  "lkTitle": "App lock",
+  "lkLock": "Lock Duosy",
+  "lkAsk": "Ask for a PIN to open it on this phone",
+  "lkFinger": "Fingerprint or face",
+  "lkQuicker": "Quicker than the PIN, which still works",
+  "lkChange": "Change PIN",
+  "lkAgain": "Ask again after leaving",
+  "lkRight": "Right away",
+  "lkWidgets": "Widgets and notifications still show on your home and lock screen. Forgot your PIN? Signing in again turns the lock off.",
+  "lkTooMany": "Too many tries. Try again in {time}.",
+  "@lkTooMany": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lkWrong": "That’s not your PIN",
+  "lkChoose": "Choose a PIN",
+  "lkOnce": "Type it once more",
+  "lk4": "4 digits you’ll remember",
+  "lkSure": "To be sure it’s right",
+  "lkNoMatch": "Those didn’t match. Choose a PIN again.",
+  "lkOpen": "Open Duosy",
+  "lkLocked": "Duosy is locked",
+  "lkEnter": "Enter your PIN",
+  "lkForgot": "Forgot PIN?",
+  "lkForgotYour": "Forgot your PIN?",
+  "lkForgotBody": "Sign out, then sign in again with your account. That turns the lock off, and nothing you shared is lost.",
+  "lkTyped": "{num} of {total} digits typed",
+  "@lkTyped": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "lkUseFinger": "Use fingerprint or face",
+  "waitSeconds": "{count, plural, =1{a second} other{{count} seconds}}",
+  "@waitSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "waitMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@waitMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "tallyDay1": "Day 1",
+  "tallyWords": "{count, plural, =1{day {what}} other{days {what}}}",
+  "@tallyWords": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "plantArt": "Plant at stage {num}",
+  "@plantArt": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "plantArtWilted": "Plant at stage {num}, wilted",
+  "@plantArtWilted": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "relToCouple": "Switch to couple?",
+  "relToFriends": "Switch to best friends?",
+  "relSwitchBody": "This changes it for both of you: colours, question packs and how the app talks about you two. {name} will see the change too.",
+  "@relSwitchBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relSwitch": "Switch",
+  "relNowCouple": "You’re a couple now 💑",
+  "relNowFriends": "You’re best friends now 👯",
+  "relTogetherSince": "Together since",
+  "relFriendsSince": "Friends since",
+  "relDateSaved": "Date saved",
+  "relAnniversary": "Our anniversary",
+  "relFriendiversary": "Our friendiversary",
+  "relAdded": "Added to your countdowns 📅",
+  "relTitle": "Relationship",
+  "relYouAnd": "You & {name}",
+  "@relYouAnd": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relSinceToday": "{kind, select, couple{together since today} other{friends since today}}",
+  "@relSinceToday": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "relForDays": "{kind, select, couple{{count, plural, =1{together for 1 day} other{together for {count} days}}} other{{count, plural, =1{friends for 1 day} other{friends for {count} days}}}}",
+  "@relForDays": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "relConnected": "connected {date}",
+  "@relConnected": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "relType": "Relationship type",
+  "relCouple": "Couple",
+  "relBestFriends": "Best friends",
+  "relShared": "Shared with {name}. It sets the colours, the question packs and how Duosy talks about you two.",
+  "@relShared": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relIsMy": "{name} is my…",
+  "@relIsMy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relNotPicked": "{name} hasn’t picked what you are to them yet.",
+  "@relNotPicked": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relCallsYou": "{name} calls you their {label} {emoji}",
+  "@relCallsYou": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "relNickname": "Nickname",
+  "relTheirNick": "Their nickname",
+  "relRemoveNick": "Remove nickname",
+  "relNickRemoved": "Nickname removed",
+  "relNickSaved": "Nickname saved",
+  "relSaveNick": "Save nickname",
+  "relOnlyYou": "Only you see it. It replaces their name in your app and on your widget.",
+  "relAddDate": "Add the date you got together",
+  "relRemoveDate": "Remove date",
+  "relDateRemoved": "Date removed",
+  "relCountAnn": "Count down to our anniversary",
+  "relCountFr": "Count down to our friendiversary",
+  "relConnectedOn": "Connected in Duosy on {date}.",
+  "@relConnectedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "relConnection": "Connection",
+  "relUnpairQ": "Unpair from {name}?",
+  "@relUnpairQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relUnpairBody": "Your shared memories, questions, countdowns and plant are deleted after 7 days. Until then you can both still export them, or pair again with each other to keep everything. {name} will be notified.",
+  "@relUnpairBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relUnpair": "Unpair",
+  "relUnpairFrom": "Unpair from {name}",
+  "@relUnpairFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "relUnpairWhat": "Deletes your shared memories, questions, countdowns and plant",
+  "ppProfile": "Profile",
+  "ppNot": "Not connected",
+  "ppNotBody": "Connect with your person to see their profile.",
+  "ppPhoto": "Profile photo",
+  "ppYour": "{emoji} Your {label}",
+  "@ppYour": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      },
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "ppCallsYou": "Calls you their {label}",
+  "@ppCallsYou": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "ppCoupleChip": "💞 Couple",
+  "ppFriendsChip": "✨ Best friends",
+  "ppMessage": "Message",
+  "ppCall": "Call",
+  "ppSnap": "Send a snap",
+  "ppLove": "Send love",
+  "ppHow": "How {name} is",
+  "@ppHow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ppNoMood": "No mood today",
+  "ppNotSet": "Hasn’t set one yet",
+  "ppSet": "Set {when}",
+  "@ppSet": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "ppYouTwo": "You two",
+  "ppSince": "Since {date}",
+  "@ppSince": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ppStreakBest": "{num} day streak · best {num2}",
+  "@ppStreakBest": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "num2": {
+        "type": "String"
+      }
+    }
+  },
+  "ppStreakYet": "{num} day streak · your best yet",
+  "@ppStreakYet": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "ppLast": "Last together {date}",
+  "@ppLast": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ppNick": "Nickname & what you call each other",
+  "ppInSettings": "In relationship settings",
+  "ppSameTime": "Same time as you",
+  "ppH": "{num} h",
+  "@ppH": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "ppMin": "{num} min",
+  "@ppMin": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "ppAhead": "{span} ahead of you",
+  "@ppAhead": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "ppBehind": "{span} behind you",
+  "@ppBehind": {
+    "placeholders": {
+      "span": {
+        "type": "String"
+      }
+    }
+  },
+  "ppIts": "It’s {time} there",
+  "@ppIts": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ppStatus": "Status · {when}",
+  "@ppStatus": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "mdSee": "{name} can see it now",
+  "@mdSee": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mdTitle": "Mood & status",
+  "mdTheirs": "{name}’s mood: {mood}",
+  "@mdTheirs": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "mood": {
+        "type": "String"
+      }
+    }
+  },
+  "mdHow": "How are you feeling?",
+  "mdStatus": "Status",
+  "mdUpTo": "What are you up to?",
+  "commonClear": "Clear",
+  "mdShare": "Share with {name}",
+  "@mdShare": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alWhen": "When did you last see each other?",
+  "alSaved": "Saved {emoji}",
+  "@alSaved": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "alTell": "Tell Duosy when you last saw {name} and the widget counts the time for you.",
+  "@alTell": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alLast": "Last met {when}",
+  "@alLast": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "alNow": "We’re together right now {emoji}",
+  "@alNow": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "alEnjoy": "Enjoy every minute {emoji}",
+  "@alEnjoy": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "alPick": "Pick when we last met",
+  "alShows": "What it shows",
+  "alS1": "A different memory photo every day, from what you two saved",
+  "alS2": "A sweet line of the day, or {name}’s latest one-tap message",
+  "@alS2": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alS3": "How long since you last saw each other",
+  "wdAdd": "Add to home screen",
+  "alPath": "Long-press your home screen → Widgets → Duosy → Always with me",
+  "alChip": "{emoji} Always with me",
+  "@alChip": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "asNever": "When did you last meet?",
+  "asNow": "Together right now {emoji}",
+  "@asNow": {
+    "placeholders": {
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "asHours": "Saw each other {num} h ago",
+  "@asHours": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "asDays": "{count, plural, =1{1 day since we met} other{{count} days since we met}}",
+  "@asDays": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "wdOnHome": "{title} is on your home screen {emoji}",
+  "@wdOnHome": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "wdTheme": "Theme",
+  "wdUnlock": "Unlock {name} with Plus",
+  "@wdUnlock": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wdAd": "Watch an ad to try it for 24 h",
+  "wdTrying": "Trying {name} for 24 hours {emoji}",
+  "@wdTrying": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "wdUse": "Use {name} on my widgets",
+  "@wdUse": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wdNow": "Your widgets are {name} now {emoji}",
+  "@wdNow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "wdHelp": "Widget help",
+  "wdOnYour": "{name}, on your home screen",
+  "@wdOnYour": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wdTapSizes": "Tap a widget to see its sizes, or + to add it",
+  "wdLatest": "Latest photo",
+  "wdLove": "Love photo",
+  "wdLatestBody": "{name}’s latest photo, note or doodle",
+  "@wdLatestBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wdCountdown": "Countdown",
+  "wdCountBody": "Days until you’re together",
+  "wdStreakPlant": "Streak plant",
+  "wdLovePlant": "Love plant",
+  "wdPlantBody": "Your shared plant and streak",
+  "wdAlwaysBody": "A memory, a sweet line, time apart",
+  "wdAdded": "Added",
+  "wdSizes": "{num} sizes",
+  "@wdSizes": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      }
+    }
+  },
+  "wdIsAdded": "{title} is added",
+  "@wdIsAdded": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "wdAddNamed": "Add {title}",
+  "@wdAddNamed": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "wdWaiting": "Waiting for {name}’s first photo",
+  "@wdWaiting": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "wdAddDate": "Add a date",
+  "wdToday": "Today!",
+  "wdDaysTo": "{count, plural, =1{day to {title}} other{days to {title}}}",
+  "@wdDaysTo": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "wdDaysWord": "{count, plural, =1{day} other{days}}",
+  "@wdDaysWord": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "wdDay1": "🌱 Day 1",
+  "wdThinking": "Thinking of you 💭",
+  "wdNextUp": "🎉 Next up",
+  "wdNextDate": "💕 Next date",
+  "wdOurStreak": "🌱 Our streak plant",
+  "wdOurLove": "🌱 Our love plant",
+  "wdStartStreak": "Start your streak today 🌱",
+  "wdNeeds": "Needs some love 💧",
+  "wdAtSize": "Added at this size. Long-press it there to resize.",
+  "wdAddedSize": "Added {size}. Long-press it and drag its edges.",
+  "@wdAddedSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "wdAnother": "Add another one",
+  "wdHow": "How to add it",
+  "wdDrop": "“{title}” in place",
+  "@wdDrop": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "wdSetMet": "Set when you last met",
+  "ugTime": "Time for an update",
+  "ugBody": "This version of Duosy is too old to keep in step with your partner. Update to carry on — everything you’ve shared is safe.",
+  "ugUpdate": "Update Duosy",
+  "uiLoading": "Loading",
+  "uiOffline": "No internet · What you send goes out once you’re back",
+  "uiOnline": "Back online",
+  "uiHide": "Hide this",
+  "uiNotNow": "Not now",
+  "uiOf": "{num} of {total} done",
+  "@uiOf": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "wdOnHomeShort": "On your home screen",
+  "appTagline": "An app for couples & besties",
+  "ntPerson": "Your person",
+  "ntCallWith": "Call with {name}",
+  "@ntCallWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ntMissedCall": "Missed call",
+  "ntCallBack": "Call back",
+  "ntNewMessages": "{count, plural, =1{1 new message} other{{count} new messages}}",
+  "@ntNewMessages": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "ntAdmirer": "Secret admirer 🕵️",
+  "ntSent": "{what, select, note{{name} sent you a note} doodle{{name} sent you a doodle} location{{name} sent you where they are} other{{name} sent you a photo}}",
+  "@ntSent": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ntAdmirerSent": "{what, select, note{A secret admirer sent you a note 🕵️} doodle{A secret admirer sent you a doodle 🕵️} location{A secret admirer sent you where they are 🕵️} other{A secret admirer sent you a photo 🕵️}}",
+  "@ntAdmirerSent": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "ntOnHome": "It’s on your home screen now",
+  "ntTapOneBack": "Tap to send one back",
+  "ntTapBack": "Tap back to let them know.",
+  "ntRevealed": "Answers revealed! 👀",
+  "ntSeeWhat": "See what {name} said to “{question}”",
+  "@ntSeeWhat": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "question": {
+        "type": "String"
+      }
+    }
+  },
+  "ntMissRevealed": "Miss-o-meter revealed 🥺",
+  "ntMissHow": "How much do you miss {name}?",
+  "@ntMissHow": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ntMissWho": "See who misses who more",
+  "ntMissAnswered": "{name} already answered. Answer to see theirs 👀",
+  "@ntMissAnswered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ntReason": "A new reason from {name} {emoji}",
+  "@ntReason": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "ntReasonReady": "Today’s reason is ready. Tap to read it.",
+  "ntLetter": "A letter from {name} just opened {emoji}",
+  "@ntLetter": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "emoji": {
+        "type": "String"
+      }
+    }
+  },
+  "ntRead": "Tap to read it",
+  "ntSurprise": "{name} sent you a surprise 🎁",
+  "@ntSurprise": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ntUnwrap": "Tap to unwrap it",
+  "ntGoodnight": "{name} said goodnight 🌙",
+  "@ntGoodnight": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ntSweet": "Sweet dreams, you two 💫",
+  "ntSayBack": "Say goodnight back",
+  "ntGuessed": "{name} finished guessing 🎯",
+  "@ntGuessed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ntGameSent": "{name} sent you a game — your turn!",
+  "@ntGameSent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ntGameTurn": "{name} finished — your turn!",
+  "@ntGameTurn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ntGameScore": "They got {num}/{total}. See results",
+  "@ntGameScore": {
+    "placeholders": {
+      "num": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ntGameHow": "How well do you know them?",
+  "ntBegan": "This began at {time}",
+  "@ntBegan": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ntOnline": "Online",
+  "ntInPerson": "In person",
+  "ntTime": "{kind, select, hangout{It’s time to hang out!} romantic{It’s time for your date!} meetup{It’s time to meet up!} trip{It’s time for your trip!} call{It’s time for your call!} birthday{It’s a birthday today!} anniversary{It’s your anniversary!} other{It’s time!}}",
+  "@ntTime": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "ntToday": "{kind, select, hangout{You’re hanging out today!} romantic{Your date is today!} meetup{You’re meeting up today!} trip{Your trip starts today!} call{Your call is today!} birthday{It’s a birthday today!} anniversary{It’s your anniversary!} other{It’s today!}}",
+  "@ntToday": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "onDate": "{date}",
+  "@onDate": {
+    "description": "A date inside \"Opens {when}\": \"el 2 mar 2027\", \"am 2. März 2027\".",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
+}

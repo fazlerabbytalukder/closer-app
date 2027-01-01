@@ -6,6 +6,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/call_alerts.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
@@ -39,7 +40,6 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' show Geolocator;
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_compress/video_compress.dart';
@@ -267,7 +267,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final prefs = ref.read(prefsProvider);
     if (!ChatHeads.enabled(prefs)) return;
     final partner = ref.read(partnerProvider).value;
-    final name = ref.read(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.read(partnerNameProvider));
     unawaited(() async {
       try {
         if (!await ChatBubbles.areAllowed()) return;
@@ -296,12 +296,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       header: SoftSheetHeader(
         icon: AppIcon(canChange ? AppIcons.timer : AppIcons.lock),
         tone: SoftTone.pink,
-        title: 'Disappearing messages',
+        title: context.l10n.chatTtlTitle,
         subtitle: canChange
-            ? (pair?.chatTtlBy == null
-                  ? 'New messages go this long after they’re sent, for both of you. Once you set it, only you can change it.'
-                  : 'New messages go this long after they’re sent, for both of you. Only you can change it.')
-            : '$name set this, so only $name can change it. Pick one to ask $name for it.',
+            ? (pair?.chatTtlBy == null ? context.l10n.chatTtlFirst : context.l10n.chatTtlMine)
+            : context.l10n.chatTtlTheirs(name),
       ),
       children: [
         Builder(
@@ -314,9 +312,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                     ChatTtl.viewed => AppIcons.visibility,
                     _ => null,
                   },
-                  number: t.duration == null ? null : t.label.split(' ').first,
-                  label: t.duration == null ? t.label : t.label.split(' ').last,
-                  spoken: t == ChatTtl.fallback ? '${t.label} (default)' : t.label,
+                  number: t.duration == null ? null : t.labelIn(context.l10n).split(' ').first,
+                  label: t.duration == null ? t.labelIn(context.l10n) : t.labelIn(context.l10n).split(' ').last,
+                  spoken: t == ChatTtl.fallback
+                      ? context.l10n.ttlDefault(t.labelIn(context.l10n))
+                      : t.labelIn(context.l10n),
                   selected: t == current,
                   onTap: () => Navigator.pop(ctx, t),
                 ),
@@ -324,7 +324,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           ),
         ),
         Text(
-          'After viewing: gone once seen and the chat is closed.',
+          context.l10n.chatTtlViewedHint,
           textAlign: TextAlign.center,
           style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
         ),
@@ -336,7 +336,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       final ok = await runAction(context, () => _backend.requestChatTtl(picked));
       if (ok && mounted) {
         hapticSoft();
-        showToast(context, 'Asked $name. It changes when $name accepts.', icon: AppIcons.sendFilled);
+        showToast(context, context.l10n.chatTtlAsked(name), icon: AppIcons.sendFilled);
       }
       return;
     }
@@ -571,8 +571,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       context,
       header: SoftSheetHeader(
         icon: const AppIcon(AppIcons.image),
-        title: 'Send a photo',
-        subtitle: 'It shows up in your chat with $_partnerName.',
+        title: context.l10n.chatSendPhoto,
+        subtitle: context.l10n.chatSendPhotoHint(_partnerName),
       ),
       children: const [PhotoSourcePicks()],
     );
@@ -668,16 +668,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   Future<void> _openSnap(ChatMessage m, String? me, String name) async {
     FocusManager.instance.primaryFocus?.unfocus();
     if (m.senderId == me) {
-      final seen = switch (m.views) {
-        0 => 'Not opened yet',
-        1 => 'Opened once',
-        _ => 'Opened ${m.views} times',
-      };
-      showToast(context, '$seen of ${m.viewLimit}', icon: AppIcons.visibilityFilled);
+      showToast(
+        context,
+        context.l10n.chatSnapSeen(m.views, context.l10n.digits(m.viewLimit)),
+        icon: AppIcons.visibilityFilled,
+      );
       return;
     }
     if (m.snapUsedUp) {
-      showHint(context, m.isVideoSnap ? 'This snap is gone' : 'You’ve seen this photo. It’s locked 🔒');
+      showHint(context, m.isVideoSnap ? context.l10n.chatSnapGone : context.l10n.chatPhotoLocked);
       return;
     }
     // Opens only once it's on the phone, so it plays at once (the tile
@@ -702,7 +701,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
   Future<void> _savePhoto(ChatMessage m, String? me) async {
     final ok = await runAction(context, () => savePhotoToPhone(_backend, m.mediaPath));
     if (!ok || !mounted) return;
-    showToast(context, 'Saved to your photos', icon: AppIcons.downloadDone);
+    showToast(context, context.l10n.chatSavedPhotos, icon: AppIcons.downloadDone);
     // Saving their photo tells them, like a screenshot does: once per
     // photo, so saving it again doesn't keep pinging them.
     final told = savedNoticeSent(ref.read(messagesProvider).value ?? const <ChatMessage>[], m, me);
@@ -728,9 +727,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         if (mounted) {
           showToastCard(
             ScaffoldMessenger.of(context),
-            message: 'Turn on the microphone to send voice messages',
+            message: context.l10n.chatMicOff,
             icon: AppIcons.micOff,
-            actionLabel: 'Settings',
+            actionLabel: context.l10n.settingsTitle,
             onAction: () => unawaited(Geolocator.openAppSettings()),
             duration: const Duration(seconds: 5),
           );
@@ -740,7 +739,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       if (mounted) setState(() => _recording = true);
     } on Object catch (e) {
       debugPrint('Recording failed: $e');
-      if (mounted) showToast(context, 'Couldn’t start recording', icon: AppIcons.micOff);
+      if (mounted) showToast(context, context.l10n.chatRecordFailed, icon: AppIcons.micOff);
     }
   }
 
@@ -750,7 +749,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final clip = await _recorder.stop();
     if (clip == null || !mounted) return;
     if (clip.durationMs < 700) {
-      showHint(context, 'Hold on a bit longer to record');
+      showHint(context, context.l10n.chatHoldLonger);
       return;
     }
     await _send(
@@ -786,7 +785,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (!ok || !mounted) return;
     showToast(
       context,
-      saving ? 'Saved. This message won’t disappear' : 'Unsaved. ${_afterUnsave(m)}',
+      saving ? context.l10n.chatSavedToast : context.l10n.chatUnsaved(_afterUnsave(m)),
       icon: saving ? AppIcons.bookmarkFilled : AppIcons.bookmark,
       tone: SoftTone.yellow,
     );
@@ -794,10 +793,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
 
   /// What happens to a saved message once it's unsaved: its old setting's
   /// time starts again from the unsave.
-  static String _afterUnsave(ChatMessage m) => switch (m.savedFrom) {
-    final t? when t.duration != null => 'It disappears in ${t.label}',
-    ChatTtl.viewed => 'It disappears once it’s been seen',
-    _ => 'It stays until you delete it',
+  String _afterUnsave(ChatMessage m) => switch (m.savedFrom) {
+    final t? when t.duration != null => context.l10n.chatGoesIn(t.labelIn(context.l10n)),
+    ChatTtl.viewed => context.l10n.chatGoesSeen,
+    _ => context.l10n.chatStays,
   };
 
   Future<void> _actions(ChatMessage m, String? me, RenderBox at) async {
@@ -816,21 +815,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       message: at,
       mine: m.senderId == me,
       reaction: current,
-      note: canDownload && m.senderId != me ? '$_partnerName will see it if you download the photo' : null,
+      note: canDownload && m.senderId != me ? context.l10n.chatDownloadNote(_partnerName) : null,
       actions: [
-        const ChatMenuAction(id: 'reply', icon: AppIcons.reply, label: 'Reply', tone: SoftTone.violet),
+        ChatMenuAction(id: 'reply', icon: AppIcons.reply, label: context.l10n.chatReply, tone: SoftTone.violet),
         if (m.type == MessageType.text)
-          const ChatMenuAction(id: 'copy', icon: AppIcons.copy, label: 'Copy', tone: SoftTone.blue),
+          ChatMenuAction(id: 'copy', icon: AppIcons.copy, label: context.l10n.chatCopy, tone: SoftTone.blue),
         if (canDownload)
-          const ChatMenuAction(id: 'save', icon: AppIcons.download, label: 'Download', tone: SoftTone.mint),
+          ChatMenuAction(id: 'save', icon: AppIcons.download, label: context.l10n.chatDownload, tone: SoftTone.mint),
         if (m.canSave)
           ChatMenuAction(
             id: 'keep',
             icon: m.isSaved ? AppIcons.bookmarkRemove : AppIcons.bookmarkAdd,
-            label: m.isSaved ? 'Unsave' : 'Save',
+            label: m.isSaved ? context.l10n.chatUnsave : context.l10n.chatSave,
             tone: SoftTone.yellow,
           ),
-        const ChatMenuAction(id: 'delete', icon: AppIcons.delete, label: 'Delete', tone: SoftTone.red),
+        ChatMenuAction(id: 'delete', icon: AppIcons.delete, label: context.l10n.chatDelete, tone: SoftTone.red),
       ],
     );
     if (action == null || !mounted) return;
@@ -842,7 +841,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       _reply(m);
     } else if (action == 'copy') {
       await Clipboard.setData(ClipboardData(text: m.text));
-      if (mounted) showToast(context, 'Copied');
+      if (mounted) showToast(context, context.l10n.chatCopied);
     } else if (action == 'save') {
       await _savePhoto(m, me);
     } else if (action == 'keep') {
@@ -879,10 +878,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
           children: [
             Text(
               many
-                  ? 'Delete ${chosen.length} messages?'
+                  ? context.l10n.chatDeleteMany(chosen.length)
                   : gone
-                  ? 'Remove this line?'
-                  : 'Delete this message?',
+                  ? context.l10n.chatRemoveLine
+                  : context.l10n.chatDeleteOne,
               textAlign: TextAlign.center,
               style: ctx.tt.titleMedium,
             ),
@@ -896,8 +895,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                   _SheetRow(
                     icon: AppIcons.delete,
                     tone: SoftTone.red,
-                    title: gone ? 'Remove for me' : 'Delete for me',
-                    subtitle: gone ? null : '$_partnerName still has ${many ? 'them' : 'it'}',
+                    title: gone ? context.l10n.chatRemoveForMe : context.l10n.chatDeleteForMe,
+                    subtitle: gone
+                        ? null
+                        : (many
+                              ? context.l10n.chatStillHasMany(_partnerName)
+                              : context.l10n.chatStillHasOne(_partnerName)),
                     destructive: true,
                     onTap: () => Navigator.pop(ctx, 'me'),
                   ),
@@ -905,7 +908,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                     _SheetRow(
                       icon: AppIcons.delete,
                       tone: SoftTone.red,
-                      title: 'Delete for both of us',
+                      title: context.l10n.chatDeleteBoth,
                       destructive: true,
                       onTap: () => Navigator.pop(ctx, 'both'),
                     ),
@@ -929,22 +932,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (!await runAction(context, () => hide(hidden: true)) || !mounted) return;
     showToastCard(
       messenger,
-      message: many ? '${chosen.length} messages deleted for you' : 'Deleted for you',
+      message: many ? context.l10n.chatDeletedMany(chosen.length) : context.l10n.chatDeletedOne,
       icon: AppIcons.delete,
-      actionLabel: 'Undo',
+      actionLabel: context.l10n.chatUndo,
       onAction: () => unawaited(hide(hidden: false).catchError((Object e) => debugPrint('undo delete: $e'))),
       duration: const Duration(seconds: 5),
     );
   }
 
-  String get _partnerName => ref.read(partnerNameProvider);
+  String get _partnerName => context.l10n.partnerName(ref.read(partnerNameProvider));
 
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(authUidProvider).value;
     final partnerUid = ref.watch(partnerUidProvider);
     final partner = ref.watch(partnerProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final states = ref.watch(chatStateProvider).value ?? const <String, ChatState>{};
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final partnerMood = Mood.current(partner?.mood, now);
@@ -1282,11 +1285,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         padding: const EdgeInsets.fromLTRB(7, 7, 16, 7),
         child: Row(
           children: [
-            _RoundIconButton(icon: AppIcons.arrowBack, tooltip: 'Stop choosing', onTap: _stopSelecting),
+            _RoundIconButton(icon: AppIcons.arrowBack, tooltip: context.l10n.chatStopChoosing, onTap: _stopSelecting),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Delete messages',
+                context.l10n.chatDeleteMessages,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: context.tt.titleLarge?.copyWith(fontSize: 18, height: 1.15),
@@ -1304,7 +1307,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       child: ChatGlass(
         padding: const EdgeInsets.all(6),
         child: PillButton(
-          label: 'Delete (${chosen.length})',
+          label: context.l10n.chatDeleteCount(chosen.length),
           icon: AppIcons.delete,
           height: 50,
           glow: false,
@@ -1372,13 +1375,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                     Stack(alignment: Alignment.centerLeft, children: [...before, ?now]),
                                 child: typing
                                     ? Text(
-                                        'typing…',
+                                        context.l10n.chatTyping,
                                         key: const ValueKey('t'),
                                         style: small?.copyWith(color: context.cs.primary),
                                       )
                                     : mood != null
                                     ? Text(
-                                        '${mood.emoji} ${mood.label}',
+                                        '${mood.emoji} ${context.l10n.mood(mood.label)}',
                                         key: const ValueKey('m'),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -1391,7 +1394,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                                           const SizedBox(width: 4),
                                           Flexible(
                                             child: Text(
-                                              'Just you two',
+                                              context.l10n.chatJustTwo,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: small?.copyWith(color: context.cc.muted),
@@ -1409,7 +1412,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                 ),
                 const SizedBox(width: 6),
                 if (calls) ...[
-                  _RoundIconButton(icon: AppIcons.callFilled, tooltip: 'Audio call', onTap: _call),
+                  _RoundIconButton(icon: AppIcons.callFilled, tooltip: context.l10n.chatAudioCall, onTap: _call),
                   const SizedBox(width: 6),
                 ],
                 _TtlChip(ttl: ttl, onTap: _pickTtl, iconOnly: tight),
@@ -1417,7 +1420,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                   const SizedBox(width: 6),
                   _RoundIconButton(
                     icon: AppIcons.openInFull,
-                    tooltip: 'Open in Duosy',
+                    tooltip: context.l10n.chatOpenInDuosy,
                     onTap: () => launchUrl(Uri.parse('closer://chat'), mode: LaunchMode.externalApplication),
                   ),
                 ],
@@ -1455,8 +1458,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                   child: reply == null
                       ? const SizedBox(width: double.infinity)
                       : _ReplyingTo(
-                          title: reply.senderId == me ? 'Replying to yourself' : 'Replying to $name',
-                          preview: reply.preview,
+                          title: reply.senderId == me
+                              ? context.l10n.chatReplyingSelf
+                              : context.l10n.chatReplyingTo(name),
+                          preview: context.l10n.replyPreview(reply.preview),
                           onCancel: () => setState(() => _replyTo = null),
                         ),
                 ),
@@ -1485,7 +1490,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                           textCapitalization: TextCapitalization.sentences,
                           style: style,
                           decoration: InputDecoration(
-                            hintText: 'Message $name',
+                            hintText: context.l10n.chatMessageHint(name),
                             hintMaxLines: 1,
                             hintStyle: style?.copyWith(color: context.cc.muted),
                             counterText: '',
@@ -1499,13 +1504,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                         ),
                       ),
                       _ComposerIcon(
-                        tooltip: 'Send a photo',
+                        tooltip: context.l10n.chatSendPhoto,
                         onTap: _sending ? null : _pickPhoto,
                         child: AppIcon(AppIcons.image, color: context.cs.primary, size: 23, twoTone: true),
                       ),
                       const SizedBox(width: 2),
                       _SendCircle(
-                        tooltip: typed ? 'Send' : 'Record a voice message',
+                        tooltip: typed ? context.l10n.navSend : context.l10n.chatRecordVoice,
                         onTap: _sending ? null : (typed ? _sendText : _startRecording),
                         child: _sending && typed
                             ? const AppLoader.small(color: Colors.white)
@@ -1543,10 +1548,10 @@ class _DaySeparator extends StatelessWidget {
   Widget build(BuildContext context) {
     final yesterday = now.subtract(const Duration(days: 1));
     final label = _sameDay(day, now)
-        ? 'Today'
+        ? context.l10n.homeToday
         : _sameDay(day, yesterday)
-        ? 'Yesterday'
-        : DateFormat(day.year == now.year ? 'EEEE d MMMM' : 'd MMMM yyyy').format(day);
+        ? context.l10n.agoYesterday
+        : context.l10n.date(day.year == now.year ? 'EEEE d MMMM' : 'd MMMM yyyy').format(day);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Center(
@@ -1608,41 +1613,42 @@ class _EventLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final who = mine ? 'You' : name;
+    final l10n = context.l10n;
     final about = message.replyTo;
     // Whose photo it was, from the reader's side.
-    final String owner;
-    if (about == null) {
-      owner = '';
-    } else if (about.senderId == message.senderId) {
-      owner = mine ? 'your own' : 'their own';
-    } else {
-      owner = mine ? '$name’s' : 'your';
-    }
-    final what = (about?.isSnap ?? false) ? 'snap' : 'photo';
+    final own = about?.senderId == message.senderId;
+    final who = mine ? (own ? 'mineOwn' : 'mineTheirs') : (own ? 'theirsOwn' : 'theirsMine');
+    final what = l10n.chatNounOf((about?.isSnap ?? false) ? 'snap' : 'photo');
+    String plain(String event) => mine ? l10n.chatEventYou(event) : l10n.chatEventThey(event, name);
+    final ttl = ChatTtl.parse(message.text);
+    final choice = ttl.choiceIn(l10n);
     // Short enough to read at a glance; the line says who and what.
     final text = switch (message.event) {
-      ChatEvent.screenshot when about != null => '$who screenshotted $owner $what',
-      ChatEvent.screenshot => '$who took a screenshot',
-      ChatEvent.recording when about != null => '$who recorded $owner $what',
-      ChatEvent.recording => '$who recorded the screen',
-      ChatEvent.saved when about != null => '$who saved $owner photo',
-      ChatEvent.saved => '$who saved a photo',
-      ChatEvent.ttl => '$who ${ChatTtl.parse(message.text).sentence}',
+      ChatEvent.screenshot when about != null => l10n.chatShotOf(who, name, what),
+      ChatEvent.recording when about != null => l10n.chatRecordedOf(who, name, what),
+      ChatEvent.saved when about != null => l10n.chatSavedOf(who, name),
+      ChatEvent.screenshot => plain('screenshot'),
+      ChatEvent.recording => plain('recording'),
+      ChatEvent.saved => plain('saved'),
+      ChatEvent.ttl when ttl == ChatTtl.never => plain('ttlOff'),
+      ChatEvent.ttl => mine ? l10n.chatTtlYouSet(choice) : l10n.chatTtlTheySet(name, choice),
       // Shown as a card instead (_TtlRequestCard); here only as a fallback.
-      ChatEvent.ttlRequest => '$who asked for ${ChatTtl.parse(message.text).wish}',
-      ChatEvent.ttlDecline => '$who kept auto-delete as is',
+      ChatEvent.ttlRequest => _askedFor(l10n, ttl, mine: mine, name: name),
+      ChatEvent.ttlDecline => plain('ttlKept'),
       // The sender is whoever called.
       ChatEvent.call => switch (CallStatus.parse(message.text)) {
         // Picked up, but the audio never connected: nobody missed it.
-        CallStatus.missed when message.callAnswered => 'Call didn’t connect',
+        CallStatus.missed when message.callAnswered => l10n.chatCallNotConnected,
         // The caller may have hung up before it was answered, so not "missed".
-        CallStatus.missed => mine ? 'Call · No answer' : 'Missed call',
-        CallStatus.declined => mine ? '$name declined the call' : 'You declined the call',
-        _ => '${mine ? 'You' : name} called · ${callLength(message.durationMs)}',
+        CallStatus.missed => mine ? l10n.chatCallNoAnswer : l10n.chatCallMissed,
+        CallStatus.declined => mine ? l10n.chatCallTheyDeclined(name) : l10n.chatCallYouDeclined,
+        _ =>
+          mine
+              ? l10n.chatCallYou(callLength(message.durationMs, l10n))
+              : l10n.chatCallThey(name, callLength(message.durationMs, l10n)),
       },
       // Sent by a newer version of the app.
-      null => 'Update the app to see this',
+      null => l10n.chatUpdateApp,
     };
     // A call that didn't connect: one tap calls again.
     final status = message.event == ChatEvent.call ? CallStatus.parse(message.text) : null;
@@ -1655,7 +1661,9 @@ class _EventLine extends StatelessWidget {
           tone: _tone,
           text: text,
           time: message.createdAt,
-          action: callBack ? (mine ? 'Call again' : 'Call back') : (onOpenPhoto != null ? 'View' : null),
+          action: callBack
+              ? (mine ? context.l10n.chatCallAgain : context.l10n.chatCallBack)
+              : (onOpenPhoto != null ? context.l10n.chatView : null),
           onTap: callBack ? onCallBack : onOpenPhoto,
         ),
       ),
@@ -1721,7 +1729,7 @@ class _EventPill extends StatelessWidget {
                     ),
                   ],
                   TextSpan(
-                    text: '  ${clockTime(time)}',
+                    text: '  ${clockTime(time, context.l10n)}',
                     style: style?.copyWith(fontWeight: FontWeight.w600, color: ink.withValues(alpha: 0.55)),
                   ),
                 ],
@@ -1776,25 +1784,27 @@ class _TtlRequestCard extends StatelessWidget {
     // already matches (the change line may have disappeared) counts as done.
     final open = changedTo == null && !outcome.declined && !outcome.replaced;
     final done = changedTo == wanted || (open && current == wanted);
-    final text = mine ? 'You asked for ${wanted.wish}' : '$name asked for ${wanted.wish}';
+    final text = _askedFor(context.l10n, wanted, mine: mine, name: name);
     final muted = context.tt.labelMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700);
     final Widget status;
     if (done) {
       status = Text(
-        '✓ Changed',
+        context.l10n.chatTtlChanged,
         style: context.tt.labelMedium?.copyWith(color: context.cc.accent, fontWeight: FontWeight.w700),
       );
     } else if (outcome.declined) {
-      status = Text(mine ? '$name kept it' : 'You kept it', style: muted);
+      status = Text(mine ? context.l10n.chatTtlTheyKept(name) : context.l10n.chatTtlYouKept, style: muted);
     } else if (changedTo != null) {
       status = Text(
         changedTo == ChatTtl.never
-            ? (mine ? '$name turned it off' : 'You turned it off')
-            : (mine ? '$name picked ${changedTo.choice}' : 'You picked ${changedTo.choice}'),
+            ? (mine ? context.l10n.chatTtlTheyOff(name) : context.l10n.chatTtlYouOff)
+            : (mine
+                  ? context.l10n.chatTtlTheyPicked(name, changedTo.choiceIn(context.l10n))
+                  : context.l10n.chatTtlYouPicked(changedTo.choiceIn(context.l10n))),
         style: muted,
       );
     } else if (outcome.replaced) {
-      status = Text('Replaced', style: muted);
+      status = Text(context.l10n.chatTtlReplaced, style: muted);
     } else if (!mine && canAccept) {
       status = Padding(
         padding: const EdgeInsets.only(top: 8),
@@ -1808,7 +1818,7 @@ class _TtlRequestCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   shape: const StadiumBorder(),
                 ),
-                child: const Text('Decline'),
+                child: Text(context.l10n.chatDecline),
               ),
             ),
             const SizedBox(width: 8),
@@ -1820,14 +1830,14 @@ class _TtlRequestCard extends StatelessWidget {
                   minimumSize: const Size(0, 42),
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                 ),
-                child: const Text('Accept'),
+                child: Text(context.l10n.chatAccept),
               ),
             ),
           ],
         ),
       );
     } else {
-      status = Text(mine ? 'Waiting for $name' : 'Not changed', style: muted);
+      status = Text(mine ? context.l10n.chatWaitingFor(name) : context.l10n.chatNotChanged, style: muted);
     }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -1855,7 +1865,7 @@ class _TtlRequestCard extends StatelessWidget {
                         Text(text, style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700, height: 1.25)),
                         const SizedBox(height: 2),
                         Text(
-                          clockTime(message.createdAt),
+                          clockTime(message.createdAt, context.l10n),
                           style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
                         ),
                       ],
@@ -1906,35 +1916,40 @@ class _SnapTile extends StatelessWidget {
     final m = message;
     final gone = m.snapUsedUp;
     final video = m.isVideoSnap;
-    final kind = video ? 'Snap' : 'Photo';
+    final kind = video ? context.l10n.chatSnap : context.l10n.chatPhoto;
     final left = m.snapViewsLeft;
-    final leftText = left == 1 ? '1 view left' : '$left views left';
+    final leftText = context.l10n.chatViewsLeft(left);
     final String title;
     final String sub;
     if (mine) {
       title = kind;
       sub = switch (m.views) {
-        _ when sending => 'Sending…',
-        0 when m.pending => 'Sending…',
-        0 => 'Delivered · opens ${m.viewLimit == 1 ? 'once' : (m.viewLimit == 2 ? 'twice' : '${m.viewLimit} times')}',
-        _ when gone => video ? 'Opened' : 'Seen ${m.viewLimit}/${m.viewLimit} · locked',
-        _ => 'Seen ${m.views}/${m.viewLimit} · $leftText',
+        _ when sending => context.l10n.chatSending,
+        0 when m.pending => context.l10n.chatSending,
+        0 => context.l10n.chatDeliveredOpens(context.l10n.chatTimes(m.viewLimit)),
+        _ when gone =>
+          video
+              ? context.l10n.chatOpened
+              : context.l10n.chatSeenAllLocked(context.l10n.digits(m.viewLimit), context.l10n.digits(m.viewLimit)),
+        _ => context.l10n.chatSeenLeft(context.l10n.digits(m.views), context.l10n.digits(m.viewLimit), leftText),
       };
     } else if (gone) {
       title = kind;
-      sub = video ? 'Opened' : 'Seen · locked';
+      sub = video ? context.l10n.chatOpened : context.l10n.chatSeenLocked;
     } else if (sending) {
       title = kind;
-      sub = 'Sending…';
+      sub = context.l10n.chatSending;
     } else if (download) {
       title = kind;
-      sub = ChatMediaCache.online.value ? 'Tap to download' : 'Downloads when you’re online';
+      sub = ChatMediaCache.online.value ? context.l10n.chatTapDownload : context.l10n.chatDownloadsOnline;
     } else if (loading != null) {
       title = kind;
-      sub = loading > 0 ? 'Loading… ${(loading * 100).round()}%' : 'Loading…';
+      sub = loading > 0
+          ? context.l10n.chatLoadingPct(context.l10n.digits((loading * 100).round()))
+          : context.l10n.chatLoading;
     } else {
-      title = video ? 'Tap to view' : 'Tap to view photo';
-      sub = '${m.views}/${m.viewLimit} seen · $leftText';
+      title = video ? context.l10n.chatTapView : context.l10n.chatTapViewPhoto;
+      sub = context.l10n.chatSeenByMe(context.l10n.digits(m.views), context.l10n.digits(m.viewLimit), leftText);
     }
     final waiting = sending || loading != null;
     final active = !mine && !gone && !waiting;
@@ -2057,12 +2072,15 @@ class _OutgoingAlbum extends StatelessWidget {
     final going = items.where((p) => p.sent == null).toList();
     final waiting = going.every((p) => p.queued);
     final status = failed > 0
-        ? (failed == 1 ? '1 photo didn’t send · tap it to retry' : '$failed photos didn’t send · tap to retry')
+        ? context.l10n.chatPhotosFailed(failed)
         : waiting
-        ? 'Waiting for internet'
+        ? context.l10n.chatWaitingInternet
         : going.length == items.length
-        ? 'Sending ${items.length} photos…'
-        : 'Sending ${items.length - going.length + 1} of ${items.length}…';
+        ? context.l10n.chatSendingPhotos(items.length)
+        : context.l10n.chatSendingOf(
+            context.l10n.digits(items.length - going.length + 1),
+            context.l10n.digits(items.length),
+          );
     return Align(
       alignment: Alignment.centerRight,
       child: Padding(
@@ -2109,7 +2127,7 @@ class _OutgoingAlbum extends StatelessWidget {
                         right: 4,
                         child: Semantics(
                           button: true,
-                          label: p.failed || p.entry == null ? 'Remove' : 'Stop sending',
+                          label: p.failed || p.entry == null ? context.l10n.chatRemove : context.l10n.chatStopSending,
                           child: GestureDetector(
                             onTap: () => onCancel(p),
                             behavior: HitTestBehavior.opaque,
@@ -2163,16 +2181,16 @@ class _OutgoingBubble extends StatelessWidget {
     final progress = e?.progress ?? 0;
     final pct = (progress * 100).round();
     final status = queued
-        ? 'Waiting for internet'
+        ? context.l10n.chatWaitingInternet
         : failed
-        ? '${e?.error ?? item.queuedError} · Tap to retry'
+        ? context.l10n.chatTapRetry(context.l10n.content(e?.error ?? item.queuedError ?? ''))
         : (e != null && !e.started)
-        ? 'Waiting…'
+        ? context.l10n.chatWaiting
         : (e?.preparing ?? false)
-        ? 'Getting it ready… $pct%'
+        ? context.l10n.chatPreparing(context.l10n.digits(pct))
         : pct == 0
-        ? 'Sending…'
-        : 'Sending… $pct%';
+        ? context.l10n.chatSending
+        : context.l10n.chatSendingPct(context.l10n.digits(pct));
 
     Widget ring(double size, {Color color = Colors.white}) => SizedBox(
       width: size,
@@ -2191,7 +2209,7 @@ class _OutgoingBubble extends StatelessWidget {
 
     final close = Semantics(
       button: true,
-      label: e == null || failed ? 'Remove' : 'Stop sending',
+      label: e == null || failed ? context.l10n.chatRemove : context.l10n.chatStopSending,
       child: GestureDetector(
         onTap: onCancel,
         behavior: HitTestBehavior.opaque,
@@ -2269,8 +2287,8 @@ class _OutgoingBubble extends StatelessWidget {
               children: [
                 Text(
                   d.type == MessageType.voice
-                      ? '🎤 Voice · ${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}'
-                      : ReplyRef.snap,
+                      ? context.l10n.chatVoiceLength('${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}')
+                      : context.l10n.replyPreview(ReplyRef.snap),
                   style: context.tt.bodyLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
                 ),
                 Text(status, style: context.tt.bodySmall?.copyWith(color: Colors.white70)),
@@ -2629,12 +2647,12 @@ class _BubbleState extends State<_Bubble> {
     final pictureRadius = m.text.isEmpty && m.replyTo == null && !saved
         ? radius
         : const BorderRadius.all(Radius.circular(17));
-    final time = clockTime(m.createdAt);
+    final time = clockTime(m.createdAt, context.l10n);
 
     Widget content;
     if (m.isDeleted) {
       content = Text(
-        '🚫 Message deleted',
+        context.l10n.chatDeletedMessage,
         style: TextStyle(color: fg.withValues(alpha: 0.7), fontStyle: FontStyle.italic),
       );
     } else if (album != null) {
@@ -2757,14 +2775,14 @@ class _BubbleState extends State<_Bubble> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    r.senderId == widget.me ? 'You' : widget.name,
+                    r.senderId == widget.me ? context.l10n.chatYou : widget.name,
                     style: context.tt.labelSmall?.copyWith(
                       color: onBrand ? Colors.white : inkOn(context, context.cc.accent),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
-                    r.preview,
+                    context.l10n.replyPreview(r.preview),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: context.tt.bodySmall?.copyWith(color: fg.withValues(alpha: 0.85)),
@@ -2918,7 +2936,7 @@ class _BubbleState extends State<_Bubble> {
                         const AppIcon(AppIcons.bookmarkFilled, size: 12, color: Brand.amber),
                         const SizedBox(width: 3),
                         Text(
-                          'Saved',
+                          context.l10n.chatSaved,
                           style: context.tt.labelSmall?.copyWith(
                             color: dark ? Brand.amber : const Color(0xFFB26A00),
                             fontSize: 11,
@@ -2950,7 +2968,7 @@ class _BubbleState extends State<_Bubble> {
                           Avatar(name: widget.name, photo: widget.photo, size: 14),
                           const SizedBox(width: 4),
                           Text(
-                            'Seen',
+                            context.l10n.chatSeen,
                             style: context.tt.labelSmall?.copyWith(
                               color: inkOn(context, ChatColors.seenInk),
                               fontSize: 11,
@@ -2962,7 +2980,7 @@ class _BubbleState extends State<_Bubble> {
                           AppIcon(AppIcons.check, size: 12, color: context.cs.onSurface.withValues(alpha: 0.6)),
                           const SizedBox(width: 3),
                           Text(
-                            'Delivered',
+                            context.l10n.chatDelivered,
                             style: context.tt.labelSmall?.copyWith(
                               color: context.cs.onSurface.withValues(alpha: 0.62),
                               fontSize: 11,
@@ -3021,7 +3039,7 @@ class _TtlChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = SoftTone.pink.ink(context);
     return Tooltip(
-      message: 'Disappearing messages: ${ttl.label}',
+      message: context.l10n.chatTtlTip(ttl.labelIn(context.l10n)),
       child: Material(
         color: SoftTone.pink.fill(context),
         shape: const StadiumBorder(),
@@ -3037,7 +3055,7 @@ class _TtlChip extends StatelessWidget {
                 if (!iconOnly) ...[
                   const SizedBox(width: 5),
                   Text(
-                    ttl.short,
+                    ttl.shortIn(context.l10n),
                     style: context.tt.labelLarge?.copyWith(color: ink, fontWeight: FontWeight.w700),
                   ),
                 ],
@@ -3083,7 +3101,11 @@ class _ReplyingTo extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(tooltip: 'Cancel reply', icon: const AppIcon(AppIcons.close, size: 20), onPressed: onCancel),
+          IconButton(
+            tooltip: context.l10n.chatCancelReply,
+            icon: const AppIcon(AppIcons.close, size: 20),
+            onPressed: onCancel,
+          ),
         ],
       ),
     );
@@ -3099,7 +3121,7 @@ class _SnapButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: 'Send a disappearing snap',
+      message: context.l10n.chatSendSnapTip,
       child: Material(
         type: MaterialType.transparency,
         child: Ink(
@@ -3220,16 +3242,24 @@ class _SheetRow extends StatelessWidget {
   }
 }
 
+/// "Sam asked for auto-delete: 7 days".
+String _askedFor(AppLocalizations l10n, ChatTtl wanted, {required bool mine, required String name}) {
+  if (wanted == ChatTtl.never) return mine ? l10n.chatEventYou('ttlAskOff') : l10n.chatEventThey('ttlAskOff', name);
+  final choice = wanted.choiceIn(l10n);
+  return mine ? l10n.chatTtlYouAsked(choice) : l10n.chatTtlTheyAsked(name, choice);
+}
+
 /// How long a call lasted, in words: "42 sec", "12 min 5 sec", "12 min",
 /// "1 hr 2 min" (a clock-style "0:42" reads like the time of day).
-String callLength(int ms) {
+String callLength(int ms, [AppLocalizations? l10n]) {
+  final l = l10n ?? englishL10n;
   final d = Duration(milliseconds: ms);
   final h = d.inHours;
-  final m = d.inMinutes % 60;
-  final s = d.inSeconds % 60;
-  if (h > 0) return m > 0 ? '$h hr $m min' : '$h hr';
-  if (m > 0) return s > 0 ? '$m min $s sec' : '$m min';
-  return '$s sec';
+  final m = l.digits(d.inMinutes % 60);
+  final s = l.digits(d.inSeconds % 60);
+  if (h > 0) return d.inMinutes % 60 > 0 ? l.callLengthHrMin(l.digits(h), m) : l.callLengthHr(l.digits(h));
+  if (d.inMinutes > 0) return d.inSeconds % 60 > 0 ? l.callLengthMinSec(m, s) : l.callLengthMin(m);
+  return l.callLengthSec(s);
 }
 
 /// Shown at the top of the chat while older messages may remain: asks for

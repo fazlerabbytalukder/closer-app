@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/app_lock.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
@@ -57,37 +58,37 @@ class SettingsScreen extends ConsumerWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PlainPageHeader(title: 'Settings', boxed: true),
+          PlainPageHeader(title: context.l10n.settingsTitle, boxed: true),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
               children: [
-                const _SettingsTitle('Relationship'),
+                _SettingsTitle(context.l10n.settingsRelationship),
                 _TintCardRow(
                   icon: AppIcons.favorite,
                   tone: SoftTone.pink,
-                  title: 'Relationship type, labels & anniversary',
+                  title: context.l10n.settingsRelationshipRow,
                   subtitle: [
                     if (ref.watch(myLabelForPartnerProvider) case final l?)
-                      '${l.emoji} ${l.title}'
+                      '${l.emoji} ${l.titleIn(context.l10n)}'
                     else if (ref.watch(pairModeProvider) == PairMode.couple)
-                      '💑 Couple'
+                      '💑 ${context.l10n.settingsCouple}'
                     else
-                      '👯 Best friends',
+                      '👯 ${context.l10n.settingsBestFriends}',
                     if (ref.watch(pairModeProvider) == PairMode.friends)
-                      'Nickname, friends since'
+                      context.l10n.settingsNicknameFriends
                     else
-                      'Nickname, together since',
+                      context.l10n.settingsNicknameCouple,
                   ].join(' · '),
                   onTap: () => context.push('/relationship'),
                 ),
-                const _SettingsTitle('Notifications'),
+                _SettingsTitle(context.l10n.settingsNotifications),
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
                       icon: AppIcons.touchApp,
                       tone: SoftTone.pink,
-                      title: 'Thinking-of-you taps',
+                      title: context.l10n.settingsTaps,
                       trailing: SoftSwitch(
                         value: prefs.taps,
                         onChanged: (v) => update(prefs.copyWith(taps: v)),
@@ -97,7 +98,7 @@ class SettingsScreen extends ConsumerWidget {
                     _SettingsRow(
                       icon: AppIcons.help,
                       tone: SoftTone.yellow,
-                      title: 'Daily question',
+                      title: context.l10n.settingsDailyQuestion,
                       trailing: SoftSwitch(
                         value: prefs.questions,
                         onChanged: (v) => update(prefs.copyWith(questions: v)),
@@ -107,7 +108,7 @@ class SettingsScreen extends ConsumerWidget {
                     _SettingsRow(
                       icon: AppIcons.chatBubble,
                       tone: SoftTone.violet,
-                      title: 'Chat & goodnights',
+                      title: context.l10n.settingsChat,
                       trailing: SoftSwitch(
                         value: prefs.chat,
                         onChanged: (v) => update(prefs.copyWith(chat: v)),
@@ -118,19 +119,19 @@ class SettingsScreen extends ConsumerWidget {
                     _SettingsRow(
                       icon: AppIcons.eco,
                       tone: SoftTone.mint,
-                      title: 'Plant & calendar reminders',
+                      title: context.l10n.settingsReminders,
                       trailing: SoftSwitch(
                         value: prefs.reminders,
                         onChanged: (v) => update(prefs.copyWith(reminders: v)),
                       ),
                       onTap: () => update(prefs.copyWith(reminders: !prefs.reminders)),
                     ),
-                    const _SettingsRow(
+                    _SettingsRow(
                       icon: AppIcons.photo,
                       tone: SoftTone.blue,
-                      title: 'Photos, notes & doodles',
-                      subtitle: 'Always delivered to your widget. Change the sound in Android settings.',
-                      aside: _SmallTag('Always on'),
+                      title: context.l10n.settingsPhotos,
+                      subtitle: context.l10n.settingsPhotosHint,
+                      aside: _SmallTag(context.l10n.settingsAlwaysOn),
                     ),
                   ],
                 ),
@@ -140,10 +141,10 @@ class SettingsScreen extends ConsumerWidget {
                     _SettingsRow(
                       icon: AppIcons.bedtime,
                       tone: SoftTone.violet,
-                      title: 'Quiet hours',
+                      title: context.l10n.settingsQuietHours,
                       subtitle: quiet
-                          ? '${hour(prefs.quietStart!)} – ${hour(prefs.quietEnd!)} · widget still updates silently'
-                          : 'Pause notifications at night',
+                          ? context.l10n.settingsQuietOn(hour(prefs.quietStart!), hour(prefs.quietEnd!))
+                          : context.l10n.settingsQuietOff,
                       trailing: SoftSwitch(value: quiet, onChanged: setQuiet),
                       onTap: () => setQuiet(!quiet),
                     ),
@@ -154,14 +155,14 @@ class SettingsScreen extends ConsumerWidget {
                           children: [
                             Expanded(
                               child: _HourButton(
-                                label: 'From',
+                                label: context.l10n.settingsFrom,
                                 value: hour(prefs.quietStart!),
                                 onTap: () async {
                                   final h = await pickHour(prefs.quietStart!);
                                   if (h == null || !context.mounted) return;
                                   // The same hour both ends would silence nothing.
                                   if (h == prefs.quietEnd) {
-                                    return showHint(context, 'Pick a start different from the end');
+                                    return showHint(context, context.l10n.settingsQuietStartSame);
                                   }
                                   update(prefs.copyWith(quietStart: () => h));
                                 },
@@ -170,13 +171,13 @@ class SettingsScreen extends ConsumerWidget {
                             const SizedBox(width: 10),
                             Expanded(
                               child: _HourButton(
-                                label: 'To',
+                                label: context.l10n.settingsTo,
                                 value: hour(prefs.quietEnd!),
                                 onTap: () async {
                                   final h = await pickHour(prefs.quietEnd!);
                                   if (h == null || !context.mounted) return;
                                   if (h == prefs.quietStart) {
-                                    return showHint(context, 'Pick an end different from the start');
+                                    return showHint(context, context.l10n.settingsQuietEndSame);
                                   }
                                   update(prefs.copyWith(quietEnd: () => h));
                                 },
@@ -193,8 +194,8 @@ class SettingsScreen extends ConsumerWidget {
                     _SettingsRow(
                       icon: AppIcons.notificationsActive,
                       tone: SoftTone.blue,
-                      title: 'Allow notifications',
-                      subtitle: 'Android permission',
+                      title: context.l10n.settingsAllowNotifications,
+                      subtitle: context.l10n.settingsAndroidPermission,
                       trailing: const _OpenIcon(),
                       onTap: () async {
                         final asked = Stopwatch()..start();
@@ -208,7 +209,7 @@ class SettingsScreen extends ConsumerWidget {
                               debugPrint('registerDevice: $e');
                             }),
                           );
-                          showToast(context, 'Notifications are on');
+                          showToast(context, context.l10n.settingsNotificationsOn);
                           return;
                         }
                         // An answer this fast means Android didn't show the dialog at
@@ -216,16 +217,14 @@ class SettingsScreen extends ConsumerWidget {
                         // turned off in settings): open the settings page instead.
                         // A slower "no" was the user's own answer in the dialog.
                         if (asked.elapsedMilliseconds > 700) {
-                          showHint(context, 'Notifications are off. You can turn them on here any time.');
+                          showHint(context, context.l10n.settingsNotificationsOff);
                           return;
                         }
                         final opened = await ChatBubbles.openNotificationSettings();
                         if (context.mounted) {
                           showHint(
                             context,
-                            opened
-                                ? 'Turn on “Allow notifications” for Duosy'
-                                : 'Enable notifications in Android settings',
+                            opened ? context.l10n.settingsTurnOnAllow : context.l10n.settingsEnableInAndroid,
                           );
                         }
                       },
@@ -234,24 +233,25 @@ class SettingsScreen extends ConsumerWidget {
                       _SettingsRow(
                         icon: AppIcons.call,
                         tone: SoftTone.mint,
-                        title: 'Incoming call pop-up',
-                        subtitle: 'Let calls show on top of the screen',
+                        title: context.l10n.settingsCallPopup,
+                        subtitle: context.l10n.settingsCallPopupHint,
                         trailing: const _OpenIcon(),
                         onTap: () => showCallAlertsHelp(context),
                       ),
                   ],
                 ),
-                const _SettingsTitle('Appearance'),
+                const _LanguageSection(),
+                _SettingsTitle(context.l10n.settingsAppearance),
                 _SettingsGroup(
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(10),
                       child: Row(
                         children: [
-                          for (final (i, (mode, label, icon)) in const [
-                            (ThemeMode.system, 'System', AppIcons.brightnessAuto),
-                            (ThemeMode.light, 'Light', AppIcons.lightMode),
-                            (ThemeMode.dark, 'Dark', AppIcons.darkMode),
+                          for (final (i, (mode, label, icon)) in [
+                            (ThemeMode.system, context.l10n.settingsThemeSystem, AppIcons.brightnessAuto),
+                            (ThemeMode.light, context.l10n.settingsThemeLight, AppIcons.lightMode),
+                            (ThemeMode.dark, context.l10n.settingsThemeDark, AppIcons.darkMode),
                           ].indexed) ...[
                             if (i > 0) const SizedBox(width: 8),
                             Expanded(
@@ -271,7 +271,7 @@ class SettingsScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
                   child: Text(
-                    'Text size follows your Android font size setting.',
+                    context.l10n.settingsTextSize,
                     style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                   ),
                 ),
@@ -284,14 +284,103 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
+/// The app's language: the phone's, or one picked here. Left out while only
+/// one is ready.
+class _LanguageSection extends ConsumerWidget {
+  const _LanguageSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final languages = AppLanguage.available;
+    if (languages.length < 2) return const SizedBox.shrink();
+    final chosen = ref.watch(appLanguageProvider);
+    final l10n = context.l10n;
+    Future<void> pick() => showSoftSheet<void>(
+      context,
+      header: SoftSheetHeader(
+        icon: const AppIcon(AppIcons.chatBubble),
+        title: l10n.settingsLanguage,
+        subtitle: l10n.settingsLanguageSheetHint,
+      ),
+      children: [
+        for (final lang in [null, ...languages])
+          _LanguageChoice(
+            label: lang?.nativeName ?? l10n.settingsLanguagePhone,
+            selected: lang == chosen,
+            onTap: () {
+              unawaited(ref.read(appLanguageProvider.notifier).set(lang));
+              Navigator.of(context, rootNavigator: true).pop();
+            },
+          ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SettingsTitle(l10n.settingsLanguage),
+        _SettingsGroup(
+          children: [
+            _SettingsRow(
+              icon: AppIcons.chatBubble,
+              tone: SoftTone.mint,
+              title: l10n.settingsLanguage,
+              subtitle: chosen?.nativeName ?? l10n.settingsLanguagePhone,
+              trailing: const _Chevron(),
+              onTap: pick,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _LanguageChoice extends StatelessWidget {
+  const _LanguageChoice({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: selected ? SoftTone.violet.fill(context) : Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 52),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(label, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                  ),
+                  if (selected) AppIcon(AppIcons.check, size: 20, color: context.cs.primary),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Asks, then signs out: widgets go blank and onboarding starts over. Used
 /// by the Me screen and Privacy & data.
 Future<void> confirmSignOut(BuildContext context, WidgetRef ref) async {
   final yes = await confirm(
     context,
-    title: 'Sign out?',
-    body: 'Your widgets will show “Open Duosy to connect” until you sign in again.',
-    ok: 'Sign out',
+    title: context.l10n.signOutTitle,
+    body: context.l10n.signOutBody,
+    ok: context.l10n.signOut,
   );
   if (!yes || !context.mounted) return;
   await signOutOfPhone(ref);
@@ -324,9 +413,9 @@ Future<void> _clearPhone() async {
 Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
   final yes = await confirm(
     context,
-    title: 'Delete your account?',
-    body: 'This permanently deletes your profile, everything you sent and your pairing. This cannot be undone.',
-    ok: 'Delete forever',
+    title: context.l10n.deleteTitle,
+    body: context.l10n.deleteBody,
+    ok: context.l10n.deleteOk,
     destructive: true,
   );
   if (!yes || !context.mounted) return;
@@ -342,14 +431,14 @@ Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
   showDialog<void>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => const PopScope(
+    builder: (_) => PopScope(
       canPop: false,
       child: AlertDialog(
         content: Row(
           children: [
-            AppLoader(),
-            SizedBox(width: 16),
-            Expanded(child: Text('Deleting your account… This can take a few minutes.')),
+            const AppLoader(),
+            const SizedBox(width: 16),
+            Expanded(child: Text(context.l10n.deleteProgress)),
           ],
         ),
       ),
@@ -377,15 +466,11 @@ Future<void> confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
 Future<void> exportAndShareMemories(BuildContext context, CloserBackend backend, {String? pairId}) async {
   // It takes minutes on the server: one at a time, and say it's under way.
   if (_exporting) {
-    showToast(context, 'Your export is still being made. It opens when it’s ready.', icon: AppIcons.hourglassTop);
+    showToast(context, context.l10n.exportBusy, icon: AppIcons.hourglassTop);
     return;
   }
   _exporting = true;
-  showToast(
-    context,
-    'Making your export… This can take a few minutes. It opens when it’s ready.',
-    icon: AppIcons.hourglassTop,
-  );
+  showToast(context, context.l10n.exportStarted, icon: AppIcons.hourglassTop);
   String? path;
   bool ok;
   try {
@@ -403,10 +488,10 @@ Future<void> exportAndShareMemories(BuildContext context, CloserBackend backend,
   final dir = Directory(path!);
   final files = dir.existsSync() ? dir.listSync().whereType<File>().map((f) => XFile(f.path)).toList() : <XFile>[];
   if (files.isEmpty) {
-    showHint(context, 'Nothing to export yet');
+    showHint(context, context.l10n.exportEmpty);
     return;
   }
-  await SharePlus.instance.share(ShareParams(files: files, text: 'Duosy memories export'));
+  await SharePlus.instance.share(ShareParams(files: files, text: context.l10n.exportShareText));
 }
 
 bool _exporting = false;
@@ -418,7 +503,7 @@ class PrivacyScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final backend = ref.read(backendProvider);
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final paired = ref.watch(pairProvider).value != null;
 
     Future<void> export() => exportAndShareMemories(context, backend);
@@ -427,50 +512,49 @@ class PrivacyScreen extends ConsumerWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PlainPageHeader(title: 'Privacy & data', boxed: true),
+          PlainPageHeader(title: context.l10n.privacyTitle, boxed: true),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
               children: [
                 _PrivacyPromise(partner: name),
-                const _SettingsTitle('On this phone'),
+                _SettingsTitle(context.l10n.privacyOnPhone),
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
                       icon: AppIcons.lock,
                       tone: SoftTone.mint,
-                      title: 'App lock',
-                      subtitle: ref.watch(appLockProvider).on ? 'On' : 'Ask for a PIN to open Duosy',
+                      title: context.l10n.privacyAppLock,
+                      subtitle: ref.watch(appLockProvider).on ? context.l10n.commonOn : context.l10n.privacyAppLockHint,
                       trailing: const _Chevron(),
                       onTap: () => context.push('/app-lock'),
                     ),
                   ],
                 ),
                 if (paired) ...[
-                  const _SettingsTitle('Your memories'),
+                  _SettingsTitle(context.l10n.privacyYourMemories),
                   _SettingsGroup(
                     children: [
                       _SettingsRow(
                         icon: AppIcons.download,
                         tone: SoftTone.mint,
-                        title: 'Export our memories',
-                        subtitle: 'Photos + a JSON file',
+                        title: context.l10n.privacyExport,
+                        subtitle: context.l10n.privacyExportHint,
                         trailing: const _Chevron(),
                         onTap: export,
                       ),
                       _SettingsRow(
                         icon: AppIcons.linkOff,
                         tone: SoftTone.yellow,
-                        title: 'Unpair from $name',
-                        subtitle: 'Shared memories are deleted after 7 days',
+                        title: context.l10n.privacyUnpair(name),
+                        subtitle: context.l10n.privacyUnpairHint,
                         trailing: const _Chevron(),
                         onTap: () async {
                           final yes = await confirm(
                             context,
-                            title: 'Unpair from $name?',
-                            body:
-                                'Your shared memories, questions, countdowns and plant are deleted after 7 days. Until then you can both still export them, or pair again with each other to keep everything. $name will be notified.',
-                            ok: 'Unpair',
+                            title: context.l10n.privacyUnpairTitle(name),
+                            body: context.l10n.privacyUnpairBody(name),
+                            ok: context.l10n.privacyUnpairOk,
                             destructive: true,
                           );
                           if (!yes || !context.mounted) return;
@@ -481,41 +565,41 @@ class PrivacyScreen extends ConsumerWidget {
                     ],
                   ),
                 ],
-                const _SettingsTitle('Account'),
+                _SettingsTitle(context.l10n.privacyAccount),
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
                       icon: AppIcons.logout,
                       tone: SoftTone.violet,
-                      title: 'Sign out',
+                      title: context.l10n.signOut,
                       trailing: const _Chevron(),
                       onTap: () => confirmSignOut(context, ref),
                     ),
                     _SettingsRow(
                       icon: AppIcons.delete,
                       tone: SoftTone.red,
-                      title: 'Delete my account',
-                      subtitle: 'Permanently, with everything you sent',
+                      title: context.l10n.privacyDelete,
+                      subtitle: context.l10n.privacyDeleteHint,
                       titleColor: context.cs.error,
                       trailing: const _Chevron(),
                       onTap: () => confirmDeleteAccount(context, ref),
                     ),
                   ],
                 ),
-                const _SettingsTitle('Legal'),
+                _SettingsTitle(context.l10n.privacyLegal),
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
                       icon: AppIcons.policy,
                       tone: SoftTone.blue,
-                      title: 'Privacy policy',
+                      title: context.l10n.privacyPolicy,
                       trailing: const _OpenIcon(),
                       onTap: () => launchUrl(AppConfig.privacyUrl),
                     ),
                     _SettingsRow(
                       icon: AppIcons.description,
                       tone: SoftTone.violet,
-                      title: 'Terms of use',
+                      title: context.l10n.privacyTerms,
                       trailing: const _OpenIcon(),
                       onTap: () => launchUrl(AppConfig.termsUrl),
                     ),
@@ -569,14 +653,16 @@ class _PrivacyPromise extends StatelessWidget {
               ),
               const SizedBox(width: 13),
               Expanded(
-                child: Text('Private by design', style: context.tt.titleMedium?.copyWith(fontSize: 19, color: ink)),
+                child: Text(
+                  context.l10n.privacyByDesign,
+                  style: context.tt.titleMedium?.copyWith(fontSize: 19, color: ink),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           Text(
-            'No public profiles, no search, no strangers. Only you and $partner can see what you share. '
-            'Photo location data is removed. Data is encrypted in transit and at rest (not end-to-end).',
+            context.l10n.privacyPromise(partner),
             style: context.tt.bodyMedium?.copyWith(
               height: 1.5,
               fontWeight: FontWeight.w600,
@@ -584,13 +670,13 @@ class _PrivacyPromise extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          const Wrap(
+          Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
-              _FactPill(icon: AppIcons.personOff, label: 'No strangers'),
-              _FactPill(icon: AppIcons.locationOff, label: 'No photo location'),
-              _FactPill(icon: AppIcons.lock, label: 'Encrypted'),
+              _FactPill(icon: AppIcons.personOff, label: context.l10n.privacyNoStrangers),
+              _FactPill(icon: AppIcons.locationOff, label: context.l10n.privacyNoLocation),
+              _FactPill(icon: AppIcons.lock, label: context.l10n.privacyEncrypted),
             ],
           ),
         ],
@@ -641,60 +727,55 @@ class HelpScreen extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PlainPageHeader(title: 'Help & feedback', boxed: true),
+          PlainPageHeader(title: context.l10n.helpTitle, boxed: true),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
               children: [
                 const _HelpHero(),
-                const _SettingsTitle('Common questions'),
-                const _Faq(
-                  q: 'How fast do photos arrive?',
-                  a: 'Usually within a few seconds. Some phones delay background work to save battery — see “Widget not updating?”.',
-                  tone: SoftTone.blue,
-                  icon: AppIcons.bolt,
-                ),
+                _SettingsTitle(context.l10n.helpCommon),
+                _Faq(q: context.l10n.helpFastQ, a: context.l10n.helpFastA, tone: SoftTone.blue, icon: AppIcons.bolt),
                 if (AppConfig.monetizationEnabled)
-                  const _Faq(
-                    q: 'Is Duosy Plus shared?',
-                    a: 'Yes. One subscription covers both of you. If you unpair, Plus stays with whoever bought it.',
+                  _Faq(
+                    q: context.l10n.helpPlusQ,
+                    a: context.l10n.helpPlusA,
                     tone: SoftTone.yellow,
                     icon: AppIcons.workspacePremium,
                   ),
-                const _Faq(
-                  q: 'How do we connect?',
-                  a: 'One of you taps “Invite your person” and sends the 6-character code (or link). The other taps “I have a code” and enters it. You’re connected as soon as the code is accepted, as a couple or as best friends, whichever the inviter chose. You can change the relationship type later in Settings → Relationship.',
+                _Faq(
+                  q: context.l10n.helpConnectQ,
+                  a: context.l10n.helpConnectA,
                   tone: SoftTone.violet,
                   icon: AppIcons.link,
                 ),
-                const _Faq(
-                  q: 'What counts for the streak?',
-                  a: 'Sending something, a heart tap, or answering the daily question. A day counts when you both do something.',
+                _Faq(
+                  q: context.l10n.helpStreakQ,
+                  a: context.l10n.helpStreakA,
                   tone: SoftTone.pink,
                   icon: AppIcons.localFireDepartment,
                 ),
-                const _Faq(
-                  q: 'Can I change my person?',
-                  a: 'Unpair in Privacy & data, then invite someone new.',
+                _Faq(
+                  q: context.l10n.helpChangeQ,
+                  a: context.l10n.helpChangeA,
                   tone: SoftTone.mint,
                   icon: AppIcons.swapHoriz,
                 ),
-                const _SettingsTitle('Get in touch'),
+                _SettingsTitle(context.l10n.helpTouch),
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
                       icon: AppIcons.flag,
                       tone: SoftTone.red,
-                      title: 'Report a problem',
-                      subtitle: 'Tell us what went wrong',
+                      title: context.l10n.helpReport,
+                      subtitle: context.l10n.helpReportHint,
                       trailing: const _OpenIcon(),
                       onTap: () => launchUrl(Uri.parse('https://duosy-f5bc2.web.app/#contact')),
                     ),
                     _SettingsRow(
                       icon: AppIcons.star,
                       tone: SoftTone.yellow,
-                      title: 'Rate Duosy',
-                      subtitle: 'It really helps us grow',
+                      title: context.l10n.helpRate,
+                      subtitle: context.l10n.helpRateHint,
                       trailing: const _OpenIcon(),
                       onTap: () => launchUrl(
                         Uri.parse('https://play.google.com/store/apps/details?id=com.duosy.app'),
@@ -746,10 +827,13 @@ class _HelpHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('How can we help?', style: context.tt.titleMedium?.copyWith(fontSize: 21, color: Brand.ink)),
+                    Text(
+                      context.l10n.helpHeroTitle,
+                      style: context.tt.titleMedium?.copyWith(fontSize: 21, color: Brand.ink),
+                    ),
                     const SizedBox(height: 6),
                     Text(
-                      'Quick answers below, or write to us. We read every message.',
+                      context.l10n.helpHeroBody,
                       style: context.tt.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         height: 1.45,
@@ -847,13 +931,11 @@ class _FaqState extends State<_Faq> {
 class WidgetHelpScreen extends StatelessWidget {
   const WidgetHelpScreen({super.key});
 
-  static const _oems = <(String, List<String>, SoftTone)>[
+  /// The menu names stay in English: each maker translates them its own way.
+  static List<(String, List<String>, SoftTone)> _oems(AppLocalizations l10n) => [
     (
       'Samsung (One UI)',
-      [
-        'Settings → Apps → Duosy → Battery → Unrestricted',
-        'Settings → Battery → Background usage limits → remove Duosy from “Sleeping apps”',
-      ],
+      ['Settings → Apps → Duosy → Battery → Unrestricted', l10n.widgetHelpSamsungSleeping],
       SoftTone.violet,
     ),
     (
@@ -861,7 +943,7 @@ class WidgetHelpScreen extends StatelessWidget {
       [
         'Settings → Apps → Manage apps → Duosy → Autostart: On',
         'Battery saver → No restrictions',
-        'In Recents, long-press Duosy → lock it',
+        l10n.widgetHelpXiaomiLock,
       ],
       SoftTone.pink,
     ),
@@ -878,12 +960,8 @@ class WidgetHelpScreen extends StatelessWidget {
       ],
       SoftTone.yellow,
     ),
-    (
-      'Huawei / Honor (EMUI, MagicOS)',
-      ['Settings → Battery → App launch → Duosy → Manage manually, enable all three'],
-      SoftTone.blue,
-    ),
-    ('Google Pixel & others', ['Settings → Apps → Duosy → App battery usage → Unrestricted'], SoftTone.violet),
+    ('Huawei / Honor (EMUI, MagicOS)', [l10n.widgetHelpHuaweiManual], SoftTone.blue),
+    (l10n.widgetHelpPixel, ['Settings → Apps → Duosy → App battery usage → Unrestricted'], SoftTone.violet),
   ];
 
   @override
@@ -892,7 +970,7 @@ class WidgetHelpScreen extends StatelessWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PlainPageHeader(title: 'Widget not updating?', boxed: true),
+          PlainPageHeader(title: context.l10n.widgetHelpTitle, boxed: true),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
@@ -900,16 +978,16 @@ class WidgetHelpScreen extends StatelessWidget {
                 const _WidgetHelpNote().animate().fadeIn(duration: 400.ms).slideY(begin: 0.06, end: 0),
                 const SizedBox(height: 12),
                 PillButton(
-                  label: 'Refresh my widgets now',
+                  label: context.l10n.widgetHelpRefresh,
                   icon: AppIcons.refresh,
                   height: 54,
                   onPressed: () async {
                     await WidgetBridge.updateAll();
-                    if (context.mounted) showToast(context, 'Widgets refreshed');
+                    if (context.mounted) showToast(context, context.l10n.widgetHelpRefreshed);
                   },
                 ).animate().fadeIn(delay: 80.ms, duration: 400.ms),
                 const SizedBox(height: 12),
-                for (final (i, (name, steps, tone)) in _oems.indexed)
+                for (final (i, (name, steps, tone)) in _oems(context.l10n).indexed)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _OemCard(
@@ -921,7 +999,7 @@ class WidgetHelpScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
                   child: Text(
-                    'Still stuck? Remove the widget and add it again, or restart your phone. Opening Duosy always refreshes the widget.',
+                    context.l10n.widgetHelpStuck,
                     style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.5, color: context.cc.muted),
                   ),
                 ),
@@ -963,12 +1041,11 @@ class _WidgetHelpNote extends StatelessWidget {
                       .moveY(begin: 0, end: -4, duration: 1800.ms, curve: Curves.easeInOut),
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.fromLTRB(19, 20, 92, 20),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(19, 20, 92, 20),
                 child: Text(
-                  'Some phones pause apps in the background to save battery, which can delay your widget. '
-                  'These steps fix it on most devices:',
-                  style: TextStyle(
+                  context.l10n.widgetHelpNote,
+                  style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontWeight: FontWeight.w600,
                     fontSize: 14,
@@ -1169,12 +1246,12 @@ class _ChatHeadsTileState extends ConsumerState<_ChatHeadsTile> with WidgetsBind
         _SettingsRow(
           icon: AppIcons.bubbleChart,
           tone: SoftTone.blue,
-          title: 'Chat heads',
+          title: context.l10n.chatHeads,
           subtitle: !on
-              ? 'Messages float over other apps, like Messenger'
+              ? context.l10n.chatHeadsOff
               : _allowed
-              ? 'Messages float over other apps · tap to chat'
-              : 'Bubbles are off for Duosy · tap “Allow”',
+              ? context.l10n.chatHeadsOn
+              : context.l10n.chatHeadsBlocked,
           aside: on && !_allowed
               ? Material(
                   color: SoftTone.violet.fill(context),
@@ -1185,7 +1262,7 @@ class _ChatHeadsTileState extends ConsumerState<_ChatHeadsTile> with WidgetsBind
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                       child: Text(
-                        'Allow',
+                        context.l10n.chatHeadsAllow,
                         style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w700, color: context.cs.primary),
                       ),
                     ),

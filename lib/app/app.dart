@@ -5,6 +5,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/app/router.dart';
 import 'package:closer_app/app/update_gate.dart';
 import 'package:closer_app/core/data/firebase/fcm_background.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/live_sync.dart';
@@ -87,7 +88,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       icon: AppIcons.notificationsActiveFilled,
       tone: SoftTone.pink,
       duration: const Duration(seconds: 5),
-      actionLabel: route == null ? null : (n.action ?? 'Open'),
+      actionLabel: route == null ? null : context.l10n.content(n.action ?? 'Open'),
       onAction: route == null
           ? null
           : () {
@@ -356,10 +357,11 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
       theme: AppTheme.build(Brightness.light, mode),
       darkTheme: AppTheme.build(Brightness.dark, mode),
       themeMode: themeMode,
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      // English only until the app's own text is translated: otherwise a German
-      // phone gets German pickers and buttons around English screens.
-      supportedLocales: const [Locale('en')],
+      localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+      locale: ref.watch(appLanguageProvider)?.locale,
+      // Only languages whose text is all translated (AppLanguage.ready):
+      // otherwise a German phone gets German pickers around English screens.
+      supportedLocales: [for (final l in AppLanguage.available) l.locale],
     );
   }
 }

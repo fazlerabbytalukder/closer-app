@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -51,7 +52,7 @@ class _ReactionBarState extends ConsumerState<ReactionBar> {
   @override
   Widget build(BuildContext context) {
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final saved = me == null ? null : widget.item.reactions[me];
     final mine = _pending == null ? saved : (_pending!.isEmpty ? null : _pending);
     final theirs = widget.item.reactions.entries.where((e) => e.key != me).map((e) => e.value).firstOrNull;
@@ -65,7 +66,9 @@ class _ReactionBarState extends ConsumerState<ReactionBar> {
           Padding(
             padding: const EdgeInsets.only(bottom: Space.xs),
             child: Text(
-              widget.item.senderId == me ? '$name reacted $theirs' : '$name reacted $theirs too',
+              widget.item.senderId == me
+                  ? context.l10n.reactedOne(name, theirs)
+                  : context.l10n.reactedToo(name, theirs),
               style: context.tt.bodySmall?.copyWith(color: muted, fontWeight: FontWeight.w600),
             ).animate().fadeIn(duration: 250.ms),
           ),
@@ -81,36 +84,40 @@ class _ReactionBarState extends ConsumerState<ReactionBar> {
                 borderRadius: BorderRadius.circular(999),
                 boxShadow: widget.onDark || Theme.of(context).brightness == Brightness.dark ? null : softCardShadow,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final e in reactionEmojis)
-                    Semantics(
-                      button: true,
-                      selected: mine == e,
-                      label: mine == e ? 'Remove reaction $e' : 'React with $e',
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => _react(e, mine),
-                        child: AnimatedContainer(
-                          duration: 200.ms,
-                          curve: Curves.easeOutBack,
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          padding: const EdgeInsets.all(6),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: mine == e ? context.cc.accent.withValues(alpha: 0.25) : Colors.transparent,
-                          ),
-                          child: AnimatedScale(
-                            scale: mine == e ? 1.25 : 1,
+              // Smaller where they don't fit side by side (a narrow phone).
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final e in reactionEmojis)
+                      Semantics(
+                        button: true,
+                        selected: mine == e,
+                        label: mine == e ? context.l10n.reactRemove(e) : context.l10n.reactWith(e),
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _react(e, mine),
+                          child: AnimatedContainer(
                             duration: 200.ms,
                             curve: Curves.easeOutBack,
-                            child: Text(e, style: TextStyle(fontSize: 22, color: fg)),
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: mine == e ? context.cc.accent.withValues(alpha: 0.25) : Colors.transparent,
+                            ),
+                            child: AnimatedScale(
+                              scale: mine == e ? 1.25 : 1,
+                              duration: 200.ms,
+                              curve: Curves.easeOutBack,
+                              child: Text(e, style: TextStyle(fontSize: 22, color: fg)),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
             for (final (id, emoji) in _bursts)

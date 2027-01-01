@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/services/always_with_me.dart';
@@ -98,7 +99,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 88),
                         child: FitText(
-                          'Together',
+                          context.l10n.togTitle,
                           style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
                         ),
                       ),
@@ -138,7 +139,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
   List<Widget> _play(BuildContext context, String? me) {
     final q = ref.watch(todayQuestionProvider).value;
     final games = ref.watch(gamesProvider).value ?? const <Game>[];
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final myTurn = games
         .where(
           (g) =>
@@ -151,32 +152,30 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         _Tile(
           icon: AppIcons.wbSunny,
           tone: _Tone.yellow,
-          title: 'Question of the day',
+          title: context.l10n.togQuestion,
           subtitle: q == null
-              ? 'A new question every morning'
+              ? context.l10n.togNewEvery
               : q.revealed
-              ? 'Revealed — see both answers'
+              ? context.l10n.togRevealedAnswers
               : q.myAnswer != null
-              ? 'Waiting for $name'
-              : q.text,
+              ? context.l10n.commonWaitingFor(name)
+              : context.l10n.content(q.text),
           onTap: () => context.push('/question'),
         ),
         _MissMeterTile(name: name, me: me),
         _Tile(
           icon: AppIcons.psychologyAlt,
           tone: _Tone.violet,
-          title: 'How well do you know me?',
-          subtitle: myTurn > 0
-              ? '$myTurn game${myTurn == 1 ? '' : 's'} waiting for you'
-              : 'Answer about yourself, $name guesses',
-          badge: myTurn > 0 ? '$myTurn' : null,
+          title: context.l10n.togKnowMe,
+          subtitle: myTurn > 0 ? context.l10n.togGamesWaiting(myTurn) : context.l10n.togAnswerSelf(name),
+          badge: myTurn > 0 ? context.l10n.digits(myTurn) : null,
           onTap: () => context.push('/games'),
         ),
         _Tile(
           icon: AppIcons.visibilityOff,
           tone: _Tone.blue,
-          title: 'Secret admirer',
-          subtitle: 'Send $name an anonymous note or photo, reveal yourself later',
+          title: context.l10n.togAdmirer,
+          subtitle: context.l10n.togAdmirerBody(name),
           onTap: () => context.push('/send?tab=note&secret=1'),
         ),
       ]),
@@ -186,8 +185,8 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
         padding: const EdgeInsets.only(top: 24, bottom: 10),
         child: Row(
           children: [
-            Expanded(child: Text('Past questions', style: context.tt.titleLarge?.copyWith(fontSize: 22))),
-            TextButton(onPressed: () => context.push('/question/history'), child: const Text('See all')),
+            Expanded(child: Text(context.l10n.togPast, style: context.tt.titleLarge?.copyWith(fontSize: 22))),
+            TextButton(onPressed: () => context.push('/question/history'), child: Text(context.l10n.commonSeeAll)),
           ],
         ),
       ),
@@ -196,7 +195,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
   }
 
   List<Widget> _love(BuildContext context, String? me) {
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final capsules = ref.watch(capsulesProvider).value ?? const <Capsule>[];
     final timeline = ref.watch(timelineProvider).value ?? const <TimelineEntry>[];
@@ -224,83 +223,82 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
       _Tile(
         icon: AppIcons.chatBubble,
         tone: _Tone.violet,
-        title: 'Chat',
-        subtitle: unread > 0
-            ? '$unread new message${unread == 1 ? '' : 's'} from $name'
-            : 'Messages, photos and voice notes, just for you two',
-        badge: unread > 0 ? '$unread' : null,
+        title: context.l10n.togChat,
+        subtitle: unread > 0 ? context.l10n.togUnread(unread, name) : context.l10n.togChatBody,
+        badge: unread > 0 ? context.l10n.digits(unread) : null,
         onTap: () => context.push('/chat'),
       ),
       _Tile(
         icon: AppIcons.bedtime,
         tone: _Tone.blue,
-        title: 'Goodnight ritual',
+        title: context.l10n.togNightRitual,
         subtitle: saidGoodnight && partnerSaid
-            ? 'You both said goodnight 💫'
+            ? context.l10n.togBothSaid
             : partnerSaid
-            ? '$name said goodnight. Your turn!'
+            ? context.l10n.togSaidTurn(name)
             : saidGoodnight
-            ? 'Waiting for $name'
-            : 'Goodnight messages, best moments and a ${mode == PairMode.friends ? 'hug' : 'kiss'}',
+            ? context.l10n.commonWaitingFor(name)
+            : context.l10n.togNightBody(mode == PairMode.friends ? 'hug' : 'kiss'),
         badge: partnerSaid && !saidGoodnight ? '1' : null,
         onTap: () => context.push('/goodnight'),
       ),
       _Tile(
         icon: AppIcons.favorite,
         tone: _Tone.pink,
-        title: mode == PairMode.couple ? '100 reasons I love you' : '100 reasons you’re special',
+        title: mode == PairMode.couple ? context.l10n.reasonsLove : context.l10n.reasonsSpecial,
         subtitle: newReasons > 0
-            ? 'A new reason from $name is waiting!'
-            : '$reasonsForMe of 100 from $name · one opens every day',
-        badge: newReasons > 0 ? '$newReasons' : null,
+            ? context.l10n.togNewReason(name)
+            : context.l10n.togReasonsOf(context.l10n.digits(reasonsForMe), name),
+        badge: newReasons > 0 ? context.l10n.digits(newReasons) : null,
         onTap: () => context.push('/reasons'),
       ),
       _Tile(
         icon: AppIcons.mail,
         tone: _Tone.mint,
-        title: 'Letters from the future',
+        title: context.l10n.togLetters,
         subtitle: newLetters > 0
-            ? 'A letter just opened for you!'
+            ? context.l10n.togLetterOpened
             : sealedLetters > 0
-            ? '$sealedLetters sealed letter${sealedLetters == 1 ? '' : 's'} waiting for you'
-            : 'Write something $name can open later',
-        badge: newLetters > 0 ? '$newLetters' : null,
+            ? context.l10n.togSealed(sealedLetters)
+            : context.l10n.togWriteLater(name),
+        badge: newLetters > 0 ? context.l10n.digits(newLetters) : null,
         onTap: () => context.push('/letters'),
       ),
       _Tile(
         icon: AppIcons.cardGiftcard,
         tone: _Tone.yellow,
-        title: 'Surprise me',
-        subtitle: newSurprises > 0 ? 'You have a surprise to unwrap!' : 'Secret notes, photos, compliments and gifts',
-        badge: newSurprises > 0 ? '$newSurprises' : null,
+        title: context.l10n.surTitle,
+        subtitle: newSurprises > 0 ? context.l10n.togToUnwrap : context.l10n.togSurBody,
+        badge: newSurprises > 0 ? context.l10n.digits(newSurprises) : null,
         onTap: () => context.push('/surprises'),
       ),
       _Tile(
         icon: AppIcons.history,
         tone: _Tone.mint,
-        title: mode == PairMode.couple ? 'Our love timeline' : 'Our friendship timeline',
+        title: mode == PairMode.couple ? context.l10n.timeLove : context.l10n.timeFriends,
         subtitle: timeline.isEmpty
-            ? 'First chat, first ${mode == PairMode.friends ? 'trip' : 'date'}, every big moment'
-            : '${timeline.length} moment${timeline.length == 1 ? '' : 's'} so far',
+            ? context.l10n.togTimelineEmpty(mode == PairMode.friends ? 'friends' : 'couple')
+            : context.l10n.togMoments(timeline.length),
         onTap: () => context.push('/timeline'),
       ),
       _Tile(
         icon: AppIcons.localFireDepartment,
         tone: _Tone.yellow,
-        title: mode == PairMode.friends ? 'Friendship shrine' : 'Love shrine',
+        title: mode == PairMode.friends ? context.l10n.shrineFriends : context.l10n.shrineLove,
         subtitle: partnerShrine != null && !partnerShrine.isEmpty
-            ? '$name built a shrine for you ✨'
-            : 'A little space dedicated to $name',
+            ? context.l10n.togShrineBuilt(name)
+            : context.l10n.togShrineBody(name),
         onTap: () => context.push('/shrine'),
       ),
       _Tile(
         icon: AppIcons.locationOn,
         tone: _Tone.pink,
-        title: 'Always with me',
+        title: context.l10n.alwaysTitle,
         subtitle: AlwaysWithMe.sinceLabel(
           ref.watch(pairProvider).value?.lastMetAt,
           now,
           mode: ref.watch(pairModeProvider),
+          l10n: context.l10n,
         ),
         onTap: () => context.push('/always'),
       ),
@@ -309,7 +307,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
 
   List<Widget> _plan(BuildContext context, Pair? pair) {
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final now = DateTime.now();
     final events = ref.watch(eventsProvider).value ?? const <Countdown>[];
     final next =
@@ -334,58 +332,67 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
       _Tile(
         icon: AppIcons.calendarMonth,
         tone: _Tone.violet,
-        title: 'Our calendar',
+        title: context.l10n.togCalendar,
         subtitle: next == null
-            ? '${friends ? 'Hangouts' : 'Dates'}, trips, birthdays and countdowns'
+            ? context.l10n.togCalendarBody(friends ? 'friends' : 'couple')
             : '${next.emoji} ${next.title} · ${days == 0
-                  ? 'today'
+                  ? context.l10n.lowToday
                   : days == 1
-                  ? 'tomorrow'
-                  : 'in $days days'}',
+                  ? context.l10n.lowTomorrow
+                  : context.l10n.inDays(days!)}',
         onTap: () => context.push('/calendar'),
       ),
       _Tile(
         icon: AppIcons.restaurant,
         tone: _Tone.pink,
-        title: friends ? 'Hangouts' : 'Date night',
+        title: friends ? context.l10n.dateHangouts : context.l10n.dateNight,
         subtitle: goal != null
-            ? '${goal.labelFor(mode)} · $datesDone so far this ${goal.perMonth ? 'month' : 'week'}'
+            ? context.l10n.togGoalSoFar(
+                goal.perMonth ? 'month' : 'week',
+                goal.labelIn(context.l10n, mode),
+                context.l10n.digits(datesDone),
+              )
             : nextDate != null
-            ? 'Next: ${nextDate.title}'
-            : 'Plan a ${friends ? 'hangout' : 'date'} with $name, in person or online',
+            ? context.l10n.gameNext(nextDate.title)
+            : context.l10n.togPlanWith(friends ? 'friends' : 'couple', name),
         onTap: () => context.push('/dates'),
       ),
       _Tile(
         icon: AppIcons.checklist,
         tone: _Tone.mint,
-        title: 'Our to-dos',
+        title: context.l10n.todoTitle,
         subtitle: openTodos == 0
-            ? 'Shared lists for chores, trips and plans'
-            : '$openTodos open${forMe > 0 ? ' · $forMe for you' : ''}',
-        badge: forMe > 0 ? '$forMe' : null,
+            ? context.l10n.togTodosBody
+            : forMe > 0
+            ? context.l10n.togOpenMine(context.l10n.digits(openTodos), context.l10n.digits(forMe))
+            : context.l10n.togOpen(context.l10n.digits(openTodos)),
+        badge: forMe > 0 ? context.l10n.digits(forMe) : null,
         onTap: () => context.push('/todos'),
       ),
       _Tile(
         icon: AppIcons.insights,
         tone: _Tone.blue,
-        title: 'Our insights',
-        subtitle: 'Milestones, moods and who does what',
+        title: context.l10n.insightsTitle,
+        subtitle: context.l10n.togInsightsBody,
         onTap: () => context.push('/insights'),
       ),
       _Tile(
         icon: AppIcons.autoAwesome,
         tone: _Tone.yellow,
-        title: 'Wishlist',
+        title: context.l10n.wishTitle,
         subtitle: openWishes == 0
-            ? 'Gifts, restaurants, trips and ${friends ? 'hangout' : 'date'} ideas'
-            : '$openWishes wish${openWishes == 1 ? '' : 'es'} to make come true',
+            ? context.l10n.togWishBody(friends ? 'friends' : 'couple')
+            : context.l10n.togWishes(openWishes),
         onTap: () => context.push('/wishlist'),
       ),
       _Tile(
         leading: PlantArt(stage: pair?.plant.stage ?? 0, health: pair?.plant.health ?? PlantHealth.healthy, size: 40),
         tone: _Tone.mint,
-        title: 'Your plant',
-        subtitle: '🔥 ${pair?.streak.count ?? 0} day streak · best ${pair?.streak.best ?? 0}',
+        title: context.l10n.plantTitle,
+        subtitle: context.l10n.togStreak(
+          context.l10n.digits(pair?.streak.count ?? 0),
+          context.l10n.digits(pair?.streak.best ?? 0),
+        ),
         onTap: () => context.push('/plant'),
       ),
     ]);
@@ -403,7 +410,7 @@ class _ForToday extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(authUidProvider).value;
     final partner = ref.watch(partnerUidProvider);
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final unread = ref.watch(unreadChatProvider);
     final fresh = ref.watch(newCapsulesProvider).map((c) => c.kind).toSet();
@@ -424,37 +431,37 @@ class _ForToday extends ConsumerWidget {
 
     final all = <(IconData, SoftTone, String, String, String)>[
       if (unread > 0)
-        (AppIcons.chatBubble, SoftTone.violet, '$unread new message${unread == 1 ? '' : 's'}', 'From $name', '/chat'),
+        (
+          AppIcons.chatBubble,
+          SoftTone.violet,
+          context.l10n.togNewMessages(unread),
+          context.l10n.commonFrom(name),
+          '/chat',
+        ),
       if (fresh.contains(CapsuleKind.letter))
-        (AppIcons.mail, SoftTone.mint, 'Read your letter', 'One from $name just opened', '/letters'),
+        (AppIcons.mail, SoftTone.mint, context.l10n.togReadLetter, context.l10n.togLetterFrom(name), '/letters'),
       if (fresh.contains(CapsuleKind.surprise))
-        (AppIcons.cardGiftcard, SoftTone.yellow, 'Unwrap your surprise', 'From $name', '/surprises'),
+        (AppIcons.cardGiftcard, SoftTone.yellow, context.l10n.togUnwrap, context.l10n.commonFrom(name), '/surprises'),
       if (event != null)
-        (AppIcons.calendarMonth, SoftTone.pink, '${event.emoji} ${event.title}', 'It’s today', '/calendar'),
+        (AppIcons.calendarMonth, SoftTone.pink, '${event.emoji} ${event.title}', context.l10n.togIsToday, '/calendar'),
       if (myTurn > 0)
         (
           AppIcons.psychologyAlt,
           SoftTone.violet,
-          'Your turn to play',
-          '$myTurn game${myTurn == 1 ? '' : 's'} with $name waiting',
+          context.l10n.togYourTurn,
+          context.l10n.togGamesWith(myTurn, name),
           '/games',
         ),
       if (q != null && !q.revealed && q.myAnswer == null)
-        (AppIcons.wbSunny, SoftTone.yellow, 'Answer today’s question', q.text, '/question'),
+        (AppIcons.wbSunny, SoftTone.yellow, context.l10n.togAnswerToday, context.l10n.content(q.text), '/question'),
       if (tonight != null && tonight.doneBy(partner) && !tonight.doneBy(me))
-        (AppIcons.bedtime, SoftTone.blue, 'Say goodnight back', '$name already did', '/goodnight'),
+        (AppIcons.bedtime, SoftTone.blue, context.l10n.togNightBack, context.l10n.togAlready(name), '/goodnight'),
       if (fresh.contains(CapsuleKind.reason))
-        (AppIcons.favorite, SoftTone.pink, 'Open today’s reason', 'A new one from $name', '/reasons'),
+        (AppIcons.favorite, SoftTone.pink, context.l10n.togOpenReason, context.l10n.togNewOne(name), '/reasons'),
       if (todos > 0)
-        (
-          AppIcons.checklist,
-          SoftTone.mint,
-          '$todos to-do${todos == 1 ? '' : 's'} for you',
-          'On your shared list',
-          '/todos',
-        ),
+        (AppIcons.checklist, SoftTone.mint, context.l10n.togTodosFor(todos), context.l10n.togSharedList, '/todos'),
       if (miss == null || (!miss.revealed && miss.myValue == null))
-        (AppIcons.speed, SoftTone.pink, 'Say how much you miss $name', 'It takes a second', '/miss-meter'),
+        (AppIcons.speed, SoftTone.pink, context.l10n.togSayMiss(name), context.l10n.togSecond, '/miss-meter'),
     ];
     if (all.isEmpty) return const SizedBox.shrink();
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -472,7 +479,7 @@ class _ForToday extends ConsumerWidget {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 14, 18, 4),
-              child: Text('For today', style: context.tt.titleMedium),
+              child: Text(context.l10n.togForToday, style: context.tt.titleMedium),
             ),
             for (final (icon, tone, title, subtitle, route) in all.take(_most))
               InkWell(
@@ -555,7 +562,7 @@ class _SectionSwitch extends StatelessWidget {
                     AppIcon(on ? selectedIcon : icon, size: 20, color: fg),
                     const SizedBox(width: 8),
                     Text(label, style: context.tt.labelLarge?.copyWith(color: fg)),
-                    if (badge > 0) ...[const SizedBox(width: 8), _CountBadge('$badge', size: 20)],
+                    if (badge > 0) ...[const SizedBox(width: 8), _CountBadge(context.l10n.digits(badge), size: 20)],
                   ],
                 ),
               ),
@@ -575,9 +582,9 @@ class _SectionSwitch extends StatelessWidget {
       ),
       child: Row(
         children: [
-          segment(_Section.play, AppIcons.casino, AppIcons.casinoFilled, 'Play'),
-          segment(_Section.love, AppIcons.favorite, AppIcons.favoriteFilled, 'Love', badge: loveBadge),
-          segment(_Section.plan, AppIcons.calendarToday, AppIcons.calendarTodayFilled, 'Plan'),
+          segment(_Section.play, AppIcons.casino, AppIcons.casinoFilled, context.l10n.togPlay),
+          segment(_Section.love, AppIcons.favorite, AppIcons.favoriteFilled, context.l10n.togLove, badge: loveBadge),
+          segment(_Section.plan, AppIcons.calendarToday, AppIcons.calendarTodayFilled, context.l10n.togPlan),
         ],
       ),
     );
@@ -618,18 +625,18 @@ class _MissMeterTile extends ConsumerWidget {
     final m = ref.watch(todayMissMeterProvider);
     final partnerAnswered = m?.answeredBy.any((u) => u != me) ?? false;
     final subtitle = m == null
-        ? 'Both pick how much, then reveal together'
+        ? context.l10n.togBothPick
         : m.revealed
-        ? 'Revealed — see who misses who more'
+        ? context.l10n.togWhoMore
         : m.myValue != null
-        ? 'Waiting for $name…'
+        ? context.l10n.togWaitDots(name)
         : partnerAnswered
-        ? '$name answered. Your turn!'
-        : 'Both pick how much, then reveal together';
+        ? context.l10n.togAnswered(name)
+        : context.l10n.togBothPick;
     return _Tile(
       icon: AppIcons.speed,
       tone: _Tone.pink,
-      title: 'How much do you miss me?',
+      title: context.l10n.togHowMiss,
       subtitle: subtitle,
       badge: partnerAnswered && m?.myValue == null && !(m?.revealed ?? false) ? '1' : null,
       onTap: () => context.push('/miss-meter'),
@@ -722,10 +729,7 @@ class _PastPreview extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final past = ref.watch(pastQuestionsProvider).value ?? const <DailyQuestion>[];
     if (past.isEmpty) {
-      return Text(
-        'Answered questions will collect here.',
-        style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
-      );
+      return Text(context.l10n.togCollect, style: context.tt.bodyMedium?.copyWith(color: context.cc.muted));
     }
     final dark = Theme.of(context).brightness == Brightness.dark;
     final radius = BorderRadius.circular(20);
@@ -748,7 +752,7 @@ class _PastPreview extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            q.text,
+                            context.l10n.content(q.text),
                             style: context.tt.titleSmall,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
@@ -788,7 +792,7 @@ class _StreakCard extends StatelessWidget {
     // In calendar days, not 24-hour steps.
     final sunday = startOfWeek(today);
     final week = [for (var i = 0; i < 7; i++) DateTime(sunday.year, sunday.month, sunday.day + i)];
-    const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    final labels = [for (var i = 0; i < 7; i++) context.l10n.weekday(i)];
     final frozenLabels = [
       for (var i = 0; i < 7; i++)
         if (frozen.contains(dayKey(week[i]))) labels[i],
@@ -817,14 +821,14 @@ class _StreakCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      hot ? '${streak.count} Day${streak.count == 1 ? '' : 's'} Streak' : 'Start a streak',
+                      hot ? context.l10n.togDayStreak(streak.count) : context.l10n.togStartStreak,
                       style: context.tt.headlineSmall?.copyWith(fontSize: 24),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       hot
-                          ? 'Best ${streak.best} · ${streak.freezesLeft} freeze${streak.freezesLeft == 1 ? '' : 's'} left'
-                          : 'Both send something today to begin',
+                          ? context.l10n.togBestFreezes(streak.freezesLeft, context.l10n.digits(streak.best))
+                          : context.l10n.togBothSend,
                       style: context.tt.bodyLarge?.copyWith(color: context.cc.muted, height: 1.35),
                     ),
                   ],
@@ -871,7 +875,7 @@ class _StreakCard extends StatelessWidget {
           if (frozenLabels.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
-              '❄️ A freeze covered ${frozenLabels.join(' and ')}',
+              context.l10n.togFreezeCovered(frozenLabels.reduce((a, b) => context.l10n.commonAnd(a, b))),
               textAlign: TextAlign.center,
               style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
             ),
@@ -904,7 +908,7 @@ class _DayDot extends StatelessWidget {
     final filled = done || today;
     if (frozen && !filled) {
       return Semantics(
-        label: '$day, covered by a freeze',
+        label: context.l10n.togCoveredBy(context.l10n.digits(day)),
         excludeSemantics: true,
         child: Container(
           width: 32,
@@ -927,7 +931,7 @@ class _DayDot extends StatelessWidget {
       child: done && !today
           ? const AppIcon(AppIcons.check, size: 17, color: Colors.white)
           : Text(
-              '$day',
+              context.l10n.digits(day),
               style: context.tt.labelLarge?.copyWith(
                 color: filled
                     ? Colors.white

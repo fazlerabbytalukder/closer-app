@@ -1,3 +1,4 @@
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -124,24 +125,24 @@ class _WidgetSizesState extends State<_WidgetSizes> {
           const SizedBox(height: 12),
           Text(
             _size == _first
-                ? 'Added at this size. Long-press it there to resize.'
-                : 'Added ${_first.label.toLowerCase()}. Long-press it and drag its edges.',
+                ? context.l10n.wdAtSize
+                : context.l10n.wdAddedSize(context.l10n.inside(context.l10n.content(_first.label))),
             textAlign: TextAlign.center,
             style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.35),
           ),
           const SizedBox(height: 14),
           if (widget.canPin)
             PillButton(
-              label: widget.added ? 'Add another one' : 'Add to home screen',
+              label: widget.added ? context.l10n.wdAnother : context.l10n.wdAdd,
               icon: AppIcons.addToHomeScreen,
               onPressed: () => Navigator.of(context).pop(WidgetSheetChoice.add),
             )
           else
-            AddWidgetSteps(title: 'How to add it', drop: '“${widget.title}” in place', flat: true),
+            AddWidgetSteps(title: context.l10n.wdHow, drop: context.l10n.wdDrop(widget.title), flat: true),
           if (widget.tile == WidgetTile.always) ...[
             const SizedBox(height: 8),
             PillButton(
-              label: 'Set when you last met',
+              label: context.l10n.wdSetMet,
               icon: AppIcons.calendarToday,
               height: 50,
               glow: false,
@@ -168,7 +169,7 @@ class _SizeChoice extends StatelessWidget {
     final ink = selected ? Colors.white : context.cs.onSurface;
     return ChoiceSurface(
       selected: selected,
-      label: '${size.label}, ${size.cells.replaceAll('×', 'by')}',
+      label: '${context.l10n.content(size.label)}, ${context.l10n.inDigits(size.cells)}',
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
@@ -177,13 +178,16 @@ class _SizeChoice extends StatelessWidget {
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                size.label,
+                context.l10n.content(size.label),
                 style: context.tt.labelLarge?.copyWith(color: ink, fontWeight: FontWeight.w700),
               ),
             ),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(size.cells, style: context.tt.labelSmall?.copyWith(color: ink.withValues(alpha: 0.75))),
+              child: Text(
+                context.l10n.inDigits(size.cells),
+                style: context.tt.labelSmall?.copyWith(color: ink.withValues(alpha: 0.75)),
+              ),
             ),
           ],
         ),
@@ -208,7 +212,7 @@ class AddedMark extends StatelessWidget {
           AppIcon(AppIcons.check, size: 14, color: ink),
           const SizedBox(width: 4),
           Text(
-            'Added',
+            context.l10n.wdAdded,
             style: context.tt.labelMedium?.copyWith(color: ink, fontWeight: FontWeight.w700),
           ),
         ],

@@ -1,3 +1,4 @@
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/services/call_alerts.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
@@ -11,31 +12,27 @@ Future<bool> showCallAlertsHelp(BuildContext context, {CallAlertStatus? status})
   if (s == null || !context.mounted) return false;
   final String body;
   if (!s.notifications) {
-    body = 'Notifications are off for Duosy, so calls can’t ring. Turn them on, then calls pop up on top.';
+    body = context.l10n.haOff;
   } else if (!s.fullScreen) {
-    body =
-        'Android needs your OK to show a call on top of the screen and on the lock screen. '
-        'Turn on “Allow full screen notifications” for Duosy.';
+    body = context.l10n.haFull;
   } else if (s.channelTooQuiet) {
-    body = 'Calls are set to arrive quietly. In “Incoming calls”, turn on pop-up (or set it to Urgent).';
+    body = context.l10n.haQuiet;
   } else if (s.bannerSwitchLikelyOff) {
-    body =
-        'On this phone new apps can’t pop up until you allow it. In “Incoming calls”, '
-        'turn on “Floating notifications” / “Banners” (and lock screen), so calls show on top.';
+    body = context.l10n.haFloat;
   } else {
-    body = 'Calls should already pop up on top. If one didn’t, check “Incoming calls” in Duosy’s notification settings.';
+    body = context.l10n.haFine;
   }
   final go = await showSoftDialog(
     context,
     icon: const AppIcon(AppIcons.callFilled),
-    title: 'Let calls pop up',
+    title: context.l10n.haTitle,
     body: body,
-    ok: 'Open settings',
+    ok: context.l10n.clSettings,
   );
   if (!(go ?? false)) return false;
   final opened = await CallAlerts.openFix(s);
   if (!opened && context.mounted) {
-    showHint(context, 'Open Settings › Notifications › Duosy › Incoming calls');
+    showHint(context, context.l10n.haHint);
   }
   return opened;
 }

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,12 +22,14 @@ class NavDock extends StatefulWidget {
   /// Without the phone's own bar below it.
   static const barHeight = _Dims.height;
 
-  static const _tabs = [
-    _Tab(AppIcons.home, AppIcons.homeFilled, 'Home'),
-    _Tab(AppIcons.favorite, AppIcons.favoriteFilled, 'Together'),
-    _Tab(AppIcons.add, AppIcons.add, 'Send', semantics: 'Send to their widget'),
-    _Tab(AppIcons.image, AppIcons.imageFilled, 'Memories'),
-    _Tab(AppIcons.person, AppIcons.personFilled, 'Me'),
+  static const _count = 5;
+
+  static List<_Tab> _tabs(AppLocalizations l10n) => [
+    _Tab(AppIcons.home, AppIcons.homeFilled, l10n.navHome),
+    _Tab(AppIcons.favorite, AppIcons.favoriteFilled, l10n.navTogether),
+    _Tab(AppIcons.add, AppIcons.add, l10n.navSend, semantics: l10n.navSendHint),
+    _Tab(AppIcons.image, AppIcons.imageFilled, l10n.navMemories),
+    _Tab(AppIcons.person, AppIcons.personFilled, l10n.navMe),
   ];
 
   @override
@@ -128,10 +131,8 @@ class _NavDockState extends State<NavDock> with SingleTickerProviderStateMixin {
           child: SizedBox(
             height: _Dims.height,
             child: LayoutBuilder(
-              builder: (context, box) => AnimatedBuilder(
-                animation: _c,
-                builder: (context, _) => _bar(box.maxWidth, colors),
-              ),
+              builder: (context, box) =>
+                  AnimatedBuilder(animation: _c, builder: (context, _) => _bar(box.maxWidth, colors)),
             ),
           ),
         ),
@@ -142,14 +143,12 @@ class _NavDockState extends State<NavDock> with SingleTickerProviderStateMixin {
   Widget _bar(double width, _DockColors colors) {
     final tabWidth = (width - 2 * _Dims.sidePadding - _Dims.sendWidth) / 4;
     double left(int slot) =>
-        _Dims.sidePadding +
-        slot * tabWidth +
-        (slot > NavDock.sendSlot ? _Dims.sendWidth - tabWidth : 0);
+        _Dims.sidePadding + slot * tabWidth + (slot > NavDock.sendSlot ? _Dims.sendWidth - tabWidth : 0);
     double center(int slot) => left(slot) + (slot == NavDock.sendSlot ? _Dims.sendWidth : tabWidth) / 2;
 
     final at = _at;
-    final low = at.floor().clamp(0, NavDock._tabs.length - 1);
-    final high = at.ceil().clamp(0, NavDock._tabs.length - 1);
+    final low = at.floor().clamp(0, NavDock._count - 1);
+    final high = at.ceil().clamp(0, NavDock._count - 1);
     final x = lerpDouble(center(low), center(high), at - low)!;
 
     // How much each slot is "on": it lights up as the pill slides under it.
@@ -184,14 +183,14 @@ class _NavDockState extends State<NavDock> with SingleTickerProviderStateMixin {
             ),
           ),
         ),
-        for (var slot = 0; slot < NavDock._tabs.length; slot++)
+        for (var slot = 0; slot < NavDock._count; slot++)
           Positioned(
             left: left(slot),
             top: 0,
             bottom: 0,
             width: slot == NavDock.sendSlot ? _Dims.sendWidth : tabWidth,
             child: _DockSlot(
-              tab: NavDock._tabs[slot],
+              tab: NavDock._tabs(context.l10n)[slot],
               send: slot == NavDock.sendSlot,
               on: on(slot),
               selected: widget.selected == slot,
@@ -376,11 +375,7 @@ class _DockSlotState extends State<_DockSlot> {
               _centered(
                 y: widget.send ? _Dims.sendRadius : _Dims.iconY,
                 height: 2 * _Dims.sendRadius,
-                child: AnimatedScale(
-                  scale: _down ? 0.88 : 1,
-                  duration: const Duration(milliseconds: 120),
-                  child: icon,
-                ),
+                child: AnimatedScale(scale: _down ? 0.88 : 1, duration: const Duration(milliseconds: 120), child: icon),
               ),
               _centered(
                 y: _Dims.labelY,

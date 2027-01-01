@@ -20,7 +20,7 @@ import android.widget.TextView;
 import java.util.Arrays;
 
 /**
- * A ringing alarm, like the phone's own: what it's for, "Turn off", and when
+ * A ringing alarm, like the phone's own: what it's for, Words.of("Turn off"), and when
  * to ring again instead. Turned off, it stays a moment so it can still be set
  * to ring again. Shown by {@link MomentActivity}, over the lock screen.
  */
@@ -39,7 +39,7 @@ final class AlarmScreen {
     }
 
     interface Actions {
-        /** The button at the bottom: "Turn off", or "Close" once it's quiet. */
+        /** The button at the bottom: Words.of("Turn off"), or Words.of("Close") once it's quiet. */
         void close();
 
         /** False when that's past the event's own time. */
@@ -91,13 +91,14 @@ final class AlarmScreen {
     String label() {
         switch (state) {
             case RINGING:
-                return "Alarm";
+                return Words.of("Alarm");
             case MISSED:
-                return "Missed alarm, " + AlarmRules.clock(alarm.since(), h24());
+                return Words.of("Missed alarm, %s", AlarmRules.clock(alarm.since(), h24()));
             case SET:
-                return "Rings again at " + AlarmRules.clockFrom(System.currentTimeMillis(), alarm.at(), h24());
+                return Words.of("Rings again at %s",
+                        AlarmRules.clockFrom(System.currentTimeMillis(), alarm.at(), h24()));
             default:
-                return "Alarm is off";
+                return Words.of("Alarm is off");
         }
     }
 
@@ -157,8 +158,8 @@ final class AlarmScreen {
         scroll.addView(all);
 
         View off = ringing
-                ? new SlideButton(activity, look, "Slide to turn off", "Turn off", actions::close)
-                : look.button("Close", 19, INK, WHITE, actions::close);
+                ? new SlideButton(activity, look, Words.of("Slide to turn off"), Words.of("Turn off"), actions::close)
+                : look.button(Words.of("Close"), 19, INK, WHITE, actions::close);
         off.setMinimumHeight(look.dp(72));
         LinearLayout.LayoutParams bottom = look.row(8);
         bottom.setMargins(look.dp(24), look.dp(8), look.dp(24), look.dp(20));
@@ -214,12 +215,12 @@ final class AlarmScreen {
 
     /** "Ring again in 10 min", by the chips or by the minute. */
     private View chooser(boolean compact) {
-        TextView heading = look.text("Ring again in", 15, SOFT, Look.BOLD);
+        TextView heading = look.text(Words.of("Ring again in"), 15, SOFT, Look.BOLD);
 
         less = look.button("−", 28, WHITE, GLASS, () -> choose(AlarmRules.less(minutes)));
-        less.setContentDescription("Sooner");
+        less.setContentDescription(Words.of("Sooner"));
         more = look.button("+", 28, WHITE, GLASS, () -> choose(AlarmRules.more(minutes, max)));
-        more.setContentDescription("Later");
+        more.setContentDescription(Words.of("Later"));
         length = look.heading("", 28, WHITE);
         length.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         LinearLayout stepper = new LinearLayout(activity);
@@ -307,7 +308,8 @@ final class AlarmScreen {
     private void show(long now) {
         if (max == 0) return;
         set(length, AlarmRules.length(minutes));
-        set(again, "Ring again at " + AlarmRules.clockFrom(now, AlarmRules.ringsAt(now, minutes), h24()));
+        set(again, Words.of("Ring again at %s",
+                AlarmRules.clockFrom(now, AlarmRules.ringsAt(now, minutes), h24())));
         enable(less, minutes > 1);
         enable(more, minutes < max);
         for (int i = 0; i < picks.length; i++) {

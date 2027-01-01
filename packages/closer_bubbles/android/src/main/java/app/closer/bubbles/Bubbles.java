@@ -30,6 +30,7 @@ import androidx.core.graphics.drawable.IconCompat;
 
 import java.io.File;
 import java.util.Collections;
+import java.util.Map;
 
 /**
  * Chat heads for Duosy, built on Android's conversation bubbles (Android 11+).
@@ -112,20 +113,22 @@ final class Bubbles {
      * @param messageId used to skip duplicates (push + live listener).
      * @param message   the partner's message, or null for "pop out" (no new message).
      * @param expand    open the bubble right away (only while the app is in front).
+     * @param words     what it says itself, in the app's language: "you", "tapToChat", "channelName".
      * @return false if this message was already shown or notifications are blocked.
      */
     static boolean show(Context c, String name, @Nullable String avatarPath, @Nullable String message,
-                        @Nullable String messageId, boolean expand, boolean silent) {
+                        @Nullable String messageId, boolean expand, boolean silent,
+                        Map<String, String> words) {
         SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (messageId != null && messageId.equals(prefs.getString(LAST_ID, null))) return false;
         if (messageId != null) prefs.edit().putString(LAST_ID, messageId).apply();
 
         NotificationManager nm = c.getSystemService(NotificationManager.class);
-        ensureChannel(nm);
+        ensureChannel(nm, words);
 
         IconCompat icon = IconCompat.createWithAdaptiveBitmap(avatar(avatarPath, name));
         Person partner = new Person.Builder().setName(name).setKey("partner").setIcon(icon).setImportant(true).build();
-        Person me = new Person.Builder().setName("You").setKey("me").build();
+        Person me = new Person.Builder().setName(words.getOrDefault("you", "You")).setKey("me").build();
 
         Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse("closer://chat"))
                 .setPackage(c.getPackageName())
@@ -171,11 +174,11 @@ final class Bubbles {
             style.addMessage(message, time, partner);
             if (messageId != null) remember(prefs, messageId, time);
         } else if (style.getMessages().isEmpty()) {
-            style.addMessage("Tap to chat 💬", System.currentTimeMillis(), (Person) null);
+            style.addMessage(words.getOrDefault("tapToChat", "Tap to chat 💬"), System.currentTimeMillis(), (Person) null);
         }
 
         prefs.edit().putString(LAST_NAME, name).putString(LAST_AVATAR, avatarPath).apply();
-        String text = message != null && !message.isEmpty() ? message : "Tap to chat 💬";
+        String text = message != null && !message.isEmpty() ? message : words.getOrDefault("tapToChat", "Tap to chat 💬");
         return post(c, name, icon, partner, style, text, meta, contentIntent, silent || message == null, message == null);
     }
 
@@ -292,10 +295,10 @@ final class Bubbles {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(LAST_ID).remove(SHOWN).apply();
     }
 
-    private static void ensureChannel(@Nullable NotificationManager nm) {
+    private static void ensureChannel(@Nullable NotificationManager nm, Map<String, String> words) {
         if (nm == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         if (nm.getNotificationChannel(CHANNEL) != null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "Chat & goodnights", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel ch = new NotificationChannel(CHANNEL, words.getOrDefault("channelName", "Chat & goodnights"), NotificationManager.IMPORTANCE_HIGH);
         nm.createNotificationChannel(ch);
     }
 

@@ -1,5 +1,6 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -34,27 +35,23 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   bool _busy = false;
 
   // Best friends don't have the Spicy pack.
-  static List<(IconData, SoftTone, String)> _features(PairMode mode) => [
-    if (AppConfig.callsEnabled) (AppIcons.callFilled, SoftTone.mint, '1 hour of calls a day'),
-    (AppIcons.photoLibrary, SoftTone.pink, 'Unlimited photos, notes & doodles'),
-    (
-      AppIcons.nightlight,
-      SoftTone.violet,
-      'All question packs — deep talk, long distance${mode == PairMode.couple ? ', spicy' : ''}',
-    ),
-    (AppIcons.event, SoftTone.blue, 'Unlimited countdowns'),
-    (AppIcons.photoCamera, SoftTone.mint, 'Every memory, forever'),
-    (AppIcons.palette, SoftTone.yellow, 'All widget themes & sticker packs'),
-    (AppIcons.acUnit, SoftTone.blue, '3 streak freezes a month'),
+  static List<(IconData, SoftTone, String)> _features(BuildContext context, PairMode mode) => [
+    if (AppConfig.callsEnabled) (AppIcons.callFilled, SoftTone.mint, context.l10n.pwCalls),
+    (AppIcons.photoLibrary, SoftTone.pink, context.l10n.pwPhotos),
+    (AppIcons.nightlight, SoftTone.violet, context.l10n.pwPacks(mode == PairMode.couple ? 'couple' : 'friends')),
+    (AppIcons.event, SoftTone.blue, context.l10n.pwCountdowns),
+    (AppIcons.photoCamera, SoftTone.mint, context.l10n.pwMemories),
+    (AppIcons.palette, SoftTone.yellow, context.l10n.pwThemes),
+    (AppIcons.acUnit, SoftTone.blue, context.l10n.pwFreezes),
   ];
 
   String get _headline => switch (widget.trigger) {
-    'calls' => 'Hear each other every day',
-    'sends' => 'Keep the love flowing',
-    'countdowns' => 'Count down to everything',
-    'memories' => 'Keep every memory',
-    'packs' => 'Unlock every question pack',
-    'themes' || 'stickers' => 'Make your widget yours',
+    'calls' => context.l10n.pwH1,
+    'sends' => context.l10n.pwH2,
+    'countdowns' => context.l10n.pwH3,
+    'memories' => context.l10n.pwH4,
+    'packs' => context.l10n.pwH5,
+    'themes' || 'stickers' => context.l10n.pwH6,
     _ => 'Duosy Plus',
   };
 
@@ -71,7 +68,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
     setState(() => _busy = false);
     if (ok) {
       hapticMedium();
-      showToast(context, 'Welcome to Duosy Plus ✨ — ${ref.read(partnerNameProvider)} has it too');
+      showToast(context, context.l10n.pwWelcome(context.l10n.partnerName(ref.read(partnerNameProvider))));
       context.pop();
     }
   }
@@ -79,7 +76,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
   @override
   Widget build(BuildContext context) {
     final plus = ref.watch(isPlusProvider);
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final backend = ref.watch(backendProvider);
     final top = MediaQuery.paddingOf(context).top;
     final dark = Theme.of(context).brightness == Brightness.dark;
@@ -105,7 +102,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                               alignment: Alignment.centerRight,
                               child: HeaderIconButton(
                                 icon: AppIcons.close,
-                                tooltip: 'Close',
+                                tooltip: context.l10n.commonClose,
                                 onTap: () => context.pop(),
                               ),
                             ),
@@ -128,7 +125,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'One subscription for both you and $name.',
+                              context.l10n.pwOne(name),
                               textAlign: TextAlign.center,
                               style: context.tt.bodyLarge?.copyWith(
                                 color: Colors.white.withValues(alpha: 0.85),
@@ -154,7 +151,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                           ),
                           child: Column(
                             children: [
-                              for (final (icon, tone, text) in _features(ref.watch(pairModeProvider)))
+                              for (final (icon, tone, text) in _features(context, ref.watch(pairModeProvider)))
                                 Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                                   child: Row(
@@ -180,20 +177,20 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                         if (!plus) ...[
                           const SizedBox(height: 18),
                           _Plan(
-                            title: 'Yearly',
+                            title: context.l10n.pwYearly,
                             price: r'$29.99',
-                            per: '/ year',
-                            note: r'$2.50 / month · save 50%',
+                            per: context.l10n.pwPerYear,
+                            note: context.l10n.pwNote(r'$2.50'),
                             selected: _yearly,
-                            badge: 'Best value',
+                            badge: context.l10n.pwBest,
                             onTap: () => setState(() => _yearly = true),
                           ),
                           const SizedBox(height: 10),
                           _Plan(
-                            title: 'Monthly',
+                            title: context.l10n.pwMonthly,
                             price: r'$4.99',
-                            per: '/ month',
-                            note: 'Cancel anytime',
+                            per: context.l10n.pwPerMonth,
+                            note: context.l10n.pwCancel,
                             selected: !_yearly,
                             onTap: () => setState(() => _yearly = false),
                           ),
@@ -215,13 +212,13 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                 children: [
                   if (plus) ...[
                     Text(
-                      'You and $name have Duosy Plus ${ref.watch(pairModeProvider) == PairMode.friends ? '✨' : '💖'}',
+                      context.l10n.pwHave(name, ref.watch(pairModeProvider) == PairMode.friends ? '✨' : '💖'),
                       textAlign: TextAlign.center,
                       style: context.tt.titleMedium,
                     ),
                     const SizedBox(height: 14),
                     CloserButton(
-                      label: 'Manage subscription',
+                      label: context.l10n.pwManage,
                       kind: CloserButtonKind.secondary,
                       onPressed: () => launchUrl(
                         Uri.parse('https://play.google.com/store/account/subscriptions?package=com.duosy.app'),
@@ -236,7 +233,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                       ),
                   ] else ...[
                     PillButton(
-                      label: 'Subscribe',
+                      label: context.l10n.pwSubscribe,
                       icon: AppIcons.autoAwesomeFilled,
                       color: const Color(0xFFD6246E),
                       loading: _busy,
@@ -244,16 +241,16 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '${_yearly ? r'$29.99/year' : r'$4.99/month'}. Cancel anytime in Google Play.${backend.isSimulated ? ' Demo mode: no real charge.' : ''}',
+                      '${_yearly ? context.l10n.pwPriceYear(r'$29.99') : context.l10n.pwPriceMonth(r'$4.99')}${backend.isSimulated ? ' Demo mode: no real charge.' : ''}',
                       textAlign: TextAlign.center,
                       style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                     ),
                     TextButton(
                       onPressed: () => showHint(
                         context,
-                        backend.isSimulated ? 'Nothing to restore in demo mode' : 'Restoring purchases…',
+                        backend.isSimulated ? 'Nothing to restore in demo mode' : context.l10n.pwRestoring,
                       ),
-                      child: const Text('Restore purchases'),
+                      child: Text(context.l10n.pwRestore),
                     ),
                   ],
                 ],
@@ -285,7 +282,7 @@ class _PlusTag extends StatelessWidget {
         const AppIcon(AppIcons.autoAwesomeFilled, size: 15, color: Colors.white),
         const SizedBox(width: 5),
         Text(
-          active ? 'Plus is on' : 'Duosy Plus',
+          active ? context.l10n.pwOn : 'Duosy Plus',
           style: context.tt.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
         ),
       ],

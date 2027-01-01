@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
@@ -29,7 +30,7 @@ class AlwaysWithMeScreen extends ConsumerWidget {
       initialDate: initial.isAfter(now) ? now : initial,
       firstDate: DateTime(now.year - 10),
       lastDate: now,
-      helpText: 'When did you last see each other?',
+      helpText: context.l10n.alWhen,
     );
     if (day == null || !context.mounted) return;
     final time = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(initial));
@@ -37,13 +38,13 @@ class AlwaysWithMeScreen extends ConsumerWidget {
     var when = DateTime(day.year, day.month, day.day, time?.hour ?? 12, time?.minute ?? 0);
     if (when.isAfter(now)) when = now;
     final ok = await runAction(context, () => ref.read(backendProvider).setLastMet(when));
-    if (ok && context.mounted) showToast(context, 'Saved ${ref.read(pairModeProvider).emoji}');
+    if (ok && context.mounted) showToast(context, context.l10n.alSaved(ref.read(pairModeProvider).emoji));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pair = ref.watch(pairProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final lastMet = pair?.lastMetAt;
     final mode = ref.watch(pairModeProvider);
     final now = DateTime.now();
@@ -56,7 +57,7 @@ class AlwaysWithMeScreen extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          const PlainPageHeader(title: 'Always with me', titleSize: 22),
+          PlainPageHeader(title: context.l10n.alwaysTitle, titleSize: 22),
           Expanded(
             child: ListView(
               padding: EdgeInsets.fromLTRB(20, 8, 20, MediaQuery.paddingOf(context).bottom + 30),
@@ -67,30 +68,30 @@ class AlwaysWithMeScreen extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(18, 20, 18, 18),
                   children: [
                     Text(
-                      AlwaysWithMe.sinceLabel(lastMet, now, mode: mode),
+                      AlwaysWithMe.sinceLabel(lastMet, now, mode: mode, l10n: context.l10n),
                       style: context.tt.headlineSmall?.copyWith(fontSize: 21),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       lastMet == null
-                          ? 'Tell Duosy when you last saw $name and the widget counts the time for you.'
-                          : 'Last met ${dateAndTime('EEEE d MMMM', lastMet)}',
+                          ? context.l10n.alTell(name)
+                          : context.l10n.alLast(dateAndTime('EEEE d MMMM', lastMet, l10n: context.l10n)),
                       style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: muted),
                     ),
                     const SizedBox(height: 14),
                     PillButton(
-                      label: 'We’re together right now ${mode == PairMode.friends ? mode.emoji : '💗'}',
+                      label: context.l10n.alNow(mode == PairMode.friends ? mode.emoji : '💗'),
                       height: 54,
                       color: _togetherPink,
                       onPressed: () async {
                         hapticMedium();
                         final ok = await runAction(context, () => ref.read(backendProvider).setLastMet(DateTime.now()));
-                        if (ok && context.mounted) showToast(context, 'Enjoy every minute ${mode.emoji}');
+                        if (ok && context.mounted) showToast(context, context.l10n.alEnjoy(mode.emoji));
                       },
                     ),
                     const SizedBox(height: 12),
                     PillButton(
-                      label: 'Pick when we last met',
+                      label: context.l10n.alPick,
                       icon: AppIcons.calendarToday,
                       height: 52,
                       glow: false,
@@ -104,30 +105,22 @@ class AlwaysWithMeScreen extends ConsumerWidget {
                 _WhiteCard(
                   padding: const EdgeInsets.fromLTRB(18, 20, 18, 4),
                   children: [
-                    Text('What it shows', style: context.tt.titleMedium?.copyWith(fontSize: 18)),
+                    Text(context.l10n.alShows, style: context.tt.titleMedium?.copyWith(fontSize: 18)),
                     const SizedBox(height: 14),
-                    const _Bullet(
-                      AppIcons.photoCamera,
-                      SoftTone.pink,
-                      'A different memory photo every day, from what you two saved',
-                    ),
-                    _Bullet(
-                      AppIcons.mail,
-                      SoftTone.violet,
-                      'A sweet line of the day, or $name’s latest one-tap message',
-                    ),
-                    const _Bullet(AppIcons.timer, SoftTone.mint, 'How long since you last saw each other'),
+                    _Bullet(AppIcons.photoCamera, SoftTone.pink, context.l10n.alS1),
+                    _Bullet(AppIcons.mail, SoftTone.violet, context.l10n.alS2(name)),
+                    _Bullet(AppIcons.timer, SoftTone.mint, context.l10n.alS3),
                   ],
                 ),
                 const SizedBox(height: 15),
                 PillButton(
-                  label: 'Add to home screen',
+                  label: context.l10n.wdAdd,
                   icon: AppIcons.smartphoneFilled,
                   onPressed: () async {
                     if (await WidgetBridge.canPin()) {
                       await WidgetBridge.requestPin(WidgetReceivers.alwaysWithMe);
                     } else if (context.mounted) {
-                      showHint(context, 'Long-press your home screen → Widgets → Duosy → Always with me');
+                      showHint(context, context.l10n.alPath);
                     }
                   },
                 ),
@@ -268,7 +261,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
     final p = paletteFor(widget.themeId, WidgetTile.always);
     final me = ref.watch(authUidProvider).value;
     final pair = ref.watch(pairProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     ref.watch(deepItemsProvider);
     final items = ref.watch(itemsProvider).value ?? const <Item>[];
     final tap = ref.watch(latestTapProvider).value;
@@ -278,13 +271,14 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
     final image = ref.watch(imageUrlProvider(memory?.thumbPath)).value;
     final mode = pair?.mode ?? PairMode.couple;
     final message = AlwaysWithMe.message(
+      l10n: context.l10n,
       mode: mode,
       now: now,
       partnerName: name,
       partnerTap: tap != null && tap.senderId == partnerUid ? tap : null,
     );
 
-    final since = AlwaysWithMe.sinceLabel(pair?.lastMetAt, now, mode: mode);
+    final since = AlwaysWithMe.sinceLabel(pair?.lastMetAt, now, mode: mode, l10n: context.l10n);
     if (widget.size == WidgetSize.small) return _small(p, mode, image, since);
     if (widget.size == WidgetSize.large) return _large(p, mode, image, since, message);
     return WidgetPreviewBox(
@@ -305,7 +299,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    WidgetChip('${mode.emoji} Always with me', palette: p),
+                    WidgetChip(context.l10n.alChip(mode.emoji), palette: p),
                     const SizedBox(height: 6),
                     Expanded(
                       child: Text(
@@ -375,7 +369,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
   );
 
   Widget _large(WidgetPalette p, PairMode mode, String? image, String since, String message) {
-    final chip = WidgetChip('${mode.emoji} Always with me', palette: p);
+    final chip = WidgetChip(context.l10n.alChip(mode.emoji), palette: p);
     return WidgetPreviewBox(
       size: WidgetPreviewBox.large,
       child: WidgetFrame(

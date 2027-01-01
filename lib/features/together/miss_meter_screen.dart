@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -11,7 +12,6 @@ import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 
 /// Deep pink of the meter (Figma "miss-o-meter screen").
@@ -41,17 +41,17 @@ class _MissMeterScreenState extends ConsumerState<MissMeterScreen> {
   @override
   Widget build(BuildContext context) {
     if (!ref.watch(missMetersProvider).hasValue) {
-      return const Scaffold(
+      return Scaffold(
         body: Column(
           children: [
-            PlainPageHeader(title: 'Miss-o-meter', boxed: true),
-            Expanded(child: SkeletonList(cards: 3)),
+            PlainPageHeader(title: context.l10n.missTitle, boxed: true),
+            const Expanded(child: SkeletonList(cards: 3)),
           ],
         ),
       );
     }
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final today = ref.watch(todayMissMeterProvider);
     final history = (ref.watch(missMetersProvider).value ?? const <MissMeter>[])
         .where((m) => m.revealed && m.date != today?.date)
@@ -62,7 +62,7 @@ class _MissMeterScreenState extends ConsumerState<MissMeterScreen> {
     return Scaffold(
       body: Column(
         children: [
-          const PlainPageHeader(title: 'Miss-o-meter', boxed: true),
+          PlainPageHeader(title: context.l10n.missTitle, boxed: true),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -87,7 +87,10 @@ class _MissMeterScreenState extends ConsumerState<MissMeterScreen> {
                   const SizedBox(height: 22),
                   Padding(
                     padding: const EdgeInsets.only(left: 2, bottom: 10),
-                    child: Text('Past days', style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                    child: Text(
+                      context.l10n.missPast,
+                      style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                    ),
                   ),
                   for (final m in history) _HistoryRow(meter: m, me: me, name: name),
                 ],
@@ -245,16 +248,14 @@ class _Picker extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14),
             child: Text(
-              'How much do you miss $name today?',
+              context.l10n.missHow(name),
               textAlign: TextAlign.center,
               style: context.tt.headlineSmall?.copyWith(fontSize: 22, height: 1.2),
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            partnerAnswered
-                ? '$name already answered 👀 Your turn!'
-                : 'Your answer stays secret until $name answers too',
+            partnerAnswered ? context.l10n.missAlready(name) : context.l10n.missSecret(name),
             textAlign: TextAlign.center,
             style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
           ),
@@ -276,10 +277,13 @@ class _Picker extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            '$v%',
+            '${context.l10n.digits(v)}%',
             style: context.tt.displaySmall?.copyWith(fontWeight: FontWeight.w600, color: _meterPink, fontSize: 38),
           ),
-          Text(MissMeter.describe(v), style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          Text(
+            context.l10n.content(MissMeter.describe(v)),
+            style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 14),
           SliderTheme(
             data: SliderTheme.of(context).copyWith(
@@ -297,12 +301,12 @@ class _Picker extends StatelessWidget {
               max: MissMeter.max.toDouble(),
               divisions: MissMeter.max,
               value: value,
-              label: '$v%',
+              label: '${context.l10n.digits(v)}%',
               onChanged: onChanged,
             ),
           ),
           const SizedBox(height: 12),
-          PillButton(label: 'Lock in my answer', icon: AppIcons.lock, loading: busy, onPressed: onSubmit),
+          PillButton(label: context.l10n.missLock, icon: AppIcons.lock, loading: busy, onPressed: onSubmit),
         ],
       ),
     );
@@ -377,13 +381,13 @@ class _Waiting extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Locked in: $value% ${_emojiFor(value)}',
+            context.l10n.missLocked(context.l10n.digits(value), _emojiFor(value)),
             textAlign: TextAlign.center,
             style: context.tt.headlineSmall?.copyWith(fontSize: 22),
           ),
           const SizedBox(height: 6),
           Text(
-            'Waiting for $name to answer. You’ll both see the results at the same time.',
+            context.l10n.missWaiting(name),
             textAlign: TextAlign.center,
             style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
           ),
@@ -407,20 +411,20 @@ class _Reveal extends ConsumerWidget {
     final theirs = meter.values.entries.where((e) => e.key != me).map((e) => e.value).firstOrNull ?? 0;
     final diff = (mine - theirs).abs();
     final verdict = diff <= 5
-        ? 'Perfectly in sync ${ref.watch(pairModeProvider).emoji} You miss each other just the same.'
+        ? context.l10n.missSync(ref.watch(pairModeProvider).emoji)
         : mine > theirs
-        ? 'You win this round — you miss $name more 🥺'
-        : '$name misses you more today 🥺';
+        ? context.l10n.missWin(name)
+        : context.l10n.missTheyMore(name);
 
     return _MeterCard(
       child: Column(
         children: [
-          Text('The results are in!', style: context.tt.headlineSmall?.copyWith(fontSize: 22)),
+          Text(context.l10n.missIn, style: context.tt.headlineSmall?.copyWith(fontSize: 22)),
           const SizedBox(height: 22),
           Row(
             children: [
               Expanded(
-                child: _ResultGauge(label: 'You', value: mine, color: _meterPink, dashed: false),
+                child: _ResultGauge(label: context.l10n.chatYou, value: mine, color: _meterPink, dashed: false),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -439,7 +443,7 @@ class _Reveal extends ConsumerWidget {
               .scale(begin: const Offset(0.9, 0.9), curve: Curves.easeOutBack),
           const SizedBox(height: 6),
           Text(
-            'Come back tomorrow for a new round',
+            context.l10n.missTomorrow,
             style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
           ).animate(delay: 1900.ms).fadeIn(),
         ],
@@ -476,7 +480,7 @@ class _ResultGauge extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              '$shown%',
+              '${context.l10n.digits(shown)}%',
               style: context.tt.headlineMedium?.copyWith(color: color, fontWeight: FontWeight.w600, fontSize: 30),
             ),
             Text(
@@ -530,13 +534,16 @@ class _HistoryRow extends StatelessWidget {
           runSpacing: 7,
           children: [
             Text(
-              date == null ? meter.date : DateFormat('EEE d MMM').format(date),
+              date == null ? meter.date : context.l10n.date('EEE d MMM').format(date),
               style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
             ),
             Wrap(
               spacing: 6,
               runSpacing: 6,
-              children: [pill('You $mine% ${_emojiFor(mine)}'), pill('$name $theirs% ${_emojiFor(theirs)}')],
+              children: [
+                pill(context.l10n.missPillYou(context.l10n.digits(mine), _emojiFor(mine))),
+                pill(context.l10n.missPill(name, context.l10n.digits(theirs), _emojiFor(theirs))),
+              ],
             ),
           ],
         ),

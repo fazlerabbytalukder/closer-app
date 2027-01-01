@@ -22,6 +22,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/services/calls.dart';
@@ -156,9 +157,9 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
           unawaited(_markDelivered('${data['pairId'] ?? ''}'));
           await _handleChat(data);
         }
-        // App open: LiveSync shows the in-app banner from the message itself
-        // (it sees it even if the push is late or lost), so nothing here.
-        // Showing it from both would banner every message twice.
+      // App open: LiveSync shows the in-app banner from the message itself
+      // (it sees it even if the push is late or lost), so nothing here.
+      // Showing it from both would banner every message twice.
       case PushTypes.call:
         // Rings even with the app open: the phone's own incoming-call screen.
         await cancelCallNudge();
@@ -174,8 +175,8 @@ Future<void> handleCloserMessage(RemoteMessage message, {bool foreground = false
         // Their message is gone: take its text out of the notification.
         await _handleUnsend('${data['messageId'] ?? ''}');
       case PushTypes.callNudge:
-        // "is calling you": Android shows it in the background. With the app
-        // open the ringing push got here too, so it's said already.
+      // "is calling you": Android shows it in the background. With the app
+      // open the ringing push got here too, so it's said already.
       case PushTypes.unpaired:
         await _handleUnpaired();
       case PushTypes.eventAlarm:
@@ -275,10 +276,11 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
     // the name back.
     final shown = await _read(WidgetKeys.partnerName) ?? '';
     final prefs = await SharedPreferences.getInstance();
+    final l10n = backgroundL10n(prefs);
     if (data['secret'] == '1') {
-      if (shown.isNotEmpty && shown != senderName) await prefs.setString(_nameBeforeSecretKey, shown);
-      if (senderName.isNotEmpty) await HomeWidget.saveWidgetData<String>(WidgetKeys.partnerName, senderName);
-    } else if (shown.isEmpty || shown.toLowerCase().contains('secret admirer')) {
+      if (shown.isNotEmpty && !_isAdmirer(shown)) await prefs.setString(_nameBeforeSecretKey, shown);
+      await HomeWidget.saveWidgetData<String>(WidgetKeys.partnerName, l10n.ntAdmirer);
+    } else if (shown.isEmpty || _isAdmirer(shown)) {
       final name = prefs.getString(_nameBeforeSecretKey) ?? senderName;
       if (name.isNotEmpty) await HomeWidget.saveWidgetData<String>(WidgetKeys.partnerName, name);
     }
@@ -293,18 +295,13 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
   }
 
   if (notify && await claimNotice(notifiedItemKey, itemId)) {
-    final what = switch (itemType) {
-      'note' => 'a note',
-      'doodle' => 'a doodle',
-      'location' => 'where they are',
-      _ => 'a photo',
-    };
-    final name = senderName.isEmpty ? 'Your person' : senderName;
+    final l10n = await _l10n();
+    final name = senderName.isEmpty ? l10n.ntPerson : senderName;
     await _show(
       id: 1001, // the running app's slot for this notification too
       channelId: CloserChannels.partnerItems,
-      title: '$name sent you $what',
-      body: caption.isNotEmpty ? caption : "It's on your home screen ${(await _mode()).emoji}",
+      title: data['secret'] == '1' ? l10n.ntAdmirerSent(itemType) : l10n.ntSent(itemType, name),
+      body: caption.isNotEmpty ? caption : '${l10n.ntOnHome} ${(await _mode()).emoji}',
       bigPicturePath: file.existsSync() ? file.path : null,
       // Soft: default importance, no vibration.
       vibrate: false,
@@ -344,6 +341,7 @@ Future<void> _forgetItemNotice(String itemId) async {
 Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async {
   final until = DateTime.now().add(const Duration(hours: 1));
   await HomeWidget.saveWidgetData<String>(WidgetKeys.heartUntil, '${until.millisecondsSinceEpoch}');
+  final l10n = await _l10n();
   final kind = TapKind.byId('${data['kind'] ?? 'heart'}');
   final mode = await _mode();
   await HomeWidget.saveWidgetData<String>(WidgetKeys.tapEmoji, kind.emojiFor(mode));
@@ -357,23 +355,21 @@ Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async
   // "Always with me" says it too, for a day, with the app closed (its own
   // line comes back by itself after that).
   final shown = await _read(WidgetKeys.partnerName) ?? '';
-  final who = shown.isNotEmpty && !shown.toLowerCase().contains('secret admirer')
-      ? shown
-      : (senderName.isEmpty ? 'Your person' : senderName);
+  final who = shown.isNotEmpty && !_isAdmirer(shown) ? shown : (senderName.isEmpty ? l10n.ntPerson : senderName);
   final sentAt = int.tryParse('${data['sentAt'] ?? ''}') ?? DateTime.now().millisecondsSinceEpoch;
-  await HomeWidget.saveWidgetData<String>(WidgetKeys.alwaysMessage, '$who ${kind.line(mode)}');
+  await HomeWidget.saveWidgetData<String>(WidgetKeys.alwaysMessage, kind.saidBy(who, l10n, mode));
   await HomeWidget.saveWidgetData<String>(
     WidgetKeys.alwaysMessageUntil,
     '${sentAt + AlwaysWithMe.tapShownFor.inMilliseconds}',
   );
   await HomeWidget.updateWidget(qualifiedAndroidName: WidgetReceivers.alwaysWithMe);
   if (notify && await claimNotice(notifiedTapKey, '${data['tapId'] ?? ''}')) {
-    final name = senderName.isEmpty ? 'Your person' : senderName;
+    final name = senderName.isEmpty ? l10n.ntPerson : senderName;
     await _show(
       id: 1002, // one tap notification at a time, the running app's slot too
       channelId: CloserChannels.taps,
-      title: '$name ${kind.line(mode)}',
-      body: 'Tap back to let them know.',
+      title: kind.saidBy(name, l10n, mode),
+      body: l10n.ntTapBack,
       importance: Importance.high,
       vibrationPattern: Int64List.fromList([0, 80, 120, 80]),
       playSound: false,
@@ -387,7 +383,8 @@ Future<void> _markDelivered(String pairId) async {
   if (pairId.isEmpty) return;
   try {
     final auth = FirebaseAuth.instance;
-    final user = auth.currentUser ??
+    final user =
+        auth.currentUser ??
         await auth.authStateChanges().firstWhere((u) => u != null).timeout(const Duration(seconds: 10));
     if (user == null) return;
     await FirebaseFirestore.instance.doc('pairs/$pairId/chatState/${user.uid}').set({
@@ -415,15 +412,18 @@ const callBackAction = 'call_back';
 /// A missed call: a plain notification with "Call back", never a chat head.
 /// Push handler (background isolate) only: the running app uses
 /// NotificationService.showMissedCall.
-Future<void> showMissedCallNotification(String name) => _show(
-  id: missedCallNoticeId, // its own slot: a later chat line mustn't replace it
-  channelId: CloserChannels.chat,
-  title: name,
-  body: 'Missed call',
-  importance: Importance.high,
-  payload: '/chat',
-  actions: const [AndroidNotificationAction(callBackAction, 'Call back', showsUserInterface: true)],
-);
+Future<void> showMissedCallNotification(String name) async {
+  final l10n = await _l10n();
+  await _show(
+    id: missedCallNoticeId, // its own slot: a later chat line mustn't replace it
+    channelId: CloserChannels.chat,
+    title: name,
+    body: l10n.ntMissedCall,
+    importance: Importance.high,
+    payload: '/chat',
+    actions: [AndroidNotificationAction(callBackAction, l10n.ntCallBack, showsUserInterface: true)],
+  );
+}
 
 /// Which message the plain chat notification (no chat head) shows.
 const _plainChatIdKey = 'plain_chat_notice_id';
@@ -497,7 +497,7 @@ Future<void> _handleUnsend(String messageId) async {
 }
 
 Future<void> _handleChat(Map<String, dynamic> data) async {
-  final title = '${data['title'] ?? 'Your person'}';
+  final title = '${data['title'] ?? (await _l10n()).ntPerson}';
   final body = '${data['body'] ?? ''}';
   if (!await claimChatNotice('${data['messageId'] ?? ''}')) return;
   if (data['callBack'] == '1') {
@@ -612,6 +612,14 @@ Future<void> _ensurePlugin() async {
 }
 
 /// Couple or best friends, as the app last told the widgets.
+/// The app's language, from what it saved (this isolate has no screen).
+Future<AppLocalizations> _l10n() async => backgroundL10n(await SharedPreferences.getInstance());
+
+/// The widget shows a secret admirer's item, not the partner's name.
+bool _isAdmirer(String shown) =>
+    shown.toLowerCase().contains('secret admirer') ||
+    AppLanguage.values.any((l) => lookupAppLocalizations(l.locale).ntAdmirer == shown);
+
 Future<PairMode> _mode() async => PairMode.parse(await _read(WidgetKeys.mode));
 
 /// Sets this phone's calendar alarms and pop-ups from the pair's events, with the
@@ -647,9 +655,10 @@ Future<void> _show({
 }) async {
   try {
     await _ensurePlugin();
+    final l10n = await _l10n();
     final details = AndroidNotificationDetails(
       channelId,
-      CloserChannels.names[channelId] ?? channelId,
+      l10n.content(CloserChannels.names[channelId] ?? channelId),
       icon: _notificationIcon,
       importance: importance,
       priority: importance == Importance.high ? Priority.high : Priority.defaultPriority,
@@ -661,10 +670,9 @@ Future<void> _show({
       styleInformation: bigPicturePath != null
           ? BigPictureStyleInformation(FilePathAndroidBitmap(bigPicturePath), hideExpandedLargeIcon: true)
           : lines != null && lines.length > 1
-          ? InboxStyleInformation(
-              [for (final l in lines) drawableEmoji(l)],
-              summaryText: '${lines.length} new messages',
-            )
+          ? InboxStyleInformation([
+              for (final l in lines) drawableEmoji(l),
+            ], summaryText: l10n.ntNewMessages(lines.length))
           : null,
     );
     await _plugin.show(

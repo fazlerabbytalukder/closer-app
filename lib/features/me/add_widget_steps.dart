@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -14,12 +15,12 @@ const _display = TextStyle(
 /// Hold → Find → Drop, side by side, or under each other where the phone is
 /// too narrow (or the text too big) for three columns.
 class AddWidgetSteps extends StatelessWidget {
-  const AddWidgetSteps({required this.title, super.key, this.drop = 'the photo widget in place', this.flat = false});
+  const AddWidgetSteps({required this.title, super.key, this.drop, this.flat = false});
 
   final String title;
 
   /// What goes on the home screen, for the last step.
-  final String drop;
+  final String? drop;
 
   /// On a card already (a sheet): a tint instead of a raised card.
   final bool flat;
@@ -27,9 +28,9 @@ class AddWidgetSteps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final steps = [
-      (AppIcons.touchApp, SoftTone.violet, 'Hold', 'an empty home screen spot'),
-      (AppIcons.widgets, SoftTone.pink, 'Find', '“Duosy” under Widgets'),
-      (AppIcons.addToHomeScreen, SoftTone.mint, 'Drop', drop),
+      (AppIcons.touchApp, SoftTone.violet, context.l10n.stepHold, context.l10n.stepHoldHint),
+      (AppIcons.widgets, SoftTone.pink, context.l10n.stepFind, context.l10n.stepFindHint),
+      (AppIcons.addToHomeScreen, SoftTone.mint, context.l10n.stepDrop, drop ?? context.l10n.stepDropHint),
     ];
     final text = MediaQuery.textScalerOf(context).scale(13) / 13;
     return Container(

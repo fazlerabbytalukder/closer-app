@@ -40,6 +40,7 @@ import com.duosy.app.widgets.ui.OnPhoto
 import com.duosy.app.widgets.ui.OnPhotoMuted
 import com.duosy.app.widgets.ui.RingBadge
 import com.duosy.app.widgets.ui.ScrimModifier
+import com.duosy.app.widgets.ui.Since
 import com.duosy.app.widgets.ui.SinceText
 import com.duosy.app.widgets.ui.WidgetContainer
 import com.duosy.app.widgets.ui.WidgetMessage
@@ -86,7 +87,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
         val image: ImageProvider?,
         val partner: String,
         val message: String,
-        val since: String,
+        val since: Since,
         val friends: Boolean,
     )
 
@@ -242,15 +243,19 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
 
     companion object {
         /** Mirrors AlwaysWithMe.sinceLabel in lib/core/services/always_with_me.dart. */
-        fun sinceLabel(context: Context, lastMetAt: Long?, friends: Boolean, now: Long = System.currentTimeMillis()): String {
-            if (lastMetAt == null || lastMetAt <= 0L) return context.getString(R.string.widget_always_unset)
+        fun sinceLabel(context: Context, lastMetAt: Long?, friends: Boolean, now: Long = System.currentTimeMillis()): Since {
+            if (lastMetAt == null || lastMetAt <= 0L) return Since(context.getString(R.string.widget_always_unset))
             val minutes = (now - lastMetAt) / 60_000L
             return when {
-                minutes < 60 -> context.getString(if (friends) R.string.widget_always_now_friends else R.string.widget_always_now)
-                minutes < 60 * 24 -> context.getString(R.string.widget_always_hours, (minutes / 60).toInt())
+                minutes < 60 -> Since(context.getString(if (friends) R.string.widget_always_now_friends else R.string.widget_always_now))
+                minutes < 60 * 24 -> {
+                    val value = context.getString(R.string.widget_always_hours_value, (minutes / 60).toInt())
+                    Since(context.getString(R.string.widget_always_hours, value), value)
+                }
                 else -> {
                     val days = (minutes / (60 * 24)).toInt()
-                    context.resources.getQuantityString(R.plurals.widget_always_days, days, days)
+                    val value = context.resources.getQuantityString(R.plurals.widget_always_days_value, days, days)
+                    Since(context.resources.getQuantityString(R.plurals.widget_always_days, days, value), value)
                 }
             }
         }

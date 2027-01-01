@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -8,7 +9,6 @@ import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shared to-do lists (F13): tasks for you, for them or for both, with
@@ -35,10 +35,8 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
       context,
       header: SoftSheetHeader(
         icon: const AppIcon(AppIcons.checklist),
-        title: existing == null ? 'New list' : 'Edit list',
-        subtitle: existing == null
-            ? 'Groceries, trip prep, the house… one list for each'
-            : 'Rename it or pick a new emoji',
+        title: existing == null ? context.l10n.todoNewList : context.l10n.todoEditList,
+        subtitle: existing == null ? context.l10n.todoNewListHint : context.l10n.todoEditListHint,
       ),
       children: [
         StatefulBuilder(
@@ -53,13 +51,13 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                 onChanged: (_) => setD(() {}),
                 decoration: softFieldDecoration(
                   ctx,
-                  hint: 'Groceries, Trip prep…',
+                  hint: context.l10n.todoListExample,
                   max: TodoList.maxTitle,
                   length: ctrl.text.characters.length,
                 ),
               ),
               const SizedBox(height: 10),
-              const _Label('Emoji'),
+              _Label(context.l10n.commonEmoji),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -70,7 +68,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
               ),
               const SizedBox(height: 14),
               PillButton(
-                label: 'Save list',
+                label: context.l10n.todoSaveList,
                 height: 50,
                 onPressed: () => Navigator.pop(ctx, (ctrl.text.trim(), emoji)),
               ),
@@ -79,7 +77,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, ('', 'delete')),
                   style: TextButton.styleFrom(foregroundColor: SoftTone.red.icon),
-                  child: const Text('Delete list'),
+                  child: Text(context.l10n.todoDeleteList),
                 ),
               ],
             ],
@@ -93,9 +91,9 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
     if (result.$2 == 'delete' && existing != null) {
       final yes = await confirm(
         context,
-        title: 'Delete “${existing.title}”?',
-        body: 'Its tasks are deleted too, for both of you.',
-        ok: 'Delete',
+        title: context.l10n.commonDeleteNamed(existing.title),
+        body: context.l10n.todoDeleteListBody,
+        ok: context.l10n.chatDelete,
         destructive: true,
       );
       if (yes && mounted) {
@@ -122,7 +120,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
         context,
         () async => created = await ref
             .read(backendProvider)
-            .saveTodoList(const TodoList(id: '', title: 'Our to-dos', createdBy: '')),
+            .saveTodoList(TodoList(id: '', title: context.l10n.todoTitle, createdBy: '')),
       );
       if (!ok || !mounted) return;
       listId = created;
@@ -133,8 +131,8 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
       context,
       header: SoftSheetHeader(
         icon: AppIcon(existing == null ? AppIcons.addTask : AppIcons.editNote),
-        title: existing == null ? 'New task' : 'Edit task',
-        subtitle: existing == null ? 'For you, for them, or for both of you' : null,
+        title: existing == null ? context.l10n.todoNewTask : context.l10n.todoEditTask,
+        subtitle: existing == null ? context.l10n.todoForWho : null,
       ),
       children: [_TodoForm(existing: existing, listId: listId, lists: lists)],
     );
@@ -144,7 +142,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
   @override
   Widget build(BuildContext context) {
     if (!ref.watch(todoListsProvider).hasValue || !ref.watch(todosProvider).hasValue) {
-      return const SkeletonScaffold(title: 'Our to-dos');
+      return SkeletonScaffold(title: context.l10n.todoTitle);
     }
     final me = ref.watch(authUidProvider).value;
     final lists = ref.watch(todoListsProvider).value ?? const <TodoList>[];
@@ -175,12 +173,12 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
           Column(
             children: [
               PlainPageHeader(
-                title: 'Our to-dos',
+                title: context.l10n.todoTitle,
                 titleSize: 22,
                 actions: [
                   CircleIconButton(
                     icon: _mineOnly ? AppIcons.personFilled : AppIcons.peopleAlt,
-                    tooltip: _mineOnly ? 'Show everything' : 'Show only mine',
+                    tooltip: _mineOnly ? context.l10n.todoShowAll : context.l10n.todoShowMine,
                     onTap: () => setState(() => _mineOnly = !_mineOnly),
                   ),
                 ],
@@ -192,7 +190,11 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                   clipBehavior: Clip.none,
                   padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
                   children: [
-                    _ListPill(label: 'All', selected: _list == null, onTap: () => setState(() => _list = null)),
+                    _ListPill(
+                      label: context.l10n.commonAll,
+                      selected: _list == null,
+                      onTap: () => setState(() => _list = null),
+                    ),
                     for (final l in lists)
                       _ListPill(
                         emoji: l.emoji,
@@ -220,7 +222,7 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
                     if (open.isEmpty && done.isEmpty)
                       _EmptyCard(mineOnly: _mineOnly, onAdd: () => _editTodo(lists))
                     else ...[
-                      _SectionTitle('To do', count: open.length),
+                      _SectionTitle(context.l10n.todoToDo, count: open.length),
                       if (open.isEmpty) const _AllDone(),
                       for (final t in open)
                         _TodoRow(
@@ -350,7 +352,7 @@ class _NewListPill extends StatelessWidget {
               AppIcon(AppIcons.add, size: 18, color: fg),
               const SizedBox(width: 4),
               Text(
-                'New list',
+                context.l10n.todoNewList,
                 style: context.tt.labelLarge?.copyWith(color: fg, fontWeight: FontWeight.w700),
               ),
             ],
@@ -382,7 +384,10 @@ class _ProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final total = open + done;
     final white = Colors.white.withValues(alpha: 0.82);
-    final notes = [if (forMe > 0) '$forMe for you', if (overdue > 0) '$overdue overdue'];
+    final notes = [
+      if (forMe > 0) context.l10n.todoForYou(context.l10n.digits(forMe)),
+      if (overdue > 0) context.l10n.todoOverdueCount(context.l10n.digits(overdue)),
+    ];
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
@@ -413,15 +418,15 @@ class _ProgressCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            open == 0 ? 'All done!' : '$open to do',
+                            open == 0 ? context.l10n.todoAllDone : context.l10n.todoLeft(context.l10n.digits(open)),
                             style: context.tt.headlineSmall?.copyWith(fontSize: 26, color: Colors.white, height: 1.1),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             open == 0
-                                ? 'Nothing left here. Nice teamwork 💜'
+                                ? context.l10n.todoTeamwork
                                 : notes.isEmpty
-                                ? (mineOnly ? 'Just your tasks' : 'Tick them off together')
+                                ? (mineOnly ? context.l10n.todoJustYours : context.l10n.todoTogether)
                                 : notes.join(' · '),
                             style: context.tt.bodySmall?.copyWith(fontSize: 13, color: white, height: 1.35),
                           ),
@@ -449,7 +454,7 @@ class _ProgressCard extends StatelessWidget {
                           ),
                           Center(
                             child: Text(
-                              '$done/$total',
+                              '${context.l10n.digits(done)}/${context.l10n.digits(total)}',
                               style: context.tt.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
                             ),
                           ),
@@ -500,7 +505,7 @@ class _SectionTitle extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
               decoration: ShapeDecoration(color: SoftTone.violet.fill(context), shape: const StadiumBorder()),
               child: Text(
-                '$count',
+                context.l10n.digits(count),
                 style: context.tt.labelMedium?.copyWith(
                   color: _dark(context) ? Colors.white : Brand.royal,
                   fontWeight: FontWeight.w700,
@@ -567,12 +572,12 @@ class _EmptyCard extends ConsumerWidget {
             ).animate().scale(begin: const Offset(0.8, 0.8), duration: 400.ms, curve: Curves.easeOutBack),
             const SizedBox(height: 18),
             Text(
-              mineOnly ? 'Nothing for you!' : 'Nothing to do!',
+              mineOnly ? context.l10n.todoNoneYou : context.l10n.todoNone,
               style: context.tt.headlineSmall?.copyWith(fontSize: 22),
             ),
             const SizedBox(height: 6),
             Text(
-              'Add a task for yourself, for them, or for both of you.',
+              context.l10n.todoNoneBody,
               textAlign: TextAlign.center,
               style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.4),
             ),
@@ -582,13 +587,17 @@ class _EmptyCard extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                const _WhoChip(label: 'You', tone: SoftTone.violet, icon: AppIcons.personFilled),
-                _WhoChip(label: ref.watch(partnerNameProvider), tone: SoftTone.pink, icon: AppIcons.favoriteFilled),
-                const _WhoChip(label: 'Both', tone: SoftTone.mint, icon: AppIcons.peopleAlt),
+                _WhoChip(label: context.l10n.chatYou, tone: SoftTone.violet, icon: AppIcons.personFilled),
+                _WhoChip(
+                  label: context.l10n.partnerName(ref.watch(partnerNameProvider)),
+                  tone: SoftTone.pink,
+                  icon: AppIcons.favoriteFilled,
+                ),
+                _WhoChip(label: context.l10n.todoBoth, tone: SoftTone.mint, icon: AppIcons.peopleAlt),
               ],
             ),
             const SizedBox(height: 22),
-            PillButton(label: 'Add your first task', icon: AppIcons.addTask, height: 52, onPressed: onAdd),
+            PillButton(label: context.l10n.todoFirst, icon: AppIcons.addTask, height: 52, onPressed: onAdd),
           ],
         ),
       ),
@@ -617,12 +626,9 @@ class _AllDone extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('All done here', style: context.tt.titleSmall),
+                Text(context.l10n.commonAllDoneHere, style: context.tt.titleSmall),
                 const SizedBox(height: 2),
-                Text(
-                  'Everything on this list is ticked off',
-                  style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
-                ),
+                Text(context.l10n.todoTicked, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
               ],
             ),
           ),
@@ -658,7 +664,7 @@ class _DoneToggle extends StatelessWidget {
                 AppIcon(AppIcons.checkCircleFilled, size: 18, color: SoftTone.mint.ink(context)),
                 const SizedBox(width: 6),
                 Text(
-                  'Done ($count)',
+                  context.l10n.todoDoneCount(context.l10n.digits(count)),
                   style: context.tt.labelLarge?.copyWith(
                     color: _dark(context) ? Colors.white : SoftTone.mint.icon,
                     fontWeight: FontWeight.w700,
@@ -699,7 +705,7 @@ class _TodoRow extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final t = todo;
     final list = lists.where((l) => l.id == t.listId).firstOrNull;
     final overdue = t.isOverdue(now);
@@ -712,18 +718,18 @@ class _TodoRow extends ConsumerWidget {
         _MetaChip(
           icon: overdue ? AppIcons.error : AppIcons.eventFilled,
           label: overdue
-              ? 'Overdue · ${DateFormat('d MMM').format(due)}'
+              ? context.l10n.todoOverdue(context.l10n.date('d MMM').format(due))
               : dueToday
-              ? 'Today'
-              : DateFormat('EEE d MMM').format(due),
+              ? context.l10n.homeToday
+              : context.l10n.date('EEE d MMM').format(due),
           tone: overdue ? SoftTone.red : (dueToday ? SoftTone.yellow : SoftTone.blue),
         ),
-      if (doneByOther) _MetaChip(icon: AppIcons.check, label: 'Done by $name', tone: SoftTone.mint),
+      if (doneByOther) _MetaChip(icon: AppIcons.check, label: context.l10n.todoDoneBy(name), tone: SoftTone.mint),
     ];
     final (whoLabel, whoTone, whoIcon) = t.assignee == null
-        ? ('Both', SoftTone.mint, AppIcons.peopleAlt)
+        ? (context.l10n.todoBoth, SoftTone.mint, AppIcons.peopleAlt)
         : t.assignee == me
-        ? ('You', SoftTone.violet, AppIcons.personFilled)
+        ? (context.l10n.chatYou, SoftTone.violet, AppIcons.personFilled)
         : (name, SoftTone.pink, AppIcons.favoriteFilled);
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -788,7 +794,7 @@ class _CheckCircle extends StatelessWidget {
     return Semantics(
       checked: done,
       button: true,
-      label: done ? 'Mark as not done' : 'Mark as done',
+      label: done ? context.l10n.todoMarkUndone : context.l10n.todoMarkDone,
       child: InkResponse(
         onTap: onTap,
         radius: 24,
@@ -913,7 +919,7 @@ class _AddTaskButton extends StatelessWidget {
                 children: [
                   const AppIcon(AppIcons.addTask, size: 20, color: Colors.white),
                   const SizedBox(width: 8),
-                  Text('Add a task', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
+                  Text(context.l10n.todoAdd, style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
                 ],
               ),
             ),
@@ -1104,10 +1110,10 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
 
   @override
   Widget build(BuildContext context) {
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final e = widget.existing;
     final listId = widget.lists.any((l) => l.id == _listId) ? _listId : widget.lists.firstOrNull?.id;
-    final quick = [('Today', 0), ('Tomorrow', 1), ('This weekend', -1)];
+    final quick = [(context.l10n.homeToday, 0), (context.l10n.letterTomorrow, 1), (context.l10n.todoWeekend, -1)];
     final custom = _due != null && !quick.any((q) => _sameDay(_due!, _dueFor(q.$2)));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1123,7 +1129,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
           onChanged: (_) => setState(() {}),
           decoration: softFieldDecoration(
             context,
-            hint: 'What needs doing?',
+            hint: context.l10n.todoWhat,
             max: Todo.maxText,
             length: _text.text.characters.length,
           ),
@@ -1131,7 +1137,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
         ),
         if (widget.lists.length > 1) ...[
           const SizedBox(height: 12),
-          const _Label('List'),
+          _Label(context.l10n.todoList),
           SizedBox(
             height: 46,
             child: ListView(
@@ -1153,7 +1159,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
           ),
         ],
         const SizedBox(height: 12),
-        const _Label('Who’s on it?'),
+        _Label(context.l10n.todoWho),
         Row(
           children: [
             Expanded(
@@ -1161,7 +1167,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
               child: _Choice(
                 expand: true,
                 leading: const AppIcon(AppIcons.personFilled),
-                label: 'Me',
+                label: context.l10n.letterMe,
                 selected: _who == _Who.me,
                 onTap: () => setState(() => _who = _Who.me),
               ),
@@ -1183,7 +1189,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
               child: _Choice(
                 expand: true,
                 leading: const AppIcon(AppIcons.peopleAlt),
-                label: 'Both',
+                label: context.l10n.todoBoth,
                 selected: _who == _Who.both,
                 onTap: () => setState(() => _who = _Who.both),
               ),
@@ -1191,12 +1197,12 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
           ],
         ),
         const SizedBox(height: 12),
-        const _Label('When?'),
+        _Label(context.l10n.commonWhen),
         Wrap(
           spacing: 8,
           runSpacing: 10,
           children: [
-            _Choice(label: 'No date', selected: _due == null, onTap: () => setState(() => _due = null)),
+            _Choice(label: context.l10n.todoNoDate, selected: _due == null, onTap: () => setState(() => _due = null)),
             for (final (label, days) in quick)
               _Choice(
                 label: label,
@@ -1205,14 +1211,19 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
               ),
             _Choice(
               leading: const AppIcon(AppIcons.eventFilled),
-              label: custom ? DateFormat('EEE d MMM').format(_due!) : 'Pick a date',
+              label: custom ? context.l10n.date('EEE d MMM').format(_due!) : context.l10n.letterPickDate,
               selected: custom,
               onTap: _pickDate,
             ),
           ],
         ),
         const SizedBox(height: 14),
-        PillButton(label: e == null ? 'Add task' : 'Save', height: 50, loading: _busy, onPressed: _save),
+        PillButton(
+          label: e == null ? context.l10n.todoAddTask : context.l10n.chatSave,
+          height: 50,
+          loading: _busy,
+          onPressed: _save,
+        ),
         if (e != null) ...[
           const SizedBox(height: 4),
           TextButton.icon(
@@ -1224,7 +1235,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
                   },
             style: TextButton.styleFrom(foregroundColor: SoftTone.red.icon),
             icon: const AppIcon(AppIcons.delete, size: 20),
-            label: const Text('Delete task'),
+            label: Text(context.l10n.todoDeleteTask),
           ),
         ],
       ],

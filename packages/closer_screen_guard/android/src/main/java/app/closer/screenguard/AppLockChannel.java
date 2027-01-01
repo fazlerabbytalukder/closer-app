@@ -24,7 +24,7 @@ import io.flutter.plugin.common.MethodChannel;
  *
  * <ul>
  *   <li>"canUseBiometrics": a fingerprint or face is set up on this phone.</li>
- *   <li>"authenticate" (title): Android's own fingerprint / face prompt; true
+ *   <li>"authenticate" (title, usePin): Android's own fingerprint / face prompt; true
  *       once it's them. "Use PIN", back or too many tries: false.</li>
  *   <li>"hideInRecents": no picture of the app among the recent apps
  *       (Android 13+).</li>
@@ -65,7 +65,8 @@ final class AppLockChannel implements MethodChannel.MethodCallHandler {
                 if (activity == null || prompt != null || !canUseBiometrics(activity)) {
                     result.success(false);
                 } else {
-                    authenticate(activity, String.valueOf(call.arguments), result);
+                    authenticate(activity, String.valueOf((Object) call.argument("title")),
+                            String.valueOf((Object) call.argument("usePin")), result);
                 }
                 break;
             case "hideInRecents":
@@ -101,7 +102,8 @@ final class AppLockChannel implements MethodChannel.MethodCallHandler {
     }
 
     @RequiresApi(Build.VERSION_CODES.P)
-    private void authenticate(@NonNull Activity a, @NonNull String title, @NonNull MethodChannel.Result result) {
+    private void authenticate(@NonNull Activity a, @NonNull String title, @NonNull String usePin,
+                              @NonNull MethodChannel.Result result) {
         AtomicBoolean answered = new AtomicBoolean();
         CancellationSignal signal = new CancellationSignal();
         prompt = signal;
@@ -112,7 +114,7 @@ final class AppLockChannel implements MethodChannel.MethodCallHandler {
         };
         BiometricPrompt.Builder b = new BiometricPrompt.Builder(a)
                 .setTitle(title)
-                .setNegativeButton("Use PIN", a.getMainExecutor(), (dialog, which) -> answer.accept(false));
+                .setNegativeButton(usePin, a.getMainExecutor(), (dialog, which) -> answer.accept(false));
         // A face is enough by itself, without a "Confirm" tap.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) b.setConfirmationRequired(false);
         try {

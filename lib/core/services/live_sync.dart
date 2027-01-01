@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/firebase/fcm_background.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:closer_app/core/services/notifications.dart';
+import 'package:closer_app/core/services/phone_words.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
@@ -23,6 +25,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// Watch [liveSyncProvider] once from the app root to activate it.
 final liveSyncProvider = Provider<LiveSync>((ref) {
   final sync = LiveSync(ref);
+  // Names of the notification kinds, and the alarm screen's own words.
+  void setWords() => unawaited(applyLanguage(backgroundL10n(ref.read(prefsProvider))));
+
   void setAlarms() {
     final events = ref.read(eventsToRingProvider);
     if (events == null) return;
@@ -45,6 +50,19 @@ final liveSyncProvider = Provider<LiveSync>((ref) {
     ..listen(messagesProvider, (_, _) => sync.syncMedia(), fireImmediately: true)
     ..listen(goodnightsProvider, (_, _) => sync.onChange())
     ..listen(widgetThemeTrialProvider, (_, _) => sync.onChange())
+    ..listen(appLanguageProvider, (prev, next) {
+      setWords();
+      if (prev == next) return;
+      sync.onChange();
+      setAlarms();
+      // The server's notifications are in this language from now on.
+      unawaited(
+        ref
+            .read(backendProvider)
+            .registerDevice(askPermission: false)
+            .catchError((Object e) => debugPrint('language: $e')),
+      );
+    }, fireImmediately: true)
     // Calendar pop-ups, and reminders that ring as an alarm, set on this phone.
     ..listen(eventsToRingProvider, (_, _) => setAlarms(), fireImmediately: true)
     // Theirs say "date" or "hang out".
@@ -188,12 +206,14 @@ class LiveSync {
         if (shown) await prefs.setString(_kMemory, '$todayKey|${memory.id}|${memory.thumbPath}');
       }
     }
+    final l10n = backgroundL10n(prefs);
     final memoryImage = memoryThumb == null ? null : await backend.resolveImage(memoryThumb);
     final heartUntil = partnerTap?.createdAt.add(const Duration(hours: 1));
     await WidgetBridge.sync(
       WidgetSnapshot(
         paired: true,
-        partnerName: latest != null && latest.secret ? 'Secret admirer 🕵️' : partnerName,
+        language: l10n.localeName,
+        partnerName: latest != null && latest.secret ? l10n.ntAdmirer : partnerName,
         mode: pair.mode,
         latestImage: image,
         latestHasImage: latest?.thumbPath != null,
@@ -203,7 +223,7 @@ class LiveSync {
         latestSentAt: latest?.sentAt,
         heartUntil: heartUntil != null && heartUntil.isAfter(DateTime.now()) ? heartUntil : null,
         partnerMood: switch (Mood.current(partner?.mood, DateTime.now())) {
-          final m? => '${m.emoji} ${m.label}',
+          final m? => '${m.emoji} ${l10n.mood(m.label)}',
           null => '',
         },
         themeId: savedWidgetTheme(_ref),
@@ -223,9 +243,10 @@ class LiveSync {
           now: now,
           partnerName: partnerName,
           partnerTap: partnerTap,
+          l10n: l10n,
         ),
         alwaysMessageUntil: partnerTap?.createdAt.add(AlwaysWithMe.tapShownFor),
-        alwaysDailyLine: AlwaysWithMe.message(mode: pair.mode, now: now),
+        alwaysDailyLine: AlwaysWithMe.message(mode: pair.mode, now: now, l10n: l10n),
       ),
     );
 
@@ -243,12 +264,13 @@ class LiveSync {
     final prefs = _ref.read(prefsProvider);
     // The push handler (another isolate) may have announced it already.
     await prefs.reload();
+    final l10n = backgroundL10n(prefs);
     final nick = pair.nicknames[me];
     final name = (nick?.isNotEmpty ?? false)
         ? nick!
         : (partner?.displayName.isNotEmpty ?? false)
         ? partner!.displayName
-        : 'Your person';
+        : l10n.ntPerson;
     final notif = NotificationService.instance;
     final question = _ref.read(todayQuestionProvider).value;
     final games = _ref.read(gamesProvider).value ?? const <Game>[];
@@ -271,16 +293,12 @@ class LiveSync {
     if (latest != null && prefs.getString(_kItem) != latest.itemId) {
       await prefs.setString(_kItem, latest.itemId);
       if (!quiet) {
-        final what = switch (latest.type) {
-          ItemType.photo => 'a photo',
-          ItemType.note => 'a note',
-          ItemType.doodle => 'a doodle',
-          ItemType.location => 'where they are',
-        };
         await notif.show(
           channel: Channels.partnerItems,
-          title: latest.secret ? 'A secret admirer sent you $what 🕵️' : '$name sent you $what ${pair.mode.post}',
-          body: latest.caption.isEmpty ? 'It’s on your home screen now' : latest.caption,
+          title: latest.secret
+              ? l10n.ntAdmirerSent(latest.type.name)
+              : '${l10n.ntSent(latest.type.name, name)} ${pair.mode.post}',
+          body: latest.caption.isEmpty ? l10n.ntOnHome : latest.caption,
           imagePath: image != null && !image.startsWith('http') ? image : null,
           route: '/reply',
           id: 1001,
@@ -293,8 +311,8 @@ class LiveSync {
       if (prefsN.taps && !quiet) {
         await notif.show(
           channel: Channels.taps,
-          title: '$name ${partnerTap.info.line(pair.mode)}',
-          body: 'Tap to send one back',
+          title: partnerTap.info.saidBy(name, l10n, pair.mode),
+          body: l10n.ntTapOneBack,
           // Where one is sent back, as from the push (fcm_background).
           route: '/reply',
           id: 1002,
@@ -307,8 +325,8 @@ class LiveSync {
       if (prefsN.questions && !quiet) {
         await notif.show(
           channel: Channels.dailyQuestion,
-          title: 'Answers revealed! 👀',
-          body: 'See what $name said to “${question.text}”',
+          title: l10n.ntRevealed,
+          body: l10n.ntSeeWhat(name, l10n.content(question.text)),
           route: '/question',
           tag: PushTypes.questionRevealed,
         );
@@ -326,8 +344,8 @@ class LiveSync {
         if (prefsN.questions && !quiet) {
           await notif.show(
             channel: Channels.dailyQuestion,
-            title: miss.revealed ? 'Miss-o-meter revealed 🥺' : 'How much do you miss $name?',
-            body: miss.revealed ? 'See who misses who more' : '$name already answered. Answer to see theirs 👀',
+            title: miss.revealed ? l10n.ntMissRevealed : l10n.ntMissHow(name),
+            body: miss.revealed ? l10n.ntMissWho : l10n.ntMissAnswered(name),
             route: '/miss-meter',
             tag: miss.revealed ? PushTypes.missMeterRevealed : PushTypes.missMeterAnswered,
           );
@@ -354,17 +372,13 @@ class LiveSync {
         if (!quiet) {
           final c = unseen.first;
           final (title, body, route) = switch (c.kind) {
-            CapsuleKind.reason => (
-              'A new reason from $name ${pair.mode.warm}',
-              'Today’s reason is ready. Tap to read it.',
-              '/reasons',
-            ),
+            CapsuleKind.reason => (l10n.ntReason(name, pair.mode.warm), l10n.ntReasonReady, '/reasons'),
             CapsuleKind.letter => (
-              'A letter from $name just opened ${pair.mode.post}',
-              c.title.isEmpty ? 'Tap to read it' : '“${c.title}”',
+              l10n.ntLetter(name, pair.mode.post),
+              c.title.isEmpty ? l10n.ntRead : '“${c.title}”',
               '/letters/${c.id}',
             ),
-            CapsuleKind.surprise => ('$name sent you a surprise 🎁', 'Tap to unwrap it', '/surprises'),
+            CapsuleKind.surprise => (l10n.ntSurprise(name), l10n.ntUnwrap, '/surprises'),
           };
           // Same slot as the server's push for it ("…_unlocked").
           await notif.show(
@@ -387,6 +401,11 @@ class LiveSync {
       (m) => m.senderId == partnerUid,
       orElse: () => ChatMessage(id: '', senderId: '', createdAt: DateTime(0)),
     );
+    final notice = switch (lastFromPartner.type) {
+      // Their own words stay as they are.
+      MessageType.text => lastFromPartner.noticeText,
+      _ => l10n.content(lastFromPartner.noticeText),
+    };
     // A photo / voice still uploading waits: it is told once the file is
     // there (and never if the upload is cancelled), like the server's push.
     if (lastFromPartner.id.isNotEmpty && !lastFromPartner.uploading && prefs.getString(_kChat) != lastFromPartner.id) {
@@ -413,8 +432,8 @@ class LiveSync {
           // head on top of it (the push stays quiet then, see fcm_background).
           showForegroundNotice(
             lastFromPartner.isMissedCall
-                ? ForegroundNotice(title: name, body: 'Missed call', route: '/call', action: 'Call back')
-                : ForegroundNotice(title: name, body: lastFromPartner.noticeText, route: '/chat'),
+                ? ForegroundNotice(title: name, body: l10n.ntMissedCall, route: '/call', action: l10n.ntCallBack)
+                : ForegroundNotice(title: name, body: notice, route: '/chat'),
           );
         } else if (!await claimChatNotice(lastFromPartner.id)) {
           // The push handler announced it already (app in the background).
@@ -430,7 +449,7 @@ class LiveSync {
             prefs,
             name: name,
             photo: partner?.photoUrl,
-            message: lastFromPartner.noticeText,
+            message: notice,
             messageId: lastFromPartner.id,
           );
           if (!bubbled) {
@@ -438,10 +457,10 @@ class LiveSync {
             await notif.show(
               channel: Channels.chat,
               title: name,
-              body: lastFromPartner.noticeText,
+              body: notice,
               route: '/chat',
               id: 1007,
-              lines: await addPlainChatLine(prefs, lastFromPartner.id, lastFromPartner.noticeText),
+              lines: await addPlainChatLine(prefs, lastFromPartner.id, notice),
             );
           }
         }
@@ -455,8 +474,8 @@ class LiveSync {
       if (prefsN.chat && !quiet) {
         await notif.show(
           channel: Channels.chat,
-          title: '$name said goodnight 🌙',
-          body: tonight.doneBy(me) ? 'Sweet dreams, you two 💫' : 'Say goodnight back',
+          title: l10n.ntGoodnight(name),
+          body: tonight.doneBy(me) ? l10n.ntSweet : l10n.ntSayBack,
           route: '/goodnight',
           tag: PushTypes.goodnight,
         );
@@ -475,14 +494,14 @@ class LiveSync {
           await notif.show(
             channel: Channels.gameTurns,
             title: g.status == GameStatus.done
-                ? '$name finished guessing 🎯'
+                ? l10n.ntGuessed(name)
                 // Only their own questions: they didn't answer anything first.
                 : g.questions.every((q) => q.preset)
-                ? '$name sent you a game — your turn!'
-                : '$name finished — your turn!',
+                ? l10n.ntGameSent(name)
+                : l10n.ntGameTurn(name),
             body: g.status == GameStatus.done
-                ? 'They got ${g.score}/${g.questions.length}. See results'
-                : 'How well do you know them?',
+                ? l10n.ntGameScore(l10n.digits(g.score), l10n.digits(g.questions.length))
+                : l10n.ntGameHow,
             route: '/games/${g.id}',
             // The server's push for the same turn (see games.ts).
             tag: g.status == GameStatus.done ? PushTypes.gameDone : PushTypes.gameTurn,

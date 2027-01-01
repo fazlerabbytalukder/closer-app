@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/offline_bar.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -36,12 +37,16 @@ abstract final class ChatHeads {
   }) async {
     if (kIsWeb || !Platform.isAndroid || !enabled(prefs)) return false;
     if (!await ChatBubbles.isSupported()) return false;
+    final l10n = backgroundL10n(prefs);
     await ChatBubbles.show(
       name: name,
       avatarPath: await _avatarFile(photo),
       message: message,
       messageId: messageId,
       expand: expand,
+      you: l10n.chatYou,
+      tapToChat: l10n.content('Tap to chat 💬'),
+      channelName: l10n.content('Chat & goodnights'),
     );
     return true;
   }
@@ -85,10 +90,11 @@ class BubbleChatApp extends ConsumerWidget {
       theme: AppTheme.build(Brightness.light, mode),
       darkTheme: AppTheme.build(Brightness.dark, mode),
       themeMode: ref.watch(themeModeProvider),
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      // English only until the app's own text is translated: otherwise a German
-      // phone gets German pickers and buttons around English screens.
-      supportedLocales: const [Locale('en')],
+      localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+      locale: ref.watch(appLanguageProvider)?.locale,
+      // Only languages whose text is all translated (AppLanguage.ready):
+      // otherwise a German phone gets German pickers around English screens.
+      supportedLocales: [for (final l in AppLanguage.available) l.locale],
       // An empty chat here reads as "no internet", not "they sent nothing".
       builder: (context, child) => StatusBarIcons(
         child: AppLockGate(child: OfflineBar(child: child ?? const SizedBox.shrink())),
@@ -97,11 +103,11 @@ class BubbleChatApp extends ConsumerWidget {
           ? const ChatScreen(inBubble: true)
           : me.isLoading
           ? const Scaffold(body: SafeArea(child: ChatSkeleton()))
-          : const Scaffold(
+          : Scaffold(
               body: Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text('Open Duosy to connect with your person first 💞', textAlign: TextAlign.center),
+                  padding: const EdgeInsets.all(24),
+                  child: Text(context.l10n.bubbleNotPaired, textAlign: TextAlign.center),
                 ),
               ),
             ),

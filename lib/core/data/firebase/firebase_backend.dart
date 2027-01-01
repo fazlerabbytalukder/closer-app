@@ -18,6 +18,7 @@ import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:closer_app/core/data/firebase/saved_image_urls.dart';
 import 'package:closer_app/core/data/firebase/send_queue.dart';
 import 'package:closer_app/core/data/firebase/server_errors.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/device_timezone.dart';
 import 'package:closer_app/core/services/emoji_support.dart';
@@ -1318,34 +1319,36 @@ class FirebaseBackend implements CloserBackend {
     final moment = countdown.hasTime ? DateTime(d.year, d.month, d.day, d.hour, d.minute) : day;
     // Timed events, and all-day ones reminded at a picked time.
     final remindAt = countdown.nextReminderAt(DateTime.now());
-    await _written(ref.set({
-      'title': _clip(countdown.title, 60),
-      'date': Timestamp.fromDate(moment),
-      'dateKey':
-          '${day.year.toString().padLeft(4, '0')}-'
-          '${day.month.toString().padLeft(2, '0')}-'
-          '${day.day.toString().padLeft(2, '0')}',
-      'emoji': countdown.emoji,
-      'repeatsYearly': countdown.repeatsYearly,
-      'hasTime': countdown.hasTime,
-      'remindMinutesBefore': countdown.remindMinutesBefore.clamp(0, Countdown.maxRemindMinutes),
-      'remindDaysBefore': countdown.remindDaysBefore.clamp(0, 60),
-      // The minute-level reminder job picks docs up by this instant.
-      if (remindAt != null) 'nextRemindAt': Timestamp.fromDate(remindAt),
-      'createdBy':
-          (existing?.data()?['createdBy'] as String?) ?? (countdown.createdBy.isEmpty ? _uid : countdown.createdBy),
-      'updatedAt': FieldValue.serverTimestamp(),
-      'category': countdown.category.name,
-      'endDate': countdown.endDate == null ? null : Timestamp.fromDate(countdown.endDate!),
-      'endDateKey': countdown.endDate == null ? null : dayKey(countdown.endDate!),
-      'note': _clip(countdown.note.trim(), Countdown.maxNote),
-      'place': _clip(countdown.place.trim(), Countdown.maxPlace),
-      'isVirtual': countdown.isVirtual,
-      'showAsCountdown': countdown.showAsCountdown,
-      'done': countdown.done,
-      'ratings': countdown.ratings,
-      'alarm': countdown.alarm,
-    }));
+    await _written(
+      ref.set({
+        'title': _clip(countdown.title, 60),
+        'date': Timestamp.fromDate(moment),
+        'dateKey':
+            '${day.year.toString().padLeft(4, '0')}-'
+            '${day.month.toString().padLeft(2, '0')}-'
+            '${day.day.toString().padLeft(2, '0')}',
+        'emoji': countdown.emoji,
+        'repeatsYearly': countdown.repeatsYearly,
+        'hasTime': countdown.hasTime,
+        'remindMinutesBefore': countdown.remindMinutesBefore.clamp(0, Countdown.maxRemindMinutes),
+        'remindDaysBefore': countdown.remindDaysBefore.clamp(0, 60),
+        // The minute-level reminder job picks docs up by this instant.
+        if (remindAt != null) 'nextRemindAt': Timestamp.fromDate(remindAt),
+        'createdBy':
+            (existing?.data()?['createdBy'] as String?) ?? (countdown.createdBy.isEmpty ? _uid : countdown.createdBy),
+        'updatedAt': FieldValue.serverTimestamp(),
+        'category': countdown.category.name,
+        'endDate': countdown.endDate == null ? null : Timestamp.fromDate(countdown.endDate!),
+        'endDateKey': countdown.endDate == null ? null : dayKey(countdown.endDate!),
+        'note': _clip(countdown.note.trim(), Countdown.maxNote),
+        'place': _clip(countdown.place.trim(), Countdown.maxPlace),
+        'isVirtual': countdown.isVirtual,
+        'showAsCountdown': countdown.showAsCountdown,
+        'done': countdown.done,
+        'ratings': countdown.ratings,
+        'alarm': countdown.alarm,
+      }),
+    );
   }
 
   @override
@@ -1420,12 +1423,8 @@ class FirebaseBackend implements CloserBackend {
   }
 
   @override
-  Stream<List<Todo>> watchTodos(String pairId) => _watchCol(
-    'pairs/$pairId/todos',
-    Todo.fromJson,
-    orderBy: 'createdAt',
-    newestFirstLimit: true,
-  );
+  Stream<List<Todo>> watchTodos(String pairId) =>
+      _watchCol('pairs/$pairId/todos', Todo.fromJson, orderBy: 'createdAt', newestFirstLimit: true);
 
   @override
   Future<void> saveTodo(Todo todo) async {
@@ -1810,14 +1809,18 @@ class FirebaseBackend implements CloserBackend {
     // the day it held isn't left without one.
     final gone = (await ref.get()).data();
     final at = gone?['unlockAt'];
-    if (gone != null && gone['kind'] == CapsuleKind.reason.name && at is Timestamp && at.toDate().isAfter(DateTime.now())) {
+    if (gone != null &&
+        gone['kind'] == CapsuleKind.reason.name &&
+        at is Timestamp &&
+        at.toDate().isAfter(DateTime.now())) {
       final mine = await _db.collection('pairs/$pairId/capsules').where('authorId', isEqualTo: _uid).get();
-      final later =
-          mine.docs.where((d) {
-            final u = d.data()['unlockAt'];
-            return d.id != capsuleId && d.data()['kind'] == CapsuleKind.reason.name && u is Timestamp && u.compareTo(at) > 0;
-          }).toList()
-            ..sort((a, b) => (a.data()['unlockAt'] as Timestamp).compareTo(b.data()['unlockAt'] as Timestamp));
+      final later = mine.docs.where((d) {
+        final u = d.data()['unlockAt'];
+        return d.id != capsuleId &&
+            d.data()['kind'] == CapsuleKind.reason.name &&
+            u is Timestamp &&
+            u.compareTo(at) > 0;
+      }).toList()..sort((a, b) => (a.data()['unlockAt'] as Timestamp).compareTo(b.data()['unlockAt'] as Timestamp));
       var slot = at;
       for (final d in later) {
         final own = d.data()['unlockAt'] as Timestamp;
@@ -2070,7 +2073,10 @@ class FirebaseBackend implements CloserBackend {
     }
     _announced.addAll(ids);
     // Not "read" here: the chat marks what was on screen itself.
-    batch.set(_db.doc('pairs/$pairId/chatState/$_uid'), {'typingUntil': null, 'typingAt': null}, SetOptions(merge: true));
+    batch.set(_db.doc('pairs/$pairId/chatState/$_uid'), {
+      'typingUntil': null,
+      'typingAt': null,
+    }, SetOptions(merge: true));
     unawaited(batch.commit().catchError((Object e) => debugPrint('announceMessages: $e')));
     // All of them saved on the phone now, not each one only when its turn
     // to upload comes: if the app is killed during the second of ten, the
@@ -2481,9 +2487,7 @@ class FirebaseBackend implements CloserBackend {
     final uid = currentUid;
     final pairId = _pairId;
     if (uid == null || pairId == null) return;
-    await _db.doc('pairs/$pairId/chatState/$uid').set({
-      'readAt': Timestamp.fromDate(upTo),
-    }, SetOptions(merge: true));
+    await _db.doc('pairs/$pairId/chatState/$uid').set({'readAt': Timestamp.fromDate(upTo)}, SetOptions(merge: true));
   }
 
   @override
@@ -2673,10 +2677,8 @@ class FirebaseBackend implements CloserBackend {
       .map((q) => q.docs.map((d) => Game.fromJson(d.id, d.data())).toList());
 
   @override
-  Stream<Game?> watchGame(String pairId, String gameId) => _db
-      .doc('pairs/$pairId/games/$gameId')
-      .snapshots()
-      .map((d) => d.exists ? Game.fromJson(d.id, d.data()!) : null);
+  Stream<Game?> watchGame(String pairId, String gameId) =>
+      _db.doc('pairs/$pairId/games/$gameId').snapshots().map((d) => d.exists ? Game.fromJson(d.id, d.data()!) : null);
 
   @override
   Future<Game> startGame({GameSource source = GameSource.duosy, List<String> questionIds = const []}) async {
@@ -2795,6 +2797,8 @@ class FirebaseBackend implements CloserBackend {
       'timezone': await deviceTimezone(),
       // The server swaps these in its notifications to this phone.
       'missingEmoji': ?EmojiSupport.missing,
+      // And writes them in the app's language.
+      'language': backgroundL10n(await SharedPreferences.getInstance()).localeName,
     });
   }
 

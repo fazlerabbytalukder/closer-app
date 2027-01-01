@@ -3,7 +3,6 @@ package app.closer.moments;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.Locale;
 
 /** When an alarm may ring again, and how times read. Plain Java, no Android. */
 final class AlarmRules {
@@ -66,8 +65,9 @@ final class AlarmRules {
     static String length(long minutes) {
         long h = minutes / HOUR;
         long m = minutes % HOUR;
-        if (h == 0) return m + " min";
-        return h + " hr" + (m == 0 ? "" : " " + m + " min");
+        if (h == 0) return Words.of("%s min", Words.number(m));
+        if (m == 0) return Words.of("%s hr", Words.number(h));
+        return Words.of("%1$s hr %2$s min", Words.number(h), Words.number(m));
     }
 
     /** "7:00 PM", or "19:00" when the phone is set to 24-hour time ({@code h24}). */
@@ -83,24 +83,24 @@ final class AlarmRules {
     /** "Starts in 30 min", "Starting now", "Started at 7:00 PM"; all-day: "Tomorrow". */
     static String starts(long now, long begins, boolean allDay, boolean h24) {
         long days = daysBetween(now, begins);
-        if (allDay) return days <= 0 ? "Today" : days == 1 ? "Tomorrow" : "In " + days + " days";
+        if (allDay) return days <= 0 ? Words.of("Today") : days == 1 ? Words.of("Tomorrow") : Words.of("In %s days", Words.number(days));
         long minutes = (begins - ringsAt(now, 0)) / MINUTE_MS;
-        if (minutes < 0) return "Started at " + clock(begins, h24);
-        if (minutes == 0) return "Starting now";
-        if (minutes < 24 * HOUR) return "Starts in " + length(minutes);
-        return days == 1 ? "Starts tomorrow" : "Starts in " + days + " days";
+        if (minutes < 0) return Words.of("Started at %s", clock(begins, h24));
+        if (minutes == 0) return Words.of("Starting now");
+        if (minutes < 24 * HOUR) return Words.of("Starts in %s", length(minutes));
+        return days == 1 ? Words.of("Starts tomorrow") : Words.of("Starts in %s days", Words.number(days));
     }
 
     /** Under the choices: how far it can go; empty when it can't ring again. */
     static String limit(long now, long until, boolean allDay, boolean h24) {
         int max = maxMinutes(now, until);
         if (max == 0) return "";
-        if (max == MAX_MINUTES) return "Up to 24 hours";
-        return allDay ? "Until the end of the day" : "Up to " + clockFrom(now, until, h24) + ", when it starts";
+        if (max == MAX_MINUTES) return Words.of("Up to 24 hours");
+        return allDay ? Words.of("Until the end of the day") : Words.of("Up to %s, when it starts", clockFrom(now, until, h24));
     }
 
     private static String format(String pattern, long at) {
-        return new SimpleDateFormat(pattern, Locale.ENGLISH).format(new Date(at));
+        return new SimpleDateFormat(pattern, Words.locale()).format(new Date(at));
     }
 
     private static long daysBetween(long from, long to) {

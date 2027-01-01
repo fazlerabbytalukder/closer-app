@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
@@ -19,7 +20,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Whether this phone already lets the app post notifications (then the
@@ -104,7 +104,7 @@ class _WidgetTutorialScreenState extends ConsumerState<WidgetTutorialScreen> wit
 
   @override
   Widget build(BuildContext context) {
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     // White status bar icons: the stage behind them is violet in both modes.
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -230,7 +230,7 @@ class _StageState extends ConsumerState<_Stage> with SingleTickerProviderStateMi
     final top = MediaQuery.paddingOf(context).top;
     return Semantics(
       image: true,
-      label: 'A phone’s home screen with a photo from ${widget.name} on the Duosy widget',
+      label: context.l10n.tutorialSpoken(widget.name),
       child: ExcludeSemantics(
         child: SizedBox(
           height: widget.height,
@@ -309,7 +309,7 @@ class _StageState extends ConsumerState<_Stage> with SingleTickerProviderStateMi
                                 icon: AppIcons.photo,
                                 tone: SoftTone.pink,
                                 title: widget.name,
-                                text: 'sent a photo',
+                                text: context.l10n.tutorialSentPhoto,
                               ),
                             ),
                           ),
@@ -371,10 +371,10 @@ class _Phone extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _StatusLine(time: DateFormat(phoneUses24h ? 'H:mm' : 'h:mm').format(now)),
+                  _StatusLine(time: context.l10n.date(phoneUses24h ? 'H:mm' : 'h:mm').format(now)),
                   const SizedBox(height: 14),
                   Text(
-                    DateFormat('EEEE, d MMMM').format(now),
+                    context.l10n.date('EEEE, d MMMM').format(now),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: _display.copyWith(fontSize: 17, color: Brand.ink),
@@ -583,7 +583,7 @@ class _SamplePhoto extends ConsumerWidget {
             ],
           ),
           badge: WidgetBadge(from == '👋' ? '✨' : '❤️', palette: p, size: 28),
-          chip: WidgetChip('$from $name', trailing: 'now', palette: p),
+          chip: WidgetChip('$from $name', trailing: context.l10n.tutorialNow, palette: p),
         ),
       ),
     );
@@ -700,9 +700,9 @@ class _Words extends StatelessWidget {
             child: Text.rich(
               TextSpan(
                 children: [
-                  TextSpan(text: added ? 'All set! ' : 'Put '),
+                  TextSpan(text: added ? context.l10n.tutorialSetBefore : context.l10n.tutorialPutBefore),
                   TextSpan(text: name, style: accent),
-                  TextSpan(text: added ? ' is on your home screen' : ' on your home screen'),
+                  TextSpan(text: added ? context.l10n.tutorialSetAfter : context.l10n.tutorialPutAfter),
                 ],
               ),
               style: title,
@@ -710,9 +710,7 @@ class _Words extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            added
-                ? 'Everything they send now shows up there, no app to open.'
-                : 'The widget is the heart of Duosy. Everything they send shows up here instantly.',
+            added ? context.l10n.tutorialSetBody : context.l10n.tutorialPutBody,
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontWeight: FontWeight.w600,
@@ -722,7 +720,10 @@ class _Words extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          if (added) const _ResizeTip() else AddWidgetSteps(title: canPin ? 'Or place it yourself' : 'How to add it'),
+          if (added)
+            const _ResizeTip()
+          else
+            AddWidgetSteps(title: canPin ? context.l10n.tutorialOrPlace : context.l10n.tutorialHow),
         ],
       ),
     ).animate().fadeIn(delay: 150.ms, duration: 450.ms).slideY(begin: 0.06, end: 0, curve: Curves.easeOutCubic);
@@ -753,12 +754,12 @@ class _ResizeTip extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Want bigger photos?',
+                  context.l10n.tutorialBigger,
                   style: _display.copyWith(fontSize: 16, height: 1.2, color: context.cs.onSurface),
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'Long-press the widget and drag its edges.',
+                  context.l10n.tutorialBiggerHint,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontWeight: FontWeight.w600,
@@ -801,9 +802,9 @@ class _ActionBar extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 if (canPin && !added)
-                  PillButton(label: 'Add to home screen', icon: AppIcons.addToHomeScreen, onPressed: onAdd)
+                  PillButton(label: context.l10n.tutorialAdd, icon: AppIcons.addToHomeScreen, onPressed: onAdd)
                 else
-                  PillButton(label: 'Done', icon: added ? AppIcons.check : null, onPressed: onFinish),
+                  PillButton(label: context.l10n.commonDone, icon: added ? AppIcons.check : null, onPressed: onFinish),
                 const SizedBox(height: 4),
                 // Keeps its room once the widget is there, so nothing jumps.
                 Visibility(
@@ -814,7 +815,7 @@ class _ActionBar extends StatelessWidget {
                   child: TextButton(
                     onPressed: onFinish,
                     child: Text(
-                      'I’ll do it later',
+                      context.l10n.tutorialLater,
                       style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),

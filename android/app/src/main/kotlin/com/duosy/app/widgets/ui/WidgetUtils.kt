@@ -1,12 +1,13 @@
 package com.duosy.app.widgets.ui
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
+import com.duosy.app.R
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import kotlin.math.max
 
 object WidgetUtils {
@@ -52,17 +53,17 @@ object WidgetUtils {
     }
 
     /** "now", "2m ago", "3h ago", "4d ago", or a short date for older items. */
-    fun relativeTime(sentAtMillis: Long?, now: Long = System.currentTimeMillis()): String {
+    fun relativeTime(context: Context, sentAtMillis: Long?, now: Long = System.currentTimeMillis()): String {
         if (sentAtMillis == null || sentAtMillis <= 0L) return ""
         val diff = (now - sentAtMillis).coerceAtLeast(0L)
         val min = diff / 60_000L
         return when {
-            min < 1 -> "now"
-            min < 60 -> "${min}m ago"
-            min < 60 * 24 -> "${min / 60}h ago"
-            min < 60 * 24 * 7 -> "${min / (60 * 24)}d ago"
+            min < 1 -> context.getString(R.string.widget_time_now)
+            min < 60 -> context.getString(R.string.widget_time_minutes, context.digits(min))
+            min < 60 * 24 -> context.getString(R.string.widget_time_hours, context.digits(min / 60))
+            min < 60 * 24 * 7 -> context.getString(R.string.widget_time_days, context.digits(min / (60 * 24)))
             // As the app writes dates ("25 Dec"), not the phone's "12/25/26".
-            else -> SimpleDateFormat("d MMM", Locale.ENGLISH).format(Date(sentAtMillis))
+            else -> SimpleDateFormat("d MMM", context.language).format(Date(sentAtMillis))
         }
     }
 }

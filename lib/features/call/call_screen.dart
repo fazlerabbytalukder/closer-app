@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/call_log.dart';
 import 'package:closer_app/core/services/calls.dart';
@@ -95,6 +96,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _texts = context.l10n;
     final route = ModalRoute.of(context);
     if (route != null && _myRoute != route) {
       _myRoute = route;
@@ -170,7 +172,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
               ListTile(
                 minTileHeight: 48,
                 leading: AppIcon(_outputIcon(o), size: 20),
-                title: Text(_outputLabel(o)),
+                title: Text(_outputLabel(context, o)),
                 trailing: o == now ? const AppIcon(AppIcons.check) : null,
                 onTap: () => Navigator.of(context).pop(o),
               ),
@@ -188,7 +190,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     final choice = _audio.bluetoothSeen || _audio.headphonesSeen;
     return _RoundAction(
       icon: !choice && now == AudioOutput.phone ? AppIcons.volumeUp : _outputIcon(now),
-      label: choice ? _outputLabel(now) : 'Speaker',
+      label: choice ? _outputLabel(context, now) : context.l10n.clSpeaker,
       active: now != AudioOutput.phone,
       onTap: over
           ? null
@@ -205,11 +207,11 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     AudioOutput.headphones => AppIcons.headphones,
   };
 
-  static String _outputLabel(AudioOutput o) => switch (o) {
-    AudioOutput.phone => 'Phone',
-    AudioOutput.speaker => 'Speaker',
+  static String _outputLabel(BuildContext context, AudioOutput o) => switch (o) {
+    AudioOutput.phone => context.l10n.clPhone,
+    AudioOutput.speaker => context.l10n.clSpeaker,
     AudioOutput.bluetooth => 'Bluetooth',
-    AudioOutput.headphones => 'Headphones',
+    AudioOutput.headphones => context.l10n.clHeadphones,
   };
 
   /// Keeps the top bar up to date (only while another page covers this one).
@@ -294,7 +296,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     final nick = me == null ? null : pair?.nicknames[me];
     if (nick != null && nick.isNotEmpty) return nick;
     final n = ref.read(partnerProvider).value?.displayName ?? '';
-    return n.isEmpty ? 'Your person' : n.split(' ').first;
+    return n.isEmpty ? _texts.content('Your person') : n.split(' ').first;
   }
 
   Future<void> _start() async {
@@ -412,9 +414,9 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
       final mine = call.callerId == ref.read(authUidProvider).value;
       unawaited(
         _finish(switch (call.status) {
-          CallStatus.declined => mine ? '$_name is busy' : 'Call declined',
-          CallStatus.missed when call.answeredAt != null => 'Call didn’t connect',
-          CallStatus.missed => mine ? 'No answer' : 'Missed call',
+          CallStatus.declined => mine ? context.l10n.clBusy(_name) : 'Call declined',
+          CallStatus.missed when call.answeredAt != null => context.l10n.chatCallNotConnected,
+          CallStatus.missed => mine ? 'No answer' : context.l10n.chatCallMissed,
           _ => 'Call ended',
         }),
       );
@@ -659,13 +661,16 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     super.dispose();
   }
 
-  String get _status => switch (_phase) {
+  /// Kept for the call bar: it's updated while this page goes away too.
+  AppLocalizations _texts = englishL10n;
+
+  String get _status => _texts.content(switch (_phase) {
     _Phase.starting => _incoming ? 'Connecting…' : 'Calling…',
     _Phase.ringing => _delivered ? 'Ringing…' : 'Calling…',
     _Phase.connecting => 'Connecting…',
     _Phase.live => _reconnecting ? 'Reconnecting…' : _elapsed,
     _Phase.over => _overText,
-  };
+  });
 
   /// Call time left today, counted from when the call went live (null: no limit).
   Duration? get _timeLeft {
@@ -679,12 +684,12 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
     final left = _timeLeft;
     if (left != null && left <= _limitWarning) {
       final s = left.isNegative ? 0 : left.inSeconds;
-      return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')} left today';
+      return _texts.clLeft('${_texts.digits(s ~/ 60)}:${_texts.twoDigits(s % 60)}');
     }
     final d = DateTime.now().difference(_liveSince ?? DateTime.now());
     final m = d.inMinutes;
-    final s = (d.inSeconds % 60).toString().padLeft(2, '0');
-    return d.inHours > 0 ? '${d.inHours}:${(m % 60).toString().padLeft(2, '0')}:$s' : '$m:$s';
+    final s = _texts.twoDigits(d.inSeconds % 60);
+    return d.inHours > 0 ? '${_texts.digits(d.inHours)}:${_texts.twoDigits(m % 60)}:$s' : '${_texts.digits(m)}:$s';
   }
 
   @override
@@ -722,7 +727,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                             ? const SizedBox(height: 48)
                             : IconButton(
                                 onPressed: _minimize,
-                                tooltip: 'Go to chat (the call keeps going)',
+                                tooltip: context.l10n.clGoChat,
                                 icon: const AppIcon(AppIcons.keyboardArrowDown, color: Colors.white, size: 32),
                               ),
                       ),
@@ -747,7 +752,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                       Padding(
                         padding: const EdgeInsets.only(top: 6),
                         child: Text(
-                          '$name’s phone may be offline',
+                          context.l10n.clOffline(name),
                           style: context.tt.bodyMedium?.copyWith(color: Colors.white70),
                         ),
                       ),
@@ -767,7 +772,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                               const AppIcon(AppIcons.micOff, color: Colors.white, size: 16, twoTone: true),
                               const SizedBox(width: 6),
                               Text(
-                                '$name muted',
+                                context.l10n.clMuted(name),
                                 style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13),
                               ),
                             ],
@@ -799,8 +804,8 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                                     const SizedBox(width: 6),
                                     Text(
                                       _audio.weak.value == WeakLink.you
-                                          ? 'Your connection is weak'
-                                          : '$name’s connection is weak',
+                                          ? context.l10n.clWeakYou
+                                          : context.l10n.clWeak(name),
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w600,
@@ -818,17 +823,14 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                       FilledButton.icon(
                         onPressed: () => unawaited(Geolocator.openAppSettings()),
                         icon: const AppIcon(AppIcons.settings),
-                        label: const Text('Open settings'),
+                        label: Text(context.l10n.clSettings),
                         style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Brand.blue700),
                       ),
                       const SizedBox(height: 8),
-                      Text(
-                        'Permissions › Microphone › Allow',
-                        style: context.tt.bodySmall?.copyWith(color: Colors.white70),
-                      ),
+                      Text(context.l10n.clPath, style: context.tt.bodySmall?.copyWith(color: Colors.white70)),
                       TextButton(
                         onPressed: () => Navigator.of(context).maybePop(),
-                        child: const Text('Close', style: TextStyle(color: Colors.white)),
+                        child: Text(context.l10n.commonClose, style: const TextStyle(color: Colors.white)),
                       ),
                     ],
                     const Spacer(),
@@ -839,7 +841,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                         children: [
                           _RoundAction(
                             icon: _muted ? AppIcons.micOff : AppIcons.micFilled,
-                            label: _muted ? 'Unmute' : 'Mute',
+                            label: _muted ? context.l10n.clUnmute : context.l10n.clMute,
                             active: _muted,
                             onTap: over
                                 ? null
@@ -850,7 +852,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                           ),
                           _RoundAction(
                             icon: AppIcons.callEnd,
-                            label: 'End',
+                            label: context.l10n.clEnd,
                             color: const Color(0xFFE53950),
                             size: 76,
                             onTap: over ? null : _hangUp,

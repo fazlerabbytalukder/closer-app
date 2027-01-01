@@ -1,13 +1,18 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/app/update_gate.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/l10n/content_bn.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/home/home_screen.dart';
 import 'package:closer_app/features/insights/insights_screen.dart';
+import 'package:closer_app/features/lock/app_lock_screen.dart';
 import 'package:closer_app/features/love/goodnight_screen.dart';
 import 'package:closer_app/features/love/letters_screens.dart';
 import 'package:closer_app/features/love/reasons_screen.dart';
@@ -16,6 +21,7 @@ import 'package:closer_app/features/love/surprise_screens.dart';
 import 'package:closer_app/features/love/timeline_screens.dart';
 import 'package:closer_app/features/me/always_with_me_screen.dart';
 import 'package:closer_app/features/me/me_screen.dart';
+import 'package:closer_app/features/me/mood_screen.dart';
 import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:closer_app/features/me/relationship_screen.dart';
 import 'package:closer_app/features/me/settings_screens.dart';
@@ -102,6 +108,50 @@ List<String> _broken(WidgetTester tester, Finder within) => [
     if (e.renderObject! case final RenderParagraph p
         when p.maxLines == null && p.getMinIntrinsicWidth(double.infinity) > p.size.width + 0.6)
       '"${p.text.toPlainText()}" ${p.getMinIntrinsicWidth(double.infinity)} in ${p.size.width}',
+];
+
+/// The app's English texts that have another one in [language], as patterns.
+List<RegExp> _englishFor(AppLanguage language) {
+  Map<String, dynamic> arb(String l) =>
+      json.decode(File('lib/l10n/app_$l.arb').readAsStringSync()) as Map<String, dynamic>;
+  final (en, other) = (arb('en'), arb(language.name));
+  final l10n = lookupAppLocalizations(language.locale);
+  return [
+    for (final MapEntry(:key, :value) in en.entries)
+      if (value is String && value != other[key] && !value.contains(', plural,') && !value.contains(', select,'))
+        if (value.replaceAll(RegExp(r'\{\w+\}'), '').contains(RegExp('[A-Za-z]([^A-Za-z]*[A-Za-z]){11}')) ||
+            !value.contains('{') && value.contains(RegExp('[A-Za-z]{2,}')))
+          RegExp('^${value.split(RegExp(r'\{\w+\}')).map(RegExp.escape).join('.+')}\$'),
+    for (final english in contentBn.keys)
+      if (english != l10n.content(english)) RegExp('^${RegExp.escape(english)}\$'),
+  ];
+}
+
+final _english = {for (final l in _others) l: _englishFor(l)};
+
+final _others = AppLanguage.values.where((l) => l != AppLanguage.en);
+
+/// The fonts here have no Bangla, so running over says nothing in it.
+bool _hasFont(AppLanguage l) => l != AppLanguage.bn;
+
+/// The couple's own words, though the app has the same ones to offer.
+const _theirs = {
+  'Japan',
+  'Iceland',
+  'Long call',
+  'This weekend',
+  'Our first conversation',
+  'Open on your birthday',
+  'Open when you’re sad',
+  'Open when you can’t sleep',
+};
+
+/// The app's own English still on the page.
+List<String> _englishLeft(WidgetTester tester, AppLanguage language) => [
+  for (final t in tester.widgetList<RichText>(find.byType(RichText)))
+    if (t.text.toPlainText(includePlaceholders: false) case final shown
+        when !_theirs.contains(shown) && _english[language]!.any((e) => e.hasMatch(shown)))
+      shown,
 ];
 
 void main() {
@@ -367,6 +417,7 @@ void main() {
     double text = 1,
     Brightness brightness = Brightness.light,
     List<String> frozen = const [],
+    String? language,
   }) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, height);
@@ -375,7 +426,7 @@ void main() {
       ..padding = bars
       ..viewPadding = bars;
     addTearDown(tester.view.reset);
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'app_language': ?language});
     final prefs = await SharedPreferences.getInstance();
     final pair = Pair(
       id: 'p',
@@ -468,6 +519,9 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppTheme.build(brightness, mode),
+          localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+          supportedLocales: [for (final l in AppLanguage.values) l.locale],
+          locale: Locale(language ?? 'en'),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(disableAnimations: true, textScaler: TextScaler.linear(text)),
             child: StatusBarIcons(child: child!),
@@ -519,14 +573,23 @@ void main() {
     ('relationship', const RelationshipScreen()),
   ];
 
-  for (final (mode, width, height, text, brightness) in [
-    (PairMode.friends, 360.0, 800.0, 1.3, Brightness.light),
-    (PairMode.couple, 320.0, 640.0, 1.5, Brightness.dark),
+  for (final (mode, width, height, text, brightness, language) in [
+    (PairMode.friends, 360.0, 800.0, 1.3, Brightness.light, AppLanguage.en),
+    for (final l in AppLanguage.values.where(_hasFont)) (PairMode.couple, 320.0, 640.0, 1.5, Brightness.dark, l),
   ]) {
-    group('nothing runs over at ${width.round()} wide, text $text:', () {
+    group('nothing runs over at ${width.round()} wide, text $text, ${language.name}:', () {
       for (final (name, page) in pages) {
         testWidgets(name, (tester) async {
-          await open(tester, page, mode: mode, width: width, height: height, text: text, brightness: brightness);
+          await open(
+            tester,
+            page,
+            mode: mode,
+            width: width,
+            height: height,
+            text: text,
+            brightness: brightness,
+            language: language.name,
+          );
           expect(tester.takeException(), isNull);
           expect(_squeezed(tester), isEmpty);
           // On to the end: lists build what comes into view.
@@ -546,6 +609,49 @@ void main() {
       }
     });
   }
+
+  // What people wrote themselves stays as it is; the app's own words don't.
+  group('no English left:', () {
+    for (final (language, mode) in [
+      for (final l in _others)
+        for (final m in PairMode.values) (l, m),
+    ]) {
+      for (final (name, page) in [
+        ...pages,
+        ('widgets', const WidgetsScreen()),
+        ('always', const AlwaysWithMeScreen()),
+        ('mood', const MoodScreen()),
+        ('plus', const PaywallScreen(trigger: 'calls')),
+        ('lock', const AppLockScreen()),
+        ('schedule', const GameScheduleScreen()),
+        ('question_new', const MyQuestionEditor()),
+        ('question_edit', const MyQuestionEditor(questionId: 'm1')),
+        ('wish_new', const WishEditScreen()),
+        ('wish_gift', const WishEditScreen(category: WishCategory.gift)),
+        ('wish_edit', const WishEditScreen(wishId: 'w2')),
+        for (final t in SurpriseType.values) ('surprise_${t.name}', NewSurpriseScreen(type: t)),
+        ('timeline_new', const TimelineEditScreen()),
+        ('packs', const QuestionScreen(choosePack: true)),
+        ('update', const UpdatePage(url: '')),
+      ]) {
+        testWidgets('$name (${language.name}, ${mode.name})', (tester) async {
+          await open(
+            tester,
+            page,
+            mode: mode,
+            width: _hasFont(language) ? 320 : 411,
+            height: 5200,
+            language: language.name,
+          );
+          final error = tester.takeException();
+          if (error != null) expect(_hasFont(language) ? error : null, isNull);
+          if (error != null) expect('$error', contains('overflowed'));
+          expect(_englishLeft(tester, language), isEmpty);
+          await close(tester);
+        });
+      }
+    }
+  });
 
   group('read whole at the normal text size:', () {
     testWidgets('the goodnight buttons', (tester) async {
@@ -602,7 +708,7 @@ void main() {
     testWidgets('the place of a plan', (tester) async {
       for (final page in [const CalendarScreen(), const DatePlannerScreen()]) {
         await open(tester, page, height: 2400);
-        expect(_cut(tester, find.textContaining('7:30 PM · Luigi')), isFalse, reason: '$page');
+        expect(_cut(tester, find.textContaining(RegExp(r'7:30\sPM · Luigi'))), isFalse, reason: '$page');
         await close(tester);
       }
     });

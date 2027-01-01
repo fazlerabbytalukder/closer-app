@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -32,7 +33,7 @@ class HomeScreen extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     final partner = ref.watch(partnerProvider).value;
     final pair = ref.watch(pairProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final installed = ref.watch(_installedWidgetsProvider).value;
     if (me == null || pair == null) {
       return const Scaffold(
@@ -73,11 +74,11 @@ class HomeScreen extends ConsumerWidget {
                         onTap: () => context.push('/widgets'),
                         onClose: () {
                           ref.read(homeHiddenProvider.notifier).hide(HomeHidden.widgetNudge).ignore();
-                          showHint(context, 'You’ll find widgets in the Me tab');
+                          showHint(context, context.l10n.homeFindWidgets);
                         },
                       ),
                     ],
-                    _Title('Latest from $name'),
+                    _Title(context.l10n.homeLatestFrom(name)),
                     _LatestCard(latest: latest, name: name),
                     const SizedBox(height: 18),
                     _HeartTap(name: name),
@@ -115,7 +116,7 @@ class _QueuedBanner extends ConsumerWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  '$n waiting to send · they’ll go out when you’re back online',
+                  context.l10n.homeQueued(n),
                   style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
@@ -138,8 +139,8 @@ class _FailedBanner extends ConsumerWidget {
     if (failed.isEmpty) return const SizedBox.shrink();
     final latest = failed.last;
     final title = failed.length == 1
-        ? 'Your ${latest.what} couldn’t be sent'
-        : '${failed.length} sends couldn’t go out';
+        ? context.l10n.homeFailedOne(latest.what.replaceAll(' ', '_'))
+        : context.l10n.homeFailedMany(failed.length);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: DecoratedBox(
@@ -162,7 +163,7 @@ class _FailedBanner extends ConsumerWidget {
               ),
               TextButton(
                 onPressed: () => unawaited(ref.read(backendProvider).dismissFailedSends()),
-                child: const Text('OK'),
+                child: Text(context.l10n.commonOk),
               ),
             ],
           ),
@@ -200,10 +201,10 @@ class _Hero extends ConsumerWidget {
     final first = me.displayName.trim().split(' ').first;
     final hour = DateTime.now().hour;
     final greeting = hour < 12
-        ? 'Good morning'
+        ? context.l10n.homeMorning
         : hour < 18
-        ? 'Hey'
-        : 'Good evening';
+        ? context.l10n.homeHey
+        : context.l10n.homeEvening;
     final top = MediaQuery.paddingOf(context).top;
     final wilted = pair.plant.health == PlantHealth.wilted;
 
@@ -253,7 +254,7 @@ class _Hero extends ConsumerWidget {
                   ),
                   const SizedBox(width: 12),
                   _Glass(
-                    tooltip: 'Set your mood',
+                    tooltip: context.l10n.meSetMood,
                     onTap: () => context.push('/mood'),
                     child: me.mood == null
                         ? const AppIcon(AppIcons.sentimentSatisfiedAlt, color: Colors.white, size: 22)
@@ -261,7 +262,7 @@ class _Hero extends ConsumerWidget {
                   ),
                   const SizedBox(width: 8),
                   _Glass(
-                    tooltip: 'Widgets',
+                    tooltip: context.l10n.meWidgets,
                     onTap: () => context.push('/widgets'),
                     child: const AppIcon(AppIcons.dashboardCustomize, color: Colors.white, size: 21),
                   ),
@@ -283,7 +284,7 @@ class _Hero extends ConsumerWidget {
                         fit: BoxFit.scaleDown,
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          '$greeting, $first',
+                          context.l10n.homeGreeting(greeting, first),
                           maxLines: 1,
                           style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 38, height: 1.1),
                         ),
@@ -291,10 +292,13 @@ class _Hero extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         [
-                          if (mood != null) '$name feels ${mood.emoji} ${mood.label.toLowerCase()}',
-                          if (status != null && status.text.isNotEmpty) status.text,
-                          if (mood == null && (status == null || status.text.isEmpty))
-                            'Ready for a good day with $name?',
+                          if (mood != null)
+                            context.l10n.homeFeels(
+                              name,
+                              '${mood.emoji} ${context.l10n.mood(mood.label).toLowerCase()}',
+                            ),
+                          if (status != null && status.text.isNotEmpty) context.l10n.content(status.text),
+                          if (mood == null && (status == null || status.text.isEmpty)) context.l10n.homeReady(name),
                         ].join(' · '),
                         // The header grows with it.
                         maxLines: MediaQuery.textScalerOf(context).scale(1) > 1.4 ? 5 : 3,
@@ -316,9 +320,9 @@ class _Hero extends ConsumerWidget {
                       icon: AppIcons.localFireDepartment,
                       iconColor: const Color(0xFFD6246E),
                       tint: Brand.pinkTint,
-                      label: 'Streak',
-                      value: '${pair.streak.count}',
-                      unit: pair.streak.count == 1 ? 'day' : 'days',
+                      label: context.l10n.homeStreak,
+                      value: context.l10n.digits(pair.streak.count),
+                      unit: context.l10n.homeDayUnit(pair.streak.count),
                       onTap: () => context.push('/plant'),
                     ),
                   ),
@@ -328,9 +332,9 @@ class _Hero extends ConsumerWidget {
                       icon: AppIcons.spa,
                       iconColor: Brand.green,
                       tint: Brand.greenTint,
-                      label: 'Plant',
-                      value: '${pair.plant.stage}',
-                      unit: wilted ? 'needs love' : 'of 8 grown',
+                      label: context.l10n.homePlant,
+                      value: context.l10n.digits(pair.plant.stage),
+                      unit: wilted ? context.l10n.homePlantWilted : context.l10n.homePlantOf,
                       onTap: () => context.push('/plant'),
                     ),
                   ),
@@ -341,12 +345,14 @@ class _Hero extends ConsumerWidget {
                       iconColor: Brand.purple,
                       tint: Brand.purpleTint,
                       label: c != null
-                          ? 'Countdown'
+                          ? context.l10n.homeCountdown
                           : pair.mode == PairMode.friends
-                          ? 'Next up'
-                          : 'Next date',
-                      value: c == null ? '+' : (days == 0 ? 'Today' : '$days'),
-                      unit: c == null ? 'add one' : (days == 0 ? c.title : (days == 1 ? 'day left' : 'days left')),
+                          ? context.l10n.homeNextUp
+                          : context.l10n.homeNextDate,
+                      value: c == null ? '+' : (days == 0 ? context.l10n.homeToday : context.l10n.digits(days!)),
+                      unit: c == null
+                          ? context.l10n.homeAddOne
+                          : (days == 0 ? c.title : context.l10n.homeDaysLeftUnit(days!)),
                       onTap: () => context.push(c == null ? '/calendar/edit' : '/calendar'),
                     ),
                   ),
@@ -387,9 +393,9 @@ class _CoupleName extends StatelessWidget {
       builder: (context, box) {
         final room = box.maxWidth - 10;
         // Not a name yet: nothing to shorten to ("You & your").
-        final known = name != unknownPartner;
+        final known = name != unknownPartner && name != context.l10n.unknownPartner;
         final first = name.trim().split(RegExp(r'\s+')).first;
-        for (final text in ['You & $name', if (known) 'You & $first']) {
+        for (final text in [context.l10n.homeYouAnd(name), if (known) context.l10n.homeYouAnd(first)]) {
           if (width(text) <= room) {
             return Padding(
               padding: const EdgeInsets.only(left: 10),
@@ -398,10 +404,10 @@ class _CoupleName extends StatelessWidget {
           }
         }
         // A long first name: cut it, as long as enough of it shows.
-        if (known && room >= width('You & Abc…')) {
+        if (known && room >= width(context.l10n.homeYouAnd('Abc…'))) {
           return Padding(
             padding: const EdgeInsets.only(left: 10),
-            child: Text('You & $first', maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+            child: Text(context.l10n.homeYouAnd(first), maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
           );
         }
         return const SizedBox.shrink();
@@ -443,8 +449,8 @@ List<_Ritual> _ritualsFor(BuildContext context, WidgetRef ref, AppUser me, Pair 
     (
       icon: AppIcons.photoCamera,
       iconColor: const Color(0xFFD6246E),
-      title: 'Send a photo',
-      subtitle: 'Land on $name’s home screen',
+      title: context.l10n.homeSendPhoto,
+      subtitle: context.l10n.homeSendPhotoHint(name),
       done: _isToday(pair.latestItemByUser[me.uid]?.sentAt),
       tint: Brand.pinkTint,
       onTap: () => context.go('/compose'),
@@ -452,8 +458,8 @@ List<_Ritual> _ritualsFor(BuildContext context, WidgetRef ref, AppUser me, Pair 
     (
       icon: AppIcons.wbSunny,
       iconColor: const Color(0xFF9A6200),
-      title: 'Answer today’s question',
-      subtitle: q == null ? 'A new one every morning' : q.text,
+      title: context.l10n.homeAnswerToday,
+      subtitle: q == null ? context.l10n.homeNewQuestion : context.l10n.content(q.text),
       done: q?.myAnswer != null,
       tint: const Color(0xFFFFF1CC),
       onTap: () => context.push('/question'),
@@ -461,15 +467,15 @@ List<_Ritual> _ritualsFor(BuildContext context, WidgetRef ref, AppUser me, Pair 
     (
       icon: AppIcons.favorite,
       iconColor: Brand.purple,
-      title: 'Send a heart tap',
-      subtitle: 'A soft buzz that says “thinking of you”',
+      title: context.l10n.homeSendTap,
+      subtitle: context.l10n.homeSendTapHint,
       // My own last tap, so a later tap from the partner doesn't untick it.
       done: _isToday(pair.lastTapByUser[me.uid]) || (tap != null && tap.senderId == me.uid && _isToday(tap.createdAt)),
       tint: Brand.purpleTint,
       onTap: () async {
         hapticMedium();
         final ok = await runAction(context, () => ref.read(backendProvider).sendTap());
-        if (ok && context.mounted) showToast(context, '$name will feel that ${pair.mode.warm}');
+        if (ok && context.mounted) showToast(context, context.l10n.homeWillFeel(name, pair.mode.warm));
       },
     ),
   ];
@@ -513,9 +519,15 @@ class _ProgressCard extends ConsumerWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Today’s progress', style: context.tt.titleLarge?.copyWith(color: ink, fontSize: 18)),
+                      child: Text(
+                        context.l10n.homeProgress,
+                        style: context.tt.titleLarge?.copyWith(color: ink, fontSize: 18),
+                      ),
                     ),
-                    Text('$done/${rituals.length}', style: context.tt.titleLarge?.copyWith(color: ink, fontSize: 18)),
+                    Text(
+                      '${context.l10n.digits(done)}/${context.l10n.digits(rituals.length)}',
+                      style: context.tt.titleLarge?.copyWith(color: ink, fontSize: 18),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -531,8 +543,10 @@ class _ProgressCard extends ConsumerWidget {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    _WhiteChip(done == rituals.length ? 'All done 🎉' : '${rituals.length - done} left'),
-                    if (next != null) _WhiteChip('Next: ${next.title}'),
+                    _WhiteChip(
+                      done == rituals.length ? context.l10n.homeAllDone : context.l10n.homeLeft(rituals.length - done),
+                    ),
+                    if (next != null) _WhiteChip(context.l10n.homeNext(next.title)),
                   ],
                 ),
               ],
@@ -572,7 +586,7 @@ class _Rituals extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title('Today’s rituals'),
+        _Title(context.l10n.homeRituals),
         for (final (i, r) in rituals.indexed) ...[
           if (i > 0) const SizedBox(height: 10),
           RitualTile(
@@ -705,7 +719,7 @@ class _WidgetNudge extends StatelessWidget {
       icon: AppIcons.phoneIphone,
       iconColor: Brand.purple,
       color: const Color(0xFFF3EEFF),
-      title: 'Add the Duosy widget to your home screen so you never miss a thing',
+      title: context.l10n.homeWidgetNudge,
       dashed: true,
       onTap: onTap,
       onClose: onClose,
@@ -732,10 +746,10 @@ class _LatestCard extends ConsumerWidget {
             children: [
               Text(ref.watch(pairModeProvider) == PairMode.friends ? '📸' : '💌', style: const TextStyle(fontSize: 40)),
               const SizedBox(height: Space.s),
-              Text('Waiting for $name’s first photo', textAlign: TextAlign.center, style: context.tt.titleMedium),
+              Text(context.l10n.homeWaitingPhoto(name), textAlign: TextAlign.center, style: context.tt.titleMedium),
               const SizedBox(height: Space.xs),
               Text(
-                'Why not send one first?',
+                context.l10n.homeSendFirst,
                 textAlign: TextAlign.center,
                 style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
               ),
@@ -744,10 +758,10 @@ class _LatestCard extends ConsumerWidget {
         ),
       );
     }
-    final who = l.secret ? 'Secret admirer' : name;
+    final who = l.secret ? context.l10n.homeSecret : name;
     return Semantics(
       button: true,
-      label: 'Latest from $who. ${l.caption}. Open to reply',
+      label: context.l10n.homeLatestSpoken(who, l.caption),
       child: GestureDetector(
         onTap: () => context.push('/reply'),
         child: DecoratedBox(
@@ -800,7 +814,7 @@ class _LatestCard extends ConsumerWidget {
                             ),
                           ),
                           Text(
-                            '  ·  ${timeAgo(l.sentAt)}',
+                            '  ·  ${timeAgo(l.sentAt, l10n: context.l10n)}',
                             style: context.tt.labelMedium?.copyWith(color: Brand.grey700, fontSize: 13),
                           ),
                         ],
@@ -840,7 +854,10 @@ class _LatestCard extends ConsumerWidget {
                                 children: [
                                   const AppIcon(AppIcons.reply, size: 20, color: Brand.purple),
                                   const SizedBox(width: 6),
-                                  Text('Reply', style: context.tt.labelLarge?.copyWith(color: Brand.purple)),
+                                  Text(
+                                    context.l10n.homeReply,
+                                    style: context.tt.labelLarge?.copyWith(color: Brand.purple),
+                                  ),
                                 ],
                               ),
                             ),
@@ -920,8 +937,8 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
       showToast(
         context,
         kind == TapKind.heart
-            ? '${widget.name} will feel that ${ref.read(pairModeProvider).warm}'
-            : 'Sent “${kind.label}” ${kind.emoji}',
+            ? context.l10n.homeWillFeel(widget.name, ref.read(pairModeProvider).warm)
+            : context.l10n.homeTapSent(kind.labelIn(context.l10n), kind.emoji),
       );
     }
   }
@@ -973,28 +990,32 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                                     twoTone: true,
                                   ),
                                   const SizedBox(width: 6),
-                                  Text(
-                                    ref.watch(pairModeProvider) == PairMode.friends ? 'Heart tap' : 'Love tap',
-                                    style: context.tt.labelMedium?.copyWith(
-                                      color: inkOn(context, const Color(0xFFB0124F)),
+                                  Flexible(
+                                    child: FitText(
+                                      ref.watch(pairModeProvider) == PairMode.friends
+                                          ? context.l10n.homeHeartTap
+                                          : context.l10n.homeLoveTap,
+                                      style: context.tt.labelMedium?.copyWith(
+                                        color: inkOn(context, const Color(0xFFB0124F)),
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
                             ),
                             const SizedBox(height: 10),
-                            Text('Thinking of ${widget.name}?', style: context.tt.titleLarge?.copyWith(fontSize: 22)),
+                            Text(
+                              context.l10n.homeThinkingOf(widget.name),
+                              style: context.tt.titleLarge?.copyWith(fontSize: 22),
+                            ),
                             const SizedBox(height: 6),
                             if (fromPartner)
                               _Bubble(
                                 text:
-                                    '${widget.name} ${tap.info.line(ref.watch(pairModeProvider))} · ${timeAgo(tap.createdAt)}',
+                                    '${context.l10n.tapLine(tap.info.id, widget.name)} ${tap.info.emojiFor(ref.watch(pairModeProvider))} · ${timeAgo(tap.createdAt, l10n: context.l10n)}',
                               ).animate().fadeIn(duration: 300.ms).slideX(begin: -0.1, end: 0, curve: Curves.easeOutBack)
                             else
-                              Text(
-                                'Tap the heart, or send a little message',
-                                style: context.tt.bodyLarge?.copyWith(color: cc.muted),
-                              ),
+                              Text(context.l10n.homeTapHint, style: context.tt.bodyLarge?.copyWith(color: cc.muted)),
                           ],
                         ),
                       ),
@@ -1038,7 +1059,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                           // The one that flies up on the tap, and that they get.
                           ExcludeSemantics(child: Text(k.emoji, style: const TextStyle(fontSize: 17, height: 1.2))),
                           const SizedBox(width: 7),
-                          Text(k.label, style: context.tt.labelMedium),
+                          Text(k.labelIn(context.l10n), style: context.tt.labelMedium),
                         ],
                       ),
                     ),
@@ -1086,7 +1107,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                 .fadeOut(delay: 400.ms, duration: 500.ms),
           Semantics(
             button: true,
-            label: 'Send a thinking-of-you tap to ${widget.name}',
+            label: context.l10n.homeTapSpoken(widget.name),
             child: GestureDetector(
               onTap: _tap,
               child: ScaleTransition(
@@ -1179,18 +1200,18 @@ class _QuestionCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final q = ref.watch(todayQuestionProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final me = ref.watch(authUidProvider).value;
     if (q == null) return const SizedBox.shrink();
     final answered = q.myAnswer != null;
     final partnerAnswered = q.answeredBy.any((u) => u != me);
     final status = q.revealed
-        ? 'Both answered — tap to see! 👀'
+        ? context.l10n.homeBothAnswered
         : answered
-        ? 'Waiting for $name…'
+        ? context.l10n.homeWaitingFor(name)
         : partnerAnswered
-        ? '$name answered. Your turn!'
-        : 'Answer to unlock $name’s answer';
+        ? context.l10n.homeTheyAnswered(name)
+        : context.l10n.homeUnlockAnswer(name);
     final dark = Theme.of(context).brightness == Brightness.dark;
     final radius = BorderRadius.circular(32);
     return Material(
@@ -1221,7 +1242,7 @@ class _QuestionCard extends ConsumerWidget {
                           const SizedBox(width: 6),
                           Flexible(
                             child: FitText(
-                              'Question of the day',
+                              context.l10n.homeQuestionOfDay,
                               style: context.tt.labelMedium?.copyWith(color: inkOn(context, Brand.purple)),
                             ),
                           ),
@@ -1236,7 +1257,7 @@ class _QuestionCard extends ConsumerWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              Text(q.text, style: context.tt.titleLarge?.copyWith(fontSize: 22)),
+              Text(context.l10n.content(q.text), style: context.tt.titleLarge?.copyWith(fontSize: 22)),
               const SizedBox(height: 8),
               Text(status, style: context.tt.bodyLarge?.copyWith(color: context.cc.muted)),
             ],
@@ -1258,9 +1279,9 @@ class _ChatButton extends ConsumerWidget {
       isLabelVisible: unread > 0,
       backgroundColor: Brand.pink,
       offset: const Offset(-2, 2),
-      label: Text(unread > 9 ? '9+' : '$unread'),
+      label: Text(unread > 9 ? '${context.l10n.digits(9)}+' : context.l10n.digits(unread)),
       child: _Glass(
-        tooltip: unread > 0 ? 'Chat, $unread unread' : 'Chat',
+        tooltip: unread > 0 ? context.l10n.homeChatUnread(unread) : context.l10n.homeChat,
         onTap: () => context.push('/chat'),
         child: const AppIcon(AppIcons.chatBubble, color: Colors.white, size: 21),
       ),
@@ -1318,7 +1339,7 @@ class _GoodnightCard extends ConsumerWidget {
     if (!Goodnight.isEvening(now)) return const SizedBox.shrink();
     final me = ref.watch(authUidProvider).value;
     final partner = ref.watch(partnerUidProvider);
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final tonight = ref.watch(tonightProvider);
     final mine = tonight?.doneBy(me) ?? false;
     final theirs = tonight?.doneBy(partner) ?? false;
@@ -1339,11 +1360,11 @@ class _GoodnightCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    theirs ? '$name said goodnight 💤' : 'Goodnight ritual',
+                    theirs ? context.l10n.homeSaidGoodnight(name) : context.l10n.homeGoodnight,
                     style: context.tt.titleMedium?.copyWith(color: Colors.white),
                   ),
                   Text(
-                    mine ? 'Waiting for $name…' : 'Share the best moment of your day',
+                    mine ? context.l10n.homeWaitingFor(name) : context.l10n.homeGoodnightHint,
                     style: context.tt.bodyMedium?.copyWith(color: Colors.white70),
                   ),
                 ],
@@ -1365,14 +1386,14 @@ class _LoveInbox extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final fresh = ref.watch(newCapsulesProvider);
     if (fresh.isEmpty) return const SizedBox.shrink();
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final letters = fresh.where((c) => c.kind == CapsuleKind.letter).toList();
     final surprises = fresh.where((c) => c.kind == CapsuleKind.surprise).length;
     final (title, route) = letters.isNotEmpty
-        ? ('A letter from $name just opened', '/letters/${letters.first.id}')
+        ? (context.l10n.homeLetterOpened(name), '/letters/${letters.first.id}')
         : surprises > 0
-        ? ('$name sent you a surprise', '/surprises')
-        : ('Today’s reason from $name is here', '/reasons');
+        ? (context.l10n.homeSurprise(name), '/surprises')
+        : (context.l10n.homeReason(name), '/reasons');
     final more = fresh.length - 1;
     final icon = letters.isNotEmpty
         ? AppIcons.mail
@@ -1386,7 +1407,7 @@ class _LoveInbox extends ConsumerWidget {
         iconColor: Brand.green,
         color: Brand.greenTint,
         title: title,
-        subtitle: more > 0 ? 'Tap to open · $more more waiting' : 'Tap to open',
+        subtitle: more > 0 ? context.l10n.homeTapOpenMore(more) : context.l10n.homeTapOpen,
         onTap: () => context.push(route),
       ),
     );
@@ -1423,9 +1444,9 @@ class _OnThisDay extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('On this day', style: context.tt.titleMedium),
+                  Text(context.l10n.homeOnThisDay, style: context.tt.titleMedium),
                   Text(
-                    '$years year${years == 1 ? '' : 's'} ago${match.caption.isEmpty ? '' : ' · ${match.caption}'}',
+                    [context.l10n.homeYearsAgo(years), if (match.caption.isNotEmpty) match.caption].join(' · '),
                     style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
                   ),
                 ],

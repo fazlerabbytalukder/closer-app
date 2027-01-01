@@ -27,19 +27,32 @@
     <string name="widget_always_cd">A memory with %1$s</string>
     <string name="widget_always_chip">💞 Always with me</string>
     <string name="widget_always_chip_friends">👯 Always with me</string>
-    <string name="widget_always_title">Always with me · %1$s</string>
     <string name="widget_always_unset">When did you last meet?</string>
     <string name="widget_always_now">Together right now 💞</string>
     <string name="widget_always_now_friends">Together right now 👯</string>
-    <string name="widget_always_hours">Saw each other %1$d h ago</string>
+    <string name="widget_always_hours">Saw each other %1$s</string>
+
+    <string name="widget_from">From %1$s</string>
+    <string name="widget_thinking">Thinking of you 💭</string>
+    <string name="widget_day_one">🌱 Day 1</string>
+    <string name="widget_time_now">now</string>
+    <string name="widget_time_minutes">%1$sm ago</string>
+    <string name="widget_time_hours">%1$sh ago</string>
+    <string name="widget_time_days">%1$sd ago</string>
+    <!-- The part of the two texts under it that stands out. -->
+    <string name="widget_always_hours_value">%1$d h ago</string>
 
     <plurals name="widget_days_to">
         <item quantity="one">day to %1$s</item>
         <item quantity="other">days to %1$s</item>
     </plurals>
     <plurals name="widget_always_days">
-        <item quantity="one">%1$d day since we met</item>
-        <item quantity="other">%1$d days since we met</item>
+        <item quantity="one">%1$s since we met</item>
+        <item quantity="other">%1$s since we met</item>
+    </plurals>
+    <plurals name="widget_always_days_value">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
     </plurals>
     <plurals name="widget_days_unit">
         <item quantity="one">day</item>

@@ -98,6 +98,51 @@ class MomentAlarm {
 abstract final class MomentPopups {
   static const _channel = MethodChannel('closer_moments');
 
+  /// Everything the pop-up and alarm screens say themselves, in English
+  /// (Words.java looks them up by it; `%s` is filled in there).
+  static const words = [
+    'Alarm',
+    'Missed alarm, %s',
+    'Rings again at %s',
+    'Alarm is off',
+    'Slide to turn off',
+    'Turn off',
+    'Ring again in',
+    'Ring again in %s',
+    'Ring again at %s',
+    'Sooner',
+    'Later',
+    'Got it',
+    'Open Duosy',
+    'Event pop-ups',
+    "When an event begins, if Duosy can't open over other apps",
+    'Calendar alarms',
+    'Reminders you set to ring as an alarm',
+    'Calendar alarms, full screen',
+    'The sound while the alarm is open on your screen',
+    'Calendar alarms ringing again',
+    'While you’ve put an alarm off for a few minutes',
+    '%s min',
+    '%s hr',
+    r'%1$s hr %2$s min',
+    'In %s days',
+    'Started at %s',
+    'Starting now',
+    'Starts in %s',
+    'Starts tomorrow',
+    'Starts in %s days',
+    'Up to 24 hours',
+    'Until the end of the day',
+    'Up to %s, when it starts',
+    'Today',
+    'Tomorrow',
+    'Close',
+  ];
+
+  /// Has them said in [language] instead: [words] to what to say.
+  static Future<void> setWords(String language, Map<String, String> words) =>
+      _call<void>('setWords', {'language': language, 'words': words});
+
   /// Replaces every pop-up this phone has set. Ones that already began stay
   /// open until answered as long as they're in the list.
   static Future<void> set(List<MomentPopup> popups) => _call<void>('set', [for (final p in popups) p.toMap()]);

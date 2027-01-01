@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/event_popups.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -36,11 +37,8 @@ class EventPopupNotice extends ConsumerWidget {
     final card = 'event_popups_${need.name}';
     if (onHome && ref.watch(homeHiddenProvider).contains(card)) return const SizedBox.shrink();
     final (title, body) = switch (need) {
-      PopupNeed.onTop => (
-        'Show events on your screen',
-        'So each one opens by itself at its time, even on the lock screen. Tap to allow.',
-      ),
-      PopupNeed.exact => ('Allow alarms', 'So your events open and ring right on time on this phone. Tap to allow.'),
+      PopupNeed.onTop => (context.l10n.popupShow, context.l10n.popupShowHint),
+      PopupNeed.exact => (context.l10n.popupAlarms, context.l10n.popupAlarmsHint),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -70,7 +68,7 @@ class EventPopupNotice extends ConsumerWidget {
                   CardCloseButton(
                     onTap: () {
                       ref.read(homeHiddenProvider.notifier).hide(card).ignore();
-                      showHint(context, 'You can still turn this on from the calendar');
+                      showHint(context, context.l10n.popupLater);
                     },
                   )
                 else
@@ -114,15 +112,10 @@ Future<void> allowEventPopups(BuildContext context, {bool alarm = false}) async 
     before = need;
     final (title, body) = switch (need) {
       PopupNeed.onTop => (
-        alarm ? 'See your alarm when it rings' : 'Never miss it',
-        '${alarm ? 'It can open on your screen, even when your phone is locked, so you can turn it off or have it ring again later.' : 'When it’s time, Duosy can open it on your screen, even over other apps or when your phone is locked. No sound.'} '
-            'Your phone’s Settings open next: find Duosy, turn on “Allow display over other apps”, then come back.',
+        alarm ? app.l10n.popupAlarmTitle : app.l10n.popupMissTitle,
+        '${alarm ? app.l10n.popupAlarmBody : app.l10n.popupMissBody} ${app.l10n.popupOverlayStep}',
       ),
-      PopupNeed.exact => (
-        'Right on time',
-        'So your events open and ring on the minute. '
-            'Your phone’s Settings open next: turn on “Allow setting alarms and reminders” for Duosy, then come back.',
-      ),
+      PopupNeed.exact => (app.l10n.popupExactTitle, app.l10n.popupExactBody),
     };
     final ok = await showSoftDialog(
       app,
@@ -130,11 +123,11 @@ Future<void> allowEventPopups(BuildContext context, {bool alarm = false}) async 
       tone: SoftTone.yellow,
       title: title,
       body: body,
-      ok: 'Open settings',
+      ok: app.l10n.popupOpenSettings,
     );
     if (!(ok ?? false)) return;
     if (!await EventPopups.openSettings(need)) {
-      if (app.mounted) showHint(app, 'Couldn’t open Settings. Open them yourself and look for Duosy under Apps.');
+      if (app.mounted) showHint(app, app.l10n.popupNoSettings);
       return;
     }
   }

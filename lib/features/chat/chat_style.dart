@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -367,9 +368,9 @@ class ChatTtlPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = switch (ttl) {
-      ChatTtl.never => 'Messages are kept. Tap to make them disappear.',
-      ChatTtl.viewed => 'Messages disappear once they’re seen and the chat is closed.',
-      _ => 'Messages disappear after ${ttl.label}.',
+      ChatTtl.never => context.l10n.chatKept,
+      ChatTtl.viewed => context.l10n.chatGoViewed,
+      _ => context.l10n.chatGoAfter(ttl.labelIn(context.l10n)),
     };
     return Material(
       color: ChatColors.raised(context).withValues(alpha: 0.75),
@@ -430,9 +431,6 @@ class ChatHello extends StatelessWidget {
   final VoidCallback onTtl;
   final ValueChanged<String> onStarter;
 
-  static const coupleStarters = ['Hey you 💜', 'Thinking of you 🥰', 'How’s your day going?'];
-  static const friendStarters = ['Hey you 👋', 'Guess what happened 😄', 'How’s your day going?'];
-
   @override
   Widget build(BuildContext context) {
     final bars = MediaQuery.paddingOf(context);
@@ -471,13 +469,13 @@ class ChatHello extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Say hi to $name',
+                  context.l10n.chatSayHi(name),
                   textAlign: TextAlign.center,
                   style: context.tt.headlineSmall?.copyWith(fontSize: 25, height: 1.15),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Just the two of you. No one else can see this chat.',
+                  context.l10n.chatOnlyTwo,
                   textAlign: TextAlign.center,
                   style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.4),
                 ),
@@ -487,7 +485,16 @@ class ChatHello extends StatelessWidget {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final line in friends ? friendStarters : coupleStarters)
+                    for (final line in [
+                      if (friends) ...[
+                        context.l10n.chatStarterHeyFriend,
+                        context.l10n.chatStarterGuess,
+                      ] else ...[
+                        context.l10n.chatStarterHeyCouple,
+                        context.l10n.chatStarterThinking,
+                      ],
+                      context.l10n.chatStarterDay,
+                    ])
                       _Starter(text: line, onTap: () => onStarter(line)),
                   ],
                 ),
@@ -558,7 +565,7 @@ class ChatStart extends StatelessWidget {
         children: [
           if (!older) ...[
             AvatarPair(
-              me: me?.displayName ?? 'You',
+              me: me?.displayName ?? context.l10n.chatYou,
               partner: partner?.displayName ?? name,
               mePhoto: me?.photoUrl,
               partnerPhoto: partner?.photoUrl,
@@ -567,7 +574,7 @@ class ChatStart extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             Text(
-              'You & $name',
+              context.l10n.homeYouAnd(name),
               textAlign: TextAlign.center,
               style: context.tt.titleLarge?.copyWith(fontSize: 19, height: 1.15),
             ),
@@ -601,7 +608,7 @@ class ChatDownButton extends StatelessWidget {
             opacity: shown ? 1 : 0,
             duration: const Duration(milliseconds: 150),
             child: Tooltip(
-              message: 'Newest messages',
+              message: context.l10n.chatNewest,
               child: Material(
                 color: ChatColors.raised(context),
                 elevation: 6,

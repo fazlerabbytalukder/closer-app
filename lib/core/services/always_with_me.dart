@@ -1,3 +1,4 @@
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 
 /// What the "Always with me" widget shows: a memory photo that changes every
@@ -33,13 +34,20 @@ abstract final class AlwaysWithMe {
   static const tapShownFor = Duration(hours: 24);
 
   /// The line of the day. A partner tap from the last 24 h wins.
-  static String message({required PairMode mode, required DateTime now, String partnerName = '', Tap? partnerTap}) {
+  static String message({
+    required PairMode mode,
+    required DateTime now,
+    AppLocalizations? l10n,
+    String partnerName = '',
+    Tap? partnerTap,
+  }) {
+    final l = l10n ?? englishL10n;
     if (partnerTap != null && now.difference(partnerTap.createdAt) < tapShownFor) {
-      final who = partnerName.isEmpty ? 'Your person' : partnerName;
-      return '$who ${partnerTap.info.line(mode)}';
+      final who = partnerName.isEmpty ? l.content('Your person') : partnerName;
+      return '${l.tapLine(partnerTap.info.id, who)} ${partnerTap.info.emojiFor(mode)}';
     }
     final lines = mode == PairMode.couple ? _couple : _friends;
-    return lines[_dayIndex(now) % lines.length];
+    return l.content(lines[_dayIndex(now) % lines.length]);
   }
 
   /// A memory photo for today, stable for the whole day. Prefers what your
@@ -66,17 +74,18 @@ abstract final class AlwaysWithMe {
       }
       return h;
     }
+
     return pool.reduce((a, b) => score(a) <= score(b) ? a : b);
   }
 
   /// "Together right now", "Saw each other 5 h ago", "12 days since we met".
   /// Mirrors AlwaysWithMeWidget.sinceLabel in Kotlin.
-  static String sinceLabel(DateTime? lastMet, DateTime now, {PairMode mode = PairMode.couple}) {
-    if (lastMet == null) return 'When did you last meet?';
+  static String sinceLabel(DateTime? lastMet, DateTime now, {PairMode mode = PairMode.couple, AppLocalizations? l10n}) {
+    final l = l10n ?? englishL10n;
+    if (lastMet == null) return l.asNever;
     final d = now.difference(lastMet);
-    if (d.isNegative || d.inMinutes < 60) return 'Together right now ${mode.emoji}';
-    if (d.inHours < 24) return 'Saw each other ${d.inHours} h ago';
-    final days = d.inDays;
-    return days == 1 ? '1 day since we met' : '$days days since we met';
+    if (d.isNegative || d.inMinutes < 60) return l.asNow(mode.emoji);
+    if (d.inHours < 24) return l.asHours(l.digits(d.inHours));
+    return l.asDays(d.inDays);
   }
 }

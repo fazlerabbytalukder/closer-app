@@ -21,6 +21,7 @@ public class MomentReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
+        Words.load(context);
         String action = intent.getAction() == null ? "" : intent.getAction();
         String key = intent.getStringExtra(KEY);
         switch (action) {

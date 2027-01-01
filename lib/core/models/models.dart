@@ -1583,33 +1583,6 @@ class Countdown {
     return null;
   }
 
-  /// "On the day", "15 minutes before", "2 hours before", "3 days before"...
-  static String describeRemind(int minutes, {bool hasTime = true, bool h24 = false}) {
-    if (minutes <= 0) return hasTime ? 'At the time' : 'On the day';
-    if (!hasTime && minutes % minutesPerDay != 0) {
-      // A picked clock time on a day before: "The day before at 8:00 PM".
-      final days = (minutes + minutesPerDay - 1) ~/ minutesPerDay;
-      final clock = days * minutesPerDay - minutes;
-      final h = clock ~/ 60;
-      final m = (clock % 60).toString().padLeft(2, '0');
-      final time = h24
-          ? '${h.toString().padLeft(2, '0')}:$m'
-          : '${h % 12 == 0 ? 12 : h % 12}:$m ${h < 12 ? 'AM' : 'PM'}';
-      return '${days == 1 ? 'The day before' : '$days days before'} at $time';
-    }
-    String unit(int n, String w) => '$n $w${n == 1 ? '' : 's'} before';
-    if (minutes % (7 * minutesPerDay) == 0) return unit(minutes ~/ (7 * minutesPerDay), 'week');
-    if (minutes % minutesPerDay == 0) return unit(minutes ~/ minutesPerDay, 'day');
-    if (minutes % 60 == 0 && minutes < minutesPerDay) return unit(minutes ~/ 60, 'hour');
-    if (minutes < 60) return unit(minutes, 'minute');
-    // Picked as a date and time: "1 day 3 hours 30 minutes before".
-    String part(int n, String w) => '$n $w${n == 1 ? '' : 's'}';
-    final days = minutes ~/ minutesPerDay;
-    final hours = (minutes % minutesPerDay) ~/ 60;
-    final mins = minutes % 60;
-    return '${[if (days > 0) part(days, 'day'), if (hours > 0) part(hours, 'hour'), if (mins > 0) part(mins, 'minute')].join(' ')} before';
-  }
-
   Map<String, dynamic> toJson() => {
     'title': title,
     'date': _ms(date),
@@ -2511,10 +2484,6 @@ class DateGoal {
 
   final int count;
   final bool perMonth;
-
-  /// "2 dates a week"; best friends have hangouts.
-  String labelFor(PairMode mode) =>
-      '$count ${mode == PairMode.friends ? 'hangout' : 'date'}${count == 1 ? '' : 's'} a ${perMonth ? 'month' : 'week'}';
 
   /// Start of the current goal period (Sunday, or the 1st of the month).
   DateTime periodStart(DateTime now) => perMonth ? DateTime(now.year, now.month) : startOfWeek(now);

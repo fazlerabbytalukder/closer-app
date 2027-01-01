@@ -1,5 +1,7 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
+import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
@@ -11,7 +13,6 @@ import 'package:closer_app/features/me/settings_screens.dart';
 import 'package:closer_app/features/onboarding/onboarding_screens.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
@@ -28,7 +29,8 @@ class MeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(meProvider).value;
     final pair = ref.watch(pairProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final l10n = context.l10n;
+    final name = l10n.partnerName(ref.watch(partnerNameProvider));
     final plus = ref.watch(isPlusProvider);
     final label = ref.watch(myLabelForPartnerProvider);
     final backend = ref.watch(backendProvider);
@@ -40,16 +42,18 @@ class MeScreen extends ConsumerWidget {
     }
     final top = MediaQuery.paddingOf(context).top;
     final subtitle = pair == null
-        ? 'Not connected'
+        ? context.l10n.meNotConnected
         : [
             if (label != null)
-              '${label.emoji} $name is your ${label.title.toLowerCase()}'
+              '${label.emoji} ${l10n.meIsYour(name, label.titleIn(l10n).toLowerCase())}'
+            else if (pair.mode == PairMode.couple)
+              l10n.meCoupleWith(name)
             else
-              '${modeLabel(pair.mode)} with $name',
+              l10n.meFriendsWith(name),
             if (pair.daysTogether(DateTime.now()) case final d?)
-              if (d == 0) 'since today' else '$d day${d == 1 ? '' : 's'}'
+              if (d == 0) l10n.meSinceToday else l10n.commonDays(d)
             else
-              'since ${DateFormat('d MMM yyyy').format(pair.pairedAt)}',
+              l10n.meSinceDate(l10n.date('d MMM yyyy').format(pair.pairedAt)),
           ].join(' · ');
 
     return Scaffold(
@@ -70,7 +74,7 @@ class MeScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Me',
+                        context.l10n.navMe,
                         style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
                       ),
                       const SizedBox(height: 14),
@@ -83,8 +87,13 @@ class MeScreen extends ConsumerWidget {
                       const SizedBox(height: 33),
                       _MoodCard(
                         emoji: me.mood?.emoji,
-                        title: me.mood?.label ?? 'Set your mood',
-                        subtitle: me.status?.text.isNotEmpty ?? false ? me.status!.text : 'Add a status for $name',
+                        title: switch (me.mood?.label) {
+                          final m? => l10n.mood(m),
+                          null => l10n.meSetMood,
+                        },
+                        subtitle: me.status?.text.isNotEmpty ?? false
+                            ? l10n.content(me.status!.text)
+                            : l10n.meAddStatus(name),
                         onTap: () => context.push('/mood'),
                       ),
                     ],
@@ -98,59 +107,59 @@ class MeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (AppConfig.monetizationEnabled) ...[const SizedBox(height: 16), _PlusCard(plus: plus, name: name)],
-                  const _SectionTitle('Widgets'),
+                  _SectionTitle(context.l10n.meWidgets),
                   _WhiteGroup(
                     children: [
                       _GroupRow(
                         icon: AppIcons.dashboardCustomize,
                         tone: SoftTone.violet,
-                        title: 'My widgets & themes',
+                        title: context.l10n.meWidgetsThemes,
                         onTap: () => context.push('/widgets'),
                       ),
                       _GroupRow(
                         icon: AppIcons.build,
                         tone: SoftTone.yellow,
-                        title: 'Widget not updating?',
+                        title: context.l10n.widgetHelpTitle,
                         onTap: () => context.push('/widget-help'),
                       ),
                     ],
                   ),
-                  const _SectionTitle('Settings'),
+                  _SectionTitle(context.l10n.settingsTitle),
                   if (pair != null)
                     _TintRow(
                       icon: AppIcons.person,
                       tone: SoftTone.violet,
-                      title: '$name’s profile',
+                      title: l10n.mePartnerProfile(name),
                       onTap: () => openPartnerProfile(context),
                     ),
                   _TintRow(
                     icon: AppIcons.favorite,
                     tone: SoftTone.pink,
-                    title: 'Relationship',
+                    title: context.l10n.settingsRelationship,
                     onTap: () => context.push('/relationship'),
                   ),
                   _TintRow(
                     icon: AppIcons.showChart,
                     tone: SoftTone.mint,
-                    title: 'Our insights',
+                    title: context.l10n.meInsights,
                     onTap: () => context.push('/insights'),
                   ),
                   _TintRow(
                     icon: AppIcons.tune,
                     tone: SoftTone.blue,
-                    title: 'Notifications & appearance',
+                    title: context.l10n.meNotificationsAppearance,
                     onTap: () => context.push('/settings'),
                   ),
                   _TintRow(
                     icon: AppIcons.shield,
                     tone: SoftTone.violet,
-                    title: 'Privacy & data',
+                    title: context.l10n.privacyTitle,
                     onTap: () => context.push('/privacy'),
                   ),
                   _TintRow(
                     icon: AppIcons.help,
                     tone: SoftTone.yellow,
-                    title: 'Help & feedback',
+                    title: context.l10n.helpTitle,
                     onTap: () => context.push('/help'),
                   ),
                   const SizedBox(height: 12),
@@ -160,7 +169,7 @@ class MeScreen extends ConsumerWidget {
                       _GroupRow(
                         icon: AppIcons.logout,
                         tone: SoftTone.red,
-                        title: 'Sign out',
+                        title: context.l10n.signOut,
                         chevron: false,
                         onTap: () => confirmSignOut(context, ref),
                       ),
@@ -175,7 +184,7 @@ class MeScreen extends ConsumerWidget {
                         return Text(
                           [
                             if (version == null) 'Duosy' else 'Duosy $version',
-                            if (backend.isSimulated) 'demo mode (on-device)',
+                            if (backend.isSimulated) context.l10n.meDemoMode,
                           ].join(' · '),
                           style: context.tt.bodySmall?.copyWith(fontSize: 13, color: context.cc.muted),
                         );
@@ -211,7 +220,7 @@ class _ProfileRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Edit profile',
+      label: context.l10n.meEditProfile,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onEdit,
@@ -244,7 +253,7 @@ class _ProfileRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 10),
-            _HeaderButton(icon: AppIcons.edit, tooltip: 'Edit profile', onTap: onEdit),
+            _HeaderButton(icon: AppIcons.edit, tooltip: context.l10n.meEditProfile, onTap: onEdit),
           ],
         ),
       ),
@@ -402,11 +411,11 @@ class _PlusCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          plus ? 'Duosy Plus is active' : 'Get Duosy Plus',
+                          plus ? context.l10n.mePlusActive : context.l10n.mePlusGet,
                           style: context.tt.titleSmall?.copyWith(fontSize: 16, color: fg),
                         ),
                         Text(
-                          plus ? 'Shared with $name' : 'Unlimited sends, all packs, every memory — for both of you',
+                          plus ? context.l10n.mePlusShared(name) : context.l10n.mePlusPitch,
                           style: context.tt.bodySmall?.copyWith(
                             fontSize: 13,
                             color: plus ? context.cc.muted : Colors.white.withValues(alpha: 0.85),

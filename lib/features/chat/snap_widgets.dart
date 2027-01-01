@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/chat_media_cache.dart';
 import 'package:closer_app/core/services/screen_guard.dart';
@@ -57,7 +58,8 @@ Future<void> savePhotoToPhone(CloserBackend backend, String? path) async {
   try {
     await Gal.putImageBytes(bytes, album: 'Duosy', name: 'duosy_${DateTime.now().millisecondsSinceEpoch}');
   } on GalException catch (e) {
-    throw CloserException('Couldn’t save the photo (${e.type.name})');
+    debugPrint('save photo: ${e.type.name}');
+    throw const CloserException('Couldn’t save the photo');
   }
 }
 
@@ -69,8 +71,16 @@ class PhotoSourcePicks extends StatelessWidget {
   Widget build(BuildContext context) => SoftPickGrid(
     columns: 2,
     picks: [
-      SoftPick(icon: AppIcons.photoCamera, label: 'Camera', onTap: () => Navigator.pop(context, ImageSource.camera)),
-      SoftPick(icon: AppIcons.photoLibrary, label: 'Gallery', onTap: () => Navigator.pop(context, ImageSource.gallery)),
+      SoftPick(
+        icon: AppIcons.photoCamera,
+        label: context.l10n.photoCamera,
+        onTap: () => Navigator.pop(context, ImageSource.camera),
+      ),
+      SoftPick(
+        icon: AppIcons.photoLibrary,
+        label: context.l10n.photoGallery,
+        onTap: () => Navigator.pop(context, ImageSource.gallery),
+      ),
     ],
   );
 }
@@ -93,11 +103,10 @@ Future<int?> showPhotoViewsSheet(BuildContext context, String localPath, String 
               children: [
                 SoftSheetHeader(
                   icon: const AppIcon(AppIcons.image),
-                  title: 'Send a photo',
+                  title: context.l10n.chatSendPhoto,
                   subtitle: views == 0
-                      ? 'It stays in your chat like any other message.'
-                      : '$name can open it ${_times(views)}, then it locks. '
-                            'They can’t save it, and you’ll know if they screenshot it.',
+                      ? context.l10n.photoStaysHint
+                      : context.l10n.photoViewsHint(name, context.l10n.chatTimes(views)),
                 ),
                 const SizedBox(height: 12),
                 _Preview(child: Image.file(File(localPath), fit: BoxFit.contain)),
@@ -108,9 +117,11 @@ Future<int?> showPhotoViewsSheet(BuildContext context, String localPath, String 
                     for (final n in [0, 1, 2, 3])
                       SoftPick(
                         icon: n == 0 ? AppIcons.allInclusive : null,
-                        number: n == 0 ? null : '$n',
-                        label: n == 0 ? 'No limit' : (n == 1 ? 'time' : 'times'),
-                        spoken: n == 0 ? 'No limit' : 'View ${_times(n)}',
+                        number: n == 0 ? null : context.l10n.digits(n),
+                        label: n == 0 ? context.l10n.photoNoLimit : context.l10n.photoTimesUnit(n),
+                        spoken: n == 0
+                            ? context.l10n.photoNoLimit
+                            : context.l10n.photoViewTimes(context.l10n.chatTimes(n)),
                         selected: views == n,
                         onTap: () => setSheet(() => views = n),
                       ),
@@ -118,7 +129,7 @@ Future<int?> showPhotoViewsSheet(BuildContext context, String localPath, String 
                 ),
                 const SizedBox(height: 14),
                 PillButton(
-                  label: 'Send photo',
+                  label: context.l10n.photoSend,
                   height: 50,
                   icon: AppIcons.sendFilled,
                   onPressed: () => Navigator.pop(ctx, views),
@@ -131,12 +142,6 @@ Future<int?> showPhotoViewsSheet(BuildContext context, String localPath, String 
     ),
   );
 }
-
-String _times(int n) => switch (n) {
-  1 => 'once',
-  2 => 'twice',
-  _ => '$n times',
-};
 
 /// A recorded video snap, ready to send.
 typedef VideoSnapChoice = ({int views, int durationMs});
@@ -201,10 +206,8 @@ class _VideoSnapSheetState extends State<_VideoSnapSheet> {
             SoftSheetHeader(
               icon: const SnapIcon(),
               tone: SoftTone.pink,
-              title: 'Send a snap',
-              subtitle:
-                  '${widget.name} can watch it ${_times(_views)}, then it’s gone. '
-                  'They can’t save it, and you’ll know if they screenshot it.',
+              title: context.l10n.snapSendTitle,
+              subtitle: context.l10n.snapSendHint(widget.name, context.l10n.chatTimes(_views)),
             ),
             const SizedBox(height: 12),
             _Preview(
@@ -218,9 +221,9 @@ class _VideoSnapSheetState extends State<_VideoSnapSheet> {
               picks: [
                 for (final n in [1, 2])
                   SoftPick(
-                    number: '$n',
-                    label: n == 1 ? 'time' : 'times',
-                    spoken: 'Watch ${_times(n)}',
+                    number: context.l10n.digits(n),
+                    label: context.l10n.photoTimesUnit(n),
+                    spoken: context.l10n.photoViewTimes(context.l10n.chatTimes(n)),
                     selected: _views == n,
                     onTap: () => setState(() => _views = n),
                   ),
@@ -228,7 +231,7 @@ class _VideoSnapSheetState extends State<_VideoSnapSheet> {
             ),
             const SizedBox(height: 14),
             PillButton(
-              label: 'Send snap',
+              label: context.l10n.snapSend,
               height: 50,
               icon: AppIcons.sendFilled,
               onPressed: !_ready || ms <= 0 ? null : () => Navigator.pop(context, (views: _views, durationMs: ms)),
@@ -366,7 +369,9 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
       }
     } on Object catch (e) {
       debugPrint('Snap open failed: $e');
-      if (mounted) setState(() => _error = e is CloserException ? e.message : 'Couldn’t open this. Try again.');
+      if (mounted) {
+        setState(() => _error = e is CloserException ? context.l10n.content(e.message) : context.l10n.snapOpenFailed);
+      }
     }
   }
 
@@ -403,10 +408,10 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
     final m = widget.message;
     // Views left once this opening counts.
     final left = (m.snapViewsLeft - 1).clamp(0, ChatMessage.maxSnapViews);
-    final label = _isVideo ? '${ReplyRef.snap} from ${widget.name}' : '📷 Photo from ${widget.name}';
+    final label = _isVideo ? context.l10n.snapFrom(widget.name) : context.l10n.photoFrom(widget.name);
     final sub = left == 0
-        ? (_isVideo ? 'Last time, then it’s gone' : 'Last view, then it locks 🔒')
-        : '$left ${left == 1 ? 'view' : 'views'} left after this';
+        ? (_isVideo ? context.l10n.snapLast : context.l10n.photoLast)
+        : context.l10n.snapLeftAfter(left);
     return StatusBarIcons.onDark(
       child: Scaffold(
         backgroundColor: Colors.black,
@@ -469,7 +474,7 @@ class _SnapViewerState extends ConsumerState<SnapViewer> {
                       ),
                       if (video != null || bytes != null)
                         Text(
-                          _isVideo ? sub : '$sub · tap to close',
+                          _isVideo ? sub : context.l10n.photoTapClose(sub),
                           style: const TextStyle(color: Colors.white70, fontSize: 12, shadows: [Shadow(blurRadius: 6)]),
                         ),
                     ],

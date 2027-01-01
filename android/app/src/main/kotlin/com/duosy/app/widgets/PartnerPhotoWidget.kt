@@ -136,7 +136,7 @@ class PartnerPhotoWidget : GlanceAppWidget() {
             caption = caption,
             isNote = type == "note",
             partner = partner,
-            time = WidgetUtils.relativeTime(sentAt),
+            time = WidgetUtils.relativeTime(context, sentAt),
             heart = (prefs.long(WidgetKeys.HEART_UNTIL) ?: 0L) > System.currentTimeMillis(),
             heartEmoji = prefs.str(WidgetKeys.TAP_EMOJI).ifEmpty { if (prefs.isFriends()) "✨" else "❤️" },
             mood = prefs.str(WidgetKeys.PARTNER_MOOD),
@@ -308,11 +308,11 @@ class PartnerPhotoWidget : GlanceAppWidget() {
             )
             Spacer(GlanceModifier.width(12.dp))
             Column(modifier = GlanceModifier.fillMaxHeight().defaultWeight().padding(top = 4.dp, bottom = 4.dp, end = 4.dp)) {
-                Chip("${if (item.friends) "👋" else "💕"} From ${item.partner}", palette)
+                Chip("${if (item.friends) "👋" else "💕"} ${LocalContext.current.getString(R.string.widget_from, item.partner)}", palette)
                 Spacer(GlanceModifier.height(8.dp))
                 Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
                     Text(
-                        text = item.caption.ifEmpty { "Thinking of you 💭" },
+                        text = item.caption.ifEmpty { LocalContext.current.getString(R.string.widget_thinking) },
                         maxLines = linesIn(space, 17, 3),
                         style = TextStyle(color = palette.text, fontSize = fittedSp(17f).sp, fontWeight = FontWeight.Bold),
                     )

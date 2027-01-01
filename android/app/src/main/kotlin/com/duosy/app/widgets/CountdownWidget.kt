@@ -39,6 +39,7 @@ import com.duosy.app.widgets.ui.WidgetSizes
 import com.duosy.app.widgets.ui.WidgetTheme
 import com.duosy.app.widgets.ui.WidgetTile
 import com.duosy.app.widgets.ui.WithRealSize
+import com.duosy.app.widgets.ui.digits
 import com.duosy.app.widgets.ui.fittedSp
 import com.duosy.app.widgets.ui.textGrowth
 import es.antonborri.home_widget.HomeWidgetGlanceState
@@ -137,7 +138,7 @@ class CountdownWidget : GlanceAppWidget() {
         // Big already: it doesn't grow with the phone's text size, so the words under it stay in view.
         val size = sizeSp / textGrowth()
         Text(
-            text = days.toString(),
+            text = LocalContext.current.digits(days),
             maxLines = 1,
             style = TextStyle(
                 color = palette.text,

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/services/event_alarms.dart';
@@ -18,7 +19,6 @@ import 'package:closer_app/features/plan/event_popup_notice.dart';
 import 'package:closer_app/features/plan/when_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Dot / accent colour per event category.
@@ -53,7 +53,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   @override
   Widget build(BuildContext context) {
     if (!ref.watch(eventsProvider).hasValue || !ref.watch(countdownsProvider).hasValue) {
-      return const SkeletonScaffold(title: 'Our calendar');
+      return SkeletonScaffold(title: context.l10n.calTitle);
     }
     final events = ref.watch(eventsProvider).value ?? const <Countdown>[];
     final countdowns = ref.watch(countdownsProvider).value ?? const <Countdown>[];
@@ -80,7 +80,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         children: [
           Column(
             children: [
-              const PlainPageHeader(title: 'Our calendar', titleSize: 22),
+              PlainPageHeader(title: context.l10n.calTitle, titleSize: 22),
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(20, 8, 20, bottomInset + 100),
@@ -111,16 +111,16 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                       ),
                     ),
                     _SectionTitle(
-                      isToday ? 'Today' : DateFormat('EEEE d MMMM').format(_selected),
-                      subtitle: isToday ? DateFormat('EEEE d MMMM').format(_selected) : null,
-                      action: _SmallPill(label: 'Add', icon: AppIcons.add, onTap: _add),
+                      isToday ? context.l10n.homeToday : context.l10n.date('EEEE d MMMM').format(_selected),
+                      subtitle: isToday ? context.l10n.date('EEEE d MMMM').format(_selected) : null,
+                      action: _SmallPill(label: context.l10n.commonAdd, icon: AppIcons.add, onTap: _add),
                     ),
                     if (onSelected.isEmpty)
                       _NothingPlanned(onTap: _add)
                     else
                       for (final e in onSelected) EventTile(event: e, day: _selected),
                     if (upcoming.isNotEmpty) ...[
-                      const _SectionTitle('Coming up'),
+                      _SectionTitle(context.l10n.calComingUp),
                       for (final e in upcoming.take(10)) EventTile(event: e),
                     ],
                     const SizedBox(height: 16),
@@ -204,7 +204,7 @@ class _CountdownCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      days == 0 ? 'Today!' : '$days ${days == 1 ? 'day' : 'days'}',
+                      days == 0 ? context.l10n.calTodayBang : context.l10n.commonDays(days),
                       style: context.tt.headlineSmall?.copyWith(
                         fontSize: big ? 24 : 20,
                         color: big ? Colors.white : (dark ? Colors.white : accent),
@@ -342,10 +342,10 @@ class _NothingPlanned extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Nothing planned', style: context.tt.titleSmall),
+                      Text(context.l10n.calNothing, style: context.tt.titleSmall),
                       const SizedBox(height: 2),
                       Text(
-                        'Tap to plan something together 💫',
+                        context.l10n.calNothingHint,
                         style: context.tt.bodySmall?.copyWith(height: 1.35, color: context.cc.muted),
                       ),
                     ],
@@ -391,7 +391,10 @@ class _PlanButton extends StatelessWidget {
                 children: [
                   const AppIcon(AppIcons.add, size: 20, color: Colors.white),
                   const SizedBox(width: 8),
-                  Text('Plan something', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
+                  Text(
+                    context.l10n.calPlanSomething,
+                    style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white),
+                  ),
                 ],
               ),
             ),
@@ -428,8 +431,7 @@ class _MonthGrid extends StatelessWidget {
     final cells = ((lead + daysInMonth) / 7).ceil() * 7;
     final today = DateTime.now();
     final weekdays = [
-      for (var i = 0; i < 7; i++)
-        DateFormat('E').format(DateTime(sunday.year, sunday.month, sunday.day + i)).substring(0, 2),
+      for (var i = 0; i < 7; i++) _weekday(context.l10n, DateTime(sunday.year, sunday.month, sunday.day + i)),
     ];
 
     final thisMonth = month.year == today.year && month.month == today.month;
@@ -443,9 +445,12 @@ class _MonthGrid extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(DateFormat('MMMM').format(month), style: context.tt.headlineSmall?.copyWith(fontSize: 21)),
                     Text(
-                      '${month.year}',
+                      context.l10n.date('MMMM').format(month),
+                      style: context.tt.headlineSmall?.copyWith(fontSize: 21),
+                    ),
+                    Text(
+                      context.l10n.digits(month.year),
                       style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cc.muted),
                     ),
                   ],
@@ -453,7 +458,7 @@ class _MonthGrid extends StatelessWidget {
               ),
               if (!thisMonth) ...[
                 _SmallPill(
-                  label: 'Today',
+                  label: context.l10n.homeToday,
                   icon: AppIcons.todayFilled,
                   onTap: () {
                     onMonth(DateTime(today.year, today.month));
@@ -464,13 +469,13 @@ class _MonthGrid extends StatelessWidget {
               ],
               _MonthArrow(
                 icon: AppIcons.chevronLeft,
-                tooltip: 'Previous month',
+                tooltip: context.l10n.calPrevMonth,
                 onTap: () => onMonth(DateTime(month.year, month.month - 1)),
               ),
               const SizedBox(width: 6),
               _MonthArrow(
                 icon: AppIcons.chevronRight,
-                tooltip: 'Next month',
+                tooltip: context.l10n.calNextMonth,
                 onTap: () => onMonth(DateTime(month.year, month.month + 1)),
               ),
             ],
@@ -561,7 +566,7 @@ class _DayCell extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${DateFormat('EEEE d MMMM').format(day)}, ${events.length} event${events.length == 1 ? '' : 's'}',
+      label: '${context.l10n.date('EEEE d MMMM').format(day)}, ${context.l10n.calEvents(events.length)}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => onTap(day),
@@ -584,7 +589,7 @@ class _DayCell extends StatelessWidget {
                     : null,
               ),
               child: Text(
-                '${day.day}',
+                context.l10n.digits(day.day),
                 style: context.tt.labelMedium?.copyWith(
                   fontSize: 14,
                   color: number,
@@ -645,23 +650,29 @@ class _MonthArrow extends StatelessWidget {
   }
 }
 
-/// [Countdown.describeRemind] on this phone's clock.
-String _remindText(int minutes, {required bool hasTime}) =>
-    Countdown.describeRemind(minutes, hasTime: hasTime, h24: phoneUses24h);
+/// "Mo", or the shortest the language has (cutting its words in two could
+/// break a letter).
+String _weekday(AppLocalizations l10n, DateTime d) =>
+    l10n.localeName == 'en' ? l10n.date('E').format(d).substring(0, 2) : l10n.date('EEEEE').format(d);
+
+/// The reminder in words, on this phone's clock.
+String _remindText(AppLocalizations l10n, int minutes, {required bool hasTime, bool inside = false}) =>
+    l10n.remindText(minutes, hasTime: hasTime, h24: phoneUses24h, inside: inside);
 
 /// When an all-day event rings: "9 AM", or "09:00".
-String get _allDayClock =>
-    phoneUses24h ? clockTime(DateTime(2026, 1, 1, Countdown.alarmHourAllDay)) : '${Countdown.alarmHourAllDay} AM';
+String _allDayClock(AppLocalizations l10n) =>
+    l10n.date(phoneUses24h ? 'HH:mm' : 'h a').format(DateTime(2026, 1, 1, Countdown.alarmHourAllDay));
 
 /// "4:00 PM for Sam" (with the day when it's another date there) when the
 /// partner's clock shows something else at [instant]; null when it's the same.
-String? partnerTimeAt(DateTime instant, AppUser? partner, String name) {
+String? partnerTimeAt(DateTime instant, AppUser? partner, String name, [AppLocalizations? l10n]) {
+  final words = l10n ?? englishL10n;
   if (partner == null) return null;
   final theirs = otherWallClock(instant, partner.timezone);
   if (theirs == null) return null;
   final l = instant.toLocal();
   final sameDay = theirs.year == l.year && theirs.month == l.month && theirs.day == l.day;
-  return '${sameDay ? '' : '${DateFormat.E().format(theirs)} '}${clockTime(theirs)} for $name';
+  return words.calTimeFor('${sameDay ? '' : '${words.date('E').format(theirs)} '}${clockTime(theirs, words)}', name);
 }
 
 /// Asks, then deletes [event] for both. True once it's gone.
@@ -669,9 +680,9 @@ Future<bool> _deleteEvent(BuildContext context, WidgetRef ref, Countdown event) 
   final backend = ref.read(backendProvider);
   final yes = await confirm(
     context,
-    title: 'Delete it?',
-    body: '“${event.title}” will be removed for both of you.',
-    ok: 'Delete',
+    title: context.l10n.calDeleteTitle,
+    body: context.l10n.calDeleteBody(event.title),
+    ok: context.l10n.chatDelete,
     destructive: true,
   );
   if (!yes || !context.mounted) return false;
@@ -695,17 +706,15 @@ class EventTile extends ConsumerWidget {
         ? partnerTimeAt(
             e.repeatsYearly ? start : e.date,
             ref.watch(partnerProvider).value,
-            ref.watch(partnerNameProvider),
+            context.l10n.partnerName(ref.watch(partnerNameProvider)),
+            context.l10n,
           )
         : null;
     final when = [
-      if (day == null) DateFormat('EEE d MMM').format(e.repeatsYearly ? start : e.date),
-      if (e.endDate != null) 'until ${DateFormat('d MMM').format(e.endDate!)}',
-      if (e.hasTime && e.endDate == null)
-        TimeOfDay.fromDateTime(e.date).format(context)
-      else if (day != null)
-        'All day',
-      if (e.repeatsYearly) 'every year',
+      if (day == null) context.l10n.date('EEE d MMM').format(e.repeatsYearly ? start : e.date),
+      if (e.endDate != null) context.l10n.calUntilIn(context.l10n.date('d MMM').format(e.endDate!)),
+      if (e.hasTime && e.endDate == null) clockTime(e.date, context.l10n) else if (day != null) context.l10n.calAllDay,
+      if (e.repeatsYearly) context.l10n.calEveryYearIn,
     ].join(' · ');
     final dark = Theme.of(context).brightness == Brightness.dark;
     final accent = categoryColor(e.category);
@@ -744,7 +753,10 @@ class EventTile extends ConsumerWidget {
                           [
                             when,
                             if (e.place.isNotEmpty) e.place,
-                            if (e.isDate && e.isVirtual) 'online' else if (e.isDate) 'in person',
+                            if (e.isDate && e.isVirtual)
+                              context.l10n.calOnlineIn
+                            else if (e.isDate)
+                              context.l10n.calInPersonIn,
                           ].join(' · '),
                           maxLines: 4,
                           overflow: TextOverflow.ellipsis,
@@ -767,13 +779,15 @@ class EventTile extends ConsumerWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(999)),
                       child: Text(
-                        e.daysLeft(now) == 0 ? 'Today' : '${e.daysLeft(now)}d',
+                        e.daysLeft(now) == 0
+                            ? context.l10n.homeToday
+                            : context.l10n.calDaysShort(context.l10n.digits(e.daysLeft(now))),
                         style: context.tt.labelMedium?.copyWith(color: dark ? Colors.white : accent),
                       ),
                     ),
                   ],
                   IconButton(
-                    tooltip: 'Delete ${e.title}',
+                    tooltip: context.l10n.calDeleteNamed(e.title),
                     icon: AppIcon(AppIcons.delete, size: 21, color: context.cc.muted),
                     onPressed: () => _deleteEvent(context, ref, e),
                   ),
@@ -1062,25 +1076,25 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   Future<void> _pickRemind(List<int> values, int current) async {
     // Not one of the presets: it was set with "Custom".
     final custom = !values.contains(current);
-    String plural(int n, String unit) => n == 1 ? unit : '${unit}s';
+    final l10n = context.l10n;
     (String, String) parts(int m) => switch (m) {
-      < 60 => ('$m', 'min'),
-      < Countdown.minutesPerDay => ('${m ~/ 60}', plural(m ~/ 60, 'hour')),
+      < 60 => (l10n.digits(m), l10n.unitMin),
+      < Countdown.minutesPerDay => (l10n.digits(m ~/ 60), l10n.unitHours(m ~/ 60)),
       _ when m % (7 * Countdown.minutesPerDay) == 0 => (
-        '${m ~/ (7 * Countdown.minutesPerDay)}',
-        plural(m ~/ (7 * Countdown.minutesPerDay), 'week'),
+        l10n.digits(m ~/ (7 * Countdown.minutesPerDay)),
+        l10n.unitWeeks(m ~/ (7 * Countdown.minutesPerDay)),
       ),
-      _ => ('${m ~/ Countdown.minutesPerDay}', plural(m ~/ Countdown.minutesPerDay, 'day')),
+      _ => (l10n.digits(m ~/ Countdown.minutesPerDay), l10n.unitDays(m ~/ Countdown.minutesPerDay)),
     };
-    final again = _isAllDay ? 'on the day' : 'at the time';
+    final again = _isAllDay ? l10n.remindOnDayIn : l10n.remindAtTimeIn;
     final picked = await showSoftSheet<int>(
       context,
       header: SoftSheetHeader(
         icon: const AppIcon(AppIcons.notifications),
-        title: 'Remind us before',
+        title: context.l10n.remindTitle,
         subtitle: custom
-            ? 'Now: ${_remindText(current, hasTime: !_isAllDay)}, and again $again.'
-            : 'You both get a notification, and again $again.',
+            ? l10n.remindNow(_remindText(l10n, current, hasTime: !_isAllDay), again)
+            : l10n.remindBoth(again),
       ),
       children: [
         Builder(
@@ -1091,14 +1105,14 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                 SoftPick(
                   icon: m == 0 ? AppIcons.notificationsActive : null,
                   number: m == 0 ? null : parts(m).$1,
-                  label: m == 0 ? (_isAllDay ? 'On the day' : 'At the time') : parts(m).$2,
-                  spoken: _remindText(m, hasTime: !_isAllDay),
+                  label: m == 0 ? (_isAllDay ? context.l10n.remindOnDay : context.l10n.remindAtTime) : parts(m).$2,
+                  spoken: _remindText(l10n, m, hasTime: !_isAllDay),
                   selected: m == current,
                   onTap: () => Navigator.pop(ctx, m),
                 ),
               SoftPick(
                 icon: AppIcons.tune,
-                label: 'Custom',
+                label: context.l10n.remindCustom,
                 selected: custom,
                 onTap: () => Navigator.pop(ctx, _customRemind),
               ),
@@ -1123,7 +1137,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   /// whole days, so say what it became instead of changing it quietly.
   void _sayWholeDays() {
     if (_remindClock || _remind % Countdown.minutesPerDay == 0) return;
-    showHint(context, 'All-day reminders are in whole days: ${_remindText(_effectiveRemind, hasTime: false)}');
+    showHint(context, context.l10n.remindWholeDays(_remindText(context.l10n, _effectiveRemind, hasTime: false)));
   }
 
   Future<void> _pickCustomRemind() async {
@@ -1166,8 +1180,8 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       context,
       header: SoftSheetHeader(
         icon: Text(_emoji, style: const TextStyle(fontSize: 24)),
-        title: 'Pick an emoji',
-        subtitle: 'It shows on the calendar and the countdown',
+        title: context.l10n.calPickEmoji,
+        subtitle: context.l10n.calPickEmojiHint,
       ),
       children: [
         Builder(
@@ -1231,13 +1245,13 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                 constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.only(left: 4, right: 88),
                 alignment: AlignmentDirectional.centerStart,
-                child: Text('What’s the plan?', style: context.tt.titleMedium?.copyWith(color: Brand.ink)),
+                child: Text(context.l10n.calPlanWhat, style: context.tt.titleMedium?.copyWith(color: Brand.ink)),
               ),
               const SizedBox(height: 8),
               Row(
                 children: [
                   Tooltip(
-                    message: 'Change the emoji',
+                    message: context.l10n.calChangeEmoji,
                     child: Material(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(18),
@@ -1290,7 +1304,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
         suffixIcon: Padding(
           padding: const EdgeInsets.only(right: 14),
           child: Text(
-            '${_title.text.length}/${Countdown.maxTitle}',
+            '${context.l10n.digits(_title.text.length)}/${context.l10n.digits(Countdown.maxTitle)}',
             style: context.tt.labelSmall?.copyWith(
               color: Brand.ink.withValues(alpha: 0.6),
               fontWeight: FontWeight.w700,
@@ -1353,7 +1367,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       controller: _place,
       maxLength: Countdown.maxPlace,
       icon: online ? AppIcons.link : AppIcons.place,
-      hint: online ? 'Call link or app (optional)' : 'Where (optional)',
+      hint: online ? context.l10n.calPlaceOnline : context.l10n.calPlace,
       onChanged: () => setState(() {}),
     );
   }
@@ -1363,17 +1377,17 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     final date = _category == EventCategory.date;
     final set = [
       if (!date && _place.text.trim().isNotEmpty) _place.text.trim(),
-      if (_note.text.trim().isNotEmpty) 'Notes',
-      if (_yearly) 'Every year',
-      if (_countdown) 'Countdown',
+      if (_note.text.trim().isNotEmpty) context.l10n.calSetNotes,
+      if (_yearly) context.l10n.calSetYearly,
+      if (_countdown) context.l10n.calSetCountdown,
     ];
     if (set.isNotEmpty) return set.join(' · ');
-    return date ? 'Notes, repeat, countdown' : 'Place, notes, repeat, countdown';
+    return date ? context.l10n.calMoreDate : context.l10n.calMoreAll;
   }
 
   void _add() {
     if (_title.text.trim().isEmpty) {
-      showHint(context, 'Give it a name first');
+      showHint(context, context.l10n.calNameFirst);
       _titleFocus.requestFocus();
     } else if (_inPast) {
       unawaited(_pickWhen());
@@ -1402,22 +1416,29 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
 
     final dark = Theme.of(context).brightness == Brightness.dark;
     final hint = switch (_category) {
-      EventCategory.date => 'Dinner at Luigi’s',
-      EventCategory.trip => 'Paris trip',
-      EventCategory.call => 'Long call',
-      EventCategory.birthday => 'Sam’s birthday',
-      _ => 'What’s happening?',
+      EventCategory.date => context.l10n.calHintDate,
+      EventCategory.trip => context.l10n.calHintTrip,
+      EventCategory.call => context.l10n.calHintCall,
+      EventCategory.birthday => context.l10n.calHintBirthday,
+      _ => context.l10n.calHintOther,
     };
     final theirs = _isAllDay
         ? null
-        : partnerTimeAt(_moment, ref.watch(partnerProvider).value, ref.watch(partnerNameProvider));
-    final remindText = _remindText(remind, hasTime: !_isAllDay);
-    final remindLower = remindText.replaceFirst('The day', 'the day');
-    final atOnce = _isAllDay ? 'on the day' : 'at the time';
+        : partnerTimeAt(
+            _moment,
+            ref.watch(partnerProvider).value,
+            context.l10n.partnerName(ref.watch(partnerNameProvider)),
+            context.l10n,
+          );
+    final l10n = context.l10n;
+    final remindText = _remindText(l10n, remind, hasTime: !_isAllDay);
+    final remindIn = _remindText(l10n, remind, hasTime: !_isAllDay, inside: true);
+    final atOnce = _isAllDay ? l10n.remindOnDayIn : l10n.remindAtTimeIn;
+    final allDayClock = _allDayClock(l10n);
 
     return DiscardGuard(
       isDirty: () => _dirty,
-      what: 'your changes',
+      what: DiscardWhat.changes,
       child: Scaffold(
         // Always in reach, above the keyboard too; toasts show over it.
         bottomNavigationBar: Padding(
@@ -1427,7 +1448,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
               child: PillButton(
-                label: editing ? 'Save' : 'Add to our calendar',
+                label: editing ? context.l10n.profileSave : context.l10n.calAddOurs,
                 loading: _busy,
                 glow: !dark,
                 onPressed: _add,
@@ -1441,14 +1462,14 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
             children: [
               VioletPageHeader(
                 title: editing
-                    ? 'Edit'
+                    ? context.l10n.commonEdit
                     : _category == EventCategory.date
-                    ? 'Plan a ${mode == PairMode.friends ? 'hangout' : 'date'}'
-                    : 'Add to calendar',
+                    ? context.l10n.calPlanA(mode == PairMode.friends ? 'hangout' : 'date')
+                    : context.l10n.calAdd,
                 actions: [
                   if (editing)
                     IconButton(
-                      tooltip: 'Delete',
+                      tooltip: context.l10n.chatDelete,
                       color: Colors.white,
                       icon: const AppIcon(AppIcons.delete),
                       onPressed: _delete,
@@ -1467,7 +1488,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                       if (i > 0) const SizedBox(width: 8),
                       _ChoicePill(
                         leading: Text(c.emojiFor(mode), style: const TextStyle(fontSize: 15)),
-                        label: c.labelFor(mode),
+                        label: c.labelIn(context.l10n, mode),
                         selected: _category == c,
                         onTap: () {
                           final wasAllDay = _isAllDay;
@@ -1496,20 +1517,22 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                           _choiceRow(
                             icon: AppIcons.calendarToday,
                             tone: SoftTone.pink,
-                            title: _endDate == null ? dayLabel(_date) : rangeLabel(_date, _endDate!),
+                            title: _endDate == null
+                                ? dayLabel(_date, l10n: l10n)
+                                : rangeLabel(_date, _endDate!, l10n: l10n),
                             value: _endDate != null
-                                ? '${daysCovered(_date, _endDate!)} days'
+                                ? context.l10n.commonDays(daysCovered(_date, _endDate!))
                                 : _allDay
-                                ? 'All day'
-                                : _time.format(context),
-                            error: _inPast ? 'This has already passed. Tap to change it.' : null,
+                                ? context.l10n.calAllDay
+                                : timeOfDayText(_time, context.l10n),
+                            error: _inPast ? context.l10n.calPassed : null,
                             onTap: _pickWhen,
                           ),
                           if (theirs != null)
                             Padding(
                               padding: const EdgeInsets.fromLTRB(68, 0, 16, 12),
                               child: Text(
-                                'That’s $theirs. Reminders reach you both at the same moment.',
+                                context.l10n.calTheirsNote(theirs),
                                 style: context.tt.bodySmall?.copyWith(
                                   color: context.cs.primary,
                                   fontWeight: FontWeight.w700,
@@ -1526,7 +1549,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                           Expanded(
                             child: _ChoicePill(
                               leading: const AppIcon(AppIcons.favoriteFilled, size: 17),
-                              label: 'In person',
+                              label: context.l10n.calInPerson,
                               selected: !_virtual,
                               expand: true,
                               onTap: () => setState(() => _virtual = false),
@@ -1536,7 +1559,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                           Expanded(
                             child: _ChoicePill(
                               leading: const AppIcon(AppIcons.videocam, size: 18),
-                              label: 'Online',
+                              label: context.l10n.calOnline,
                               selected: _virtual,
                               expand: true,
                               onTap: () => setState(() => _virtual = true),
@@ -1555,14 +1578,14 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                           _choiceRow(
                             icon: AppIcons.notifications,
                             tone: SoftTone.yellow,
-                            title: 'Remind us',
+                            title: context.l10n.calRemindUs,
                             value: remindText,
                             onTap: () => _pickRemind(presets, remind),
                           ),
                           const _Hairline(),
                           _ToggleRow(
-                            title: 'Ring as an alarm',
-                            subtitle: 'Both phones ring until it’s stopped',
+                            title: context.l10n.calAlarm,
+                            subtitle: context.l10n.calAlarmHint,
                             value: _alarm,
                             onChanged: (v) {
                               setState(() => _alarm = v);
@@ -1577,12 +1600,18 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                       child: Text(
                         [
                           if (_alarm)
-                            'Your phones ring ${remind == 0 ? (_isAllDay ? 'on the day at $_allDayClock' : 'at the time') : '$remindLower${_isAllDay && !_atClock ? ' at $_allDayClock' : ''}'}, even with no internet.'
+                            l10n.calRings(
+                              _isAllDay && (remind == 0 || !_atClock)
+                                  ? l10n.remindWhenAt(remindIn, allDayClock)
+                                  : remindIn,
+                            )
+                          else if (remind == 0)
+                            l10n.calNotified(atOnce)
                           else
-                            'You both get a notification ${remind == 0 ? atOnce : '$remindLower, and again $atOnce'}.',
+                            l10n.calNotifiedTwice(remindIn, atOnce),
                           // An alarm at that very moment opens instead, with its sound.
                           if (!_alarm || remind != 0)
-                            '${_isAllDay ? 'On the day at $_allDayClock' : 'At its time'} it also opens on both your screens, without a sound.',
+                            if (_isAllDay) l10n.calOpensDay(allDayClock) else l10n.calOpensTime,
                         ].join(' '),
                         style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
                       ),
@@ -1596,7 +1625,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                             child: _choiceRow(
                               icon: AppIcons.tune,
                               tone: SoftTone.violet,
-                              title: 'More options',
+                              title: context.l10n.calMore,
                               value: _moreSummary,
                               arrow: AppIcons.expandMore,
                               open: _more,
@@ -1606,17 +1635,17 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                           if (_more) ...[
                             const _Hairline(),
                             _ToggleRow(
-                              title: 'Repeats every year',
-                              subtitle: 'Birthdays, anniversaries',
+                              title: context.l10n.calRepeats,
+                              subtitle: context.l10n.calRepeatsHint,
                               value: _yearly,
                               onChanged: (v) => setState(() => _yearly = v),
                             ),
                             const _Hairline(),
                             _ToggleRow(
-                              title: 'Show as a countdown',
+                              title: context.l10n.calShowCountdown,
                               subtitle: countdownLocked
-                                  ? 'Free plan includes ${FreeLimits.countdowns} countdowns'
-                                  : 'Big on Home and on the countdown widget',
+                                  ? context.l10n.calCountdownFree(FreeLimits.countdowns)
+                                  : context.l10n.calCountdownHint,
                               value: _countdown,
                               onChanged: (v) {
                                 if (v && countdownLocked) {
@@ -1637,7 +1666,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                         controller: _note,
                         maxLength: Countdown.maxNote,
                         icon: AppIcons.notes,
-                        hint: 'Notes (optional)',
+                        hint: context.l10n.calNotesHint,
                         multiline: true,
                         onChanged: () => setState(() {}),
                       ),
@@ -1837,7 +1866,7 @@ class _FieldCard extends StatelessWidget {
           suffixIcon: Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Text(
-              '${controller.text.length}/$maxLength',
+              '${context.l10n.digits(controller.text.length)}/${context.l10n.digits(maxLength)}',
               style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
             ),
           ),
@@ -1913,9 +1942,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
     final last = widget.daysOnly ? DateTime(at.year, at.month, at.day - 1) : eventDay;
     final today = DateTime(now.year, now.month, now.day);
     if (last.isBefore(today)) {
-      setState(
-        () => _pickError = widget.daysOnly ? 'It’s too close: you’ll both be reminded on the day' : 'This has passed',
-      );
+      setState(() => _pickError = widget.daysOnly ? context.l10n.remindTooClose : context.l10n.remindPassed);
       return;
     }
     final initial = widget.daysOnly
@@ -1928,23 +1955,23 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
       initialDate: initial.isBefore(today)
           ? today
           : (initial.isAfter(last) ? last : DateTime(initial.year, initial.month, initial.day)),
-      helpText: 'Remind us on',
+      helpText: context.l10n.remindHelpOn,
     );
     if (day == null || !mounted) return;
     final time = await showTimePicker(
       context: context,
       initialTime: TimeOfDay.fromDateTime(initial),
-      helpText: 'Remind us at',
+      helpText: context.l10n.remindHelpAt,
     );
     if (time == null || !mounted) return;
     final when = DateTime(day.year, day.month, day.day, time.hour, time.minute);
     final minutes = at.difference(when).inMinutes;
     final error = switch (minutes) {
-      < 0 => 'Pick a time before the event',
-      > Countdown.maxRemindMinutes => 'Pick something up to 60 days before',
-      _ when !when.isAfter(now) => 'That time has already passed',
+      < 0 => context.l10n.remindErrBefore,
+      > Countdown.maxRemindMinutes => context.l10n.remindErrMax,
+      _ when !when.isAfter(now) => context.l10n.remindErrPassed,
       // Whole days go in the morning instead: midnight can't be told apart.
-      _ when widget.daysOnly && minutes % Countdown.minutesPerDay == 0 => 'Pick a time after midnight',
+      _ when widget.daysOnly && minutes % Countdown.minutesPerDay == 0 => context.l10n.remindErrMidnight,
       _ => null,
     };
     if (error != null) {
@@ -1955,7 +1982,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
   }
 
   int? get _minutes {
-    final n = int.tryParse(_amount.text.trim());
+    final n = context.l10n.parseDigits(_amount.text.trim());
     if (n == null || n <= 0) return null;
     final m = n * _units[_unit]!;
     return m > Countdown.maxRemindMinutes ? null : m;
@@ -1976,10 +2003,8 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
             SoftSheetHeader(
               icon: const AppIcon(AppIcons.tune),
               tone: SoftTone.yellow,
-              title: 'Remind us before',
-              subtitle: widget.daysOnly
-                  ? 'How many days before should we both get a nudge?'
-                  : 'How long before should we both get a nudge?',
+              title: context.l10n.remindTitle,
+              subtitle: widget.daysOnly ? context.l10n.remindAskDays : context.l10n.remindAskLong,
               centered: true,
             ),
             const SizedBox(height: 20),
@@ -1989,7 +2014,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
               keyboardType: TextInputType.number,
               textAlign: TextAlign.center,
               style: context.tt.headlineSmall?.copyWith(fontSize: 26),
-              decoration: softFieldDecoration(context, hint: 'How long before'),
+              decoration: softFieldDecoration(context, hint: context.l10n.remindLongHint),
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 14),
@@ -1999,7 +2024,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
                   if (i > 0) const SizedBox(width: 8),
                   Expanded(
                     child: _ChoicePill(
-                      label: u,
+                      label: context.l10n.remindUnit(u),
                       selected: _unit == u,
                       expand: true,
                       onTap: () => setState(() => _unit = u),
@@ -2012,7 +2037,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: Text(
-                  'Pick something up to 60 days',
+                  context.l10n.remindMax,
                   textAlign: TextAlign.center,
                   style: context.tt.bodySmall?.copyWith(color: context.cs.error, fontWeight: FontWeight.w700),
                 ),
@@ -2022,7 +2047,7 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
               onPressed: _pickMoment,
               icon: const AppIcon(AppIcons.eventFilled, size: 20),
               label: Text(
-                widget.daysOnly ? 'Or pick a day & time' : 'Or pick a date & time',
+                widget.daysOnly ? context.l10n.remindOrDay : context.l10n.remindOrDate,
                 style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
@@ -2034,14 +2059,17 @@ class _CustomRemindDialogState extends State<_CustomRemindDialog> {
               ),
             const SizedBox(height: 14),
             PillButton(
-              label: 'Set',
+              label: context.l10n.commonSet,
               height: 52,
               onPressed: minutes == null ? null : () => Navigator.pop(context, (minutes: minutes, clock: false)),
             ),
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: Text('Cancel', style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+              child: Text(
+                context.l10n.commonCancel,
+                style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),

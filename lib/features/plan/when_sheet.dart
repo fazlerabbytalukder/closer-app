@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// When something happens: at a time, all day, or over several days (with an end).
@@ -29,14 +30,15 @@ TimeOfDay timeStillToCome(DateTime day, DateTime now, TimeOfDay time) {
 }
 
 /// "Tuesday 29 December", with the year when it isn't this one.
-String dayLabel(DateTime d, {DateTime? now}) =>
-    DateFormat(d.year == (now ?? DateTime.now()).year ? 'EEEE d MMMM' : 'EEE d MMMM yyyy').format(d);
+String dayLabel(DateTime d, {DateTime? now, AppLocalizations? l10n}) =>
+    (l10n ?? englishL10n).date(d.year == (now ?? DateTime.now()).year ? 'EEEE d MMMM' : 'EEE d MMMM yyyy').format(d);
 
 /// "29 Dec – 31 Dec", with the year when they don't end this one.
-String rangeLabel(DateTime from, DateTime to, {DateTime? now}) {
+String rangeLabel(DateTime from, DateTime to, {DateTime? now, AppLocalizations? l10n}) {
+  final words = l10n ?? englishL10n;
   final thisYear = to.year == (now ?? DateTime.now()).year;
-  return '${DateFormat(from.year == to.year ? 'd MMM' : 'd MMM yyyy').format(from)} – '
-      '${DateFormat(thisYear ? 'd MMM' : 'd MMM yyyy').format(to)}';
+  return '${words.date(from.year == to.year ? 'd MMM' : 'd MMM yyyy').format(from)} – '
+      '${words.date(thisYear ? 'd MMM' : 'd MMM yyyy').format(to)}';
 }
 
 /// How many days it covers, both ends included.
@@ -58,13 +60,15 @@ double _roomFor(BuildContext context) {
 }
 
 enum _Kind {
-  time('At a time'),
-  day('All day'),
-  days('Several days');
+  time,
+  day,
+  days;
 
-  _Kind(this.label);
-
-  final String label;
+  String labelIn(AppLocalizations l10n) => switch (this) {
+    time => l10n.whenTime,
+    day => l10n.calAllDay,
+    days => l10n.whenDays,
+  };
 }
 
 class _WhenSheet extends StatefulWidget {
@@ -123,16 +127,17 @@ class _WhenSheetState extends State<_WhenSheet> {
     final above = [
       SoftSheetHeader(
         icon: const AppIcon(AppIcons.calendarToday),
-        title: 'When is it?',
+        title: context.l10n.whenTitle,
         subtitle: switch (_kind) {
-          _Kind.time => '${dayLabel(_date)}, ${_time.format(context)}',
-          _Kind.day => '${dayLabel(_date)}, all day',
-          _Kind.days => '${rangeLabel(_date, _end)}, ${_dayCount(_date, _end)}',
+          _Kind.time => '${dayLabel(_date, l10n: context.l10n)}, ${timeOfDayText(_time, context.l10n)}',
+          _Kind.day => '${dayLabel(_date, l10n: context.l10n)}, ${context.l10n.calAllDayIn}',
+          _Kind.days =>
+            '${rangeLabel(_date, _end, l10n: context.l10n)}, ${context.l10n.commonDays(daysCovered(_date, _end))}',
         },
       ),
       const SizedBox(height: 10),
       _Choices(
-        labels: [for (final k in _Kind.values) k.label],
+        labels: [for (final k in _Kind.values) k.labelIn(context.l10n)],
         selected: _kind.index,
         onSelect: (i) => setState(() {
           final kind = _Kind.values[i];
@@ -144,7 +149,10 @@ class _WhenSheetState extends State<_WhenSheet> {
       if (days) ...[
         const SizedBox(height: 8),
         _Choices(
-          labels: ['From ${DateFormat('d MMM').format(_date)}', 'Until ${DateFormat('d MMM').format(_end)}'],
+          labels: [
+            context.l10n.whenFrom(context.l10n.date('d MMM').format(_date)),
+            context.l10n.whenUntil(context.l10n.date('d MMM').format(_end)),
+          ],
           selected: end ? 1 : 0,
           onSelect: (i) => setState(() => _pickingEnd = i == 1),
         ),
@@ -210,7 +218,7 @@ class _WhenSheetState extends State<_WhenSheet> {
                   ),
                 const SizedBox(height: 10),
                 PillButton(
-                  label: 'Done',
+                  label: context.l10n.commonDone,
                   height: 52,
                   onPressed: () => Navigator.pop(context, (
                     date: _date,
@@ -226,11 +234,6 @@ class _WhenSheetState extends State<_WhenSheet> {
       ),
     );
   }
-}
-
-String _dayCount(DateTime from, DateTime to) {
-  final n = daysCovered(from, to);
-  return '$n day${n == 1 ? '' : 's'}';
 }
 
 class _Card extends StatelessWidget {
@@ -413,21 +416,21 @@ class _TimeWheelsState extends State<TimeWheels> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   _wheel(
-                    name: 'Hour',
+                    name: context.l10n.whenHour,
                     controller: _hours,
                     count: _h24 ? 24 : 12,
                     value: t.hour % (_h24 ? 24 : 12),
-                    text: (i) => _h24 ? '$i'.padLeft(2, '0') : '${i == 0 ? 12 : i}',
+                    text: (i) => _h24 ? context.l10n.twoDigits(i) : context.l10n.digits(i == 0 ? 12 : i),
                     onChanged: _hourChanged,
                     extent: extent,
                   ),
                   Text(':', style: context.tt.titleLarge?.copyWith(color: context.cs.primary)),
                   _wheel(
-                    name: 'Minute',
+                    name: context.l10n.whenMinute,
                     controller: _minutes,
                     count: 60,
                     value: t.minute,
-                    text: (i) => '$i'.padLeft(2, '0'),
+                    text: (i) => context.l10n.twoDigits(i),
                     onChanged: (i) => widget.onChanged(widget.time.replacing(minute: i)),
                     extent: extent,
                   ),

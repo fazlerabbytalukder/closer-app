@@ -1,5 +1,6 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/content.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -23,11 +24,15 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
   final _status = TextEditingController();
   (String, String)? _mood;
 
+  bool _filled = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_filled) return;
+    _filled = true;
     final me = ref.read(meProvider).value;
-    _status.text = me?.status?.text ?? '';
+    _status.text = context.l10n.content(me?.status?.text ?? '');
     if (me?.mood != null) _mood = (me!.mood!.emoji, me.mood!.label);
   }
 
@@ -39,14 +44,18 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
 
   Future<void> _save() async {
     final b = ref.read(backendProvider);
+    // A ready-made one is saved in English, so each of you reads it in your
+    // own language.
+    final typed = _status.text.trim();
+    final status = statusPresets.firstWhere((s) => context.l10n.content(s) == typed, orElse: () => typed);
     final ok = await runAction(context, () async {
       final m = _mood;
       if (m != null) await b.updateMood(Mood(emoji: m.$1, label: m.$2, updatedAt: DateTime.now()));
-      await b.updateStatus(StatusText(text: _status.text.trim(), updatedAt: DateTime.now()));
+      await b.updateStatus(StatusText(text: status, updatedAt: DateTime.now()));
     });
     if (ok && mounted) {
       hapticSoft();
-      showToast(context, '${ref.read(partnerNameProvider)} can see it now');
+      showToast(context, context.l10n.mdSee(context.l10n.partnerName(ref.read(partnerNameProvider))));
       context.pop();
     }
   }
@@ -54,7 +63,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
   @override
   Widget build(BuildContext context) {
     final partner = ref.watch(partnerProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final dark = Theme.of(context).brightness == Brightness.dark;
     final partnerMood = partner?.mood;
     return Scaffold(
@@ -63,13 +72,13 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
           padding: const EdgeInsets.only(bottom: Space.xl),
           children: [
             VioletPageHeader(
-              title: 'Mood & status',
+              title: context.l10n.mdTitle,
               child: partnerMood == null
                   ? null
                   : _PartnerMoodCard(
                       emoji: partnerMood.emoji,
-                      title: '$name’s mood: ${partnerMood.label}',
-                      status: partner!.status?.text ?? '',
+                      title: context.l10n.mdTheirs(name, context.l10n.mood(partnerMood.label)),
+                      status: context.l10n.content(partner!.status?.text ?? ''),
                     ),
             ),
             Padding(
@@ -77,7 +86,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const PageSectionTitle('How are you feeling?'),
+                  PageSectionTitle(context.l10n.mdHow),
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
@@ -97,26 +106,26 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                         for (final m in moodOptions)
                           _MoodTile(
                             emoji: m.$1,
-                            label: m.$2,
+                            label: context.l10n.mood(m.$2),
                             selected: _mood == m,
                             onTap: () => setState(() => _mood = m),
                           ),
                       ],
                     ),
                   ),
-                  const PageSectionTitle('Status'),
+                  PageSectionTitle(context.l10n.mdStatus),
                   TextField(
                     controller: _status,
                     maxLength: 40,
                     decoration: softFieldDecoration(
                       context,
-                      hint: 'What are you up to?',
+                      hint: context.l10n.mdUpTo,
                       max: 40,
                       length: _status.text.length,
                       clear: _status.text.isEmpty
                           ? null
                           : IconButton(
-                              tooltip: 'Clear',
+                              tooltip: context.l10n.commonClear,
                               icon: const AppIcon(AppIcons.close),
                               onPressed: () => setState(_status.clear),
                             ),
@@ -128,7 +137,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                     spacing: 8,
                     runSpacing: 10,
                     children: [
-                      for (final s in statusPresets)
+                      for (final s in statusPresets.map(context.l10n.content))
                         _StatusChip(
                           label: s,
                           selected: _status.text == s,
@@ -137,7 +146,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                     ],
                   ),
                   const SizedBox(height: 28),
-                  PillButton(label: 'Share with $name', onPressed: _save),
+                  PillButton(label: context.l10n.mdShare(name), onPressed: _save),
                 ],
               ),
             ),
@@ -251,7 +260,14 @@ class _MoodTile extends StatelessWidget {
                 child: Text(emoji, style: const TextStyle(fontSize: 30)),
               ),
               const SizedBox(height: 4),
-              Text(label, style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
+              // One line: a long word in some languages gets smaller instead.
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w700)),
+                ),
+              ),
             ],
           ),
         ),

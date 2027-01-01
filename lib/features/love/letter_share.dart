@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -40,6 +41,7 @@ class _LetterShareState extends ConsumerState<_LetterShare> {
 
   Future<void> _share() async {
     final post = ref.read(pairModeProvider).post;
+    final l10n = context.l10n;
     setState(() => _busy = true);
     final done = await runAction(context, () async {
       // A very long letter is drawn less sharp: phones can't make a picture
@@ -47,13 +49,7 @@ class _LetterShareState extends ConsumerState<_LetterShare> {
       final height = _picture.currentContext!.size!.height;
       final path = await captureToFile(_picture, pixelRatio: math.min(2.5, 4096 / height));
       await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(path)],
-          text:
-              'A letter that waited for its day $post\n'
-              'Duosy is an app for couples and best friends: write a letter now, and it opens on the day you choose. '
-              'Try it with your person: ${AppConfig.siteUrl}',
-        ),
+        ShareParams(files: [XFile(path)], text: l10n.letterShareText(post, AppConfig.siteUrl)),
       );
     });
     if (!mounted) return;
@@ -71,10 +67,10 @@ class _LetterShareState extends ConsumerState<_LetterShare> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Share this letter', textAlign: TextAlign.center, style: context.tt.titleMedium),
+          Text(context.l10n.letterShare, textAlign: TextAlign.center, style: context.tt.titleMedium),
           const SizedBox(height: 4),
           Text(
-            'This is the picture people will see',
+            context.l10n.letterSharePicture,
             textAlign: TextAlign.center,
             style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
           ),
@@ -107,7 +103,7 @@ class _LetterShareState extends ConsumerState<_LetterShare> {
           ),
           const SizedBox(height: 14),
           PillButton(
-            label: 'Share',
+            label: context.l10n.commonShare,
             icon: AppIcons.iosShare,
             loading: _busy,
             onPressed: ready ? () => unawaited(_share()) : null,

@@ -219,7 +219,7 @@ final class Alarms {
         int minutes = AlarmRules.usual(AlarmRules.maxMinutes(now, a.until()));
         if (minutes > 0) {
             b.addAction(new Notification.Action.Builder(
-                    null, "Ring again in " + AlarmRules.length(minutes),
+                    null, Words.of("Ring again in %s", AlarmRules.length(minutes)),
                     action(context, MomentReceiver.ALARM_LATER, a, minutes)).build());
         }
         Notification n = b.build();
@@ -240,8 +240,8 @@ final class Alarms {
         }
         AlarmStore.Alarm a = putOff.get(0);
         nm.notify(LATER_ID, builder(context, CHANNEL_LATER, a)
-                .setContentText("Rings again at " + AlarmRules.clockFrom(
-                        System.currentTimeMillis(), a.at(), DateFormat.is24HourFormat(context)))
+                .setContentText(Words.of("Rings again at %s", AlarmRules.clockFrom(
+                        System.currentTimeMillis(), a.at(), DateFormat.is24HourFormat(context))))
                 .setContentIntent(openApp(context))
                 .setOnlyAlertOnce(true)
                 .build());
@@ -261,7 +261,7 @@ final class Alarms {
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(
-                        null, "Turn off", action(context, MomentReceiver.ALARM_STOP, a, 0)).build());
+                        null, Words.of("Turn off"), action(context, MomentReceiver.ALARM_STOP, a, 0)).build());
     }
 
     private static PendingIntent action(Context context, String action, AlarmStore.Alarm a, int minutes) {
@@ -278,11 +278,11 @@ final class Alarms {
     private static void createChannels(Context context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
         NotificationChannel top = new NotificationChannel(
-                CHANNEL, "Calendar alarms", NotificationManager.IMPORTANCE_HIGH);
-        top.setDescription("Reminders you set to ring as an alarm");
+                CHANNEL, Words.of("Calendar alarms"), NotificationManager.IMPORTANCE_HIGH);
+        top.setDescription(Words.of("Reminders you set to ring as an alarm"));
         NotificationChannel screen = new NotificationChannel(
-                CHANNEL_SCREEN, "Calendar alarms, full screen", NotificationManager.IMPORTANCE_DEFAULT);
-        screen.setDescription("The sound while the alarm is open on your screen");
+                CHANNEL_SCREEN, Words.of("Calendar alarms, full screen"), NotificationManager.IMPORTANCE_DEFAULT);
+        screen.setDescription(Words.of("The sound while the alarm is open on your screen"));
         NotificationManager nm = context.getSystemService(NotificationManager.class);
         for (NotificationChannel c : new NotificationChannel[] {top, screen}) {
             c.setSound(SOUND, AUDIO);
@@ -292,8 +292,8 @@ final class Alarms {
             nm.createNotificationChannel(c);
         }
         NotificationChannel later = new NotificationChannel(
-                CHANNEL_LATER, "Calendar alarms ringing again", NotificationManager.IMPORTANCE_LOW);
-        later.setDescription("While you’ve put an alarm off for a few minutes");
+                CHANNEL_LATER, Words.of("Calendar alarms ringing again"), NotificationManager.IMPORTANCE_LOW);
+        later.setDescription(Words.of("While you’ve put an alarm off for a few minutes"));
         nm.createNotificationChannel(later);
     }
 }

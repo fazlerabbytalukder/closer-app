@@ -32,13 +32,14 @@ import {downloadUrl} from "./thumbnails";
 import {unpairInternal} from "./pairing";
 import {UNSENT_PREVIEW} from "./chat";
 import {cleanMissing} from "./emoji";
+import {cleanLanguage} from "./language";
 import {isDemoLogin} from "./demo";
 
 const MAX_TOKENS = 10;
 const EXPORT_TTL_MS = 7 * 86_400_000;
 
 /** Adds (or with `remove: true` removes) a device token for the caller. */
-export const registerFcmToken = onCall<{token?: string; remove?: boolean; timezone?: string; missingEmoji?: string}>(
+export const registerFcmToken = onCall<{token?: string; remove?: boolean; timezone?: string; missingEmoji?: string; language?: string}>(
   CALLABLE_OPTS,
   async (req) => {
     const uid = requireAuth(req);
@@ -56,6 +57,10 @@ export const registerFcmToken = onCall<{token?: string; remove?: boolean; timezo
         // The emoji this phone draws as a box: notifications to it swap them.
         ...(!req.data?.remove && typeof req.data?.missingEmoji === "string" ?
           {missingEmoji: cleanMissing(req.data.missingEmoji)} :
+          {}),
+        // Notifications to it are in the app's language.
+        ...(!req.data?.remove && typeof req.data?.language === "string" ?
+          {language: cleanLanguage(req.data.language)} :
           {}),
       }, {merge: true});
     });

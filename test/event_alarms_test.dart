@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:closer_app/core/services/event_popups.dart';
@@ -124,10 +125,10 @@ void main() {
     test('a yearly one is listed for today and for next year', () {
       final birthday = event(date: DateTime(2020, 12, 7, 11, 30), yearly: true);
       final plan = EventAlarms.plan([birthday], now);
-      expect([for (final a in plan) (a.at, a.begins)], [
-        (DateTime(2027, 12, 7, 11), DateTime(2027, 12, 7, 11, 30)),
-        (null, DateTime(2026, 12, 7, 11, 30)),
-      ]);
+      expect(
+        [for (final a in plan) (a.at, a.begins)],
+        [(DateTime(2027, 12, 7, 11), DateTime(2027, 12, 7, 11, 30)), (null, DateTime(2026, 12, 7, 11, 30))],
+      );
     });
   });
 
@@ -157,11 +158,11 @@ void main() {
   });
 
   test('a reminder picked as a date and time reads naturally', () {
-    expect(Countdown.describeRemind(27 * 60), '1 day 3 hours before');
-    expect(Countdown.describeRemind(90), '1 hour 30 minutes before');
-    expect(Countdown.describeRemind(15), '15 minutes before');
-    expect(Countdown.describeRemind(120), '2 hours before');
-    expect(Countdown.describeRemind(2 * Countdown.minutesPerDay), '2 days before');
+    expect(englishL10n.remindText(27 * 60), '1 day 3 hours before');
+    expect(englishL10n.remindText(90), '1 hour 30 minutes before');
+    expect(englishL10n.remindText(15), '15 minutes before');
+    expect(englishL10n.remindText(120), '2 hours before');
+    expect(englishL10n.remindText(2 * Countdown.minutesPerDay), '2 days before');
   });
 
   test('the alarm setting is saved with the event', () {

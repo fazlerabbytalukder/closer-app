@@ -1,6 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -67,20 +68,22 @@ class ShrineScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final title = ref.watch(pairModeProvider) == PairMode.friends ? 'Friendship shrine' : 'Love shrine';
+    final title = ref.watch(pairModeProvider) == PairMode.friends
+        ? context.l10n.shrineFriends
+        : context.l10n.shrineLove;
     // Both loaded first: an edit made before the shrine shows would start
     // from an empty one.
     if (!ref.watch(itemsProvider).hasValue || !ref.watch(shrinesProvider).hasValue) {
       return SkeletonScaffold(title: title);
     }
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     return DefaultTabController(
       length: 2,
       child: Scaffold(
         body: Column(
           children: [
             PlainPageHeader(title: title, titleSize: 22),
-            _ShrineTabs(labels: ['From $name', 'For $name']),
+            _ShrineTabs(labels: [context.l10n.commonFrom(name), context.l10n.shFor(name)]),
             const Expanded(child: TabBarView(children: [_PartnerShrine(), _MyShrine()])),
           ],
         ),
@@ -165,12 +168,12 @@ class _PartnerShrine extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final partner = ref.watch(partnerUidProvider);
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final shrine = partner == null ? null : ref.watch(shrinesProvider).value?[partner];
     if (shrine == null || shrine.isEmpty) return _NotBuiltYet(name: name);
     return _ShrineView(
       shrine: shrine,
-      heading: shrine.title.isEmpty ? 'Made for you by $name' : shrine.title,
+      heading: shrine.title.isEmpty ? context.l10n.shMade(name) : shrine.title,
       editable: false,
     );
   }
@@ -182,10 +185,12 @@ class _MyShrine extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     if (me == null) return const SizedBox.shrink();
     final shrine = ref.watch(shrinesProvider).value?[me] ?? Shrine(ownerUid: me);
-    final heading = ref.watch(pairModeProvider) == PairMode.friends ? 'For $name, my bestie' : 'For $name, with love';
+    final heading = ref.watch(pairModeProvider) == PairMode.friends
+        ? context.l10n.shBestie(name)
+        : context.l10n.shWithLove(name);
     return _ShrineView(shrine: shrine, heading: shrine.title.isEmpty ? heading : shrine.title, editable: true);
   }
 }
@@ -209,13 +214,13 @@ class _NotBuiltYet extends StatelessWidget {
             const _HeroCircle(child: Text('🕯️', style: TextStyle(fontSize: 54, height: 1))),
             const SizedBox(height: 18),
             Text(
-              '$name hasn’t built your shrine yet',
+              context.l10n.shNotBuilt(name),
               textAlign: TextAlign.center,
               style: context.tt.headlineSmall?.copyWith(fontSize: 22, color: theme.ink),
             ),
             const SizedBox(height: 6),
             Text(
-              'Build one for them first. Maybe they’ll take the hint 😉',
+              context.l10n.shBuildHint,
               textAlign: TextAlign.center,
               style: context.tt.bodyMedium?.copyWith(color: Brand.grey700),
             ),
@@ -223,7 +228,7 @@ class _NotBuiltYet extends StatelessWidget {
         ),
         const SizedBox(height: 18),
         PillButton(
-          label: 'Build theirs',
+          label: context.l10n.shBuild,
           icon: AppIcons.favoriteFilled,
           onPressed: () => DefaultTabController.of(context).animateTo(1),
         ),
@@ -442,10 +447,10 @@ class _ShrineView extends ConsumerWidget {
   Future<void> _addFavorite(BuildContext context, WidgetRef ref) async {
     final label = await showSoftSheet<String>(
       context,
-      header: const SoftSheetHeader(
-        icon: AppIcon(AppIcons.favorite),
-        title: 'A favourite thing',
-        subtitle: 'What is it about them?',
+      header: SoftSheetHeader(
+        icon: const AppIcon(AppIcons.favorite),
+        title: context.l10n.shFavTitle,
+        subtitle: context.l10n.shFavSub,
       ),
       children: [
         Builder(
@@ -463,7 +468,7 @@ class _ShrineView extends ConsumerWidget {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                       child: Text(
-                        'Favourite ${l.toLowerCase()}',
+                        ctx.l10n.shFav(ctx.l10n.inside(ctx.l10n.content(l))),
                         style: ctx.tt.labelMedium?.copyWith(color: ctx.cs.primary),
                       ),
                     ),
@@ -475,13 +480,17 @@ class _ShrineView extends ConsumerWidget {
       ],
     );
     if (label == null || !context.mounted) return;
-    final value = await _askText(context, title: 'Their favourite ${label.toLowerCase()}', hint: 'Write it here');
+    final value = await _askText(
+      context,
+      title: context.l10n.shTheirFav(context.l10n.inside(context.l10n.content(label))),
+      hint: context.l10n.shWriteHere,
+    );
     if (value == null || value.isEmpty || !context.mounted) return;
     await _save(context, ref, (s) => s.copyWith(favorites: [...s.favorites, ShrineFavorite(label, value)]));
   }
 
   Future<void> _addMessage(BuildContext context, WidgetRef ref) async {
-    final m = await _askText(context, title: 'A message for them', hint: 'Something from the heart');
+    final m = await _askText(context, title: context.l10n.shMessage, hint: context.l10n.shHeart);
     if (m != null && m.isNotEmpty && context.mounted) {
       await _save(context, ref, (s) => s.copyWith(messages: [...s.messages, m]));
     }
@@ -497,7 +506,7 @@ class _ShrineView extends ConsumerWidget {
   Future<void> _rename(BuildContext context, WidgetRef ref) async {
     final t = await _askText(
       context,
-      title: 'Name your shrine',
+      title: context.l10n.shName,
       initial: shrine.title,
       hint: heading,
       max: Shrine.maxTitle,
@@ -525,9 +534,9 @@ class _ShrineView extends ConsumerWidget {
                 ? () async {
                     final ok = await confirm(
                       context,
-                      title: 'Remove this photo?',
-                      body: 'It leaves the shrine.',
-                      ok: 'Remove',
+                      title: context.l10n.shRemovePhoto,
+                      body: context.l10n.shLeaves,
+                      ok: context.l10n.commonRemove,
                     );
                     if (ok && context.mounted) {
                       await _save(context, ref, (s) => s.copyWith(photos: [...s.photos]..remove(p)));
@@ -589,10 +598,13 @@ class _ShrineView extends ConsumerWidget {
           _EditSection(
             icon: AppIcons.image,
             tone: SoftTone.pink,
-            title: 'Photos',
+            title: context.l10n.commonPhotos,
             subtitle: shrine.photos.isEmpty
-                ? 'Add up to ${Shrine.maxPhotos} photos of them'
-                : '${shrine.photos.length} of ${Shrine.maxPhotos} photos',
+                ? context.l10n.shAddUpTo(context.l10n.digits(Shrine.maxPhotos))
+                : context.l10n.shPhotosOf(
+                    context.l10n.digits(shrine.photos.length),
+                    context.l10n.digits(Shrine.maxPhotos),
+                  ),
             onAdd: shrine.photos.length >= Shrine.maxPhotos ? null : () => _addPhoto(context, ref),
             children: [
               if (shrine.photos.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: photoGrid),
@@ -601,42 +613,42 @@ class _ShrineView extends ConsumerWidget {
           _EditSection(
             icon: AppIcons.favorite,
             tone: SoftTone.violet,
-            title: 'Favourite things',
-            subtitle: 'Their favourite song, food, place…',
+            title: context.l10n.shFavs,
+            subtitle: context.l10n.shFavsBody,
             onAdd: shrine.favorites.length >= Shrine.maxFavorites ? null : () => _addFavorite(context, ref),
             children: favorites,
           ),
           _EditSection(
             icon: AppIcons.chatBubble,
             tone: SoftTone.mint,
-            title: 'Messages',
-            subtitle: 'Leave little messages to read anytime',
+            title: context.l10n.shMessages,
+            subtitle: context.l10n.shMessagesBody,
             onAdd: shrine.messages.length >= Shrine.maxMessages ? null : () => _addMessage(context, ref),
             children: messages,
           ),
           _EditSection(
             icon: AppIcons.place,
             tone: SoftTone.yellow,
-            title: 'Shared memories',
-            subtitle: 'Pin favourite memories you sent each other',
+            title: context.l10n.shMemories,
+            subtitle: context.l10n.shMemoriesBody,
             onAdd: shrine.pinnedItemIds.length >= Shrine.maxPinned ? null : () => _addMemory(context, ref),
             children: [if (pinned.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 12), child: memories)],
           ),
           const SizedBox(height: 10),
           Text(
-            'Long-press anything to remove it. Your person sees this shrine in their “From you” tab.',
+            context.l10n.shLongPress,
             textAlign: TextAlign.center,
             style: context.tt.bodySmall?.copyWith(color: _muted(context)),
           ),
         ] else ...[
-          const _SectionTitle('Photos'),
-          if (shrine.photos.isEmpty) const _EmptySlot(icon: AppIcons.image, text: 'No photos yet') else photoGrid,
-          const _SectionTitle('Favourite things'),
-          if (favorites.isEmpty) const _EmptySlot(icon: AppIcons.favorite, text: 'Nothing here yet') else ...favorites,
-          const _SectionTitle('Messages'),
-          if (messages.isEmpty) const _EmptySlot(icon: AppIcons.chatBubble, text: 'No messages yet') else ...messages,
-          const _SectionTitle('Shared memories'),
-          if (pinned.isEmpty) const _EmptySlot(icon: AppIcons.place, text: 'No memories pinned yet') else memories,
+          _SectionTitle(context.l10n.commonPhotos),
+          if (shrine.photos.isEmpty) _EmptySlot(icon: AppIcons.image, text: context.l10n.shNoPhotos) else photoGrid,
+          _SectionTitle(context.l10n.shFavs),
+          if (favorites.isEmpty) _EmptySlot(icon: AppIcons.favorite, text: context.l10n.wishNothing) else ...favorites,
+          _SectionTitle(context.l10n.shMessages),
+          if (messages.isEmpty) _EmptySlot(icon: AppIcons.chatBubble, text: context.l10n.shNoMessages) else ...messages,
+          _SectionTitle(context.l10n.shMemories),
+          if (pinned.isEmpty) _EmptySlot(icon: AppIcons.place, text: context.l10n.shNoPinned) else memories,
         ],
       ],
     );
@@ -659,7 +671,7 @@ class _ShrineView extends ConsumerWidget {
               children: [
                 const _GradientHeart(size: 38),
                 const SizedBox(height: 8),
-                Text('Add a photo', style: context.tt.labelMedium?.copyWith(fontSize: 13, color: Brand.ink)),
+                Text(context.l10n.photoAdd, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: Brand.ink)),
               ],
             )
           : const _GradientHeart(size: 52),
@@ -682,7 +694,7 @@ class _ShrineView extends ConsumerWidget {
             Flexible(child: title),
             const SizedBox(width: 8),
             Tooltip(
-              message: 'Rename',
+              message: context.l10n.commonRename,
               child: Material(
                 color: Colors.white.withValues(alpha: 0.7),
                 shape: const CircleBorder(),
@@ -758,11 +770,11 @@ Future<String?> _askText(
               ),
             ),
             const SizedBox(height: 16),
-            PillButton(label: 'Save', height: 52, onPressed: () => Navigator.pop(ctx, ctrl.text.trim())),
+            PillButton(label: context.l10n.chatSave, height: 52, onPressed: () => Navigator.pop(ctx, ctrl.text.trim())),
             const SizedBox(height: 4),
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancel', style: ctx.tt.labelLarge),
+              child: Text(context.l10n.commonCancel, style: ctx.tt.labelLarge),
             ),
           ],
         ),
@@ -802,7 +814,7 @@ class _ThemeDot extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '$name theme',
+      label: context.l10n.shTheme(name),
       child: GestureDetector(
         onTap: onTap,
         child: AnimatedContainer(
@@ -930,7 +942,7 @@ class _FavoriteRow extends StatelessWidget {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        favorite.label,
+                        context.l10n.content(favorite.label),
                         style: context.tt.labelSmall?.copyWith(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -1064,7 +1076,7 @@ class _EditSection extends StatelessWidget {
                 if (onAdd != null) ...[
                   const SizedBox(width: 10),
                   Tooltip(
-                    message: 'Add',
+                    message: context.l10n.commonAdd,
                     child: Material(
                       color: _addPink,
                       shape: const CircleBorder(),
@@ -1107,18 +1119,18 @@ class _MemoryPicker extends ConsumerWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: SoftSheetHeader(
-                icon: AppIcon(AppIcons.place),
+                icon: const AppIcon(AppIcons.place),
                 tone: SoftTone.yellow,
-                title: 'Pin a memory',
-                subtitle: 'Pick one you sent each other',
+                title: context.l10n.shPin,
+                subtitle: context.l10n.shPinBody,
               ),
             ),
             Flexible(
               child: items.isEmpty
-                  ? const EmptyState(emoji: '📸', title: 'No memories yet')
+                  ? EmptyState(emoji: '📸', title: context.l10n.shNoMemories)
                   : GridView.builder(
                       shrinkWrap: true,
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),

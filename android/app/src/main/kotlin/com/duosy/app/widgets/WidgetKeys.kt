@@ -37,6 +37,9 @@ object WidgetKeys {
     const val PLANT_STAGE = "plant_stage"
     const val PLANT_HEALTH = "plant_health"
 
+    /** The app's language ("en", "bn", "es"…); see WidgetLanguage.kt. */
+    const val LANGUAGE = "language"
+
     const val LAST_MET_AT = "last_met_at"
     const val ALWAYS_PHOTO_PATH = "always_photo_path"
     const val ALWAYS_MESSAGE = "always_message"

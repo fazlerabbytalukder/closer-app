@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/core/ui/components.dart';
@@ -318,7 +319,7 @@ class WidgetBadge extends StatelessWidget {
   );
 }
 
-final _sinceValue = RegExp(r'\d+ (h ago|days?)');
+final _sinceValue = RegExp(r'[\d০-৯]+ (h ago|days?|ঘণ্টা আগে|দিন)');
 
 /// "Saw each other 3 h ago" with the time in [strong] and the rest in [soft];
 /// all [strong] when there's no time in it.
@@ -498,7 +499,7 @@ class PhotoWidgetPreview extends ConsumerWidget {
     final p = paletteFor(themeId, WidgetTile.photo);
     final me = ref.watch(authUidProvider).value;
     final pair = ref.watch(pairProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final latest = me == null ? null : pair?.latestItemByUser[pair.partnerOf(me)];
     final image = ref.watch(imageUrlProvider(latest?.thumbPath)).value;
     final friends = ref.watch(pairModeProvider) == PairMode.friends;
@@ -514,7 +515,7 @@ class PhotoWidgetPreview extends ConsumerWidget {
                   WidgetBadge(friends ? '📸' : '💌', palette: p, size: 36),
                   const Spacer(),
                   Text(
-                    'Waiting for $name’s first photo',
+                    context.l10n.wdWaiting(name),
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 14, height: 1.2),
@@ -527,7 +528,11 @@ class PhotoWidgetPreview extends ConsumerWidget {
                 placeholder: friends ? '📸' : '💌',
                 badge: image == null ? null : WidgetBadge(friends ? '✨' : '❤️', palette: p, size: 28),
                 caption: latest.caption,
-                chip: WidgetChip('${friends ? '👋' : '💌'} $name', trailing: timeAgo(latest.sentAt), palette: p),
+                chip: WidgetChip(
+                  '${friends ? '👋' : '💌'} $name',
+                  trailing: timeAgo(latest.sentAt, l10n: context.l10n),
+                  palette: p,
+                ),
               ),
       ),
     );
@@ -562,7 +567,7 @@ class CountdownWidgetPreview extends ConsumerWidget {
                   WidgetBadge('📅', palette: p),
                   const Spacer(),
                   Text(
-                    'Add a date',
+                    context.l10n.wdAddDate,
                     style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 17),
                   ),
                 ],
@@ -578,7 +583,7 @@ class CountdownWidgetPreview extends ConsumerWidget {
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
-                          days == 0 ? 'Today!' : '$days',
+                          days == 0 ? context.l10n.wdToday : context.l10n.digits(days ?? 0),
                           style: TextStyle(
                             color: p.text,
                             fontWeight: FontWeight.w700,
@@ -591,7 +596,7 @@ class CountdownWidgetPreview extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    days == 0 ? c.title : '${days == 1 ? 'day' : 'days'} to ${c.title}',
+                    days == 0 ? c.title : context.l10n.wdDaysTo(days ?? 0, c.title),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: p.muted, fontWeight: FontWeight.w700, fontSize: 11, height: 1.2),
@@ -634,7 +639,11 @@ class PlantWidgetPreview extends ConsumerWidget {
                 ),
               ),
             ),
-            WidgetChip(streak > 0 ? '🔥 $streak' : '🌱 Day 1', palette: p, fontSize: 12),
+            WidgetChip(
+              streak > 0 ? '🔥 ${context.l10n.digits(streak)}' : context.l10n.wdDay1,
+              palette: p,
+              fontSize: 12,
+            ),
           ],
         ),
       ),

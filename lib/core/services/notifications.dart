@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show Color;
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:flutter/foundation.dart';
@@ -79,6 +80,7 @@ class NotificationService {
   final _taps = StreamController<String>.broadcast();
   bool _ready = false;
   String? _launchRoute;
+  AppLocalizations _l10n = englishL10n;
 
   /// Routes from tapped notifications while the app is running.
   Stream<String> get taps => _taps.stream;
@@ -100,19 +102,45 @@ class NotificationService {
           if (p != null && p.isNotEmpty) _taps.add(p);
         },
       );
-      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-      for (final c in Channels.all) {
-        await android?.createNotificationChannel(c);
-      }
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp ?? false) {
         final r = launch?.notificationResponse;
         _launchRoute = r == null ? null : _routeFor(r);
       }
       _ready = true;
+      await nameChannels(backgroundL10n(await SharedPreferences.getInstance()));
     } on Object catch (e) {
       debugPrint('Notifications unavailable: $e');
     }
+  }
+
+  /// Makes the channels, or renames them in another language.
+  Future<void> nameChannels(AppLocalizations l10n) async {
+    if (!_ready) return;
+    _l10n = l10n;
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    for (final c in Channels.all) {
+      await android?.createNotificationChannel(
+        AndroidNotificationChannel(
+          c.id,
+          l10n.content(c.name),
+          description: l10n.content(c.description ?? ''),
+          importance: c.importance,
+          playSound: c.playSound,
+          vibrationPattern: c.vibrationPattern,
+        ),
+      );
+    }
+    // Made in English by MainActivity. Android only takes the new name.
+    await android?.createNotificationChannel(
+      AndroidNotificationChannel(
+        'callkit_incoming_channel_id_v2',
+        l10n.content('Incoming calls'),
+        importance: Importance.high,
+        playSound: false,
+        vibrationPattern: Int64List.fromList([0, 1000, 500, 1000, 500]),
+      ),
+    );
   }
 
   /// A missed call from [name], with a "Call back" button. From the running
@@ -120,11 +148,11 @@ class NotificationService {
   Future<void> showMissedCall(String name) => show(
     channel: Channels.chat,
     title: name,
-    body: 'Missed call',
+    body: _l10n.ntMissedCall,
     route: '/chat',
     // Its own slot: a chat message after it mustn't take "Call back" away.
     id: missedCallNoticeId,
-    actions: const [AndroidNotificationAction('call_back', 'Call back', showsUserInterface: true)],
+    actions: [AndroidNotificationAction('call_back', _l10n.ntCallBack, showsUserInterface: true)],
   );
 
   /// "Call back" on a missed call calls; any other tap opens its payload.
@@ -180,6 +208,7 @@ class NotificationService {
     int? id,
     String? tag,
     List<AndroidNotificationAction>? actions,
+
     /// Several messages at once: listed, newest last.
     List<String>? lines,
   }) async {
@@ -191,7 +220,9 @@ class NotificationService {
             hideExpandedLargeIcon: true,
           )
         : lines != null && lines.length > 1
-        ? InboxStyleInformation([for (final l in lines) drawableEmoji(l)], summaryText: '${lines.length} new messages')
+        ? InboxStyleInformation([
+            for (final l in lines) drawableEmoji(l),
+          ], summaryText: _l10n.ntNewMessages(lines.length))
         : null;
     try {
       await _plugin.show(
@@ -205,7 +236,7 @@ class NotificationService {
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             channel.id,
-            channel.name,
+            _l10n.content(channel.name),
             channelDescription: channel.description,
             importance: channel.importance,
             playSound: channel.playSound,

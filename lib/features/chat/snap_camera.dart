@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
@@ -63,7 +64,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
     try {
       _cameras = await availableCameras();
       if (_cameras.isEmpty) {
-        setState(() => _error = 'This phone has no camera');
+        if (mounted) setState(() => _error = context.l10n.snapNoCamera);
         return;
       }
       // The back camera first, like a camera app.
@@ -127,11 +128,9 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
       _error = switch (e.code) {
         'CameraAccessDenied' ||
         'CameraAccessDeniedWithoutPrompt' ||
-        'CameraAccessRestricted' => 'Allow the camera in Settings to send a snap',
-        'AudioAccessDenied' ||
-        'AudioAccessDeniedWithoutPrompt' ||
-        'AudioAccessRestricted' => 'Allow the microphone in Settings to send a snap',
-        _ => 'The camera couldn’t start',
+        'CameraAccessRestricted' => context.l10n.snapAllowCamera,
+        'AudioAccessDenied' || 'AudioAccessDeniedWithoutPrompt' || 'AudioAccessRestricted' => context.l10n.snapAllowMic,
+        _ => context.l10n.snapCameraFailed,
       };
     });
   }
@@ -212,7 +211,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
       }
       // Not used: don't leave it in the phone's storage.
       unawaited(File(file.path).delete().then((_) {}, onError: (Object _) {}));
-      if (keep) showToast(context, 'Tap to start, tap again to stop', icon: AppIcons.videocam);
+      if (keep) showToast(context, context.l10n.snapTapStart, icon: AppIcons.videocam);
     } on CameraException catch (e) {
       _failed(e);
     } finally {
@@ -291,7 +290,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
                                 const SizedBox(height: 16),
                                 FilledButton(
                                   onPressed: () => unawaited(Geolocator.openAppSettings()),
-                                  child: const Text('Open Settings'),
+                                  child: Text(context.l10n.commonOpenSettings),
                                 ),
                               ],
                             ],
@@ -320,7 +319,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
                       child: Row(
                         children: [
                           IconButton(
-                            tooltip: 'Close',
+                            tooltip: context.l10n.commonClose,
                             onPressed: _busy ? null : () => Navigator.of(context).pop(),
                             icon: const AppIcon(AppIcons.close, color: Colors.white, size: 30),
                           ),
@@ -336,7 +335,9 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
-                                _busy ? '0:${secondsLeft.toString().padLeft(2, '0')}' : '${_limit.inSeconds}s snap',
+                                _busy
+                                    ? '0:${secondsLeft.toString().padLeft(2, '0')}'
+                                    : context.l10n.snapSeconds(context.l10n.digits(_limit.inSeconds)),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,
@@ -359,7 +360,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
                           const Spacer(),
                           Semantics(
                             button: true,
-                            label: _busy ? 'Stop recording' : 'Start recording',
+                            label: _busy ? context.l10n.snapStop : context.l10n.snapStart,
                             child: GestureDetector(
                               onTap: !ready || _starting ? null : (_recording ? _stop : _record),
                               child: _RecordButton(recording: _busy, progress: progress),
@@ -371,7 +372,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
                             child: _cameras.length < 2
                                 ? null
                                 : IconButton(
-                                    tooltip: 'Switch camera',
+                                    tooltip: context.l10n.snapSwitch,
                                     onPressed: _busy || !ready ? null : _flip,
                                     icon: const AppIcon(AppIcons.flipCameraAndroid, color: Colors.white, size: 30),
                                   ),
@@ -382,7 +383,9 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: Text(
-                        _busy ? 'Tap to stop' : 'Tap to record, up to ${_limit.inSeconds} seconds',
+                        _busy
+                            ? context.l10n.snapTapStop
+                            : context.l10n.snapTapRecord(context.l10n.digits(_limit.inSeconds)),
                         style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600),
                       ),
                     ),

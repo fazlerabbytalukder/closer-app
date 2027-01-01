@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/plant_drawings.dart';
 import 'package:material_ui/material_ui.dart';
@@ -20,7 +21,9 @@ class PlantArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Plant at stage $stage${health == PlantHealth.wilted ? ', wilted' : ''}',
+      label: health == PlantHealth.wilted
+          ? context.l10n.plantArtWilted(context.l10n.digits(stage))
+          : context.l10n.plantArt(context.l10n.digits(stage)),
       image: true,
       child: CustomPaint(
         size: Size.square(size),

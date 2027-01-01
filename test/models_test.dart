@@ -1,3 +1,4 @@
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,23 +61,38 @@ void main() {
     });
 
     test('next reminder is the lead time, then the moment', () {
-      final c = Countdown(id: 'a', title: 'Dinner', date: DateTime(2026, 11, 9, 19, 30), createdBy: 'u', hasTime: true, remindMinutesBefore: 15);
+      final c = Countdown(
+        id: 'a',
+        title: 'Dinner',
+        date: DateTime(2026, 11, 9, 19, 30),
+        createdBy: 'u',
+        hasTime: true,
+        remindMinutesBefore: 15,
+      );
       expect(c.nextReminderAt(now), DateTime(2026, 11, 9, 19, 15));
       expect(c.nextReminderAt(DateTime(2026, 11, 9, 19, 20)), DateTime(2026, 11, 9, 19, 30));
       expect(c.nextReminderAt(DateTime(2026, 11, 9, 19, 31)), isNull);
     });
 
     test('yearly reminders roll to next year once passed', () {
-      final c = Countdown(id: 'a', title: 'Anniv', date: DateTime(2020, 11, 8, 20), createdBy: 'u', hasTime: true, repeatsYearly: true, remindMinutesBefore: 60);
+      final c = Countdown(
+        id: 'a',
+        title: 'Anniv',
+        date: DateTime(2020, 11, 8, 20),
+        createdBy: 'u',
+        hasTime: true,
+        repeatsYearly: true,
+        remindMinutesBefore: 60,
+      );
       expect(c.nextReminderAt(now), DateTime(2027, 11, 8, 19));
     });
 
     test('describes reminder lead times', () {
-      expect(Countdown.describeRemind(0), 'At the time');
-      expect(Countdown.describeRemind(15), '15 minutes before');
-      expect(Countdown.describeRemind(60), '1 hour before');
-      expect(Countdown.describeRemind(2880), '2 days before');
-      expect(Countdown.describeRemind(10080), '1 week before');
+      expect(englishL10n.remindText(0), 'At the time');
+      expect(englishL10n.remindText(15), '15 minutes before');
+      expect(englishL10n.remindText(60), '1 hour before');
+      expect(englishL10n.remindText(2880), '2 days before');
+      expect(englishL10n.remindText(10080), '1 week before');
     });
   });
 
@@ -100,7 +116,9 @@ void main() {
         id: 'g',
         subjectUid: 'a',
         guesserUid: 'b',
-        questions: const [GameQuestion(text: 'Q', options: ['x', 'y'])],
+        questions: const [
+          GameQuestion(text: 'Q', options: ['x', 'y']),
+        ],
         createdAt: DateTime(2026, 5),
         subjectAnswers: const [1],
         status: GameStatus.guesserTurn,

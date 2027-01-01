@@ -1,0 +1,7 @@
+# The app's text: lib/l10n/app_<language>.arb, English is the template.
+# `flutter gen-l10n` (or any build) writes the Dart code to lib/l10n/gen.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-dir: lib/l10n/gen
+output-localization-file: app_localizations.dart
+untranslated-messages-file: build/untranslated.json

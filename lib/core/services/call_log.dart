@@ -21,13 +21,7 @@ abstract final class CallLog {
   static void problem(String what, Object error, [StackTrace? stack]) {
     step('$what: $error');
     try {
-      unawaited(
-        FirebaseCrashlytics.instance.recordError(
-          error,
-          stack ?? StackTrace.current,
-          reason: 'call: $what',
-        ),
-      );
+      unawaited(FirebaseCrashlytics.instance.recordError(error, stack ?? StackTrace.current, reason: 'call: $what'));
     } on Object catch (_) {}
   }
 }

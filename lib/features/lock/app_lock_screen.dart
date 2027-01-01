@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/services/app_lock.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -23,9 +24,9 @@ class AppLockScreen extends ConsumerWidget {
 
     Future<void> toggle() async {
       if (lock.on) {
-        if (!await _confirmPin(context, notifier, 'Enter your PIN to turn the lock off')) return;
+        if (!await _confirmPin(context, notifier, context.l10n.lkOffPin)) return;
         await notifier.turnOff();
-        if (context.mounted) showToast(context, 'App lock is off');
+        if (context.mounted) showToast(context, context.l10n.lkOff);
         return;
       }
       final pin = await _newPin(context);
@@ -33,22 +34,22 @@ class AppLockScreen extends ConsumerWidget {
       final fingerprint = await Biometrics.available();
       await notifier.setPin(pin);
       await notifier.setBiometrics(on: fingerprint);
-      if (context.mounted) showToast(context, 'App lock is on');
+      if (context.mounted) showToast(context, context.l10n.lkOn);
     }
 
     Future<void> change() async {
-      if (!await _confirmPin(context, notifier, 'Enter your PIN now') || !context.mounted) return;
+      if (!await _confirmPin(context, notifier, context.l10n.lkNow) || !context.mounted) return;
       final pin = await _newPin(context);
       if (pin == null) return;
       await notifier.setPin(pin);
-      if (context.mounted) showToast(context, 'PIN changed');
+      if (context.mounted) showToast(context, context.l10n.lkChanged);
     }
 
     return Scaffold(
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PlainPageHeader(title: 'App lock', boxed: true),
+          PlainPageHeader(title: context.l10n.lkTitle, boxed: true),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
@@ -56,8 +57,8 @@ class AppLockScreen extends ConsumerWidget {
                 _Row(
                   icon: AppIcons.lock,
                   tone: SoftTone.mint,
-                  title: 'Lock Duosy',
-                  subtitle: 'Ask for a PIN to open it on this phone',
+                  title: context.l10n.lkLock,
+                  subtitle: context.l10n.lkAsk,
                   onTap: () => unawaited(toggle()),
                   trailing: SoftSwitch(value: lock.on, onChanged: (_) => unawaited(toggle())),
                 ),
@@ -66,8 +67,8 @@ class AppLockScreen extends ConsumerWidget {
                     _Row(
                       icon: AppIcons.fingerprint,
                       tone: SoftTone.violet,
-                      title: 'Fingerprint or face',
-                      subtitle: 'Quicker than the PIN, which still works',
+                      title: context.l10n.lkFinger,
+                      subtitle: context.l10n.lkQuicker,
                       onTap: () => unawaited(notifier.setBiometrics(on: !lock.biometrics)),
                       trailing: SoftSwitch(
                         value: lock.biometrics,
@@ -77,13 +78,13 @@ class AppLockScreen extends ConsumerWidget {
                   _Row(
                     icon: AppIcons.key,
                     tone: SoftTone.yellow,
-                    title: 'Change PIN',
+                    title: context.l10n.lkChange,
                     onTap: () => unawaited(change()),
                     trailing: AppIcon(AppIcons.chevronRight, size: 20, color: context.cc.muted),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 14, 4, 10),
-                    child: Text('Ask again after leaving', style: context.tt.titleSmall),
+                    child: Text(context.l10n.lkAgain, style: context.tt.titleSmall),
                   ),
                   Wrap(
                     spacing: 8,
@@ -92,9 +93,8 @@ class AppLockScreen extends ConsumerWidget {
                       for (final d in AppLock.delays)
                         ChoiceChip(
                           label: Text(switch (d.inMinutes) {
-                            0 => 'Right away',
-                            1 => '1 minute',
-                            final m => '$m minutes',
+                            0 => context.l10n.lkRight,
+                            final m => context.l10n.waitMinutes(m),
                           }),
                           selected: lock.after == d,
                           onSelected: (_) => unawaited(notifier.setAfter(d)),
@@ -104,8 +104,7 @@ class AppLockScreen extends ConsumerWidget {
                 ],
                 const SizedBox(height: 18),
                 Text(
-                  'Widgets and notifications still show on your home and lock screen. '
-                  'Forgot your PIN? Signing in again turns the lock off.',
+                  context.l10n.lkWidgets,
                   style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
                 ),
               ],
@@ -177,13 +176,12 @@ Future<bool> _confirmPin(BuildContext context, AppLock lock, String title) async
           child: PinPad(
             title: title,
             onPin: (pin) async {
+              final l10n = context.l10n;
               if (await lock.check(pin)) {
                 if (context.mounted) Navigator.pop(context, true);
                 return null;
               }
-              return lock.wait > Duration.zero
-                  ? 'Too many tries. Try again in ${waitText(lock.wait)}.'
-                  : 'That’s not your PIN';
+              return lock.wait > Duration.zero ? l10n.lkTooMany(waitText(lock.wait, l10n)) : l10n.lkWrong;
             },
           ),
         ),
@@ -208,8 +206,8 @@ class _NewPinState extends State<_NewPin> {
   @override
   Widget build(BuildContext context) => _PinPage(
     child: PinPad(
-      title: _first == null ? 'Choose a PIN' : 'Type it once more',
-      subtitle: _first == null ? '4 digits you’ll remember' : 'To be sure it’s right',
+      title: _first == null ? context.l10n.lkChoose : context.l10n.lkOnce,
+      subtitle: _first == null ? context.l10n.lk4 : context.l10n.lkSure,
       onPin: (pin) async {
         if (_first == null) {
           setState(() => _first = pin);
@@ -220,7 +218,7 @@ class _NewPinState extends State<_NewPin> {
           return null;
         }
         setState(() => _first = null);
-        return 'Those didn’t match. Choose a PIN again.';
+        return context.l10n.lkNoMatch;
       },
     ),
   );
@@ -235,7 +233,7 @@ class _PinPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     body: Column(
       children: [
-        const PlainPageHeader(title: 'App lock', boxed: true),
+        PlainPageHeader(title: context.l10n.lkTitle, boxed: true),
         Expanded(
           child: SafeArea(
             top: false,

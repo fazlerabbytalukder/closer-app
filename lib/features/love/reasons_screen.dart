@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -14,7 +15,6 @@ import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -38,8 +38,8 @@ class ReasonsScreen extends ConsumerWidget {
           children: [
             PlainPageHeader(
               title: ref.watch(pairModeProvider) == PairMode.couple
-                  ? '100 reasons I love you'
-                  : '100 reasons you’re special',
+                  ? context.l10n.reasonsLove
+                  : context.l10n.reasonsSpecial,
               titleSize: 22,
             ),
             const Expanded(child: SkeletonList()),
@@ -47,7 +47,7 @@ class ReasonsScreen extends ConsumerWidget {
         ),
       );
     }
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final mode = ref.watch(pairModeProvider);
     return DefaultTabController(
       length: 2,
@@ -55,10 +55,10 @@ class ReasonsScreen extends ConsumerWidget {
         body: Column(
           children: [
             PlainPageHeader(
-              title: mode == PairMode.couple ? '100 reasons I love you' : '100 reasons you’re special',
+              title: mode == PairMode.couple ? context.l10n.reasonsLove : context.l10n.reasonsSpecial,
               titleSize: 22,
             ),
-            _SoftTabs(labels: ['From $name', 'Written by you']),
+            _SoftTabs(labels: [context.l10n.commonFrom(name), context.l10n.rsByYou]),
             const Expanded(child: TabBarView(children: [_ForMe(), _ByMe()])),
           ],
         ),
@@ -128,7 +128,7 @@ class _ForMe extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final all =
         (ref.watch(capsulesProvider).value ?? const <Capsule>[])
@@ -145,8 +145,8 @@ class _ForMe extends ConsumerWidget {
         children: [
           _PinkEmptyCard(
             badge: AppIcons.favoriteFilled,
-            title: 'No reasons yet',
-            body: 'When $name writes reasons for you, one opens here every day.',
+            title: context.l10n.rsNone,
+            body: context.l10n.rsNoneBody(name),
           ),
         ],
       );
@@ -167,7 +167,7 @@ class _ForMe extends ConsumerWidget {
           _SealedReason(capsule: c, number: unlocked.indexOf(c) + 1),
           const SizedBox(height: 12),
         ],
-        if (unlocked.length > fresh.length) const PageSectionTitle('Your reasons so far', top: 8),
+        if (unlocked.length > fresh.length) PageSectionTitle(context.l10n.rsSoFar, top: 8),
         for (final c in unlocked.reversed.where((c) => c.openedAt != null))
           _ReasonCard(capsule: c, number: unlocked.indexOf(c) + 1),
       ],
@@ -223,7 +223,7 @@ class _ProgressHeader extends StatelessWidget {
                     builder: (_, v, child) => CustomPaint(painter: _RingPainter(v), child: child),
                     child: Center(
                       child: Text(
-                        '$revealed',
+                        context.l10n.digits(revealed),
                         style: const TextStyle(
                           fontFamily: AppTheme.displayFamily,
                           fontVariations: AppTheme.displayVariations,
@@ -241,7 +241,7 @@ class _ProgressHeader extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '$revealed of ${Capsule.maxReasons} reasons',
+                        context.l10n.rsOf(context.l10n.digits(revealed), context.l10n.digits(Capsule.maxReasons)),
                         style: const TextStyle(
                           fontFamily: AppTheme.displayFamily,
                           fontVariations: AppTheme.displayVariations,
@@ -254,8 +254,11 @@ class _ProgressHeader extends StatelessWidget {
                       const SizedBox(height: 3),
                       Text(
                         n == null
-                            ? '$name has more to write ✍️'
-                            : '${total - revealed} waiting · next ${opensIn(n, now).replaceFirst('Opens ', '')}',
+                            ? context.l10n.rsMore(name)
+                            : context.l10n.rsWaiting(
+                                context.l10n.digits(total - revealed),
+                                opensWhen(n, now, context.l10n) ?? '',
+                              ),
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontWeight: FontWeight.w700,
@@ -384,7 +387,7 @@ class _SealedReasonState extends ConsumerState<_SealedReason> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Reason #${widget.number} is here!',
+                              context.l10n.rsHere(context.l10n.digits(widget.number)),
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontWeight: FontWeight.w700,
@@ -394,7 +397,7 @@ class _SealedReasonState extends ConsumerState<_SealedReason> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Tap to open it',
+                              context.l10n.rsTap,
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontWeight: FontWeight.w600,
@@ -458,7 +461,7 @@ class _ReasonCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    DateFormat('d MMMM yyyy').format(capsule.unlockAt),
+                    context.l10n.date('d MMMM yyyy').format(capsule.unlockAt),
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontWeight: FontWeight.w700,
@@ -514,7 +517,7 @@ class _NumberBadge extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            '#$number',
+            '#${context.l10n.digits(number)}',
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               color: Colors.white,
@@ -622,12 +625,12 @@ class _ByMe extends ConsumerWidget {
   const _ByMe();
 
   /// Idea chips and their Figma tints.
-  static const _ideas = [
-    ('The way you…', SoftTone.pink),
-    ('You always…', SoftTone.violet),
-    ('I love it when you…', SoftTone.mint),
-    ('You make me feel…', SoftTone.yellow),
-    ('Nobody else can…', SoftTone.blue),
+  static List<(String, SoftTone)> _ideas(BuildContext context) => [
+    (context.l10n.rsI1, SoftTone.pink),
+    (context.l10n.rsI2, SoftTone.violet),
+    (context.l10n.rsI3, SoftTone.mint),
+    (context.l10n.rsI4, SoftTone.yellow),
+    (context.l10n.rsI5, SoftTone.blue),
   ];
 
   /// A reason that was written but not sent (sheet swiped away, or sending
@@ -695,7 +698,7 @@ class _ByMe extends ConsumerWidget {
       backgroundColor: context.cc.card,
       clipBehavior: Clip.antiAlias,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(32))),
-      builder: (ctx) => _AddReasonSheet(number: mine.length + 1, controller: ctrl, ideas: _ideas),
+      builder: (ctx) => _AddReasonSheet(number: mine.length + 1, controller: ctrl, ideas: _ideas(ctx)),
     );
     disposeAfterRoute(ctrl);
     final tried = draft?.tried;
@@ -720,14 +723,21 @@ class _ByMe extends ConsumerWidget {
     if (ok) unawaited(_saveDraft(uid, id, ''));
     if (ok && context.mounted) {
       hapticMedium();
-      showToast(context, '${opensIn(unlockAt, now)} for ${ref.read(partnerNameProvider)} ${ref.read(pairModeProvider).warm}');
+      showToast(
+        context,
+        context.l10n.rsToast(
+          opensIn(unlockAt, now, l10n: context.l10n),
+          context.l10n.partnerName(ref.read(partnerNameProvider)),
+          ref.read(pairModeProvider).warm,
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final mine =
         (ref.watch(capsulesProvider).value ?? const <Capsule>[])
@@ -746,9 +756,9 @@ class _ByMe extends ConsumerWidget {
               children: [
                 _PinkEmptyCard(
                   badge: AppIcons.edit,
-                  title: 'Write your first reason',
-                  body: 'Add as many as you like, up to 100. $name gets one every morning.',
-                  action: 'Add a reason',
+                  title: context.l10n.rsFirst,
+                  body: context.l10n.rsFirstBody(name),
+                  action: context.l10n.rsAdd,
                   onAction: () => _add(context, ref, mine),
                 ),
               ],
@@ -771,9 +781,9 @@ class _ByMe extends ConsumerWidget {
                           : () async {
                               final ok = await confirm(
                                 context,
-                                title: 'Delete this reason?',
-                                body: '$name won’t get it.',
-                                ok: 'Delete',
+                                title: context.l10n.rsDelete,
+                                body: context.l10n.rsDeleteBody(name),
+                                ok: context.l10n.chatDelete,
                                 destructive: true,
                               );
                               if (ok && context.mounted) {
@@ -807,7 +817,12 @@ class _WrittenSummary extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '$written of ${Capsule.maxReasons} written · $read read by $name',
+            context.l10n.rsWritten(
+              context.l10n.digits(written),
+              context.l10n.digits(Capsule.maxReasons),
+              context.l10n.digits(read),
+              name,
+            ),
             style: TextStyle(fontFamily: AppTheme.fontFamily, fontWeight: FontWeight.w700, fontSize: 14.5, color: fg),
           ),
           const SizedBox(height: 10),
@@ -849,10 +864,10 @@ class _WrittenCard extends StatelessWidget {
     final read = capsule.openedAt != null;
     final delivered = capsule.isUnlocked(now);
     final (icon, tone, status) = read
-        ? (AppIcons.doneAll, SoftTone.mint, 'Read by $name ✓')
+        ? (AppIcons.doneAll, SoftTone.mint, context.l10n.rsRead(name))
         : delivered
-        ? (AppIcons.markEmailUnread, SoftTone.pink, 'Delivered, not read yet')
-        : (AppIcons.schedule, SoftTone.violet, opensIn(capsule.unlockAt, now));
+        ? (AppIcons.markEmailUnread, SoftTone.pink, context.l10n.rsDelivered)
+        : (AppIcons.schedule, SoftTone.violet, opensIn(capsule.unlockAt, now, l10n: context.l10n));
     return _WhiteCard(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -903,7 +918,7 @@ class _WrittenCard extends StatelessWidget {
           ),
           if (onDelete != null)
             IconButton(
-              tooltip: 'Delete',
+              tooltip: context.l10n.chatDelete,
               visualDensity: VisualDensity.compact,
               icon: AppIcon(AppIcons.delete, color: context.cc.muted, size: 21),
               onPressed: onDelete,
@@ -952,7 +967,7 @@ class _AddButton extends StatelessWidget {
                 AppIcon(AppIcons.add, size: 22, color: fg),
                 const SizedBox(width: 8),
                 Text(
-                  'Add a reason',
+                  context.l10n.rsAdd,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontWeight: FontWeight.w700,
@@ -1020,7 +1035,7 @@ class _AddReasonSheet extends StatelessWidget {
                     left: 20,
                     bottom: 16,
                     child: Text(
-                      'Reason #$number',
+                      context.l10n.rsNumber(context.l10n.digits(number)),
                       style: const TextStyle(
                         fontFamily: AppTheme.displayFamily,
                         fontVariations: AppTheme.displayVariations,
@@ -1052,7 +1067,7 @@ class _AddReasonSheet extends StatelessWidget {
                       color: context.cs.onSurface,
                     ),
                     decoration: InputDecoration(
-                      hintText: 'Why are they special?',
+                      hintText: context.l10n.rsWhy,
                       hintStyle: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontWeight: FontWeight.w700,
@@ -1106,7 +1121,10 @@ class _AddReasonSheet extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 22),
-                  PillButton(label: 'Add reason', onPressed: () => Navigator.pop(context, controller.text.trim())),
+                  PillButton(
+                    label: context.l10n.rsAddBtn,
+                    onPressed: () => Navigator.pop(context, controller.text.trim()),
+                  ),
                 ],
               ),
             ),

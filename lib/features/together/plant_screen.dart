@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/models/streak_rules.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -12,7 +13,6 @@ import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Streak + shared plant (F8). The rules live in [StreakRules]; this screen
@@ -49,10 +49,10 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
   Widget build(BuildContext context) {
     final pair = ref.watch(pairProvider).value;
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final plus = ref.watch(isPlusProvider);
     if (pair == null) {
-      return const HeaderPage(title: 'Your plant', body: SkeletonPage());
+      return HeaderPage(title: context.l10n.plantTitle, body: const SkeletonPage());
     }
     final s = pair.streak;
     final plant = pair.plant;
@@ -74,7 +74,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
         child: ListView(
           padding: const EdgeInsets.only(bottom: Space.xl),
           children: [
-            const PlainPageHeader(title: 'Your plant'),
+            PlainPageHeader(title: context.l10n.plantTitle),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
               child: Column(
@@ -100,13 +100,13 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                           ),
                         ),
                         Text(
-                          '🔥 ${s.count} day streak',
+                          context.l10n.plantStreak(context.l10n.digits(s.count)),
                           textAlign: TextAlign.center,
                           style: context.tt.headlineSmall?.copyWith(fontSize: 28),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          _goalText(s, plant),
+                          _goalText(context, s, plant),
                           textAlign: TextAlign.center,
                           style: context.tt.bodyMedium?.copyWith(
                             color: dark ? context.cc.muted : const Color(0xFF2E5E57),
@@ -120,6 +120,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                   ),
                   const SizedBox(height: 14),
                   for (final b in _banners(
+                    context,
                     s,
                     plant,
                     today,
@@ -134,36 +135,41 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                   Row(
                     children: [
                       Expanded(
-                        child: _Stat(label: 'Best streak', value: '${s.best}'),
+                        child: _Stat(label: context.l10n.plantBest, value: context.l10n.digits(s.best)),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: _Stat(label: 'Stage', value: '${plant.stage}/${Plant.maxStage}'),
+                        child: _Stat(
+                          label: context.l10n.plantStage,
+                          value: '${context.l10n.digits(plant.stage)}/${context.l10n.digits(Plant.maxStage)}',
+                        ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: _Stat(label: 'Freezes left', value: '${s.freezesLeft}/$monthly'),
+                        child: _Stat(
+                          label: context.l10n.plantFreezes,
+                          value: '${context.l10n.digits(s.freezesLeft)}/${context.l10n.digits(monthly)}',
+                        ),
                       ),
                     ],
                   ),
-                  const PageSectionTitle('Today'),
+                  PageSectionTitle(context.l10n.plantToday),
                   _WhiteCard(
                     padding: EdgeInsets.zero,
                     child: Column(
                       children: [
-                        _Check(done: meActive, text: 'You interacted'),
+                        _Check(done: meActive, text: context.l10n.plantYou),
                         Divider(height: 1, color: context.cs.outlineVariant.withValues(alpha: 0.5)),
-                        _Check(done: partnerActive, text: '$name interacted'),
+                        _Check(done: partnerActive, text: context.l10n.plantThem(name)),
                       ],
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Sending something, a heart tap, or answering the daily question all count. '
-                    'A day counts when you both show up before midnight.',
+                    context.l10n.plantCounts,
                     style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
                   ),
-                  const PageSectionTitle('Streak freezes'),
+                  PageSectionTitle(context.l10n.plantFreezesTitle),
                   _WhiteCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,7 +199,9 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                               ),
                             Expanded(
                               child: FitText(
-                                'Refills ${DateFormat('d MMM').format(DateTime(now.year, now.month + 1))}',
+                                context.l10n.plantRefills(
+                                  context.l10n.date('d MMM').format(DateTime(now.year, now.month + 1)),
+                                ),
                                 style: context.tt.labelLarge?.copyWith(
                                   color: context.cc.muted,
                                   fontWeight: FontWeight.w700,
@@ -205,9 +213,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          'You get $monthly freeze${monthly == 1 ? '' : 's'} a month${plus ? '' : ' (3 with Plus)'}. '
-                          'If a day is missed, one is used automatically and your streak is kept. '
-                          'Unused freezes don’t carry over.',
+                          context.l10n.plantFreezeBody(monthly, plus ? '' : context.l10n.plantWithPlus),
                           style: context.tt.bodyMedium?.copyWith(fontWeight: FontWeight.w600, height: 1.4),
                         ),
                       ],
@@ -216,21 +222,28 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                   if (!plus) ...[
                     const SizedBox(height: Space.m),
                     CloserButton(
-                      label: 'Get more freezes with Plus',
+                      label: context.l10n.plantGetMore,
                       kind: CloserButtonKind.secondary,
                       onPressed: () => context.push('/paywall?from=freezes'),
                     ),
                   ],
-                  const PageSectionTitle('Milestones'),
+                  PageSectionTitle(context.l10n.plantMilestones),
                   Wrap(
                     spacing: 8,
                     runSpacing: 10,
                     children: [
                       for (final m in Plant.milestones)
-                        _MilestonePill(label: m == 365 ? '1 year' : '$m day${m == 1 ? '' : 's'}', done: s.best >= m),
+                        _MilestonePill(
+                          label: m == 365 ? context.l10n.commonYear1 : context.l10n.commonDays(m),
+                          done: s.best >= m,
+                        ),
                       // Bloom years keep going after the plant is fully grown.
                       for (var y = 2; y <= math.max(2, s.best ~/ 365 + 1); y++)
-                        _MilestonePill(label: '🌸 $y years', done: s.best >= y * 365, bloom: true),
+                        _MilestonePill(
+                          label: context.l10n.plantYears(context.l10n.digits(y)),
+                          done: s.best >= y * 365,
+                          bloom: true,
+                        ),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -239,7 +252,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                       onPressed: () => _showGuide(context, plus: plus, partner: name, plant: plant),
                       icon: AppIcon(AppIcons.help, size: 20, color: context.cs.primary),
                       label: Text(
-                        'How does the plant work?',
+                        context.l10n.plantHow,
                         style: context.tt.titleSmall?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -255,22 +268,23 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
 }
 
 /// The line under the streak: what it takes to grow next.
-String _goalText(Streak s, Plant plant) {
+String _goalText(BuildContext context, Streak s, Plant plant) {
   if (plant.health == PlantHealth.wilted) {
-    return 'Your plant is thirsty. Both of you interact today to revive it 💧';
+    return context.l10n.plantThirsty;
   }
   final next = plant.nextGrowthAt;
   if (next == null) {
-    if (s.count < 365) return 'Full bloom 🌸 Keep your streak going together';
+    if (s.count < 365) return context.l10n.plantBloomKeep;
     final target = (s.years + 1) * 365;
     final left = target - s.count;
-    return 'Bloom year ${s.years + 1}: $left more day${left == 1 ? '' : 's'} to go 🌸';
+    return context.l10n.plantBloomLeft(left, context.l10n.digits(s.years + 1));
   }
   final left = next - s.count;
-  return '$left more day${left == 1 ? '' : 's'} until it grows into a ${Plant.stageNames[plant.stage + 1].toLowerCase()}';
+  return context.l10n.plantUntil(left, context.l10n.inside(context.l10n.content(Plant.stageNames[plant.stage + 1])));
 }
 
 List<Widget> _banners(
+  BuildContext context,
   Streak s,
   Plant plant,
   String today,
@@ -283,8 +297,8 @@ List<Widget> _banners(
   final out = <Widget>[];
   final yesterday = StreakRules.addDays(today, -1);
   String day(String key) {
-    if (key == yesterday) return 'yesterday';
-    return DateFormat('EEEE').format(DateTime.parse(key));
+    if (key == yesterday) return context.l10n.lowYesterday;
+    return context.l10n.date('EEEE').format(DateTime.parse(key));
   }
 
   bool recent(String? key) => key != null && StreakRules.daysBetween(key, today) <= 2;
@@ -294,8 +308,8 @@ List<Widget> _banners(
       _Banner(
         icon: AppIcons.heartBroken,
         tone: _Tone.sad,
-        title: 'Your ${s.lostCount}-day streak ended ${day(s.brokeDate!)}',
-        body: 'No freeze was left. Your plant kept its size and your best streak is saved. Both show up today to revive it.',
+        title: context.l10n.plantEnded(context.l10n.digits(s.lostCount), day(s.brokeDate!)),
+        body: context.l10n.plantEndedBody,
       ),
     );
   } else if (recent(s.lastFrozeDate) && s.count > 0) {
@@ -303,8 +317,8 @@ List<Widget> _banners(
       _Banner(
         icon: AppIcons.acUnit,
         tone: _Tone.info,
-        title: 'A freeze covered ${day(s.lastFrozeDate!)}',
-        body: 'Nobody lost anything: your ${s.count}-day streak is safe.',
+        title: context.l10n.plantCovered(day(s.lastFrozeDate!)),
+        body: context.l10n.plantCoveredBody(context.l10n.digits(s.count)),
       ),
     );
   }
@@ -314,24 +328,26 @@ List<Widget> _banners(
       _Banner(
         icon: AppIcons.checkCircle,
         tone: _Tone.good,
-        title: 'Today counts!',
-        body: 'Come back tomorrow to make it ${s.count + 1} days.',
+        title: context.l10n.plantTodayCounts,
+        body: context.l10n.plantComeBack(context.l10n.digits(s.count + 1)),
       ),
     );
   } else {
     final left = untilDayEnds;
-    final time = left.inHours > 0 ? '${left.inHours}h ${left.inMinutes % 60}m' : '${left.inMinutes}m';
+    final time = left.inHours > 0
+        ? context.l10n.plantHm(context.l10n.digits(left.inHours), context.l10n.digits(left.inMinutes % 60))
+        : context.l10n.plantM(context.l10n.digits(left.inMinutes));
     final who = !meActive && !partnerActive
-        ? 'Both of you still need to show up.'
+        ? context.l10n.plantBothNeed
         : !meActive
-        ? '$partner is in. Your turn!'
-        : 'You’re in. Waiting for $partner.';
+        ? context.l10n.plantTheyIn(partner)
+        : context.l10n.plantYouIn(partner);
     if (s.count == 0) {
       out.add(
         _Banner(
           icon: AppIcons.eco,
           tone: _Tone.info,
-          title: plant.health == PlantHealth.wilted ? 'Revive your plant today' : 'Start your streak today',
+          title: plant.health == PlantHealth.wilted ? context.l10n.plantRevive : context.l10n.plantStart,
           body: who,
         ),
       );
@@ -341,10 +357,8 @@ List<Widget> _banners(
         _Banner(
           icon: AppIcons.hourglassBottom,
           tone: risky ? _Tone.sad : _Tone.info,
-          title: '$time left today',
-          body: risky
-              ? '$who No freezes left: if today is missed, the streak ends.'
-              : '$who If today is missed, a freeze is used automatically.',
+          title: context.l10n.clLeft(time),
+          body: risky ? context.l10n.plantRisky(who) : context.l10n.plantSafe(who),
         ),
       );
     }
@@ -368,56 +382,39 @@ Future<void> _showGuide(BuildContext context, {required bool plus, required Stri
           _GuideStep(
             icon: AppIcons.people,
             tone: SoftTone.violet,
-            title: 'Show up every day, both of you',
-            body:
-                'Send a photo, note or voice, tap the heart, or answer the daily question. '
-                'A day counts once you AND $partner have done one of these before midnight.',
+            title: context.l10n.plantG1,
+            body: context.l10n.plantG1b(partner),
           ),
-          const _GuideStep(
+          _GuideStep(
             icon: AppIcons.localFireDepartment,
             tone: SoftTone.yellow,
-            title: 'Your streak grows by one each day',
-            body: 'Doing more on the same day doesn’t add more. One day together = +1.',
+            title: context.l10n.plantG2,
+            body: context.l10n.plantG2b,
           ),
-          const _GuideStep(
-            icon: AppIcons.eco,
-            tone: SoftTone.mint,
-            title: 'The plant grows at milestones',
-            body:
-                '1, 3, 7, 14, 30, 60 and 100 days, then full bloom at 1 year (365 days). '
-                'It never shrinks.',
-          ),
-          const _GuideStep(
+          _GuideStep(icon: AppIcons.eco, tone: SoftTone.mint, title: context.l10n.plantG3, body: context.l10n.plantG3b),
+          _GuideStep(
             icon: AppIcons.notifications,
             tone: SoftTone.pink,
-            title: 'A reminder at 8 pm',
-            body: 'If your streak is running and someone hasn’t shown up yet, they get a gentle nudge.',
+            title: context.l10n.plantG4,
+            body: context.l10n.plantG4b,
           ),
           _GuideStep(
             icon: AppIcons.viewInAr,
             tone: SoftTone.blue,
-            title: 'Missed a day? A freeze saves you',
-            body:
-                'A freeze is used automatically and your streak is kept (it just doesn’t grow that day). '
-                'You get ${plus ? '3 freezes' : '1 freeze (3 with Plus)'} each month. '
-                'They refill on the 1st and don’t carry over.',
+            title: context.l10n.plantG5,
+            body: context.l10n.plantG5b(plus ? 'plus' : 'free'),
           ),
-          const _GuideStep(
+          _GuideStep(
             icon: AppIcons.waterDrop,
             tone: SoftTone.violet,
-            title: 'No freezes left? The plant gets thirsty',
-            body:
-                'The streak goes back to 0 and the plant wilts. It never dies and keeps its size, and your best '
-                'streak is saved. Show up together the next day to revive it. It grows again once your new streak '
-                'reaches its next milestone.',
+            title: context.l10n.plantG6,
+            body: context.l10n.plantG6b,
           ),
-          const _GuideStep(
+          _GuideStep(
             icon: AppIcons.localFlorist,
             tone: SoftTone.pink,
-            title: 'After one year: bloom years',
-            body:
-                'At 365 days the plant is in full bloom. Keep going and every extra year together earns a bloom year: '
-                '2 years at 730 days, 3 years at 1,095 days and so on. You both get a notification on each one.',
+            title: context.l10n.plantG7,
+            body: context.l10n.plantG7b,
           ),
         ];
         return Column(
@@ -443,12 +440,12 @@ Future<void> _showGuide(BuildContext context, {required bool plus, required Stri
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'How your plant works',
+                                context.l10n.plantHowTitle,
                                 style: context.tt.headlineSmall?.copyWith(fontSize: 24, height: 1.15),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'You grow it together, one day at a time.',
+                                context.l10n.plantHowBody,
                                 style: context.tt.bodyMedium?.copyWith(
                                   color: dark ? context.cc.muted : const Color(0xFF2E5E57),
                                   fontWeight: FontWeight.w600,
@@ -485,7 +482,7 @@ Future<void> _showGuide(BuildContext context, {required bool plus, required Stri
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: PillButton(label: 'Got it', onPressed: () => Navigator.pop(context)),
+                child: PillButton(label: context.l10n.commonGotIt, onPressed: () => Navigator.pop(context)),
               ),
             ),
           ],
@@ -539,10 +536,13 @@ class _StagePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = plant.health == PlantHealth.wilted
-        ? '💧 Thirsty ${Plant.stageNames[plant.stage].toLowerCase()}'
+        ? context.l10n.plantThirstyStage(context.l10n.inside(context.l10n.content(Plant.stageNames[plant.stage])))
         : years >= 1
-        ? '🌸 Full bloom · year ${years + 1}'
-        : 'Stage ${plant.stage} · ${Plant.stageNames[plant.stage]}';
+        ? context.l10n.plantBloomYear(context.l10n.digits(years + 1))
+        : context.l10n.plantStageOf(
+            context.l10n.digits(plant.stage),
+            context.l10n.content(Plant.stageNames[plant.stage]),
+          );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(color: context.cc.card, borderRadius: BorderRadius.circular(999)),
@@ -592,8 +592,8 @@ class _GoalBar extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('$count', style: label),
-            Text('$to days', style: label),
+            Text(context.l10n.digits(count), style: label),
+            Text(context.l10n.commonDays(to), style: label),
           ],
         ),
       ],

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_photo_label">Foto pasangan</string>
+    <string name="widget_photo_description">Foto, catatan, atau coretan terbaru orang tersayangmu, langsung di layar utamamu.</string>
+    <string name="widget_countdown_label">Hitung mundur</string>
+    <string name="widget_countdown_description">Hari yang tersisa sampai kencan kalian berikutnya.</string>
+    <string name="widget_plant_label">Tanaman streak</string>
+    <string name="widget_plant_description">Tanaman bersama dan streak harian kalian. Terus tumbuhkan!</string>
+    <string name="widget_always_label">Selalu bersamaku</string>
+    <string name="widget_always_description">Kenangan hari ini, pesan manis, dan sudah berapa lama sejak kalian terakhir bertemu.</string>
+
+    <string name="widget_not_paired">Buka Duosy untuk terhubung</string>
+    <string name="widget_waiting_first">Menunggu foto pertama %1$s 💌</string>
+    <string name="widget_waiting_first_friends">Menunggu foto pertama %1$s 📸</string>
+    <string name="widget_partner_fallback">orang tersayangmu</string>
+    <string name="widget_countdown_empty">Tambah tanggal di Duosy</string>
+    <string name="widget_countdown_chip">💕 Kencan berikutnya</string>
+    <string name="widget_countdown_chip_friends">🎉 Berikutnya</string>
+    <string name="widget_countdown_today">Hari ini! 🎉</string>
+    <string name="widget_streak">🔥 Streak %1$s hari</string>
+    <string name="widget_streak_start">Mulai streak hari ini 🌱</string>
+    <string name="widget_plant_chip">🌱 Tanaman cinta kita</string>
+    <string name="widget_plant_chip_friends">🌱 Tanaman streak kita</string>
+    <string name="widget_plant_wilted">Butuh kasih sayang 💧</string>
+    <string name="widget_photo_cd">Foto terbaru dari %1$s</string>
+    <string name="widget_plant_cd">Tanaman kalian</string>
+    <string name="widget_always_cd">Kenangan bersama %1$s</string>
+    <string name="widget_always_chip">💞 Selalu bersamaku</string>
+    <string name="widget_always_chip_friends">👯 Selalu bersamaku</string>
+    <string name="widget_always_unset">Terakhir bertemu?</string>
+    <string name="widget_always_now">Sedang bersama sekarang 💞</string>
+    <string name="widget_always_now_friends">Sedang bersama sekarang 👯</string>
+    <string name="widget_always_hours">Bertemu %1$s</string>
+
+    <string name="widget_from">Dari %1$s</string>
+    <string name="widget_thinking">Memikirkanmu 💭</string>
+    <string name="widget_day_one">🌱 Hari 1</string>
+    <string name="widget_time_now">baru saja</string>
+    <string name="widget_time_minutes">%1$s mnt lalu</string>
+    <string name="widget_time_hours">%1$s jam lalu</string>
+    <string name="widget_time_days">%1$s hr lalu</string>
+    <!-- The part of the two texts under it that stands out. -->
+    <string name="widget_always_hours_value">%1$d jam lalu</string>
+
+    <plurals name="widget_days_to">
+        <item quantity="one">hari menuju %1$s</item>
+        <item quantity="other">hari menuju %1$s</item>
+    </plurals>
+    <plurals name="widget_always_days">
+        <item quantity="one">%1$s sejak kita bertemu</item>
+        <item quantity="other">%1$s sejak kita bertemu</item>
+    </plurals>
+    <plurals name="widget_always_days_value">
+        <item quantity="one">%1$d hari</item>
+        <item quantity="other">%1$d hari</item>
+    </plurals>
+    <plurals name="widget_days_unit">
+        <item quantity="one">hari</item>
+        <item quantity="other">hari</item>
+    </plurals>
+    <plurals name="widget_days_left">
+        <item quantity="one">hari lagi</item>
+        <item quantity="other">hari lagi</item>
+    </plurals>
+</resources>

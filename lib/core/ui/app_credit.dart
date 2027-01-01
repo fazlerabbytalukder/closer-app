@@ -1,3 +1,4 @@
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -27,7 +28,7 @@ class AppCredit extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'An app for couples & besties',
+                context.l10n.appTagline,
                 style: context.tt.labelMedium?.copyWith(color: plum, fontWeight: FontWeight.w600, height: 1.3),
               ),
             ],

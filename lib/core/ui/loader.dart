@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,7 +53,7 @@ class _AppLoaderState extends State<AppLoader> with SingleTickerProviderStateMix
     final one = widget.color ?? (dark ? Brand.blue300 : Brand.royal);
     final two = widget.color?.withValues(alpha: 0.55) ?? Brand.pink;
     return Semantics(
-      label: 'Loading',
+      label: context.l10n.uiLoading,
       child: SizedBox(
         width: widget.size,
         height: widget.size * 0.5,

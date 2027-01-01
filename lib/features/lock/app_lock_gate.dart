@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/services/app_lock.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/loader.dart';
@@ -142,18 +143,19 @@ class _LockPageState extends ConsumerState<_LockPage> with WidgetsBindingObserve
   Future<void> _biometrics() async {
     if (_asking || !ref.read(appLockProvider).biometrics) return;
     _asking = _asked = true;
-    final ok = await Biometrics.confirm('Open Duosy');
+    final ok = await Biometrics.confirm(context.l10n.lkOpen, usePin: context.l10n.content('Use PIN'));
     _asking = false;
     if (ok && mounted) ref.read(appLockProvider.notifier).unlock();
   }
 
   Future<String?> _try(String pin) async {
+    final l10n = context.l10n;
     final lock = ref.read(appLockProvider.notifier);
     if (await lock.check(pin)) {
       lock.unlock();
       return null;
     }
-    return lock.wait > Duration.zero ? 'Too many tries. Try again in ${waitText(lock.wait)}.' : 'That’s not your PIN';
+    return lock.wait > Duration.zero ? l10n.lkTooMany(waitText(lock.wait, l10n)) : l10n.lkWrong;
   }
 
   Future<void> _signOut() async {
@@ -178,13 +180,13 @@ class _LockPageState extends ConsumerState<_LockPage> with WidgetsBindingObserve
             child: _forgot
                 ? _ForgotPin(busy: _signingOut, onSignOut: _signOut, onBack: () => setState(() => _forgot = false))
                 : PinPad(
-                    title: 'Duosy is locked',
-                    subtitle: 'Enter your PIN',
+                    title: context.l10n.lkLocked,
+                    subtitle: context.l10n.lkEnter,
                     onPin: _try,
                     onBiometrics: ref.watch(appLockProvider).biometrics ? () => unawaited(_biometrics()) : null,
                     footer: TextButton(
                       onPressed: () => setState(() => _forgot = true),
-                      child: const Text('Forgot PIN?'),
+                      child: Text(context.l10n.lkForgot),
                     ),
                   ),
           ),
@@ -209,10 +211,10 @@ class _ForgotPin extends StatelessWidget {
         children: [
           Image.asset('assets/together/streak_mascot.png', width: 96, height: 106),
           const SizedBox(height: 20),
-          Text('Forgot your PIN?', textAlign: TextAlign.center, style: context.tt.headlineSmall),
+          Text(context.l10n.lkForgotYour, textAlign: TextAlign.center, style: context.tt.headlineSmall),
           const SizedBox(height: 10),
           Text(
-            'Sign out, then sign in again with your account. That turns the lock off, and nothing you shared is lost.',
+            context.l10n.lkForgotBody,
             textAlign: TextAlign.center,
             style: context.tt.bodyLarge?.copyWith(color: context.cc.muted),
           ),
@@ -220,9 +222,9 @@ class _ForgotPin extends StatelessWidget {
           if (busy)
             const SizedBox(height: 56, child: Center(child: AppLoader()))
           else
-            PillButton(label: 'Sign out', onPressed: onSignOut),
+            PillButton(label: context.l10n.signOut, onPressed: onSignOut),
           const SizedBox(height: 8),
-          TextButton(onPressed: busy ? null : onBack, child: const Text('Back')),
+          TextButton(onPressed: busy ? null : onBack, child: Text(context.l10n.commonBack)),
         ],
       ),
     ),

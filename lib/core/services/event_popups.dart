@@ -1,11 +1,11 @@
 import 'dart:async';
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_moments/closer_moments.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
-import 'package:intl/intl.dart';
 
 /// What the phone hasn't allowed yet for pop-ups to open at their time.
 enum PopupNeed {
@@ -30,6 +30,7 @@ abstract final class EventPopups {
     DateTime now, {
     bool h24 = false,
     PairMode mode = PairMode.couple,
+    AppLocalizations? l10n,
   }) => [
     for (final e in events)
       if (e.beginsAt(now, late: late) case final at?)
@@ -37,10 +38,12 @@ abstract final class EventPopups {
           key: keyOf(e, at),
           at: at,
           emoji: e.emoji,
-          headline: headline(e, mode),
-          lateHeadline: e.hasTime ? 'This began at ${clockTimeAs(at, h24: h24)}' : headline(e, mode),
+          headline: headline(e, mode, l10n),
+          lateHeadline: e.hasTime
+              ? (l10n ?? englishL10n).ntBegan(clockTimeAs(at, h24: h24, l10n: l10n))
+              : headline(e, mode, l10n),
           title: e.title,
-          detail: detail(e, at, h24: h24),
+          detail: detail(e, at, h24: h24, l10n: l10n),
         ),
   ];
 
@@ -48,24 +51,23 @@ abstract final class EventPopups {
   static String keyOf(Countdown e, DateTime begins) => '${e.id}@${begins.millisecondsSinceEpoch}';
 
   @visibleForTesting
-  static String headline(Countdown e, [PairMode mode = PairMode.couple]) => switch (e.category) {
-    EventCategory.date when mode == PairMode.friends =>
-      e.hasTime ? 'It’s time to hang out!' : 'You’re hanging out today!',
-    EventCategory.date => e.hasTime ? 'It’s time for your date!' : 'Your date is today!',
-    EventCategory.meetup => e.hasTime ? 'It’s time to meet up!' : 'You’re meeting up today!',
-    EventCategory.trip => e.hasTime ? 'It’s time for your trip!' : 'Your trip starts today!',
-    EventCategory.call => e.hasTime ? 'It’s time for your call!' : 'Your call is today!',
-    EventCategory.birthday => 'It’s a birthday today!',
-    EventCategory.anniversary => 'It’s your anniversary!',
-    EventCategory.other => e.hasTime ? 'It’s time!' : 'It’s today!',
-  };
+  static String headline(Countdown e, [PairMode mode = PairMode.couple, AppLocalizations? l10n]) {
+    final l = l10n ?? englishL10n;
+    final kind = switch (e.category) {
+      // "date" is a word of the .arb format itself.
+      EventCategory.date => mode == PairMode.friends ? 'hangout' : 'romantic',
+      final c => c.name,
+    };
+    return e.hasTime ? l.ntTime(kind) : l.ntToday(kind);
+  }
 
   /// "Friday 11 December, 7:00 PM · Online", then where.
-  static String detail(Countdown e, DateTime at, {bool h24 = false}) => [
+  static String detail(Countdown e, DateTime at, {bool h24 = false, AppLocalizations? l10n}) => [
     [
-      DateFormat('EEEE d MMMM').format(at) + (e.hasTime ? ', ${clockTimeAs(at, h24: h24)}' : ''),
-      if (e.isDate && e.isVirtual) 'Online',
-      if (e.isDate && !e.isVirtual) 'In person',
+      (l10n ?? englishL10n).date('EEEE d MMMM').format(at) +
+          (e.hasTime ? ', ${clockTimeAs(at, h24: h24, l10n: l10n)}' : ''),
+      if (e.isDate && e.isVirtual) (l10n ?? englishL10n).ntOnline,
+      if (e.isDate && !e.isVirtual) (l10n ?? englishL10n).ntInPerson,
     ].join(' · '),
     if (e.place.trim().isNotEmpty) '📍 ${e.place.trim()}',
   ].join('\n');
@@ -76,7 +78,8 @@ abstract final class EventPopups {
     DateTime? now,
     bool h24 = false,
     PairMode mode = PairMode.couple,
-  }) => MomentPopups.set(plan(events, now ?? DateTime.now(), h24: h24, mode: mode));
+    AppLocalizations? l10n,
+  }) => MomentPopups.set(plan(events, now ?? DateTime.now(), h24: h24, mode: mode, l10n: l10n));
 
   /// What to ask the user for next; null when pop-ups just work. Swapped in
   /// tests.

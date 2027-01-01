@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -12,26 +13,35 @@ import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "Opens in 3 days", "Opens tomorrow at 8:00 AM", "Opens in 25 min".
 /// With [readerZone] (the partner lives elsewhere: see [otherZone]) the day
 /// and time are theirs, marked "their time".
-String opensIn(DateTime at, DateTime now, {String? readerZone}) {
+/// With [forName]: "Opens for Sam in 3 days".
+String opensIn(DateTime at, DateTime now, {String? readerZone, String? forName, AppLocalizations? l10n}) {
+  final words = l10n ?? englishL10n;
+  final when = opensWhen(at, now, words, readerZone: readerZone);
+  if (when == null) return words.opensReady;
+  return forName == null ? words.opensWhen(when) : words.opensForWhen(forName, when);
+}
+
+/// "in 3 days" of [opensIn]; null once it can be opened.
+String? opensWhen(DateTime at, DateTime now, AppLocalizations l10n, {String? readerZone}) {
   final d = at.difference(now);
-  if (d.isNegative || d.inSeconds <= 0) return 'Ready to open';
-  if (d.inMinutes < 60) return 'Opens in ${d.inMinutes + 1} min';
+  if (d.isNegative || d.inSeconds <= 0) return null;
+  if (d.inMinutes < 60) return l10n.opensMin(l10n.digits(d.inMinutes + 1));
   final zone = readerZone;
   final there = zone == null ? at : wallClockIn(zone, at);
   final nowThere = zone == null ? now : wallClockIn(zone, now);
   final days = daysBetween(nowThere, there);
-  final time = '${clockTime(there)}${zone == null ? '' : ' their time'}';
-  if (days == 0) return 'Opens today at $time';
-  if (days == 1) return 'Opens tomorrow at $time';
-  if (days < 7) return 'Opens ${DateFormat('EEEE').format(there)} at $time';
-  if (days < 60) return 'Opens in $days days';
-  return 'Opens ${DateFormat('d MMM yyyy').format(at)}';
+  final clock = clockTime(there, l10n);
+  final time = zone == null ? clock : l10n.timeTheirs(clock);
+  if (days == 0) return l10n.opensToday(time);
+  if (days == 1) return l10n.opensTomorrow(time);
+  if (days < 7) return l10n.opensDayAt(l10n.date('EEEE').format(there), time);
+  if (days < 60) return l10n.opensDays(days);
+  return l10n.onDate(l10n.date('d MMM yyyy').format(at));
 }
 
 /// [zone] when its clock differs from this phone's right now; null when
@@ -92,11 +102,14 @@ class NightPill extends StatelessWidget {
                 AppIcon(icon, size: 17, color: Colors.white),
                 const SizedBox(width: 7),
                 Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.tt.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                  // A little smaller where "Add a photo" is a long one.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      style: context.tt.labelLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                    ),
                   ),
                 ),
               ],
@@ -110,18 +123,14 @@ class NightPill extends StatelessWidget {
 
 /// Picks a photo from the gallery and shows it, with a remove button.
 class PhotoField extends StatelessWidget {
-  const PhotoField({
-    required this.path,
-    required this.onChanged,
-    super.key,
-    this.label = 'Add a photo',
-    this.onDark = false,
-  });
+  const PhotoField({required this.path, required this.onChanged, super.key, this.label, this.onDark = false});
 
   /// Local file path of the picked photo (before upload).
   final String? path;
   final ValueChanged<String?> onChanged;
-  final String label;
+
+  /// "Add a photo" when null.
+  final String? label;
 
   /// Outlined light pill for night screens (Figma "goodnight screen").
   final bool onDark;
@@ -139,6 +148,7 @@ class PhotoField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = path;
+    final label = this.label ?? context.l10n.photoAdd;
     final dark = Theme.of(context).brightness == Brightness.dark;
     if (p == null && onDark) return NightPill(icon: AppIcons.image, label: label, onTap: _pick);
     if (p == null) {
@@ -173,12 +183,16 @@ class PhotoField extends StatelessWidget {
           Positioned(
             top: 10,
             right: 10,
-            child: CircleIconButton(icon: AppIcons.close, tooltip: 'Remove photo', onTap: () => onChanged(null)),
+            child: CircleIconButton(
+              icon: AppIcons.close,
+              tooltip: context.l10n.sendRemovePhoto,
+              onTap: () => onChanged(null),
+            ),
           ),
           Positioned(
             bottom: 10,
             right: 10,
-            child: CircleIconButton(icon: AppIcons.edit, tooltip: 'Change photo', onTap: _pick),
+            child: CircleIconButton(icon: AppIcons.edit, tooltip: context.l10n.photoChange, onTap: _pick),
           ),
         ],
       ),
@@ -222,7 +236,7 @@ class CapsuleBody extends ConsumerWidget {
       ),
       error: (e, _) => Padding(
         padding: const EdgeInsets.all(Space.m),
-        child: Text(e is CloserException ? e.message : 'Couldn’t open this one. Try again later.'),
+        child: Text(e is CloserException ? context.l10n.content(e.message) : context.l10n.capsuleFailed),
       ),
       data: (c) {
         final gift = VirtualGift.byId(c.giftId);

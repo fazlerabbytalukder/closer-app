@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_photo_label">সঙ্গীর ছবি</string>
+    <string name="widget_photo_description">আপনার মানুষটির সবশেষ ছবি, নোট বা আঁকা, সরাসরি হোম স্ক্রিনে।</string>
+    <string name="widget_countdown_label">দিন গোনা</string>
+    <string name="widget_countdown_description">একসাথে পরের বিশেষ দিনটা আর কত দিন দূরে।</string>
+    <string name="widget_plant_label">আমাদের গাছ</string>
+    <string name="widget_plant_description">দুজনের গাছ আর টানা দিনের হিসাব। বড় হতে দিন!</string>
+    <string name="widget_always_label">সবসময় আমার সাথে</string>
+    <string name="widget_always_description">দিনের একটা স্মৃতি, একটা মিষ্টি কথা আর শেষ দেখার পর কত দিন হলো।</string>
+
+    <string name="widget_not_paired">যুক্ত হতে Duosy খুলুন</string>
+    <string name="widget_waiting_first">%1$s-এর প্রথম ছবির অপেক্ষায় 💌</string>
+    <string name="widget_waiting_first_friends">%1$s-এর প্রথম ছবির অপেক্ষায় 📸</string>
+    <string name="widget_partner_fallback">আপনার মানুষটি</string>
+    <string name="widget_countdown_empty">Duosy-তে একটা দিন যোগ করুন</string>
+    <string name="widget_countdown_chip">💕 পরের ডেট</string>
+    <string name="widget_countdown_chip_friends">🎉 সামনে যা আছে</string>
+    <string name="widget_countdown_today">আজ! 🎉</string>
+    <string name="widget_streak">🔥 টানা %1$s দিন</string>
+    <string name="widget_streak_start">আজই টানা দিন শুরু করুন 🌱</string>
+    <string name="widget_plant_chip">🌱 ভালোবাসার গাছ</string>
+    <string name="widget_plant_chip_friends">🌱 আমাদের গাছ</string>
+    <string name="widget_plant_wilted">একটু যত্ন চাই 💧</string>
+    <string name="widget_photo_cd">%1$s-এর সবশেষ ছবি</string>
+    <string name="widget_plant_cd">আপনাদের গাছ</string>
+    <string name="widget_always_cd">%1$s-এর সাথে একটা স্মৃতি</string>
+    <string name="widget_always_chip">💞 সবসময় আমার সাথে</string>
+    <string name="widget_always_chip_friends">👯 সবসময় আমার সাথে</string>
+    <string name="widget_always_unset">শেষ কবে দেখা হয়েছে?</string>
+    <string name="widget_always_now">এখন একসাথে 💞</string>
+    <string name="widget_always_now_friends">এখন একসাথে 👯</string>
+    <string name="widget_always_hours">দেখা হয়েছে %1$s</string>
+    <string name="widget_from">%1$s-এর কাছ থেকে</string>
+    <string name="widget_thinking">আপনার কথা ভাবছি 💭</string>
+    <string name="widget_day_one">🌱 দিন ১</string>
+    <string name="widget_time_now">এইমাত্র</string>
+    <string name="widget_time_minutes">%1$s মি. আগে</string>
+    <string name="widget_time_hours">%1$s ঘ. আগে</string>
+    <string name="widget_time_days">%1$s দিন আগে</string>
+    <string name="widget_always_hours_value">%1$d ঘণ্টা আগে</string>
+
+    <plurals name="widget_days_to">
+        <item quantity="one">দিন পরে %1$s</item>
+        <item quantity="other">দিন পরে %1$s</item>
+    </plurals>
+    <plurals name="widget_always_days">
+        <item quantity="one">দেখা হয়েছে %1$s হলো</item>
+        <item quantity="other">দেখা হয়েছে %1$s হলো</item>
+    </plurals>
+    <plurals name="widget_always_days_value">
+        <item quantity="one">%1$d দিন</item>
+        <item quantity="other">%1$d দিন</item>
+    </plurals>
+    <plurals name="widget_days_unit">
+        <item quantity="one">দিন</item>
+        <item quantity="other">দিন</item>
+    </plurals>
+    <plurals name="widget_days_left">
+        <item quantity="one">দিন বাকি</item>
+        <item quantity="other">দিন বাকি</item>
+    </plurals>
+</resources>

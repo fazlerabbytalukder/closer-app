@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,14 +91,14 @@ class AdBanner extends ConsumerWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(Radii.small),
           onTap: () => context.push('/paywall?from=banner'),
-          child: const SizedBox(
+          child: SizedBox(
             height: 56,
             child: Row(
               children: [
-                SizedBox(width: Space.m),
-                Expanded(child: Text('Unlimited sends and more with Duosy Plus — for both of you ✨')),
-                AppIcon(AppIcons.chevronRight),
-                SizedBox(width: Space.s),
+                const SizedBox(width: Space.m),
+                Expanded(child: Text(context.l10n.plusBanner)),
+                const AppIcon(AppIcons.chevronRight),
+                const SizedBox(width: Space.s),
               ],
             ),
           ),

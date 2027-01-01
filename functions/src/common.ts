@@ -4,6 +4,7 @@
  */
 import {initializeApp, getApps} from "firebase-admin/app";
 import {cleanMissing, drawable} from "./emoji";
+import {cleanLanguage, inLanguage} from "./language";
 import {getFirestore, FieldValue, Timestamp, DocumentReference, DocumentData} from "firebase-admin/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {getMessaging, MulticastMessage} from "firebase-admin/messaging";
@@ -351,13 +352,14 @@ export async function getTokens(uid: string): Promise<string[]> {
   return (await getDevice(uid)).tokens;
 }
 
-/** A user's push tokens, and the newer emoji their phone can't draw. */
-export async function getDevice(uid: string): Promise<{tokens: string[]; missingEmoji: string}> {
+/** A user's push tokens, the newer emoji their phone can't draw, and the app's language there. */
+export async function getDevice(uid: string): Promise<{tokens: string[]; missingEmoji: string; language: string}> {
   const snap = await db.doc(`devices/${uid}`).get();
   const tokens = snap.get("tokens");
   return {
     tokens: Array.isArray(tokens) ? tokens.filter((t): t is string => typeof t === "string") : [],
     missingEmoji: cleanMissing(snap.get("missingEmoji")),
+    language: cleanLanguage(snap.get("language")),
   };
 }
 
@@ -378,8 +380,32 @@ export function forPhone<T extends Omit<MulticastMessage, "tokens">>(message: T,
   return out;
 }
 
-export async function sendMulticast(uid: string, message: Omit<MulticastMessage, "tokens">): Promise<void> {
-  const {tokens, missingEmoji} = await getDevice(uid);
+/**
+ * [message] with its title and body in [language]. [ownWords]: the body is
+ * something a person wrote, which stays as it is.
+ */
+export function translated<T extends Omit<MulticastMessage, "tokens">>(message: T, language: string, ownWords = false): T {
+  if (language === "en") return message;
+  const say = (s: string) => inLanguage(s, language);
+  const body = (s: string) => (ownWords ? s : say(s));
+  const out: T = {...message};
+  const n = message.notification;
+  if (n) {
+    out.notification = {...n, ...(n.title ? {title: say(n.title)} : {}), ...(n.body ? {body: body(n.body)} : {})};
+  }
+  // Chat is data only: the app shows its title and body.
+  const d = message.data;
+  if (d?.type === "chat" && typeof d.body === "string") out.data = {...d, body: body(d.body)};
+  return out;
+}
+
+export async function sendMulticast(
+  uid: string,
+  english: Omit<MulticastMessage, "tokens">,
+  opts: {ownWords?: boolean} = {},
+): Promise<void> {
+  const {tokens, missingEmoji, language} = await getDevice(uid);
+  const message = translated(english, language, opts.ownWords);
   if (tokens.length === 0) return;
   try {
     const res = await getMessaging().sendEachForMulticast({...forPhone(message, missingEmoji), tokens});
@@ -519,12 +545,13 @@ export async function notify(
  * Chat message push. Android gets a data-only, high-priority message so the
  * app can show it as a chat head (bubble); iOS gets a normal alert.
  * Suppressed in quiet hours (or, with [opts.deferInQuiet], sent when they
- * end) or when chat notifications are off.
+ * end) or when chat notifications are off. [opts.ownWords]: the body is what
+ * they typed, so it isn't translated.
  */
 export async function notifyChat(
   uid: string,
   n: {title: string; body: string; data: Record<string, string>},
-  opts: {deferInQuiet?: boolean} = {},
+  opts: {deferInQuiet?: boolean; ownWords?: boolean} = {},
 ): Promise<void> {
   const user = await getUser(uid);
   const prefs = user.notificationPrefs;
@@ -552,7 +579,7 @@ export async function notifyChat(
     data: {...n.data, type: "chat", channel: "chat", title: n.title, body: n.body, silent: "0"},
     android: {priority: "high", ttl: 24 * 3600 * 1000},
     apns: {payload: {aps: {alert: {title: n.title, body: n.body}, sound: "default", "thread-id": "chat"}}},
-  });
+  }, {ownWords: opts.ownWords});
 }
 
 export async function notifyMany(uids: string[], n: Parameters<typeof notify>[1]): Promise<void> {

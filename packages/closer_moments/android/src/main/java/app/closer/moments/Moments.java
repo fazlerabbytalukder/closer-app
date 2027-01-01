@@ -194,8 +194,8 @@ final class Moments {
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel =
-                    new NotificationChannel(CHANNEL, "Event pop-ups", NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("When an event begins, if Duosy can't open over other apps");
+                    new NotificationChannel(CHANNEL, Words.of("Event pop-ups"), NotificationManager.IMPORTANCE_HIGH);
+            channel.setDescription(Words.of("When an event begins, if Duosy can't open over other apps"));
             channel.setSound(null, null);
             channel.enableVibration(false);
             nm.createNotificationChannel(channel);

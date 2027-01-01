@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/loader.dart';
@@ -191,7 +192,7 @@ class SegmentedProgress extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '$done of $total done',
+      label: context.l10n.uiOf(context.l10n.digits(done), context.l10n.digits(total)),
       child: Row(
         children: [
           for (var i = 0; i < total; i++) ...[
@@ -862,7 +863,10 @@ InputDecoration softFieldDecoration(
             ? null
             : Padding(
                 padding: const EdgeInsets.only(right: 14),
-                child: Text('$length/$max', style: context.tt.labelSmall?.copyWith(color: context.cc.muted)),
+                child: Text(
+                  '${context.l10n.digits(length)}/${context.l10n.digits(max)}',
+                  style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
+                ),
               )),
     // No minHeight for the count: a taller box pins its text to the top.
     suffixIconConstraints: BoxConstraints(minHeight: clear == null ? 0 : 24, minWidth: 24),
@@ -1332,7 +1336,7 @@ Future<bool?> showSoftDialog(
   required String title,
   required String body,
   required String ok,
-  String cancel = 'Not now',
+  String? cancel,
   SoftTone tone = SoftTone.violet,
   bool destructive = false,
 }) {
@@ -1363,7 +1367,7 @@ Future<bool?> showSoftDialog(
             const SizedBox(height: 6),
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text(cancel, style: ctx.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+              child: Text(cancel ?? ctx.l10n.uiNotNow, style: ctx.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
             ),
           ],
         ),
@@ -1532,7 +1536,7 @@ class CardCloseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: 'Hide this',
+    label: context.l10n.uiHide,
     child: InkResponse(
       onTap: onTap,
       radius: 24,

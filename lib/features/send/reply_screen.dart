@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/note_renderer.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
@@ -27,12 +28,12 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
   String? _sending;
 
   List<String> get _quick => [
-    'Love it 😍',
-    if (ref.read(pairModeProvider) == PairMode.friends) 'Miss you 🤗' else 'Miss you 💕',
-    'Haha 😂',
-    'Call me? 📞',
-    'Aww 🥺',
-    'Same! ✨',
+    context.l10n.replyLove,
+    if (ref.read(pairModeProvider) == PairMode.friends) context.l10n.replyMissFriend else context.l10n.replyMissCouple,
+    context.l10n.replyHaha,
+    context.l10n.replyCallMe,
+    context.l10n.replyAww,
+    context.l10n.replySame,
   ];
 
   /// Pastel fill per quick reply (Figma "memory detail screen").
@@ -50,7 +51,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
 
   Future<void> _quickNote(String text) async {
     setState(() => _sending = text);
-    final name = ref.read(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.read(partnerNameProvider));
     var queued = false;
     final ok = await runAction(context, () async {
       final dir = await getTemporaryDirectory();
@@ -74,7 +75,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
       hapticMedium();
       showToast(
         context,
-        queued ? const SendQueuedException().message : 'Sent to $name ${ref.read(pairModeProvider).post}',
+        queued ? context.l10n.sendQueued : context.l10n.replySent(name, ref.read(pairModeProvider).post),
         icon: queued ? AppIcons.scheduleSend : null,
       );
       context.pop();
@@ -85,7 +86,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
   Widget build(BuildContext context) {
     final me = ref.watch(authUidProvider).value;
     final pair = ref.watch(pairProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final latest = me == null ? null : pair?.latestItemByUser[pair.partnerOf(me)];
     // On its own when many were sent since, past the items that are loaded.
     final item = latest == null ? null : ref.watch(itemByIdProvider(latest.itemId)).value;
@@ -95,7 +96,11 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
     return Scaffold(
       body: Column(
         children: [
-          PlainPageHeader(title: item != null && item.hidesSenderFrom(me) ? 'From a secret admirer 🕵️' : 'From $name'),
+          PlainPageHeader(
+            title: item != null && item.hidesSenderFrom(me)
+                ? context.l10n.replyFromSecret
+                : context.l10n.replyFrom(name),
+          ),
           Expanded(
             child: SafeArea(
               top: false,
@@ -105,8 +110,8 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                   if (latest == null)
                     EmptyState(
                       emoji: ref.watch(pairModeProvider).post,
-                      title: 'Nothing yet',
-                      body: 'When they send something, it shows up here and on your widget.',
+                      title: context.l10n.replyNothing,
+                      body: context.l10n.replyNothingHint,
                     )
                   else ...[
                     // Tilted white card: the photo, then caption and time.
@@ -132,7 +137,10 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                               Padding(
                                 padding: const EdgeInsets.symmetric(horizontal: 4),
                                 child: Text(
-                                  [if (latest.caption.isNotEmpty) latest.caption, timeAgo(latest.sentAt)].join(' · '),
+                                  [
+                                    if (latest.caption.isNotEmpty) latest.caption,
+                                    timeAgo(latest.sentAt, l10n: context.l10n),
+                                  ].join(' · '),
                                   style: context.tt.bodySmall?.copyWith(
                                     color: context.cc.muted,
                                     fontWeight: FontWeight.w700,
@@ -147,7 +155,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                     if (item != null) ...[const SizedBox(height: 14), Center(child: ReactionBar(item: item))],
                   ],
                   const SizedBox(height: 18),
-                  Text('Quick reply', style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(context.l10n.replyQuick, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
@@ -167,7 +175,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                     children: [
                       Expanded(
                         child: PillButton(
-                          label: 'Photo',
+                          label: context.l10n.chatPhoto,
                           icon: AppIcons.photoCamera,
                           height: 48,
                           onPressed: () => context.pushReplacement('/send?tab=photo'),
@@ -176,7 +184,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: PillButton(
-                          label: 'Doodle',
+                          label: context.l10n.sendDoodle,
                           icon: AppIcons.edit,
                           height: 48,
                           glow: false,
@@ -189,7 +197,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                   ),
                   const SizedBox(height: 10),
                   PillButton(
-                    label: 'Send a heart',
+                    label: context.l10n.replyHeart,
                     icon: AppIcons.favoriteFilled,
                     height: 48,
                     color: _heartPink,
@@ -197,7 +205,7 @@ class _ReplyScreenState extends ConsumerState<ReplyScreen> {
                       hapticMedium();
                       final ok = await runAction(context, () => ref.read(backendProvider).sendTap());
                       if (ok && context.mounted) {
-                        showToast(context, '$name will feel that ${ref.read(pairModeProvider).warm}');
+                        showToast(context, context.l10n.homeWillFeel(name, ref.read(pairModeProvider).warm));
                       }
                     },
                   ),

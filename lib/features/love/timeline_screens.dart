@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -13,7 +14,6 @@ import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Stored moments plus a few the app knows about (the day you paired, your
@@ -70,7 +70,7 @@ class TimelineScreen extends ConsumerWidget {
     final moments = ref.watch(_allMomentsProvider);
     final stored = moments.where((m) => !m.auto).length;
     final pair = ref.watch(pairProvider).value;
-    final title = pair?.mode == PairMode.friends ? 'Our friendship timeline' : 'Our love timeline';
+    final title = pair?.mode == PairMode.friends ? context.l10n.timeFriends : context.l10n.timeLove;
     if (!ref.watch(timelineProvider).hasValue || !ref.watch(itemsProvider).hasValue) {
       return SkeletonScaffold(title: title);
     }
@@ -159,9 +159,7 @@ class _IntroCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(18, 19, 84, 17),
                   child: Text(
-                    friends
-                        ? 'Add the moments that matter: the day you met, your first trip, the nights you still laugh about. Both of you can add and edit them.'
-                        : 'Add the moments that matter: your first conversation, first date, trips, the day everything changed. Both of you can add and edit them.',
+                    friends ? context.l10n.timeFriendsHint : context.l10n.timeLoveHint,
                     style: context.tt.bodyMedium?.copyWith(height: 1.5, color: Brand.ink),
                   ),
                 ),
@@ -205,7 +203,7 @@ class _AddMomentButton extends StatelessWidget {
                 children: [
                   const AppIcon(AppIcons.add, size: 20, color: Colors.white),
                   const SizedBox(width: 8),
-                  Text('Add a moment', style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
+                  Text(context.l10n.timeAdd, style: context.tt.labelLarge?.copyWith(fontSize: 15, color: Colors.white)),
                 ],
               ),
             ),
@@ -290,7 +288,10 @@ class _YearMarker extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: _timelinePink, borderRadius: BorderRadius.circular(999)),
-            child: Text('$year', style: context.tt.titleMedium?.copyWith(color: Colors.white, height: 1)),
+            child: Text(
+              context.l10n.digits(year),
+              style: context.tt.titleMedium?.copyWith(color: Colors.white, height: 1),
+            ),
           ),
         ],
       ),
@@ -381,7 +382,7 @@ class _MomentRow extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              DateFormat('d MMMM yyyy').format(m.date),
+                              context.l10n.date('d MMMM yyyy').format(m.date),
                               style: context.tt.labelMedium?.copyWith(
                                 fontSize: 12,
                                 height: 1.3,
@@ -390,7 +391,7 @@ class _MomentRow extends StatelessWidget {
                             ),
                             const SizedBox(height: 4),
                             Text(
-                              m.title,
+                              m.auto ? context.l10n.content(m.title) : m.title,
                               style: context.tt.labelLarge?.copyWith(height: 1.3, color: context.cs.onSurface),
                             ),
                             if (m.note.isNotEmpty) ...[
@@ -508,9 +509,9 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
   Future<void> _delete() async {
     final ok = await confirm(
       context,
-      title: 'Delete this moment?',
-      body: 'It disappears for both of you.',
-      ok: 'Delete',
+      title: context.l10n.timeDelete,
+      body: context.l10n.commonGoneBoth,
+      ok: context.l10n.chatDelete,
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -552,14 +553,16 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
     // card, the lavender photo pill and a deep pink save pill.
     return DiscardGuard(
       isDirty: () => _dirty,
-      what: 'your changes',
+      what: DiscardWhat.changes,
       child: Scaffold(
         body: Column(
           children: [
             PlainPageHeader(
-              title: editing ? 'Edit moment' : 'New moment',
+              title: editing ? context.l10n.timeEdit : context.l10n.timeNew,
               titleSize: 22,
-              actions: [if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: _delete)],
+              actions: [
+                if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: context.l10n.chatDelete, onTap: _delete),
+              ],
             ),
             Expanded(
               child: ListView(
@@ -568,7 +571,10 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
                   if (!editing) ...[
                     IdeaRow(
                       children: [
-                        for (final (i, (e, t)) in TimelineEntry.presetsFor(ref.watch(pairModeProvider)).indexed)
+                        for (final (i, (e, t)) in [
+                          for (final (e, t) in TimelineEntry.presetsFor(ref.watch(pairModeProvider)))
+                            (e, context.l10n.content(t)),
+                        ].indexed)
                           _PresetChip(
                             emoji: e,
                             label: t,
@@ -585,7 +591,7 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
                   ],
                   _SoftField(
                     controller: _title,
-                    hint: 'What happened?',
+                    hint: context.l10n.timeWhat,
                     max: TimelineEntry.maxTitle,
                     radius: 27,
                     onChanged: () => setState(() {}),
@@ -603,7 +609,7 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
                   const SizedBox(height: 14),
                   _SoftField(
                     controller: _note,
-                    hint: 'The story (optional)',
+                    hint: context.l10n.timeStory,
                     max: TimelineEntry.maxNote,
                     radius: 22,
                     minLines: 2,
@@ -631,7 +637,7 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
                             right: 8,
                             child: CircleIconButton(
                               icon: AppIcons.close,
-                              tooltip: 'Remove photo',
+                              tooltip: context.l10n.sendRemovePhoto,
                               onTap: () => setState(() => _removePhoto = true),
                             ),
                           ),
@@ -640,7 +646,7 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
                     ),
                   const SizedBox(height: 14),
                   PillButton(
-                    label: editing ? 'Save' : 'Add to our timeline',
+                    label: editing ? context.l10n.chatSave : context.l10n.timeAddOurs,
                     color: _timelinePink,
                     loading: _busy,
                     onPressed: _save,
@@ -769,7 +775,7 @@ class _SoftField extends StatelessWidget {
           child: ValueListenableBuilder(
             valueListenable: controller,
             builder: (context, value, _) => Text(
-              '${value.text.characters.length}/$max',
+              '${context.l10n.digits(value.text.characters.length)}/${context.l10n.digits(max)}',
               textAlign: TextAlign.right,
               style: context.tt.labelSmall?.copyWith(color: muted),
             ),
@@ -872,12 +878,12 @@ class _DateCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     FitText(
-                      DateFormat('EEEE d MMMM yyyy').format(date),
+                      context.l10n.date('EEEE d MMMM yyyy').format(date),
                       style: context.tt.labelLarge?.copyWith(color: context.cs.onSurface, height: 1.3),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Tap to change the date',
+                      context.l10n.timeTapDate,
                       style: context.tt.bodySmall?.copyWith(
                         fontSize: 13,
                         color: dark ? context.cc.muted : Brand.grey700,

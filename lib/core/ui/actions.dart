@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/core/config.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/components.dart';
@@ -34,12 +35,7 @@ Future<bool> runAction(BuildContext context, Future<void> Function() action) asy
   } on Object catch (e) {
     debugPrint('Action failed: $e');
     if (context.mounted) {
-      showToast(
-        context,
-        'Something went wrong. Please try again.',
-        icon: AppIcons.error,
-        tone: SoftTone.red,
-      );
+      showToast(context, context.l10n.commonSomethingWrong, icon: AppIcons.error, tone: SoftTone.red);
     }
   }
   return false;
@@ -56,7 +52,7 @@ Future<bool> confirm(
   BuildContext context, {
   required String title,
   required String body,
-  String ok = 'OK',
+  String? ok,
   bool destructive = false,
 }) async {
   // The design system's dialog: tinted icon, title, muted line, a pill
@@ -66,26 +62,30 @@ Future<bool> confirm(
     icon: AppIcon(destructive ? AppIcons.warningAmber : AppIcons.help),
     title: title,
     body: body,
-    ok: ok,
-    cancel: 'Cancel',
+    ok: ok ?? context.l10n.commonOk,
+    cancel: context.l10n.commonCancel,
     tone: destructive ? SoftTone.red : SoftTone.violet,
     destructive: destructive,
   );
   return res ?? false;
 }
 
+/// What [DiscardGuard] asks about; the names are the cases of `discardTitle`
+/// in the .arb files.
+enum DiscardWhat { letter, surprise, changes, question, other }
+
 /// Asks before Back (or a close button using `maybePop`) throws away what
 /// was typed or drawn. [isDirty] is asked at that moment, so text typed
 /// since the last build counts too. Popping in code (after saving) isn't
 /// stopped.
 class DiscardGuard extends StatelessWidget {
-  const DiscardGuard({required this.isDirty, required this.child, this.what = 'this', super.key});
+  const DiscardGuard({required this.isDirty, required this.child, this.what = DiscardWhat.other, super.key});
 
   final bool Function() isDirty;
   final Widget child;
 
   /// What would be lost, as in "Discard this letter?".
-  final String what;
+  final DiscardWhat what;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -96,9 +96,9 @@ class DiscardGuard extends StatelessWidget {
       if (isDirty()) {
         final ok = await confirm(
           context,
-          title: 'Discard $what?',
-          body: 'What you’ve written here will be lost.',
-          ok: 'Discard',
+          title: context.l10n.discardTitle(what.name),
+          body: context.l10n.discardBody,
+          ok: context.l10n.discardOk,
           destructive: true,
         );
         if (!ok) return;

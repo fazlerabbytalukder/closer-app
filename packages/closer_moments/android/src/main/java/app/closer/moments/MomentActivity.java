@@ -82,6 +82,7 @@ public class MomentActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        Words.load(this);
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                     | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
@@ -335,8 +336,8 @@ public class MomentActivity extends Activity {
         words.addView(look.text(headline, 16, dark ? 0xFFFF9CC6 : 0xFFD6246E, Look.BOLD), look.row(0));
         words.addView(look.heading(m.text("title"), 26, ink), look.row(4));
         words.addView(look.text(m.text("detail"), 16, muted, Look.SEMI_BOLD), look.row(8));
-        words.addView(look.button("Got it", 17, Color.WHITE, Look.VIOLET, () -> gotIt(m)), look.row(22));
-        TextView open = look.button("Open Duosy", 17, dark ? 0xFFC6B6FF : Look.VIOLET, surface, () -> openApp(m));
+        words.addView(look.button(Words.of("Got it"), 17, Color.WHITE, Look.VIOLET, () -> gotIt(m)), look.row(22));
+        TextView open = look.button(Words.of("Open Duosy"), 17, dark ? 0xFFC6B6FF : Look.VIOLET, surface, () -> openApp(m));
         words.addView(open, look.row(4));
 
         LinearLayout card = new LinearLayout(this);

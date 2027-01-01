@@ -93,6 +93,8 @@ async function announceMessage(pairId: string, messageId: string, d: FirebaseFir
     // The call rang through quiet hours; the missed call is told when
     // they end instead of never.
     deferInQuiet: d.type === "event" && d.event === "call",
+    // What they typed: a message, or a photo's caption.
+    ownWords: ["text", "photo"].includes(String(d.type ?? "text")) && !!d.text,
   });
 }
 

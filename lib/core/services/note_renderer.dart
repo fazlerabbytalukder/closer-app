@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -74,7 +75,7 @@ class NoteCard extends StatelessWidget {
                   padding: const EdgeInsets.all(24),
                   child: Center(
                     child: Text(
-                      text.isEmpty ? 'Write something sweet…' : text,
+                      text.isEmpty ? context.l10n.sendWriteSweet : text,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: noteFonts[style.font],
@@ -143,7 +144,11 @@ abstract final class NoteRenderer {
               height: 1.2,
             ),
           )
-          ..pushStyle(ui.TextStyle(color: bg.ink, fontFamilyFallback: AppTheme.emojiFallback))
+          // The font again: with only the fallback here, words and spaces came
+          // from other fonts, with wide gaps.
+          ..pushStyle(
+            ui.TextStyle(color: bg.ink, fontFamily: noteFonts[style.font], fontFamilyFallback: AppTheme.emojiFallback),
+          )
           ..addText(text);
     final paragraph = pb.build()..layout(ui.ParagraphConstraints(width: s - 48 * scale * 2));
     canvas.drawParagraph(paragraph, Offset(48 * scale, (s - paragraph.height) / 2));

@@ -1,4 +1,5 @@
 import 'package:closer_app/core/data/closer_backend.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/features/plan/date_planner_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,18 +11,17 @@ Countdown _event({
   bool hasTime = true,
   EventCategory category = EventCategory.other,
   bool done = false,
-}) =>
-    Countdown(
-      id: 'e${date.millisecondsSinceEpoch}',
-      title: 'Event',
-      date: date,
-      endDate: end,
-      repeatsYearly: yearly,
-      hasTime: hasTime,
-      category: category,
-      done: done,
-      createdBy: 'a',
-    );
+}) => Countdown(
+  id: 'e${date.millisecondsSinceEpoch}',
+  title: 'Event',
+  date: date,
+  endDate: end,
+  repeatsYearly: yearly,
+  hasTime: hasTime,
+  category: category,
+  done: done,
+  createdBy: 'a',
+);
 
 void main() {
   group('Calendar events (merged countdowns)', () {
@@ -90,8 +90,8 @@ void main() {
       expect(g.periodEnd(now), DateTime(2026, 11, 22));
       expect(g.periodStart(DateTime(2026, 11, 15)), DateTime(2026, 11, 15));
       expect(g.periodStart(DateTime(2026, 11, 21, 23, 59)), DateTime(2026, 11, 15));
-      expect(g.labelFor(PairMode.couple), '1 date a week');
-      expect(g.labelFor(PairMode.friends), '1 hangout a week');
+      expect(g.labelIn(englishL10n, PairMode.couple), '1 date a week');
+      expect(g.labelIn(englishL10n, PairMode.friends), '1 hangout a week');
     });
 
     test('monthly periods start on the 1st', () {
@@ -117,14 +117,24 @@ void main() {
 
   group('To-dos', () {
     test('round-trip, assignment and overdue', () {
-      final t = Todo(id: 't', listId: 'l', text: 'Book table', assignee: 'b', due: DateTime(2026, 11, 10), createdBy: 'a');
+      final t = Todo(
+        id: 't',
+        listId: 'l',
+        text: 'Book table',
+        assignee: 'b',
+        due: DateTime(2026, 11, 10),
+        createdBy: 'a',
+      );
       final back = Todo.fromJson('t', t.toJson());
       expect(back.isFor('b'), isTrue);
       expect(back.isFor('a'), isFalse);
       expect(const Todo(id: 't', listId: 'l', text: 'x', createdBy: 'a').isFor('a'), isTrue);
       expect(back.isOverdue(DateTime(2026, 11, 11)), isTrue);
       expect(back.isOverdue(DateTime(2026, 11, 10, 23)), isFalse);
-      expect(() => checkTodo(const Todo(id: '', listId: 'l', text: '  ', createdBy: 'a')), throwsA(isA<CloserException>()));
+      expect(
+        () => checkTodo(const Todo(id: '', listId: 'l', text: '  ', createdBy: 'a')),
+        throwsA(isA<CloserException>()),
+      );
     });
   });
 

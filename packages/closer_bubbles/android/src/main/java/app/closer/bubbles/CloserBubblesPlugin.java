@@ -8,6 +8,9 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin;
 import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /** Method channel "closer_bubbles" (see lib/closer_bubbles.dart). */
 public class CloserBubblesPlugin implements FlutterPlugin, MethodChannel.MethodCallHandler {
     private MethodChannel channel;
@@ -57,6 +60,11 @@ public class CloserBubblesPlugin implements FlutterPlugin, MethodChannel.MethodC
                     String name = call.argument("name");
                     Boolean expand = call.argument("expand");
                     Boolean silent = call.argument("silent");
+                    Map<String, String> words = new HashMap<>();
+                    for (String key : new String[] {"you", "tapToChat", "channelName"}) {
+                        String said = call.argument(key);
+                        if (said != null) words.put(key, said);
+                    }
                     result.success(Bubbles.show(
                             context,
                             name == null ? "" : name,
@@ -64,7 +72,8 @@ public class CloserBubblesPlugin implements FlutterPlugin, MethodChannel.MethodC
                             call.argument("message"),
                             call.argument("messageId"),
                             expand != null && expand,
-                            silent != null && silent));
+                            silent != null && silent,
+                            words));
                     break;
                 }
                 case "unsend": {

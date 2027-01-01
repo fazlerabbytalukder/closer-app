@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/motion.dart';
@@ -86,7 +87,7 @@ class SplashScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          _Pill(text: 'Couple & Bestie Widget', scale: s)
+                          _Pill(text: context.l10n.introBadge, scale: s)
                               .animate(autoPlay: !replay, value: replay ? 1 : 0)
                               .fadeIn(delay: 150.ms, duration: 400.ms)
                               .slideX(begin: -0.1, end: 0),
@@ -316,18 +317,10 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
   final _controller = PageController();
   int _index = 0;
 
-  static const _pages = [
-    _Page(
-      'Right on Their Home Screen',
-      'Send a photo, note or doodle that lands straight on their widget.',
-      _HomeScreenArt(),
-    ),
-    _Page(
-      'For Couples & Besties',
-      'Countdowns, streaks, a shared plant and daily questions, made for two.',
-      _TilesArt(),
-    ),
-    _Page('Private, Just for Two', 'No strangers, no public profiles. Only you and your person.', _PrivateArt()),
+  List<_Page> get _pages => [
+    _Page(context.l10n.introHomeTitle, context.l10n.introHomeBody, const _HomeScreenArt()),
+    _Page(context.l10n.introTwoTitle, context.l10n.introTwoBody, const _TilesArt()),
+    _Page(context.l10n.introPrivateTitle, context.l10n.introPrivateBody, const _PrivateArt()),
   ];
 
   bool get _last => _index == _pages.length - 1;
@@ -415,9 +408,9 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
                           child: TextButton(
                             onPressed: _last ? null : _finish,
                             style: TextButton.styleFrom(foregroundColor: _C.lilac),
-                            child: const Text(
-                              'Skip',
-                              style: TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 15),
+                            child: Text(
+                              context.l10n.introSkip,
+                              style: const TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 15),
                             ),
                           ),
                         ),
@@ -461,7 +454,11 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
                               ).animate().fadeIn(duration: 320.ms).slideY(begin: 0.08, end: 0, curve: Curves.easeOut),
                             ),
                             const SizedBox(height: 36),
-                            _WhiteButton(label: _last ? 'Get Started' : 'Next', arrow: !_last, onPressed: _next),
+                            _WhiteButton(
+                              label: _last ? context.l10n.introStart : context.l10n.introNext,
+                              arrow: !_last,
+                              onPressed: _next,
+                            ),
                             const SizedBox(height: 24),
                           ],
                         ),
@@ -639,15 +636,15 @@ class _HomeScreenArt extends StatelessWidget {
                       .animate(onPlay: loopUnlessStill(context, reverse: true))
                       .moveY(begin: 0, end: -4, duration: 1600.ms, curve: Curves.easeInOut),
                 ),
-                const Positioned(
+                Positioned(
                   left: 19,
                   top: 18,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'NEW NOTE',
-                        style: TextStyle(
+                        context.l10n.introNewNote,
+                        style: const TextStyle(
                           fontFamily: _nunito,
                           fontWeight: FontWeight.w700,
                           fontSize: 10,
@@ -655,10 +652,10 @@ class _HomeScreenArt extends StatelessWidget {
                           color: Brand.grey700,
                         ),
                       ),
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text(
-                        'Thinking\nof you',
-                        style: TextStyle(
+                        context.l10n.introThinking,
+                        style: const TextStyle(
                           fontFamily: _fredoka,
                           fontVariations: AppTheme.displayVariations,
                           fontWeight: FontWeight.w600,
@@ -667,8 +664,8 @@ class _HomeScreenArt extends StatelessWidget {
                           color: Brand.ink,
                         ),
                       ),
-                      SizedBox(height: 6),
-                      CustomPaint(size: Size(80, 6), painter: _SquigglePainter()),
+                      const SizedBox(height: 6),
+                      const CustomPaint(size: Size(80, 6), painter: _SquigglePainter()),
                     ],
                   ),
                 ),
@@ -689,14 +686,19 @@ class _HomeScreenArt extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: const [BoxShadow(color: Color(0x80000000), blurRadius: 14, offset: Offset(4, 8))],
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppIcon(AppIcons.sendFilled, size: 14, color: Brand.ink),
-                  SizedBox(width: 6),
+                  const AppIcon(AppIcons.sendFilled, size: 14, color: Brand.ink),
+                  const SizedBox(width: 6),
                   Text(
-                    'Sent',
-                    style: TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 13, color: Brand.ink),
+                    context.l10n.introSent,
+                    style: const TextStyle(
+                      fontFamily: _nunito,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: Brand.ink,
+                    ),
                   ),
                 ],
               ),
@@ -749,11 +751,11 @@ class _TilesArt extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('COUNTDOWN', style: label.copyWith(color: Brand.ink)),
+              Text(context.l10n.introCountdown, style: label.copyWith(color: Brand.ink)),
               const Spacer(),
               Text('12', style: big.copyWith(color: Brand.ink)),
               const SizedBox(height: 4),
-              Text('days to go', style: caption.copyWith(color: Brand.ink)),
+              Text(context.l10n.introDaysToGo, style: caption.copyWith(color: Brand.ink)),
             ],
           ),
         ),
@@ -769,7 +771,7 @@ class _TilesArt extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text('STREAK', style: label.copyWith(color: _C.lilac)),
+                  Text(context.l10n.introStreak, style: label.copyWith(color: _C.lilac)),
                   const Spacer(),
                   Image.asset('assets/onboarding/ob2_flame.png', width: 14, height: 19),
                 ],
@@ -777,7 +779,7 @@ class _TilesArt extends StatelessWidget {
               const Spacer(),
               Text('7', style: big.copyWith(color: Colors.white)),
               const SizedBox(height: 4),
-              Text('days in a row', style: caption.copyWith(color: _C.lilac)),
+              Text(context.l10n.introDaysRow, style: caption.copyWith(color: _C.lilac)),
             ],
           ),
         ),
@@ -790,7 +792,7 @@ class _TilesArt extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Text('OUR PLANT', style: label.copyWith(color: Brand.ink)),
+              Text(context.l10n.introPlant, style: label.copyWith(color: Brand.ink)),
               Positioned(
                 right: -8,
                 bottom: 2,
@@ -802,7 +804,7 @@ class _TilesArt extends StatelessWidget {
                 left: 0,
                 bottom: 0,
                 child: Text(
-                  'Watered\ntoday',
+                  context.l10n.introWatered,
                   style: caption.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
                 ),
               ),
@@ -818,11 +820,11 @@ class _TilesArt extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('DAILY QUESTION', style: label.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+              Text(context.l10n.introQuestion, style: label.copyWith(color: Colors.white.withValues(alpha: 0.85))),
               const Spacer(),
-              const Text(
-                'What made you smile today?',
-                style: TextStyle(
+              Text(
+                context.l10n.introQuestionSample,
+                style: const TextStyle(
                   fontFamily: _fredoka,
                   fontVariations: AppTheme.displayVariations,
                   fontWeight: FontWeight.w600,

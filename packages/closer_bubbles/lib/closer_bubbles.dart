@@ -27,6 +27,8 @@ abstract final class ChatBubbles {
   /// Posts or updates the partner's chat notification with a bubble.
   /// [message] null = no new message ("pop out" the chat). Returns false
   /// if nothing was posted (unsupported, duplicate [messageId], blocked).
+  /// [you], [tapToChat] and [channelName] are its own words, in the app's
+  /// language.
   static Future<bool> show({
     required String name,
     String? avatarPath,
@@ -34,6 +36,9 @@ abstract final class ChatBubbles {
     String? messageId,
     bool expand = false,
     bool silent = false,
+    String you = 'You',
+    String tapToChat = 'Tap to chat 💬',
+    String channelName = 'Chat & goodnights',
   }) => _call<bool>('show', {
     'name': name,
     'avatarPath': avatarPath,
@@ -41,6 +46,9 @@ abstract final class ChatBubbles {
     'messageId': messageId,
     'expand': expand,
     'silent': silent,
+    'you': you,
+    'tapToChat': tapToChat,
+    'channelName': channelName,
   }).then((v) => v ?? false);
 
   /// The partner deleted [messageId]: if the chat notification still shows

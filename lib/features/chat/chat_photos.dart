@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
@@ -219,7 +220,7 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
         foregroundColor: Colors.white,
         title: many
             ? Text(
-                '${_index + 1} / ${widget.paths.length}',
+                '${context.l10n.digits(_index + 1)} / ${context.l10n.digits(widget.paths.length)}',
                 // The app's title style is dark: white on this black bar.
                 style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w700),
               )
@@ -227,7 +228,7 @@ class _PhotoGalleryState extends State<_PhotoGallery> {
         actions: [
           if (widget.onSave != null)
             IconButton(
-              tooltip: 'Save to phone',
+              tooltip: context.l10n.chatSaveToPhone,
               // Dimmed while it saves (a second tap does nothing).
               onPressed: _saving ? null : _save,
               color: Colors.white,

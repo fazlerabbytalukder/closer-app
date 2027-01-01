@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_photo_label">Foto da sua pessoa</string>
+    <string name="widget_photo_description">A última foto, nota ou desenho da sua pessoa, direto na sua tela inicial.</string>
+    <string name="widget_countdown_label">Contagem</string>
+    <string name="widget_countdown_description">Dias até a próxima data de vocês.</string>
+    <string name="widget_plant_label">Planta da sequência</string>
+    <string name="widget_plant_description">A planta e a sequência diária de vocês. Façam crescer!</string>
+    <string name="widget_always_label">Sempre comigo</string>
+    <string name="widget_always_description">Uma memória do dia, uma mensagem fofa e há quanto tempo vocês se viram.</string>
+
+    <string name="widget_not_paired">Abra o Duosy para conectar</string>
+    <string name="widget_waiting_first">Esperando a primeira foto de %1$s 💌</string>
+    <string name="widget_waiting_first_friends">Esperando a primeira foto de %1$s 📸</string>
+    <string name="widget_partner_fallback">sua pessoa</string>
+    <string name="widget_countdown_empty">Adicione uma data no Duosy</string>
+    <string name="widget_countdown_chip">💕 Próximo encontro</string>
+    <string name="widget_countdown_chip_friends">🎉 A seguir</string>
+    <string name="widget_countdown_today">Hoje! 🎉</string>
+    <string name="widget_streak">🔥 Sequência de %1$s dias</string>
+    <string name="widget_streak_start">Comecem a sequência hoje 🌱</string>
+    <string name="widget_plant_chip">🌱 Nossa planta do amor</string>
+    <string name="widget_plant_chip_friends">🌱 Nossa planta</string>
+    <string name="widget_plant_wilted">Precisa de carinho 💧</string>
+    <string name="widget_photo_cd">Última foto de %1$s</string>
+    <string name="widget_plant_cd">A planta de vocês</string>
+    <string name="widget_always_cd">Uma memória com %1$s</string>
+    <string name="widget_always_chip">💞 Sempre comigo</string>
+    <string name="widget_always_chip_friends">👯 Sempre comigo</string>
+    <string name="widget_always_unset">Último encontro?</string>
+    <string name="widget_always_now">Juntos agora 💞</string>
+    <string name="widget_always_now_friends">Juntos agora 👯</string>
+    <string name="widget_always_hours">Se viram %1$s</string>
+
+    <string name="widget_from">De %1$s</string>
+    <string name="widget_thinking">Pensando em você 💭</string>
+    <string name="widget_day_one">🌱 Dia 1</string>
+    <string name="widget_time_now">agora</string>
+    <string name="widget_time_minutes">há %1$s min</string>
+    <string name="widget_time_hours">há %1$s h</string>
+    <string name="widget_time_days">há %1$s d</string>
+    <!-- The part of the two texts under it that stands out. -->
+    <string name="widget_always_hours_value">há %1$d h</string>
+
+    <plurals name="widget_days_to">
+        <item quantity="one">dia para %1$s</item>
+        <item quantity="other">dias para %1$s</item>
+    </plurals>
+    <plurals name="widget_always_days">
+        <item quantity="one">%1$s desde a última vez</item>
+        <item quantity="other">%1$s desde a última vez</item>
+    </plurals>
+    <plurals name="widget_always_days_value">
+        <item quantity="one">%1$d dia</item>
+        <item quantity="other">%1$d dias</item>
+    </plurals>
+    <plurals name="widget_days_unit">
+        <item quantity="one">dia</item>
+        <item quantity="other">dias</item>
+    </plurals>
+    <plurals name="widget_days_left">
+        <item quantity="one">dia restante</item>
+        <item quantity="other">dias restantes</item>
+    </plurals>
+</resources>

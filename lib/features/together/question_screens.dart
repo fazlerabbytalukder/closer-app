@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
 import 'package:closer_app/core/data/content.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -18,7 +19,6 @@ import 'package:closer_app/features/send/send_screen.dart' show captureToFile;
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -27,14 +27,15 @@ import 'package:share_plus/share_plus.dart';
 /// Where a question sits in the pair's year: "Day 72 of 365 · Food & kitchen"
 /// (from year 2: "Year 2 · Day 5 of 365 · …"). [short] drops "of 365".
 /// Empty for questions written before days and themes existed.
-String questionJourney(DailyQuestion q, {bool short = false}) {
+String questionJourney(DailyQuestion q, {bool short = false, AppLocalizations? l10n}) {
+  final l = l10n ?? englishL10n;
   final perYear = packById(q.packId).questions.length;
   final plan = q.planDay(perYear: perYear);
   return [
-    if (plan != null && plan.year > 1) 'Year ${plan.year}',
+    if (plan != null && plan.year > 1) l.qYear(l.digits(plan.year)),
     if (plan != null)
-      if (short) 'Day ${plan.day}' else 'Day ${plan.day} of $perYear',
-    ?questionTheme(q.questionId),
+      if (short) l.qDay(l.digits(plan.day)) else l.qDayOf(l.digits(plan.day), l.digits(perYear)),
+    if (questionTheme(q.questionId) case final theme?) l.content(theme),
   ].join(' · ');
 }
 
@@ -86,22 +87,14 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
       // revealed question doesn't count); either way editing is over.
       final wasEditing = _editing && wasAnswered;
       setState(() => _editing = false);
-      if (wasEditing) showToast(context, 'Answer updated');
+      if (wasEditing) showToast(context, context.l10n.qUpdated);
     }
   }
 
   Future<void> _share() async {
-    final post = ref.read(pairModeProvider).post;
+    final text = context.l10n.qShare(ref.read(pairModeProvider).post, AppConfig.siteUrl);
     final path = await captureToFile(_shareKey, pixelRatio: 2.5);
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(path)],
-        text:
-            'Our question of the day on Duosy $post\n'
-            'It’s an app for couples and best friends: a new question every day, and you see each other’s answers '
-            'once you’ve both replied. Try it with your person: ${AppConfig.siteUrl}',
-      ),
-    );
+    await SharePlus.instance.share(ShareParams(files: [XFile(path)], text: text));
   }
 
   @override
@@ -109,7 +102,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     final q = ref.watch(todayQuestionProvider).value;
     final me = ref.watch(meProvider).value;
     final partner = ref.watch(partnerProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     if (q == null || me == null) {
       return const HeaderPage(body: SkeletonPage());
     }
@@ -119,7 +112,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
     // Editing ends by itself if the partner answers meanwhile (then it's revealed).
     final editing = _editing && answered && !q.revealed;
     final pack = packById(q.packId);
-    final journey = questionJourney(q);
+    final journey = questionJourney(q, l10n: context.l10n);
 
     final dark = Theme.of(context).brightness == Brightness.dark;
 
@@ -129,16 +122,16 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
           padding: const EdgeInsets.only(bottom: Space.xl),
           children: [
             VioletPageHeader(
-              title: '${pack.emoji} ${pack.title}',
+              title: '${pack.emoji} ${context.l10n.content(pack.title)}',
               actions: [
                 HeaderIconButton(
                   icon: AppIcons.tune,
-                  tooltip: 'Change question pack',
+                  tooltip: context.l10n.qChangePack,
                   onTap: () => showQuestionPacks(context),
                 ),
                 HeaderIconButton(
                   icon: AppIcons.history,
-                  tooltip: 'Past questions',
+                  tooltip: context.l10n.togPast,
                   onTap: () => context.push('/question/history'),
                 ),
               ],
@@ -174,7 +167,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                               child: Text(
                                 // Nobody (or only one of them) answered it yesterday,
                                 // so it came back: say so, or it looks like a repeat.
-                                q.carried ? 'STILL OPEN FROM YESTERDAY' : 'QUESTION OF THE DAY',
+                                q.carried ? context.l10n.qStillOpen : context.l10n.qOfDay,
                                 style: context.tt.labelSmall?.copyWith(
                                   color: const Color(0xFFC2185B),
                                   fontWeight: FontWeight.w700,
@@ -186,7 +179,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                             Padding(
                               padding: const EdgeInsets.only(right: 80),
                               child: Text(
-                                q.text,
+                                context.l10n.content(q.text),
                                 style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 22, height: 1.25),
                               ),
                             ),
@@ -238,8 +231,8 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                     if (partnerAnswered && !editing) ...[
                       _LockedAnswer(
                         label: q.answeredEarlier.contains(partnerUid)
-                            ? '$name answered this earlier — answer to unlock'
-                            : '$name answered — answer to unlock',
+                            ? context.l10n.qEarlier(name)
+                            : context.l10n.qAnswered(name),
                       ),
                       const SizedBox(height: 12),
                     ],
@@ -261,7 +254,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                             textCapitalization: TextCapitalization.sentences,
                             style: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w600),
                             decoration: InputDecoration(
-                              hintText: 'Your answer… only revealed when you both answer',
+                              hintText: context.l10n.qHint,
                               hintStyle: context.tt.bodyLarge?.copyWith(
                                 color: context.cc.muted,
                                 fontWeight: FontWeight.w600,
@@ -276,7 +269,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                             onChanged: (_) => setState(() {}),
                           ),
                           Text(
-                            '${_ctrl.text.length}/280',
+                            '${context.l10n.digits(_ctrl.text.length)}/${context.l10n.digits(280)}',
                             style: context.tt.labelSmall?.copyWith(
                               color: context.cc.muted,
                               fontWeight: FontWeight.w700,
@@ -287,17 +280,20 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                     ),
                     const SizedBox(height: 14),
                     PillButton(
-                      label: editing ? 'Update my answer' : 'Lock in my answer',
+                      label: editing ? context.l10n.qUpdate : context.l10n.missLock,
                       icon: editing ? AppIcons.check : AppIcons.lock,
                       loading: _busy,
                       onPressed: _ctrl.text.trim().isEmpty ? null : _submit,
                     ),
                     if (editing)
-                      TextButton(onPressed: () => setState(() => _editing = false), child: const Text('Cancel')),
+                      TextButton(
+                        onPressed: () => setState(() => _editing = false),
+                        child: Text(context.l10n.commonCancel),
+                      ),
                   ] else if (!q.revealed) ...[
                     _AnswerBubble(
                       name: me.displayName,
-                      label: 'You',
+                      label: context.l10n.chatYou,
                       photo: me.photoUrl,
                       text: q.myAnswer!,
                       mine: true,
@@ -314,19 +310,19 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                             ..selection = TextSelection.collapsed(offset: q.myAnswer!.length);
                         }),
                         icon: const AppIcon(AppIcons.edit, size: 18),
-                        label: const Text('Edit my answer'),
+                        label: Text(context.l10n.qEditMine),
                       ),
                     ),
                     const SizedBox(height: 4),
-                    _LockedAnswer(label: 'Waiting for $name', icon: AppIcons.hourglassTop),
+                    _LockedAnswer(label: context.l10n.commonWaitingFor(name), icon: AppIcons.hourglassTop),
                     const SizedBox(height: 14),
                     PillButton(
-                      label: 'Nudge $name',
+                      label: context.l10n.qNudge(name),
                       icon: AppIcons.notificationsActive,
                       onPressed: () async {
                         final ok = await runAction(context, () => ref.read(backendProvider).sendTap());
                         if (ok && context.mounted) {
-                          showToast(context, 'Nudged $name ${ref.read(pairModeProvider).warm}');
+                          showToast(context, context.l10n.qNudged(name, ref.read(pairModeProvider).warm));
                         }
                       },
                     ),
@@ -341,22 +337,22 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                             onTap: () async {
                               hapticSoft();
                               final ok = await runAction(context, () => ref.read(backendProvider).sendTap(kind: e));
-                              if (ok && context.mounted) showToast(context, 'Reacted $e');
+                              if (ok && context.mounted) showToast(context, context.l10n.qReacted(e));
                             },
                           ),
                         ],
                       ],
                     ),
                     const SizedBox(height: 16),
-                    PillButton(label: 'Share this card', icon: AppIcons.iosShare, onPressed: _share),
+                    PillButton(label: context.l10n.qShareCard, icon: AppIcons.iosShare, onPressed: _share),
                   ],
                   const SizedBox(height: 16),
                   Text(
                     partner == null
                         ? ''
                         : q.carried && !q.revealed
-                        ? 'Unanswered questions stay open for a few days.'
-                        : 'A new question arrives every morning.',
+                        ? context.l10n.qStayOpen
+                        : context.l10n.qArrives,
                     textAlign: TextAlign.center,
                     style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
                   ),
@@ -527,7 +523,7 @@ class _ReactionTile extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Semantics(
       button: true,
-      label: 'React $emoji',
+      label: context.l10n.qReact(emoji),
       child: DecoratedBox(
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(16), boxShadow: dark ? null : softCardShadow),
         child: Material(
@@ -549,9 +545,9 @@ class _ReactionTile extends StatelessWidget {
 }
 
 /// "2026-12-03" → "3 Dec 2026" (left as is if it isn't a date key).
-String _historyDate(String key) {
+String _historyDate(BuildContext context, String key) {
   final d = DateTime.tryParse(key);
-  return d == null ? key : DateFormat('d MMM yyyy').format(d);
+  return d == null ? key : context.l10n.date('d MMM yyyy').format(d);
 }
 
 class QuestionHistoryScreen extends ConsumerWidget {
@@ -562,7 +558,7 @@ class QuestionHistoryScreen extends ConsumerWidget {
     final past = ref.watch(pastQuestionsProvider).value ?? const <DailyQuestion>[];
     final me = ref.watch(meProvider).value;
     final partner = ref.watch(partnerProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final dark = Theme.of(context).brightness == Brightness.dark;
     // A full page: older ones may remain (loaded at the end of the list).
     final window = ref.watch(pastQuestionsWindowProvider);
@@ -571,14 +567,10 @@ class QuestionHistoryScreen extends ConsumerWidget {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PlainPageHeader(title: 'Past questions', boxed: true),
+          PlainPageHeader(title: context.l10n.togPast, boxed: true),
           Expanded(
             child: past.isEmpty
-                ? const EmptyState(
-                    emoji: '🗂️',
-                    title: 'No past questions yet',
-                    body: 'Answer together each day to build your collection.',
-                  )
+                ? EmptyState(emoji: '🗂️', title: context.l10n.qNoPast, body: context.l10n.qNoPastBody)
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                     itemCount: past.length + (more ? 1 : 0),
@@ -594,8 +586,8 @@ class QuestionHistoryScreen extends ConsumerWidget {
                             Text(
                               // "3 Dec 2026 · Day 72 · Food & kitchen"
                               [
-                                _historyDate(q.date),
-                                questionJourney(q, short: true),
+                                _historyDate(context, q.date),
+                                questionJourney(q, short: true, l10n: context.l10n),
                               ].where((s) => s.isNotEmpty).join(' · '),
                               style: context.tt.labelSmall?.copyWith(
                                 color: context.cc.muted,
@@ -603,11 +595,11 @@ class QuestionHistoryScreen extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(q.text, style: context.tt.titleMedium),
+                            Text(context.l10n.content(q.text), style: context.tt.titleMedium),
                             const SizedBox(height: Space.s),
                             _AnswerBubble(
                               name: me?.displayName ?? '',
-                              label: 'You',
+                              label: context.l10n.chatYou,
                               photo: me?.photoUrl,
                               text: q.answers[me?.uid] ?? '—',
                               mine: true,
@@ -687,7 +679,7 @@ class _QuestionPacksSheet extends ConsumerWidget {
     final picked = pair?.questionPack;
     final me = ref.watch(meProvider).value;
     final partner = ref.watch(partnerProvider).value;
-    final partnerName = ref.watch(partnerNameProvider);
+    final partnerName = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final packs = questionPacks.where((p) => p.modes.contains(mode)).toList();
     final current = packs.any((p) => p.id == picked) ? picked : ref.watch(todayQuestionProvider).value?.packId;
 
@@ -697,12 +689,7 @@ class _QuestionPacksSheet extends ConsumerWidget {
         return;
       }
       if (p.adultsOnly && !(me?.ageConfirmed18 ?? false)) {
-        final ok = await confirm(
-          context,
-          title: 'Are you 18 or older?',
-          body: 'The Spicy pack contains mature questions for adults.',
-          ok: 'I’m 18+',
-        );
+        final ok = await confirm(context, title: context.l10n.q18, body: context.l10n.q18Body, ok: context.l10n.q18Ok);
         if (!ok || !context.mounted) return;
         await ref.read(backendProvider).setAgeConfirmed(confirmed: true);
       }
@@ -712,19 +699,19 @@ class _QuestionPacksSheet extends ConsumerWidget {
       if (p.adultsOnly && partner != null && !partner.ageConfirmed18) {
         final ask = await confirm(
           context,
-          title: '$partnerName needs to confirm too',
-          body: '${p.title} is for adults, so you both confirm you’re 18+. We’ll ask $partnerName to pick it too.',
-          ok: 'Ask $partnerName',
+          title: context.l10n.qConfirmToo(partnerName),
+          body: context.l10n.qConfirmBody(context.l10n.content(p.title), partnerName),
+          ok: context.l10n.qAsk(partnerName),
         );
         if (!ask || !context.mounted) return;
         String? reason;
         final sent = await runAction(context, () async => reason = await ref.read(backendProvider).askAdultConfirm());
         if (!sent || !context.mounted) return;
         showToast(context, switch (reason) {
-          'sent' => 'Asked $partnerName 🌶️',
-          'already' => '$partnerName has confirmed. Pick ${p.title} again.',
-          'night' => 'It’s night for $partnerName. Try again in their morning.',
-          _ => 'You already asked $partnerName today.',
+          'sent' => context.l10n.qAskedNow(partnerName),
+          'already' => context.l10n.qConfirmed(partnerName, context.l10n.content(p.title)),
+          'night' => context.l10n.qNight(partnerName),
+          _ => context.l10n.qAlreadyAsked(partnerName),
         }, icon: reason == 'sent' ? null : AppIcons.info);
         return;
       }
@@ -733,7 +720,12 @@ class _QuestionPacksSheet extends ConsumerWidget {
       if (done && context.mounted) {
         // Today's question switches too if neither of them has answered it yet.
         final later = today != null && today.answeredBy.isNotEmpty && today.packId != p.id;
-        showToast(context, later ? '${p.title} starts with your next question' : '${p.title} pack selected');
+        showToast(
+          context,
+          later
+              ? context.l10n.qPackNext(context.l10n.content(p.title))
+              : context.l10n.qPackOn(context.l10n.content(p.title)),
+        );
         Navigator.pop(context);
       }
     }
@@ -744,12 +736,12 @@ class _QuestionPacksSheet extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: SoftSheetHeader(
-              icon: AppIcon(AppIcons.tune),
-              title: 'Question packs',
-              subtitle: 'What kind of questions you two get',
+              icon: const AppIcon(AppIcons.tune),
+              title: context.l10n.qPacks,
+              subtitle: context.l10n.qPacksBody,
             ),
           ),
           Flexible(
@@ -824,7 +816,12 @@ class _PackRow extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Flexible(child: Text(pack.title, style: context.tt.titleMedium?.copyWith(fontSize: 18))),
+                          Flexible(
+                            child: Text(
+                              context.l10n.content(pack.title),
+                              style: context.tt.titleMedium?.copyWith(fontSize: 18),
+                            ),
+                          ),
                           if (pack.adultsOnly) ...[
                             const SizedBox(width: 8),
                             Container(
@@ -846,7 +843,7 @@ class _PackRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        pack.description,
+                        context.l10n.content(pack.description),
                         style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, height: 1.35),
                       ),
                       const SizedBox(height: 8),
@@ -857,9 +854,16 @@ class _PackRow extends StatelessWidget {
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Text(switch (progress) {
-                          null => '${pack.questions.length} questions',
-                          (day: final d, year: 1) => 'Day $d of ${pack.questions.length}',
-                          (day: final d, year: final y) => 'Year $y · Day $d of ${pack.questions.length}',
+                          null => context.l10n.qCount(context.l10n.digits(pack.questions.length)),
+                          (day: final d, year: 1) => context.l10n.qDayOf(
+                            context.l10n.digits(d),
+                            context.l10n.digits(pack.questions.length),
+                          ),
+                          (day: final d, year: final y) => context.l10n.qYearDay(
+                            context.l10n.digits(y),
+                            context.l10n.digits(d),
+                            context.l10n.digits(pack.questions.length),
+                          ),
                         }, style: context.tt.labelSmall?.copyWith(fontWeight: FontWeight.w700)),
                       ),
                     ],

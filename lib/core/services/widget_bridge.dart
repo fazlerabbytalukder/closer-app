@@ -12,6 +12,7 @@ import 'package:path_provider/path_provider.dart';
 class WidgetSnapshot {
   const WidgetSnapshot({
     required this.paired,
+    this.language = 'en',
     this.partnerName = '',
     this.mode = PairMode.couple,
     this.latestImage,
@@ -40,6 +41,9 @@ class WidgetSnapshot {
   });
 
   final bool paired;
+
+  /// The app's language: the widgets' own words follow it, not the phone's.
+  final String language;
   final String partnerName;
   final PairMode mode;
 
@@ -130,6 +134,7 @@ abstract final class WidgetBridge {
     if (!Platform.isAndroid) return;
     final fingerprint = [
       s.paired,
+      s.language,
       s.partnerName,
       s.mode,
       s.latestItemId,
@@ -193,6 +198,7 @@ abstract final class WidgetBridge {
         WidgetKeys.latestSentAt: s.latestSentAt?.millisecondsSinceEpoch.toString() ?? '',
         WidgetKeys.heartUntil: s.heartUntil?.millisecondsSinceEpoch.toString() ?? '',
         WidgetKeys.partnerMood: s.partnerMood,
+        WidgetKeys.language: s.language,
         WidgetKeys.themeId: s.themeId,
         WidgetKeys.trialThemeId: s.trialThemeId,
         WidgetKeys.trialThemeUntil: s.trialUntil?.millisecondsSinceEpoch.toString() ?? '',

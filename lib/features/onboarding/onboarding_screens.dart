@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
@@ -54,11 +55,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     final go = await showSoftDialog(
       context,
       icon: const AppIcon(AppIcons.personAddAlt1),
-      title: 'Add a Google account',
-      body:
-          'There’s no Google account on this phone yet. Add one in your phone’s settings, '
-          'then come back and tap Continue with Google.',
-      ok: 'Add account',
+      title: context.l10n.welcomeAddGoogle,
+      body: context.l10n.welcomeAddGoogleBody,
+      ok: context.l10n.welcomeAddAccount,
     );
     if (!(go ?? false)) return;
     bool opened;
@@ -69,7 +68,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       opened = false;
     }
     if (!opened && context.mounted) {
-      showHint(context, 'Open Settings › Accounts › Add account › Google');
+      showHint(context, context.l10n.welcomeOpenSettings);
     }
   }
 
@@ -107,7 +106,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Your favourite person,\nright on your home\nscreen',
+                              context.l10n.welcomeTitle,
                               style: TextStyle(
                                 fontFamily: AppTheme.displayFamily,
                                 fontVariations: AppTheme.displayVariations,
@@ -121,7 +120,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                             ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 310),
                               child: Text(
-                                'Send photos, notes and doodles that appear on their widget in seconds. For couples and best friends.',
+                                context.l10n.welcomeBody,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontWeight: FontWeight.w600,
@@ -143,7 +142,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                           child: Column(
                             children: [
                               PillButton(
-                                label: 'Continue with Google',
+                                label: context.l10n.welcomeGoogle,
                                 icon: AppIcons.person,
                                 loading: _busy,
                                 onPressed: () async {
@@ -160,18 +159,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                               ),
                               const SizedBox(height: 14),
                               if (backend.isSimulated)
-                                Text(
-                                  'Demo mode: your account stays on this device and a simulated partner joins you.',
-                                  textAlign: TextAlign.center,
-                                  style: small,
-                                )
+                                Text(context.l10n.welcomeDemo, textAlign: TextAlign.center, style: small)
                               else
                                 Text.rich(
                                   TextSpan(
                                     children: [
-                                      const TextSpan(text: 'By continuing you agree to our '),
+                                      TextSpan(text: context.l10n.welcomeAgree),
                                       TextSpan(
-                                        text: 'Terms',
+                                        text: context.l10n.welcomeTerms,
                                         recognizer: _openTerms,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,
@@ -180,9 +175,9 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                           decorationColor: strong,
                                         ),
                                       ),
-                                      const TextSpan(text: ' and '),
+                                      TextSpan(text: context.l10n.welcomeAnd),
                                       TextSpan(
-                                        text: 'Privacy Policy',
+                                        text: context.l10n.welcomePrivacy,
                                         recognizer: _openPrivacy,
                                         style: TextStyle(
                                           fontWeight: FontWeight.w700,
@@ -191,7 +186,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                                           decorationColor: strong,
                                         ),
                                       ),
-                                      const TextSpan(text: '. 18+ only.'),
+                                      TextSpan(text: context.l10n.welcomeAge),
                                     ],
                                   ),
                                   textAlign: TextAlign.center,
@@ -202,8 +197,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                               if (!backend.isSimulated)
                                 TextButton(
                                   onPressed: _busy ? null : () => context.push('/email'),
-                                  style: TextButton.styleFrom(foregroundColor: strong, textStyle: small.copyWith(fontSize: 14)),
-                                  child: const Text('Sign in or sign up with email', textAlign: TextAlign.center),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: strong,
+                                    textStyle: small.copyWith(fontSize: 14),
+                                  ),
+                                  child: Text(context.l10n.welcomeEmail, textAlign: TextAlign.center),
                                 ),
                             ],
                           ),
@@ -314,7 +312,7 @@ class _MissYouTile extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'Miss you!',
+            context.l10n.welcomeMissYou,
             style: TextStyle(fontFamily: AppTheme.fontFamily, fontWeight: FontWeight.w700, fontSize: 13, color: p.text),
           ),
         ],
@@ -379,7 +377,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const PlainPageHeader(title: 'Edit profile', boxed: true),
+          PlainPageHeader(title: context.l10n.meEditProfile, boxed: true),
           Expanded(
             child: ListView(
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -411,7 +409,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Your name',
+                        context.l10n.profileName,
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontWeight: FontWeight.w700,
@@ -429,15 +427,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           fontSize: 16,
                           color: context.cs.onSurface,
                         ),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           isDense: true,
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
                           filled: false,
                           counterText: '',
-                          hintText: 'e.g. Jamie',
-                          contentPadding: EdgeInsets.symmetric(vertical: 6),
+                          hintText: context.l10n.profileHint,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 6),
                         ),
                         onChanged: (_) => setState(() {}),
                       ),
@@ -447,7 +445,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(0, 8, 8, 0),
                   child: Text(
-                    '${_name.text.length}/24',
+                    '${context.l10n.digits(_name.text.length)}/${context.l10n.digits(24)}',
                     textAlign: TextAlign.right,
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
@@ -459,7 +457,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 const SizedBox(height: 16),
                 PillButton(
-                  label: 'Save',
+                  label: context.l10n.profileSave,
                   loading: _busy,
                   onPressed: valid ? _save : null,
                 ).animate().fadeIn(delay: 180.ms, duration: 400.ms),
@@ -514,7 +512,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 const SizedBox(height: 16),
                               ],
                               Text(
-                                widget.editing ? 'Edit profile' : 'What should your person call you?',
+                                widget.editing ? context.l10n.meEditProfile : context.l10n.profileTitle,
                                 style: const TextStyle(
                                   fontFamily: AppTheme.displayFamily,
                                   fontVariations: AppTheme.displayVariations,
@@ -526,7 +524,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.15, end: 0),
                               const SizedBox(height: 8),
                               Text(
-                                'This shows on their widget.',
+                                context.l10n.profileShows,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontWeight: FontWeight.w600,
@@ -566,7 +564,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               Padding(
                                 padding: const EdgeInsets.only(left: 4, bottom: 8),
                                 child: Text(
-                                  'Your name',
+                                  context.l10n.profileName,
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontFamily,
                                     fontWeight: FontWeight.w700,
@@ -581,7 +579,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 maxLength: 24,
                                 decoration: softFieldDecoration(
                                   context,
-                                  hint: 'e.g. Jamie',
+                                  hint: context.l10n.profileHint,
                                   max: 24,
                                   length: _name.text.length,
                                 ),
@@ -593,7 +591,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ],
                               const SizedBox(height: 18),
                               PillButton(
-                                label: widget.editing ? 'Save' : 'Continue',
+                                label: widget.editing ? context.l10n.profileSave : context.l10n.profileContinue,
                                 loading: _busy,
                                 onPressed: valid ? _save : null,
                               ),
@@ -607,7 +605,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       child: TextButton(
                                         onPressed: () => confirmSignOut(context, ref),
                                         style: TextButton.styleFrom(foregroundColor: context.cc.muted),
-                                        child: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w700)),
+                                        child: Text(
+                                          context.l10n.signOut,
+                                          style: const TextStyle(fontWeight: FontWeight.w700),
+                                        ),
                                       ),
                                     ),
                                     Container(width: 1, height: 16, color: context.cs.outlineVariant),
@@ -615,9 +616,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       child: TextButton(
                                         onPressed: () => confirmDeleteAccount(context, ref),
                                         style: TextButton.styleFrom(foregroundColor: SoftTone.red.icon),
-                                        child: const Text(
-                                          'Delete account',
-                                          style: TextStyle(fontWeight: FontWeight.w700),
+                                        child: Text(
+                                          context.l10n.profileDelete,
+                                          style: const TextStyle(fontWeight: FontWeight.w700),
                                         ),
                                       ),
                                     ),
@@ -684,7 +685,7 @@ class _EditPhotoCard extends StatelessWidget {
                     children: [
                       Semantics(
                         button: true,
-                        label: 'Change photo',
+                        label: context.l10n.profilePhoto,
                         child: GestureDetector(
                           onTap: onTap,
                           child: SizedBox(
@@ -726,9 +727,9 @@ class _EditPhotoCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Tap the photo to change it',
-                        style: TextStyle(
+                      Text(
+                        context.l10n.profileTapPhoto,
+                        style: const TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontWeight: FontWeight.w700,
                           fontSize: 14,
@@ -762,7 +763,7 @@ class _PhotoPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Change photo',
+      label: context.l10n.profilePhoto,
       child: GestureDetector(
         onTap: onTap,
         child: SizedBox(
@@ -831,7 +832,7 @@ class _AgeConfirmRow extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'I confirm I am 18 or older',
+                      context.l10n.profileAge,
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontWeight: FontWeight.w700,
@@ -880,7 +881,7 @@ class _PairedScreenState extends ConsumerState<PairedScreen> {
   Widget build(BuildContext context) {
     final me = ref.watch(meProvider).value;
     final partner = ref.watch(partnerProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final top = MediaQuery.paddingOf(context).top;
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Styled after the Figma "your-name" / "connect" screens: violet header
@@ -908,7 +909,7 @@ class _PairedScreenState extends ConsumerState<PairedScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    'You and $name are connected!',
+                                    context.l10n.connectedTitle(name),
                                     style: const TextStyle(
                                       fontFamily: AppTheme.displayFamily,
                                       fontVariations: AppTheme.displayVariations,
@@ -958,7 +959,7 @@ class _PairedScreenState extends ConsumerState<PairedScreen> {
                                       const SizedBox(width: 14),
                                       Expanded(
                                         child: Text(
-                                          'Now add the Duosy widget so their photos land right on your home screen.',
+                                          context.l10n.connectedBody,
                                           style: TextStyle(
                                             fontFamily: AppTheme.fontFamily,
                                             fontWeight: FontWeight.w700,
@@ -972,7 +973,7 @@ class _PairedScreenState extends ConsumerState<PairedScreen> {
                                   ),
                                   const SizedBox(height: 18),
                                   PillButton(
-                                    label: 'Set up my widget',
+                                    label: context.l10n.connectedSetUp,
                                     icon: AppIcons.addToHomeScreen,
                                     onPressed: () => context.go('/widget-tutorial'),
                                   ),
@@ -1083,7 +1084,7 @@ class NotificationsPermissionScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     Future<void> done() async {
       await ref.read(onboardingFlagsProvider.notifier).mark(OnboardingFlags.notifications);
       if (context.mounted) context.go('/home');
@@ -1111,7 +1112,7 @@ class NotificationsPermissionScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Know when $name is thinking of you',
+                              context.l10n.askNotifyTitle(name),
                               style: TextStyle(
                                 fontFamily: AppTheme.displayFamily,
                                 fontVariations: AppTheme.displayVariations,
@@ -1123,7 +1124,7 @@ class NotificationsPermissionScreen extends ConsumerWidget {
                             ).animate().fadeIn(delay: 150.ms, duration: 500.ms).slideY(begin: 0.1, end: 0),
                             const SizedBox(height: 10),
                             Text(
-                              'We only notify you for things from $name: new photos, heart taps, question reveals and your plant. You can fine-tune this anytime.',
+                              context.l10n.askNotifyBody(name),
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontWeight: FontWeight.w600,
@@ -1144,7 +1145,7 @@ class NotificationsPermissionScreen extends ConsumerWidget {
                           child: Column(
                             children: [
                               PillButton(
-                                label: 'Turn on notifications',
+                                label: context.l10n.askNotifyOn,
                                 icon: AppIcons.notificationsActive,
                                 onPressed: () async {
                                   final allowed = await NotificationService.instance.requestPermission();
@@ -1172,7 +1173,7 @@ class NotificationsPermissionScreen extends ConsumerWidget {
                               TextButton(
                                 onPressed: done,
                                 child: Text(
-                                  'Not now',
+                                  context.l10n.commonNotNow,
                                   style: context.tt.labelLarge?.copyWith(fontWeight: FontWeight.w700),
                                 ),
                               ),
@@ -1253,7 +1254,12 @@ class _NotifyHero extends ConsumerWidget {
             top: mid - 128,
             child: Transform.rotate(
               angle: -0.05,
-              child: SampleNotice(icon: AppIcons.photo, tone: SoftTone.pink, title: name, text: 'New photo 📸'),
+              child: SampleNotice(
+                icon: AppIcons.photo,
+                tone: SoftTone.pink,
+                title: name,
+                text: context.l10n.askNotifySample,
+              ),
             ).animate().fadeIn(delay: 300.ms, duration: 450.ms).slideX(begin: -0.15, end: 0),
           ),
           Positioned(
@@ -1265,7 +1271,7 @@ class _NotifyHero extends ConsumerWidget {
                 icon: AppIcons.favorite,
                 tone: SoftTone.violet,
                 title: name,
-                text: 'Heart tap ${ref.watch(pairModeProvider).warm}',
+                text: '${context.l10n.homeHeartTap} ${ref.watch(pairModeProvider).warm}',
               ),
             ).animate().fadeIn(delay: 450.ms, duration: 450.ms).slideX(begin: 0.15, end: 0),
           ),
@@ -1338,6 +1344,3 @@ class SampleNotice extends StatelessWidget {
     );
   }
 }
-
-/// Shared label for the pair mode.
-String modeLabel(PairMode m) => m == PairMode.couple ? 'Couple' : 'Best friends';

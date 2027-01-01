@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/ads.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
@@ -84,7 +85,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
   Widget build(BuildContext context) {
     final plus = ref.watch(isPlusProvider);
     final canPin = ref.watch(canPinProvider).value ?? false;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final friends = ref.watch(pairModeProvider) == PairMode.friends;
     final current = ref.watch(myWidgetThemeProvider);
     final shown = _preview ?? current;
@@ -97,8 +98,8 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
       final added = before == null ? const <String>{} : next.value!.difference(before);
       if (added.isEmpty) return;
       HapticFeedback.mediumImpact().ignore();
-      final title = _tiles(name, friends: friends).firstWhere((t) => t.receiver == added.first).title;
-      showToast(context, '$title is on your home screen ${ref.read(pairModeProvider).emoji}');
+      final title = _tiles(context, name, friends: friends).firstWhere((t) => t.receiver == added.first).title;
+      showToast(context, context.l10n.wdOnHome(title, ref.read(pairModeProvider).emoji));
     });
 
     Future<void> open(_GalleryTile t) async {
@@ -128,7 +129,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     }
 
     Widget view(WidgetTile tile, Size size, double label, {bool beside = false}) {
-      final t = _tiles(name, friends: friends).firstWhere((t) => t.tile == tile);
+      final t = _tiles(context, name, friends: friends).firstWhere((t) => t.tile == tile);
       return _TileView(
         tile: t,
         preview: switch (tile) {
@@ -212,7 +213,10 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text('Theme', style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                      child: Text(
+                        context.l10n.wdTheme,
+                        style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                      ),
                     ),
                     Text(
                       themeColorsFor(shown).name,
@@ -259,14 +263,14 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
       return Column(
         children: [
           CloserButton(
-            label: 'Unlock ${themeColorsFor(id).name} with Plus',
+            label: context.l10n.wdUnlock(context.l10n.content(themeColorsFor(id).name)),
             kind: CloserButtonKind.accent,
             onPressed: () => context.push('/paywall?from=themes'),
           ),
           if (AppConfig.adsEnabled) ...[
             const SizedBox(height: Space.s),
             CloserButton(
-              label: 'Watch an ad to try it for 24 h',
+              label: context.l10n.wdAd,
               kind: CloserButtonKind.secondary,
               onPressed: () async {
                 final ok = await Ads.showRewarded(context);
@@ -277,7 +281,10 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                 setState(() => _preview = null);
                 showToast(
                   context,
-                  'Trying ${themeColorsFor(id).name} for 24 hours ${ref.read(pairModeProvider).emoji}',
+                  context.l10n.wdTrying(
+                    context.l10n.content(themeColorsFor(id).name),
+                    ref.read(pairModeProvider).emoji,
+                  ),
                 );
               },
             ),
@@ -286,7 +293,7 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
       );
     }
     return CloserButton(
-      label: 'Use ${themeColorsFor(id).name} on my widgets',
+      label: context.l10n.wdUse(context.l10n.content(themeColorsFor(id).name)),
       icon: AppIcons.check,
       onPressed: () => _apply(id),
     );
@@ -298,7 +305,10 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
     if (ok && mounted) {
       HapticFeedback.mediumImpact().ignore();
       setState(() => _preview = null);
-      showToast(context, 'Your widgets are ${themeColorsFor(id).name} now ${ref.read(pairModeProvider).emoji}');
+      showToast(
+        context,
+        context.l10n.wdNow(context.l10n.content(themeColorsFor(id).name), ref.read(pairModeProvider).emoji),
+      );
     }
   }
 }
@@ -334,7 +344,7 @@ class _Header extends StatelessWidget {
               actions: [
                 CircleIconButton(
                   icon: AppIcons.help,
-                  tooltip: 'Widget help',
+                  tooltip: context.l10n.wdHelp,
                   onTap: () => context.push('/widget-help'),
                 ),
               ],
@@ -347,7 +357,7 @@ class _Header extends StatelessWidget {
                   Semantics(
                     header: true,
                     child: Text(
-                      '$name, on your home\u00A0screen',
+                      context.l10n.wdOnYour(name),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
@@ -355,10 +365,7 @@ class _Header extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    'Tap a widget to see its sizes, or + to add it',
-                    style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
-                  ),
+                  Text(context.l10n.wdTapSizes, style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
                 ],
               ),
             ),
@@ -438,33 +445,33 @@ class _GalleryTile {
   final List<WidgetSize> sizes;
 }
 
-List<_GalleryTile> _tiles(String name, {required bool friends}) => [
+List<_GalleryTile> _tiles(BuildContext context, String name, {required bool friends}) => [
   _GalleryTile(
     WidgetTile.photo,
     WidgetReceivers.partnerPhoto,
-    title: friends ? 'Latest photo' : 'Love photo',
-    about: '$name’s latest photo, note or doodle',
+    title: friends ? context.l10n.wdLatest : context.l10n.wdLove,
+    about: context.l10n.wdLatestBody(name),
     sizes: WidgetSize.values,
   ),
-  const _GalleryTile(
+  _GalleryTile(
     WidgetTile.countdown,
     WidgetReceivers.countdown,
-    title: 'Countdown',
-    about: 'Days until you’re together',
+    title: context.l10n.wdCountdown,
+    about: context.l10n.wdCountBody,
     sizes: [WidgetSize.small, WidgetSize.medium],
   ),
   _GalleryTile(
     WidgetTile.plant,
     WidgetReceivers.plant,
-    title: friends ? 'Streak plant' : 'Love plant',
-    about: 'Your shared plant and streak',
+    title: friends ? context.l10n.wdStreakPlant : context.l10n.wdLovePlant,
+    about: context.l10n.wdPlantBody,
     sizes: const [WidgetSize.small, WidgetSize.medium],
   ),
-  const _GalleryTile(
+  _GalleryTile(
     WidgetTile.always,
     WidgetReceivers.alwaysWithMe,
-    title: 'Always with me',
-    about: 'A memory, a sweet line, time apart',
+    title: context.l10n.alwaysTitle,
+    about: context.l10n.wdAlwaysBody,
     sizes: WidgetSize.values,
   ),
 ];
@@ -517,7 +524,7 @@ class _TileView extends StatelessWidget {
           children: [
             FitText(tile.title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.2)),
             FitText(
-              added ? 'Added' : '${tile.sizes.length} sizes',
+              added ? context.l10n.wdAdded : context.l10n.wdSizes(context.l10n.digits(tile.sizes.length)),
               style: context.tt.labelSmall?.copyWith(
                 color: added ? green : context.cc.muted,
                 fontWeight: added ? FontWeight.w700 : null,
@@ -532,7 +539,7 @@ class _TileView extends StatelessWidget {
       container: true,
       button: true,
       excludeSemantics: true,
-      label: '${tile.title}: ${tile.about}${added ? '. On your home screen' : ''}',
+      label: '${tile.title}: ${tile.about}${added ? '. ${context.l10n.wdOnHomeShort}' : ''}',
       onTap: onOpen,
       child: Material(
         type: MaterialType.transparency,
@@ -555,7 +562,7 @@ class _TileView extends StatelessWidget {
       container: true,
       button: true,
       excludeSemantics: true,
-      label: added ? '${tile.title} is added' : 'Add ${tile.title}',
+      label: added ? context.l10n.wdIsAdded(tile.title) : context.l10n.wdAddNamed(tile.title),
       onTap: onAdd,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -609,7 +616,7 @@ class _ThemeSwatch extends StatelessWidget {
     return Semantics(
       button: true,
       selected: inUse,
-      label: '${colors.name} theme${locked ? ', Plus' : ''}',
+      label: '${context.l10n.shTheme(context.l10n.content(colors.name))}${locked ? ', Plus' : ''}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,

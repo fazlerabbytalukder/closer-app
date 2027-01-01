@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
@@ -46,20 +47,15 @@ class UpdatePage extends StatelessWidget {
                 Image.asset('assets/together/streak_mascot.png', width: 120, height: 132),
                 const SizedBox(height: 24),
                 Text(
-                  'Time for an update',
+                  context.l10n.ugTime,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 10),
-                Text(
-                  'This version of Duosy is too old to keep in step with your partner. '
-                  'Update to carry on — everything you’ve shared is safe.',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyLarge,
-                ),
+                Text(context.l10n.ugBody, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
                 const Spacer(),
                 PillButton(
-                  label: 'Update Duosy',
+                  label: context.l10n.ugUpdate,
                   icon: AppIcons.systemUpdate,
                   onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication).ignore(),
                 ),

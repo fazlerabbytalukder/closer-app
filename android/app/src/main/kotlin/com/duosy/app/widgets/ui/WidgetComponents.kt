@@ -48,6 +48,7 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.duosy.app.R
+import es.antonborri.home_widget.HomeWidgetGlanceState
 
 /** Responsive breakpoints shared by all widgets: S 2×2 (ROOMY on most phones), M 4×2, L 4×4. */
 object WidgetSizes {
@@ -157,7 +158,7 @@ private val LocalRealSize = compositionLocalOf<DpSize?> { null }
  * size a widget had when it started drawing.
  */
 @Composable
-fun WithRealSize(state: Any, content: @Composable () -> Unit) {
+fun WithRealSize(state: HomeWidgetGlanceState, content: @Composable () -> Unit) {
     val context = LocalContext.current
     val id = LocalGlanceId.current
     val options = remember(state) {
@@ -168,7 +169,11 @@ fun WithRealSize(state: Any, content: @Composable () -> Unit) {
     val width = if (portrait) AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH else AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH
     val height = if (portrait) AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT else AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
     val size = DpSize(options.getInt(width).dp, options.getInt(height).dp)
-    CompositionLocalProvider(LocalRealSize provides size, content = content)
+    CompositionLocalProvider(
+        LocalRealSize provides size,
+        LocalContext provides context.inAppLanguage(state),
+        content = content,
+    )
 }
 
 /** The widget's size on the home screen; [LocalSize] is only the nearest smaller layout's. */
@@ -208,16 +213,16 @@ fun RingBadge(emoji: String, palette: WidgetPalette, size: Dp = 38.dp, emojiSize
     }
 }
 
-/** The part of "Saw each other 3 h ago" / "12 days since we met" that stands out. */
-private val sinceValue = Regex("""\d+ (h ago|days?)""")
+/** "Saw each other 3 h ago" and the part of it that stands out: "3 h ago" (empty: all of it). */
+data class Since(val text: String, val value: String = "")
 
 /**
- * [text] with its time in [strong] and the rest in [soft]; all [strong] without one, or when the
+ * [since] with its time in [strong] and the rest in [soft]; all [strong] without one, or when the
  * colours are [live]: a span's colour is fixed when drawn, so it would stay behind in dark mode.
  */
 @Composable
 fun SinceText(
-    text: String,
+    since: Since,
     strong: ColorProvider,
     soft: ColorProvider,
     sizeSp: Float,
@@ -225,7 +230,7 @@ fun SinceText(
     live: Boolean = false,
 ) {
     // The time is never broken over two lines.
-    val whole = sinceValue.replace(text) { it.value.replace(' ', '\u00A0') }
+    val whole = since.text.replace(since.value, since.value.replace(' ', '\u00A0'))
     if (live) {
         Text(
             text = whole,
@@ -236,14 +241,14 @@ fun SinceText(
         return
     }
     val context = LocalContext.current
-    val value = sinceValue.find(text)
+    val start = if (since.value.isEmpty()) -1 else since.text.indexOf(since.value)
     val styled = SpannableString(whole)
-    val base = if (value == null) strong else soft
-    if (value != null) {
+    val base = if (start < 0) strong else soft
+    if (start >= 0) {
         styled.setSpan(
             ForegroundColorSpan(strong.getColor(context).toArgb()),
-            value.range.first,
-            value.range.last + 1,
+            start,
+            start + since.value.length,
             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
         )
     }

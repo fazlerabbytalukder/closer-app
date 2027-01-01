@@ -1,10 +1,12 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/config.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/app_credit.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -120,7 +122,7 @@ class _AnswerRow extends StatelessWidget {
                           style: small?.copyWith(color: context.cc.muted),
                         ),
                         TextSpan(
-                          text: 'Guessed $guess',
+                          text: context.l10n.gameGuessed(guess!),
                           style: small?.copyWith(color: context.cc.muted, decoration: TextDecoration.lineThrough),
                         ),
                       ],
@@ -144,13 +146,13 @@ class GamesScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final games = ref.watch(gamesProvider).value ?? const <Game>[];
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final myQuestions = ref.watch(myQuestionsProvider).value ?? const <MyQuestion>[];
     final schedule = ref.watch(pairProvider).value?.gameSchedule ?? const GameSchedule();
     return Scaffold(
       body: Column(
         children: [
-          const PlainPageHeader(title: 'How well do you know me?', titleSize: 21),
+          PlainPageHeader(title: context.l10n.togKnowMe, titleSize: 21),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
@@ -180,7 +182,7 @@ class GamesScreen extends ConsumerWidget {
                             Padding(
                               padding: const EdgeInsets.only(right: 100),
                               child: Text(
-                                'Answer 5 questions about yourself',
+                                context.l10n.gameAnswer5,
                                 style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 24, height: 1.2),
                               ),
                             ),
@@ -188,7 +190,7 @@ class GamesScreen extends ConsumerWidget {
                             Padding(
                               padding: const EdgeInsets.only(right: 90),
                               child: Text(
-                                '$name tries to guess your answers. Then swap!',
+                                context.l10n.gameSwap(name),
                                 style: context.tt.bodySmall?.copyWith(color: Brand.ink, fontWeight: FontWeight.w600),
                               ),
                             ),
@@ -200,7 +202,7 @@ class GamesScreen extends ConsumerWidget {
                                 // Wider with big phone text.
                                 width: (180 * context.textGrowth).clamp(180, 220),
                                 child: PillButton(
-                                  label: 'Start a new game',
+                                  label: context.l10n.gameStart,
                                   height: 50,
                                   onPressed: () => startGameFlow(context, ref),
                                 ),
@@ -222,11 +224,10 @@ class GamesScreen extends ConsumerWidget {
                         child: _SetupCard(
                           icon: AppIcons.editNote,
                           tone: SoftTone.pink,
-                          title: 'My questions',
+                          title: context.l10n.gameMine,
                           subtitle: switch (myQuestions.length) {
-                            0 => 'Write your own',
-                            1 => '1 written',
-                            final n => '$n written',
+                            0 => context.l10n.gameWriteOwn,
+                            final n => context.l10n.gameWritten(context.l10n.digits(n)),
                           },
                           onTap: () => context.push('/games/questions'),
                         ),
@@ -236,7 +237,7 @@ class GamesScreen extends ConsumerWidget {
                         child: _SetupCard(
                           icon: AppIcons.eventRepeat,
                           tone: SoftTone.violet,
-                          title: 'Schedule',
+                          title: context.l10n.gameSchedule,
                           subtitle: _nextGameText(context, schedule, me, name),
                           onTap: () => context.push('/games/schedule'),
                         ),
@@ -251,7 +252,7 @@ class GamesScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 if (games.isEmpty)
                   Text(
-                    'No games yet.',
+                    context.l10n.gameNone,
                     textAlign: TextAlign.center,
                     style: context.tt.bodyMedium?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
                   )
@@ -283,11 +284,11 @@ class GamesScreen extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    g.subjectUid == me ? 'About you' : 'About $name',
+                                    g.subjectUid == me ? context.l10n.gameAboutYou : context.l10n.gameAbout(name),
                                     style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                                   ),
                                   Text(
-                                    _statusText(g, me, name),
+                                    _statusText(context, g, me, name),
                                     style: context.tt.bodySmall?.copyWith(
                                       color: context.cc.muted,
                                       fontWeight: FontWeight.w600,
@@ -304,7 +305,7 @@ class GamesScreen extends ConsumerWidget {
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
-                                  'Your turn',
+                                  context.l10n.gameYourTurn,
                                   style: context.tt.labelSmall?.copyWith(color: _deepPink, fontWeight: FontWeight.w700),
                                 ),
                               ),
@@ -350,7 +351,7 @@ class _StatsCard extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            value == null ? '–' : '$value%',
+            value == null ? '–' : '${context.l10n.digits(value)}%',
             style: context.tt.headlineSmall?.copyWith(color: tone.ink(context), fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 2),
@@ -371,10 +372,16 @@ class _StatsCard extends StatelessWidget {
               const IconTile(icon: AppIcons.insights, tone: SoftTone.mint, size: 36, filled: true),
               const SizedBox(width: 10),
               Expanded(
-                child: Text('Your scores', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                child: Text(
+                  context.l10n.gameScores,
+                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                ),
               ),
               Text(
-                '${done.length} game${done.length == 1 ? '' : 's'}${perfect > 0 ? ' · $perfect perfect' : ''}',
+                [
+                  context.l10n.gameCount(done.length),
+                  if (perfect > 0) context.l10n.gamePerfect(context.l10n.digits(perfect)),
+                ].join(' · '),
                 style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
               ),
             ],
@@ -382,9 +389,9 @@ class _StatsCard extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              stat('You know $name', iKnow, SoftTone.pink),
+              stat(context.l10n.gameYouKnow(name), iKnow, SoftTone.pink),
               Container(width: 1, height: 40, color: context.cs.outlineVariant.withValues(alpha: 0.5)),
-              stat('$name knows you', theyKnow, SoftTone.violet),
+              stat(context.l10n.gameKnowsYou(name), theyKnow, SoftTone.violet),
             ],
           ),
         ],
@@ -435,29 +442,33 @@ bool _isMyTurn(Game g, String? me) =>
     (g.status == GameStatus.subjectTurn && g.subjectUid == me) ||
     (g.status == GameStatus.guesserTurn && g.guesserUid == me);
 
-String _statusText(Game g, String? me, String name) => switch (g.status) {
-  GameStatus.subjectTurn => g.subjectUid == me ? 'Answer about yourself' : 'Waiting for $name to answer',
-  GameStatus.guesserTurn => g.guesserUid == me ? 'Guess $name’s answers' : 'Waiting for $name to guess',
-  GameStatus.done => 'Score ${g.score}/${g.questions.length}',
-  GameStatus.cancelled when g.expired => 'Expired · nobody played for 2 days',
-  GameStatus.cancelled => g.cancelledBy == me ? 'You cancelled it' : '$name cancelled it',
+/// A question's text or option: ours in the app's language, their own as
+/// they wrote it.
+String _questionText(BuildContext context, GameQuestion q, String text) => q.preset ? text : context.l10n.content(text);
+
+String _statusText(BuildContext context, Game g, String? me, String name) => switch (g.status) {
+  GameStatus.subjectTurn => g.subjectUid == me ? context.l10n.gameSAnswer : context.l10n.gameSWaitAnswer(name),
+  GameStatus.guesserTurn => g.guesserUid == me ? context.l10n.gameSGuess(name) : context.l10n.gameSWaitGuess(name),
+  GameStatus.done => context.l10n.gameSScore(context.l10n.digits(g.score), context.l10n.digits(g.questions.length)),
+  GameStatus.cancelled when g.expired => context.l10n.gameSExpired,
+  GameStatus.cancelled => g.cancelledBy == me ? context.l10n.gameSYou : context.l10n.gameSThey(name),
 };
 
 /// "Next: Today 9:30 PM · about you", or "Off".
 String _nextGameText(BuildContext context, GameSchedule s, String? me, String name) {
   final now = DateTime.now();
   final next = s.nextRun(now);
-  if (next == null) return 'Off';
+  if (next == null) return context.l10n.commonOff;
   final day = daysBetween(now, next);
   final when = !next.isAfter(now)
-      ? 'Soon'
+      ? context.l10n.commonSoon
       : '${switch (day) {
-          0 => 'Today',
-          1 => 'Tomorrow',
-          _ => GameSchedule.dayNames[next.weekday % 7],
-        }} ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(next))}';
-  final about = s.nextSubjectUid == null ? '' : (s.nextSubjectUid == me ? ' · about you' : ' · about $name');
-  return 'Next: $when$about';
+          0 => context.l10n.homeToday,
+          1 => context.l10n.commonTomorrow,
+          _ => context.l10n.weekday(next.weekday % 7),
+        }} ${timeOfDayText(TimeOfDay.fromDateTime(next), context.l10n)}';
+  if (s.nextSubjectUid == null) return context.l10n.gameNext(when);
+  return s.nextSubjectUid == me ? context.l10n.gameNextAboutYou(when) : context.l10n.gameNextAbout(when, name);
 }
 
 class GamePlayScreen extends ConsumerStatefulWidget {
@@ -523,24 +534,34 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   }
 
   /// Posts the score in the chat as a normal message.
-  Future<void> _sendToChat(Game g, String guesserName, String verdict, String name) async {
+  Future<void> _sendToChat(Game g, String verdict, String name) async {
     final me = ref.read(authUidProvider).value;
-    final about = g.subjectUid == me ? 'me' : name;
-    final who = guesserName == 'You' ? 'I' : guesserName;
-    final text = '🎯 How well do you know me? $who scored ${g.score}/${g.questions.length} about $about. $verdict';
+    final text = g.guesserUid == me
+        ? context.l10n.gameChatIScored(
+            context.l10n.digits(g.score),
+            context.l10n.digits(g.questions.length),
+            name,
+            verdict,
+          )
+        : context.l10n.gameChatTheyScored(
+            name,
+            context.l10n.digits(g.score),
+            context.l10n.digits(g.questions.length),
+            verdict,
+          );
     final ttl = ref.read(pairProvider).value?.chatTtl;
     final ok = await runAction(context, () => ref.read(backendProvider).sendMessage(ChatDraft(text: text, ttl: ttl)));
-    if (ok && mounted) showToast(context, 'Sent to the chat', icon: AppIcons.chatBubbleFilled, tone: SoftTone.pink);
+    if (ok && mounted) showToast(context, context.l10n.gameSent, icon: AppIcons.chatBubbleFilled, tone: SoftTone.pink);
   }
 
   Future<void> _cancel(Game g) async {
     final yes = await showSoftDialog(
       context,
       icon: const AppIcon(AppIcons.block),
-      title: 'Cancel this game?',
-      body: 'Nobody gets a score. You can start a new one any time.',
-      ok: 'Cancel game',
-      cancel: 'Keep playing',
+      title: context.l10n.gameCancelTitle,
+      body: context.l10n.gameCancelBody,
+      ok: context.l10n.gameCancel,
+      cancel: context.l10n.gameKeep,
       tone: SoftTone.red,
     );
     if (yes != true || !mounted) return;
@@ -552,12 +573,12 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     final found = ref.watch(gameByIdProvider(widget.gameId));
     final g = found.value;
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     if (g == null) {
       return HeaderPage(
         body: found.isLoading
             ? const SkeletonPage()
-            : const EmptyState(emoji: '🎲', title: 'Game not found', body: 'It may have been from an earlier pairing.'),
+            : EmptyState(emoji: '🎲', title: context.l10n.gameNotFound, body: context.l10n.gameNotFoundBody),
       );
     }
     final myTurn = _isMyTurn(g, me);
@@ -567,8 +588,8 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     if (g.status == GameStatus.cancelled) {
       body = EmptyState(
         emoji: g.expired ? '⌛' : '🚫',
-        title: g.expired ? 'This game expired' : 'Game cancelled',
-        body: _statusText(g, me, name),
+        title: g.expired ? context.l10n.gameExpired : context.l10n.gameCancelled,
+        body: _statusText(context, g, me, name),
       );
     } else if (g.status == GameStatus.done) {
       if (!_celebrated && g.questions.isNotEmpty && g.score / g.questions.length >= 0.6) {
@@ -578,22 +599,22 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
       body = _results(g, me, name);
     } else if (!myTurn || _busy || _sent) {
       body = _busy
-          ? EmptyState(emoji: '⏳', title: 'Sending…', body: _statusText(g, me, name))
+          ? EmptyState(emoji: '⏳', title: context.l10n.commonSending, body: _statusText(context, g, me, name))
           // Guesses in: the game is over, its score is on the way.
           : myTurn && g.guesserUid == me
-          ? const EmptyState(emoji: '🎯', title: 'Guesses sent', body: 'Getting your score…')
+          ? EmptyState(emoji: '🎯', title: context.l10n.gameGuessesSent, body: context.l10n.gameGetting)
           : _waiting(g, me, name);
     } else if (_answers.length >= toAsk.length) {
       // Last chance to fix a wrong tap before the answers go.
       body = ListView(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
         children: [
-          const EmptyState(emoji: '✅', title: 'All answered', body: 'Send them, or go back to change your last one.'),
+          EmptyState(emoji: '✅', title: context.l10n.gameAllAnswered, body: context.l10n.gameSendThem),
           const SizedBox(height: Space.m),
-          CloserButton(label: 'Send my answers', icon: AppIcons.sendFilled, onPressed: () => _submit(g, toAsk)),
+          CloserButton(label: context.l10n.gameSendMine, icon: AppIcons.sendFilled, onPressed: () => _submit(g, toAsk)),
           const SizedBox(height: Space.s),
           CloserButton(
-            label: 'Change my last answer',
+            label: context.l10n.gameChangeLast,
             icon: AppIcons.undo,
             kind: CloserButtonKind.secondary,
             onPressed: _back,
@@ -637,12 +658,14 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        guessing ? (q.preset ? '$name asked you ✍️' : 'What would $name say?') : 'About you',
+                        guessing
+                            ? (q.preset ? context.l10n.gameAsked(name) : context.l10n.gameWhatSay(name))
+                            : context.l10n.gameAboutYou,
                         style: context.tt.labelMedium?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        q.text,
+                        q.preset ? q.text : context.l10n.content(q.text),
                         style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 22, height: 1.25),
                       ),
                     ],
@@ -661,7 +684,10 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(q.options[o], style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      child: Text(
+                        q.preset ? q.options[o] : context.l10n.content(q.options[o]),
+                        style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                      ),
                     ),
                     Container(
                       width: 20,
@@ -680,7 +706,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
               child: TextButton.icon(
                 onPressed: _back,
                 icon: const AppIcon(AppIcons.arrowBack, size: 18),
-                label: const Text('Previous question'),
+                label: Text(context.l10n.gamePrev),
               ),
             ),
           _cancelButton(g),
@@ -692,7 +718,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         children: [
           Column(
             children: [
-              PlainPageHeader(title: g.subjectUid == me ? 'About you' : 'About $name'),
+              PlainPageHeader(title: g.subjectUid == me ? context.l10n.gameAboutYou : context.l10n.gameAbout(name)),
               Expanded(child: body),
             ],
           ),
@@ -711,7 +737,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
     child: TextButton(
       style: TextButton.styleFrom(foregroundColor: context.cs.error, backgroundColor: Colors.transparent),
       onPressed: () => _cancel(g),
-      child: const Text('Cancel game'),
+      child: Text(context.l10n.gameCancel),
     ),
   );
 
@@ -724,12 +750,13 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         children: [
           EmptyState(
             emoji: '⏳',
-            title: 'Waiting for $name',
-            body: g.subjectUid == me
-                ? 'You can leave, the game stays open. We’ll let you know when $name has guessed.'
-                : 'You can leave, the game stays open. We’ll let you know when it’s your turn to guess.',
+            title: context.l10n.commonWaitingFor(name),
+            body: g.subjectUid == me ? context.l10n.gameLeaveGuess(name) : context.l10n.gameLeaveTurn,
           ),
-          PillButton(label: 'Leave for now', onPressed: () => context.canPop() ? context.pop() : context.go('/home')),
+          PillButton(
+            label: context.l10n.gameLeave,
+            onPressed: () => context.canPop() ? context.pop() : context.go('/home'),
+          ),
           const SizedBox(height: Space.s),
           _cancelButton(g),
         ],
@@ -738,14 +765,13 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
   );
 
   Widget _results(Game g, String? me, String name) {
-    final guesserName = g.guesserUid == me ? 'You' : name;
     final share = g.questions.isEmpty ? 0.0 : g.score / g.questions.length;
     final verdict = switch (share) {
-      1.0 => 'Soulmates! ${ref.watch(pairModeProvider).emoji}',
-      >= 0.8 => 'Nearly perfect ✨',
-      >= 0.6 => 'Pretty close 😊',
-      >= 0.4 => 'Room to learn 😅',
-      _ => 'Time for a deep talk 🙈',
+      1.0 => context.l10n.gameV1(ref.watch(pairModeProvider).emoji),
+      >= 0.8 => context.l10n.gameV2,
+      >= 0.6 => context.l10n.gameV3,
+      >= 0.4 => context.l10n.gameV4,
+      _ => context.l10n.gameV5,
     };
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -781,11 +807,11 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                     child: Column(
                       children: [
                         Text(
-                          '$guesserName scored',
+                          g.guesserUid == me ? context.l10n.gameYouScored : context.l10n.gameTheyScored(name),
                           style: context.tt.titleSmall?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
                         ),
                         Text(
-                          '${g.score}/${g.questions.length}',
+                          '${context.l10n.digits(g.score)}/${context.l10n.digits(g.questions.length)}',
                           style: context.tt.displaySmall?.copyWith(
                             color: _deepPink,
                             fontSize: 56,
@@ -798,7 +824,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
                           child: Text(
-                            'How well do you know me?',
+                            context.l10n.togKnowMe,
                             style: context.tt.labelSmall?.copyWith(color: _deepPink, fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -815,7 +841,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         const SizedBox(height: 22),
         Padding(
           padding: const EdgeInsets.only(left: 2, bottom: 10),
-          child: Text('The answers', style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+          child: Text(context.l10n.gameAnswers, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
         ),
         // All answers in one white card, split by hairlines.
         _WhiteCard(
@@ -831,9 +857,11 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                     color: context.cs.outlineVariant.withValues(alpha: 0.5),
                   ),
                 _AnswerRow(
-                  question: g.questions[i].text,
-                  answer: g.questions[i].options[g.subjectAnswers[i]],
-                  guess: g.guesses[i] == g.subjectAnswers[i] ? null : g.questions[i].options[g.guesses[i]],
+                  question: _questionText(context, g.questions[i], g.questions[i].text),
+                  answer: _questionText(context, g.questions[i], g.questions[i].options[g.subjectAnswers[i]]),
+                  guess: g.guesses[i] == g.subjectAnswers[i]
+                      ? null
+                      : _questionText(context, g.questions[i], g.questions[i].options[g.guesses[i]]),
                 ),
               ],
             ],
@@ -841,37 +869,28 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         ),
         const SizedBox(height: 22),
         PillButton(
-          label: 'Share result',
+          label: context.l10n.gameShare,
           icon: AppIcons.iosShare,
           glow: false,
           color: SoftTone.violet.fill(context),
           foreground: Theme.of(context).brightness == Brightness.dark ? Colors.white : Brand.royal,
           onPressed: () async {
+            final text = context.l10n.gameShareText(AppConfig.siteUrl);
             final path = await captureToFile(_shareKey, pixelRatio: 2.5);
-            await SharePlus.instance.share(
-              ShareParams(
-                files: [XFile(path)],
-                text:
-                    'How well do we know each other? We played on Duosy, an app for couples and best friends. '
-                    'Try it with your person: ${AppConfig.siteUrl}',
-              ),
-            );
+            await SharePlus.instance.share(ShareParams(files: [XFile(path)], text: text));
           },
         ),
         const SizedBox(height: 10),
         PillButton(
-          label: 'Send to chat',
+          label: context.l10n.gameToChat,
           icon: AppIcons.chatBubble,
           glow: false,
           color: SoftTone.pink.fill(context),
           foreground: _deepPink,
-          onPressed: () => _sendToChat(g, guesserName, verdict, name),
+          onPressed: () => _sendToChat(g, verdict, name),
         ),
         const SizedBox(height: 10),
-        PillButton(
-          label: 'Play again — your turn to answer',
-          onPressed: () => startGameFlow(context, ref, replace: true),
-        ),
+        PillButton(label: context.l10n.gameAgain, onPressed: () => startGameFlow(context, ref, replace: true)),
       ],
     );
   }

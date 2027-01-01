@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/app/router.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -17,7 +18,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -91,9 +91,9 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Who are you connecting with?',
-                                style: TextStyle(
+                              Text(
+                                context.l10n.pairWho,
+                                style: const TextStyle(
                                   fontFamily: AppTheme.displayFamily,
                                   fontVariations: AppTheme.displayVariations,
                                   fontWeight: FontWeight.w600,
@@ -104,7 +104,7 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                               ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.15, end: 0),
                               const SizedBox(height: 8),
                               Text(
-                                'Duosy is just for two. You can change this later.',
+                                context.l10n.pairWhoHint,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontWeight: FontWeight.w600,
@@ -129,8 +129,8 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                           children: [
                             _ModeTile(
                               emoji: '💑',
-                              title: 'My partner',
-                              subtitle: 'Couple mode — love notes, spicy questions, anniversaries',
+                              title: context.l10n.pairPartner,
+                              subtitle: context.l10n.pairPartnerHint,
                               selected: _mode == PairMode.couple,
                               tone: SoftTone.pink,
                               onTap: () => _setMode(PairMode.couple),
@@ -138,8 +138,8 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                             const SizedBox(height: 12),
                             _ModeTile(
                               emoji: '👯',
-                              title: 'My best friend',
-                              subtitle: 'Best-friend mode — inside jokes, BFF questions, trips',
+                              title: context.l10n.pairFriend,
+                              subtitle: context.l10n.pairFriendHint,
                               selected: _mode == PairMode.friends,
                               tone: SoftTone.violet,
                               onTap: () => _setMode(PairMode.friends),
@@ -178,17 +178,19 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                                               crossAxisAlignment: CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                  'Save your memories with ${past.partnerName}',
+                                                  context.l10n.pairSaveMemories(past.partnerName),
                                                   style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                                                 ),
                                                 const SizedBox(height: 2),
                                                 Text(
                                                   past.partnerDeleted
-                                                      ? 'They’re deleted after ${DateFormat('d MMM').format(past.until)}. '
-                                                            'Export your photos and answers before then.'
-                                                      : 'They’re deleted after ${DateFormat('d MMM').format(past.until)}. '
-                                                            'Export your photos and answers before then, or pair with '
-                                                            '${past.partnerName} again to get everything back.',
+                                                      ? context.l10n.pairDeletedAfter(
+                                                          context.l10n.date('d MMM').format(past.until),
+                                                        )
+                                                      : context.l10n.pairDeletedAfterOr(
+                                                          context.l10n.date('d MMM').format(past.until),
+                                                          past.partnerName,
+                                                        ),
                                                   style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                                                 ),
                                               ],
@@ -198,7 +200,7 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                                       ),
                                       const SizedBox(height: 12),
                                       PillButton(
-                                        label: 'Export memories',
+                                        label: context.l10n.pairExport,
                                         icon: AppIcons.download,
                                         height: 44,
                                         glow: false,
@@ -212,7 +214,7 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                                   ),
                                 ),
                               ],
-                              const PageSectionTitle('They are my… (optional)'),
+                              PageSectionTitle(context.l10n.pairTheyAre),
                               RelationLabelChips(
                                 mode: _mode,
                                 selected: _label,
@@ -234,7 +236,7 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Text(
-                                        'One of you sends an invite code, the other enters it. That’s it, you’re connected.',
+                                        context.l10n.pairHow,
                                         style: context.tt.bodySmall?.copyWith(color: context.cc.muted, height: 1.4),
                                       ),
                                     ),
@@ -243,13 +245,13 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                               ),
                               const SizedBox(height: 16),
                               PillButton(
-                                label: 'Invite your person',
+                                label: context.l10n.pairInvite,
                                 icon: AppIcons.sendFilled,
                                 onPressed: () => _next('/invite'),
                               ),
                               const SizedBox(height: 10),
                               PillButton(
-                                label: 'I have a code',
+                                label: context.l10n.pairHaveCode,
                                 icon: AppIcons.keyboard,
                                 glow: false,
                                 color: SoftTone.violet.fill(context),
@@ -263,7 +265,10 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                                     child: TextButton(
                                       onPressed: () => confirmSignOut(context, ref),
                                       style: TextButton.styleFrom(foregroundColor: context.cc.muted),
-                                      child: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w700)),
+                                      child: Text(
+                                        context.l10n.signOut,
+                                        style: const TextStyle(fontWeight: FontWeight.w700),
+                                      ),
                                     ),
                                   ),
                                   Container(width: 1, height: 16, color: context.cs.outlineVariant),
@@ -271,9 +276,9 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                                     child: TextButton(
                                       onPressed: () => confirmDeleteAccount(context, ref),
                                       style: TextButton.styleFrom(foregroundColor: SoftTone.red.icon),
-                                      child: const Text(
-                                        'Delete account',
-                                        style: TextStyle(fontWeight: FontWeight.w700),
+                                      child: Text(
+                                        context.l10n.profileDelete,
+                                        style: const TextStyle(fontWeight: FontWeight.w700),
                                       ),
                                     ),
                                   ),
@@ -314,7 +319,7 @@ class RelationLabelChips extends StatelessWidget {
       children: [
         for (final (i, l) in RelationLabel.forMode(mode).indexed)
           _LabelPill(
-            label: '${l.emoji} ${l.title}',
+            label: '${l.emoji} ${l.titleIn(context.l10n)}',
             tone: _tones[i % _tones.length],
             selected: selected == l.id,
             onTap: () => onSelected(l.id),
@@ -495,24 +500,21 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(switch (RelationLabel.byId(ref.watch(meProvider).value?.pendingLabel)) {
-                final l? => 'Invite your ${l.title.toLowerCase()}',
-                null => 'Invite your person',
+                final l? => context.l10n.pairInviteYour(l.titleIn(context.l10n).toLowerCase()),
+                null => context.l10n.pairInvite,
               }, style: context.tt.headlineSmall),
               const SizedBox(height: Space.s),
-              Text(
-                'Send them this code (or the link). When they enter it in Duosy, you’re connected.',
-                style: context.tt.bodyLarge?.copyWith(color: context.cc.muted),
-              ),
+              Text(context.l10n.pairInviteHint, style: context.tt.bodyLarge?.copyWith(color: context.cc.muted)),
               const SizedBox(height: Space.xl),
               if (_error case final error?) ...[
-                Text(
-                  'Couldn’t make your invite code',
-                  style: context.tt.titleMedium?.copyWith(color: context.cs.error),
-                ),
+                Text(context.l10n.pairInviteFailed, style: context.tt.titleMedium?.copyWith(color: context.cs.error)),
                 const SizedBox(height: Space.xs),
-                Text(describeError(error), style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
+                Text(
+                  context.l10n.content(describeError(error)),
+                  style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+                ),
                 const SizedBox(height: Space.l),
-                CloserButton(label: 'Try again', icon: AppIcons.refresh, onPressed: _load),
+                CloserButton(label: context.l10n.commonTryAgain, icon: AppIcons.refresh, onPressed: _load),
               ] else if (inv == null)
                 // The code card and share button, shimmering, while the code comes.
                 const _InviteSkeleton()
@@ -521,10 +523,10 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                   color: context.cc.accentTint,
                   child: Column(
                     children: [
-                      Text('Your code', style: context.tt.labelMedium?.copyWith(color: context.cc.muted)),
+                      Text(context.l10n.pairYourCode, style: context.tt.labelMedium?.copyWith(color: context.cc.muted)),
                       const SizedBox(height: Space.s),
                       Semantics(
-                        label: 'Invite code ${inv.code.split('').join(' ')}',
+                        label: context.l10n.pairCodeSpoken(inv.code.split('').join(' ')),
                         child: Text(
                           inv.code,
                           style: context.tt.displaySmall?.copyWith(letterSpacing: 8, color: context.cc.accent),
@@ -534,10 +536,10 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                       TextButton.icon(
                         onPressed: () {
                           unawaited(Clipboard.setData(ClipboardData(text: inv.code)));
-                          showToast(context, 'Code copied');
+                          showToast(context, context.l10n.pairCodeCopied);
                         },
                         icon: const AppIcon(AppIcons.copy, size: 18),
-                        label: const Text('Copy code'),
+                        label: Text(context.l10n.pairCopyCode),
                       ),
                       // A code still in use is reused, so it may have less than 48 hours left.
                       StreamBuilder<void>(
@@ -545,7 +547,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                         builder: (context, _) {
                           final left = inv.expiresAt.difference(DateTime.now());
                           final text = Text(
-                            inviteTimeLeft(left),
+                            inviteTimeLeft(left, context.l10n),
                             style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                           );
                           if (left > Duration.zero) return text;
@@ -556,7 +558,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                               TextButton.icon(
                                 onPressed: _load,
                                 icon: const AppIcon(AppIcons.refresh, size: 18),
-                                label: const Text('Get a new code'),
+                                label: Text(context.l10n.pairNewCode),
                               ),
                             ],
                           );
@@ -567,18 +569,14 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                 ).animate().fadeIn().scale(begin: const Offset(0.95, 0.95)),
                 const SizedBox(height: Space.l),
                 CloserButton(
-                  label: 'Share invite link',
+                  label: context.l10n.pairShareLink,
                   icon: AppIcons.iosShare,
                   onPressed: () async {
+                    final l10n = context.l10n;
                     // A code that ran out is replaced before it's sent.
                     if (!inv.expiresAt.isAfter(DateTime.now())) await _load();
                     final fresh = _invite ?? inv;
-                    await SharePlus.instance.share(
-                      ShareParams(
-                        text:
-                            'Join me on Duosy 👋 so we can send things to each other’s home screen: ${fresh.link} (code ${fresh.code})',
-                      ),
-                    );
+                    await SharePlus.instance.share(ShareParams(text: l10n.pairShareText(fresh.link, fresh.code)));
                   },
                 ),
               ],
@@ -590,13 +588,18 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
                   children: [
                     const AppLoader.small(),
                     const SizedBox(width: Space.s),
-                    Text('Waiting for them to join…', style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
+                    Flexible(
+                      child: Text(
+                        context.l10n.pairWaiting,
+                        style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+                      ),
+                    ),
                   ],
                 ),
               if (simulated) ...[
                 const SizedBox(height: Space.s),
                 Text(
-                  'Demo mode: a simulated partner will join in a few seconds.',
+                  context.l10n.pairDemoJoin,
                   textAlign: TextAlign.center,
                   style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                 ),
@@ -689,7 +692,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                                 offset: const Offset(-8, 0),
                                 child: HeaderIconButton(
                                   icon: AppIcons.arrowBack,
-                                  tooltip: 'Back',
+                                  tooltip: context.l10n.commonBack,
                                   // Opened from an invite link there is nothing to go
                                   // back to: back goes to the start of pairing
                                   // instead of leaving no way out.
@@ -697,9 +700,9 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                                 ),
                               ),
                               const SizedBox(height: 16),
-                              const Text(
-                                'Enter their code',
-                                style: TextStyle(
+                              Text(
+                                context.l10n.pairEnterCode,
+                                style: const TextStyle(
                                   fontFamily: AppTheme.displayFamily,
                                   fontVariations: AppTheme.displayVariations,
                                   fontWeight: FontWeight.w600,
@@ -710,9 +713,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                               ).animate().fadeIn(duration: 450.ms).slideY(begin: 0.15, end: 0),
                               const SizedBox(height: 8),
                               Text(
-                                simulated
-                                    ? 'Demo mode: any 6 characters connect you with a simulated partner.'
-                                    : 'Find it in their Duosy app under “Invite your person”.',
+                                simulated ? context.l10n.pairDemoCode : context.l10n.pairFindCode,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontWeight: FontWeight.w600,
@@ -746,7 +747,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                                   const IconTile(icon: AppIcons.key, tone: SoftTone.violet, filled: true, size: 36),
                                   const SizedBox(width: 10),
                                   Text(
-                                    'Invite code',
+                                    context.l10n.pairInviteCode,
                                     style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                                   ),
                                 ],
@@ -784,7 +785,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                               ),
                               const SizedBox(height: 18),
                               PillButton(
-                                label: 'Connect',
+                                label: context.l10n.pairConnect,
                                 icon: AppIcons.favoriteFilled,
                                 loading: _busy,
                                 onPressed: _ctrl.text.trim().length == 6 ? _submit : null,
@@ -825,7 +826,7 @@ class _CodeBoxes extends StatelessWidget {
         final text = controller.text;
         final focused = focusNode.hasFocus;
         return Semantics(
-          label: 'Invite code',
+          label: context.l10n.pairInviteCode,
           value: text,
           child: SizedBox(
             height: 58,
@@ -894,11 +895,12 @@ class _CodeBox extends StatelessWidget {
 
 /// What's left of an invite code: "48 hours", "3 hours", "20 minutes".
 @visibleForTesting
-String inviteTimeLeft(Duration left) {
-  if (left <= Duration.zero) return 'This code has expired';
+String inviteTimeLeft(Duration left, [AppLocalizations? l10n]) {
+  final l = l10n ?? englishL10n;
+  if (left <= Duration.zero) return l.pairExpired;
   final hours = (left.inMinutes / 60).ceil();
-  if (hours <= 1) return left.inMinutes <= 1 ? 'Expires in a minute' : 'Expires in ${left.inMinutes} minutes';
-  return 'Expires in $hours hours';
+  if (hours <= 1) return left.inMinutes <= 1 ? l.pairExpiresMinute : l.pairExpiresMinutes(left.inMinutes);
+  return l.pairExpiresHours(hours);
 }
 
 /// The invite card while its code is made: the same shapes, shimmering.

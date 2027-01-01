@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -11,7 +12,6 @@ import 'package:closer_app/features/plan/event_popup_notice.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Dates that count toward the goal: date events whose day is in
@@ -54,8 +54,8 @@ class DatePlannerScreen extends ConsumerWidget {
       context,
       header: SoftSheetHeader(
         icon: const AppIcon(AppIcons.favoriteFilled),
-        title: 'What kind of ${friends ? 'hangout' : 'date'}?',
-        subtitle: 'Pick an idea, or plan one of your own',
+        title: context.l10n.dateWhat(friends ? 'hangout' : 'date'),
+        subtitle: context.l10n.datePickIdea,
         tone: SoftTone.pink,
       ),
       children: [_IdeaPicker(wishes: wishes)],
@@ -82,8 +82,8 @@ class DatePlannerScreen extends ConsumerWidget {
       context,
       header: SoftSheetHeader(
         icon: const Text('🎯', style: TextStyle(fontSize: 22)),
-        title: friends ? 'Your hangout goal' : 'Your date goal',
-        subtitle: friends ? 'How often do you want to hang out?' : 'How often do you want a date night together?',
+        title: friends ? context.l10n.dateGoalHangout : context.l10n.dateGoalDate,
+        subtitle: friends ? context.l10n.dateOftenHangout : context.l10n.dateOftenDate,
         tone: SoftTone.pink,
       ),
       children: [
@@ -95,7 +95,7 @@ class DatePlannerScreen extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: _Choice(
-                      label: 'Per week',
+                      label: context.l10n.datePerWeek,
                       selected: !perMonth,
                       onTap: () => setSheet(() => perMonth = false),
                     ),
@@ -103,7 +103,7 @@ class DatePlannerScreen extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _Choice(
-                      label: 'Per month',
+                      label: context.l10n.datePerMonth,
                       selected: perMonth,
                       onTap: () => setSheet(() => perMonth = true),
                     ),
@@ -121,27 +121,27 @@ class DatePlannerScreen extends ConsumerWidget {
                       children: [
                         _RoundButton(
                           icon: AppIcons.remove,
-                          tooltip: 'Fewer',
+                          tooltip: context.l10n.dateFewer,
                           onTap: count > 1 ? () => setSheet(() => count--) : null,
                         ),
                         SizedBox(
                           width: 92,
                           child: Text(
-                            '$count',
+                            context.l10n.digits(count),
                             textAlign: TextAlign.center,
                             style: ctx.tt.displaySmall?.copyWith(fontWeight: FontWeight.w600, color: _ink(ctx)),
                           ),
                         ),
                         _RoundButton(
                           icon: AppIcons.add,
-                          tooltip: 'More',
+                          tooltip: context.l10n.dateMore,
                           onTap: count < DateGoal.maxCount ? () => setSheet(() => count++) : null,
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      DateGoal(count: count, perMonth: perMonth).labelFor(mode),
+                      DateGoal(count: count, perMonth: perMonth).labelIn(context.l10n, mode),
                       style: ctx.tt.bodyMedium?.copyWith(color: ctx.cc.muted, fontWeight: FontWeight.w700),
                     ),
                   ],
@@ -149,7 +149,7 @@ class DatePlannerScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               PillButton(
-                label: 'Save goal',
+                label: context.l10n.dateSaveGoal,
                 height: 50,
                 color: _datePink,
                 onPressed: () => Navigator.pop(ctx, DateGoal(count: count, perMonth: perMonth)),
@@ -159,7 +159,7 @@ class DatePlannerScreen extends ConsumerWidget {
                 TextButton(
                   onPressed: () => Navigator.pop(ctx, const DateGoal(count: 0)),
                   style: TextButton.styleFrom(foregroundColor: SoftTone.red.icon),
-                  child: const Text('Remove goal'),
+                  child: Text(context.l10n.dateRemoveGoal),
                 ),
               ],
             ],
@@ -175,12 +175,12 @@ class DatePlannerScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final mode = ref.watch(pairModeProvider);
     final friends = mode == PairMode.friends;
-    final title = friends ? 'Hangouts' : 'Date night';
+    final title = friends ? context.l10n.dateHangouts : context.l10n.dateNight;
     if (!ref.watch(eventsProvider).hasValue) return SkeletonScaffold(title: title);
     final events = ref.watch(eventsProvider).value ?? const <Countdown>[];
     final pair = ref.watch(pairProvider).value;
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final now = DateTime.now();
     final dates = events.where((e) => e.isDate).toList();
     final upcoming = dates.where((e) => !e.isPast(now)).toList()..sort((a, b) => a.date.compareTo(b.date));
@@ -225,8 +225,8 @@ class DatePlannerScreen extends ConsumerWidget {
                             child: _Stat(
                               icon: AppIcons.calendarMonthFilled,
                               tone: SoftTone.violet,
-                              value: '$thisMonth',
-                              label: 'this month',
+                              value: context.l10n.digits(thisMonth),
+                              label: context.l10n.dateThisMonth,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -234,8 +234,8 @@ class DatePlannerScreen extends ConsumerWidget {
                             child: _Stat(
                               icon: AppIcons.favoriteFilled,
                               tone: SoftTone.pink,
-                              value: '${past.length}',
-                              label: friends ? 'hangouts' : 'dates so far',
+                              value: context.l10n.digits(past.length),
+                              label: friends ? context.l10n.dateHangoutsIn : context.l10n.dateSoFar,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -243,8 +243,8 @@ class DatePlannerScreen extends ConsumerWidget {
                             child: _Stat(
                               icon: AppIcons.starFilled,
                               tone: SoftTone.yellow,
-                              value: avg == null ? '–' : avg.toStringAsFixed(1),
-                              label: 'avg rating',
+                              value: avg == null ? '–' : context.l10n.decimal(avg),
+                              label: context.l10n.dateAvg,
                             ),
                           ),
                         ],
@@ -252,15 +252,15 @@ class DatePlannerScreen extends ConsumerWidget {
                     ),
                     if (toRate.isNotEmpty) ...[
                       _SectionTitle(
-                        'How was it?',
-                        subtitle: 'Rate your ${friends ? 'hangout' : 'date'}, just for you two',
+                        context.l10n.dateHow,
+                        subtitle: context.l10n.dateRate(friends ? 'hangout' : 'date'),
                       ),
                       for (final e in toRate.take(3)) _RateCard(event: e, name: name),
                     ],
                     _SectionTitle(
-                      'Coming up',
+                      context.l10n.calComingUp,
                       action: _SmallPill(
-                        label: 'Calendar',
+                        label: context.l10n.dateCalendar,
                         icon: AppIcons.calendarMonthFilled,
                         onTap: () => context.push('/calendar'),
                       ),
@@ -270,7 +270,7 @@ class DatePlannerScreen extends ConsumerWidget {
                     else
                       for (final e in upcoming) EventTile(event: e),
                     if (past.isNotEmpty) ...[
-                      _SectionTitle(friends ? 'Our hangouts' : 'Our dates'),
+                      _SectionTitle(friends ? context.l10n.dateOurHangouts : context.l10n.dateOurDates),
                       for (final e in past.take(20)) _PastDate(event: e, me: me, name: name),
                     ],
                   ],
@@ -285,7 +285,7 @@ class DatePlannerScreen extends ConsumerWidget {
               right: 20,
               bottom: (bottomInset > 20 ? bottomInset : 20) + 4,
               child: _PlanDateButton(
-                label: friends ? 'Plan a hangout' : 'Plan a date',
+                label: friends ? context.l10n.datePlanHangout : context.l10n.datePlanDate,
                 onTap: () => _plan(context, ref),
               ),
             ),
@@ -337,16 +337,16 @@ class _GoalCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  friends ? 'Set a hangout goal' : 'Set a date-night goal',
+                  friends ? context.l10n.dateSetHangout : context.l10n.dateSetDate,
                   style: context.tt.titleLarge?.copyWith(fontSize: 19, color: Colors.white, height: 1.15),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Like one ${friends ? 'hangout' : 'date'} a week. We’ll keep track together.',
+                  context.l10n.dateLikeOne(friends ? 'hangout' : 'date'),
                   style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: white70),
                 ),
                 const SizedBox(height: 12),
-                const _WhitePill(label: 'Set goal', icon: AppIcons.add),
+                _WhitePill(label: context.l10n.dateSetGoal, icon: AppIcons.add),
               ],
             ),
           ),
@@ -384,7 +384,7 @@ class _GoalCard extends StatelessWidget {
                   child: reached
                       ? const Text('🎉', style: TextStyle(fontSize: 30))
                       : Text(
-                          '$done/${g.count}',
+                          '${context.l10n.digits(done)}/${context.l10n.digits(g.count)}',
                           style: context.tt.titleLarge?.copyWith(fontSize: 21, color: Colors.white),
                         ),
                 ),
@@ -397,21 +397,21 @@ class _GoalCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  g.labelFor(mode),
+                  g.labelIn(context.l10n, mode),
                   style: context.tt.titleLarge?.copyWith(fontSize: 19, color: Colors.white, height: 1.15),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   reached
-                      ? 'Goal reached this $period! ${friends ? '🙌' : '💞'}'
+                      ? context.l10n.dateReached(period, friends ? '🙌' : '💞')
                       : planned > 0
-                      ? '$planned more planned this $period'
-                      : '${g.count - done} to go this $period',
+                      ? context.l10n.datePlanned(period, context.l10n.digits(planned))
+                      : context.l10n.dateToGo(period, context.l10n.digits(g.count - done)),
                   style: context.tt.bodySmall?.copyWith(fontSize: 13, height: 1.35, color: white70),
                 ),
                 if (streak > 1) ...[
                   const SizedBox(height: 10),
-                  _WhitePill(label: '🔥 $streak ${g.perMonth ? 'months' : 'weeks'} in a row'),
+                  _WhitePill(label: context.l10n.dateStreak(period, context.l10n.digits(streak))),
                 ],
               ],
             ),
@@ -560,7 +560,7 @@ class _Hearts extends StatelessWidget {
               padding: const EdgeInsets.all(3),
               child: Semantics(
                 button: onTap != null,
-                label: '$i heart${i == 1 ? '' : 's'}',
+                label: context.l10n.dateHearts(i),
                 child: AppIcon(i <= value ? AppIcons.favoriteFilled : AppIcons.favorite, size: size, color: Brand.pink),
               ),
             ),
@@ -598,7 +598,7 @@ class _RateCard extends ConsumerWidget {
                       Text(event.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
                       const SizedBox(height: 2),
                       Text(
-                        DateFormat('EEEE d MMMM').format(event.date),
+                        context.l10n.date('EEEE d MMMM').format(event.date),
                         style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                       ),
                     ],
@@ -619,7 +619,7 @@ class _RateCard extends ConsumerWidget {
                   final ok = await runAction(context, () => ref.read(backendProvider).rateDate(event.id, v));
                   if (ok && context.mounted) {
                     final emoji = ref.read(pairModeProvider) == PairMode.friends ? '🎉' : '💞';
-                    showToast(context, v >= 4 ? 'Sounds like a great one $emoji' : 'Thanks! Noted for next time');
+                    showToast(context, v >= 4 ? context.l10n.dateGreat(emoji) : context.l10n.dateNoted);
                   }
                 },
               ),
@@ -659,7 +659,7 @@ class _PastDate extends StatelessWidget {
                   Text(event.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
                   const SizedBox(height: 2),
                   Text(
-                    '${DateFormat('d MMM yyyy').format(event.date)} · ${event.isVirtual ? 'online' : 'in person'}',
+                    '${context.l10n.date('d MMM yyyy').format(event.date)} · ${event.isVirtual ? context.l10n.calOnlineIn : context.l10n.calInPersonIn}',
                     style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                   ),
                   if (mine != null || theirs != null) ...[
@@ -669,7 +669,7 @@ class _PastDate extends StatelessWidget {
                       spacing: 6,
                       runSpacing: 4,
                       children: [
-                        if (mine != null) _RatingChip(who: 'You', value: mine),
+                        if (mine != null) _RatingChip(who: context.l10n.chatYou, value: mine),
                         if (theirs != null) _RatingChip(who: name, value: theirs),
                       ],
                     ),
@@ -713,7 +713,7 @@ class _RatingChip extends StatelessWidget {
           const AppIcon(AppIcons.favoriteFilled, size: 12, color: Brand.pink),
           const SizedBox(width: 2),
           Text(
-            '$value',
+            context.l10n.digits(value),
             style: context.tt.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w700),
           ),
         ],
@@ -744,10 +744,13 @@ class _NoDates extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(friends ? 'No hangouts planned yet' : 'No dates planned yet', style: context.tt.titleSmall),
+                    Text(
+                      friends ? context.l10n.dateNoneHangout : context.l10n.dateNoneDate,
+                      style: context.tt.titleSmall,
+                    ),
                     const SizedBox(height: 2),
                     Text(
-                      'Pick an idea and put it in the calendar 💫',
+                      context.l10n.datePutIn,
                       style: context.tt.bodySmall?.copyWith(height: 1.35, color: context.cc.muted),
                     ),
                   ],
@@ -757,7 +760,7 @@ class _NoDates extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           PillButton(
-            label: friends ? 'Plan a hangout' : 'Plan a date',
+            label: friends ? context.l10n.datePlanHangout : context.l10n.datePlanDate,
             icon: AppIcons.favoriteFilled,
             height: 50,
             glow: false,
@@ -1034,7 +1037,7 @@ class _IdeaPickerState extends ConsumerState<_IdeaPicker> {
           children: [
             Expanded(
               child: _Choice(
-                label: 'In person',
+                label: context.l10n.calInPerson,
                 leading: const AppIcon(AppIcons.favoriteFilled),
                 selected: !_virtual,
                 onTap: () => setState(() => _virtual = false),
@@ -1043,7 +1046,7 @@ class _IdeaPickerState extends ConsumerState<_IdeaPicker> {
             const SizedBox(width: 10),
             Expanded(
               child: _Choice(
-                label: 'Online',
+                label: context.l10n.calOnline,
                 leading: const AppIcon(AppIcons.videocam),
                 selected: _virtual,
                 onTap: () => setState(() => _virtual = true),
@@ -1053,7 +1056,7 @@ class _IdeaPickerState extends ConsumerState<_IdeaPicker> {
         ),
         if (widget.wishes.isNotEmpty && !_virtual) ...[
           const SizedBox(height: 14),
-          Text('From your wishlist', style: context.tt.titleSmall),
+          Text(context.l10n.dateFromWish, style: context.tt.titleSmall),
           const SizedBox(height: 10),
           for (final w in widget.wishes) ...[
             ChoiceSurface(
@@ -1074,7 +1077,7 @@ class _IdeaPickerState extends ConsumerState<_IdeaPicker> {
           ],
         ],
         const SizedBox(height: 14),
-        Text('Ideas', style: context.tt.titleSmall),
+        Text(context.l10n.dateIdeas, style: context.tt.titleSmall),
         const SizedBox(height: 8),
         // Two to a row; one with big text.
         for (var row = 0; row < ideas.length; row += perRow)
@@ -1088,7 +1091,7 @@ class _IdeaPickerState extends ConsumerState<_IdeaPicker> {
                     if (n > 0) const SizedBox(width: 8),
                     Expanded(
                       child: ChoiceSurface(
-                        onTap: () => Navigator.pop(context, (i.emoji, i.title, i.virtual)),
+                        onTap: () => Navigator.pop(context, (i.emoji, context.l10n.content(i.title), i.virtual)),
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(minHeight: 48),
                           child: Padding(
@@ -1099,7 +1102,7 @@ class _IdeaPickerState extends ConsumerState<_IdeaPicker> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    i.title,
+                                    context.l10n.content(i.title),
                                     style: context.tt.labelMedium?.copyWith(fontWeight: FontWeight.w700, height: 1.2),
                                   ),
                                 ),
@@ -1116,7 +1119,7 @@ class _IdeaPickerState extends ConsumerState<_IdeaPicker> {
           ),
         const SizedBox(height: 6),
         PillButton(
-          label: 'My own idea',
+          label: context.l10n.dateOwn,
           icon: AppIcons.editFilled,
           height: 50,
           glow: false,

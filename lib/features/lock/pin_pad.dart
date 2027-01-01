@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/services/app_lock.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -87,7 +88,10 @@ class _PinPadState extends State<PinPad> {
                   ),
                   const SizedBox(height: 20),
                   Semantics(
-                    label: '${_pin.length} of ${AppLock.pinLength} digits typed',
+                    label: context.l10n.lkTyped(
+                      context.l10n.digits(_pin.length),
+                      context.l10n.digits(AppLock.pinLength),
+                    ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -119,7 +123,7 @@ class _PinPadState extends State<PinPad> {
           children: [
             if (widget.onBiometrics case final again?)
               _Key(
-                label: 'Use fingerprint or face',
+                label: context.l10n.lkUseFinger,
                 onTap: again,
                 child: AppIcon(AppIcons.fingerprint, size: 28, color: SoftTone.violet.ink(context)),
               )
@@ -127,7 +131,7 @@ class _PinPadState extends State<PinPad> {
               const _Key(),
             digit('0'),
             _Key(
-              label: 'Delete',
+              label: context.l10n.chatDelete,
               onTap: _erase,
               child: AppIcon(AppIcons.backspace, size: 24, color: context.cs.onSurface),
             ),
@@ -178,10 +182,9 @@ class _Key extends StatelessWidget {
 }
 
 /// [Duration] as "30 seconds" / "2 minutes", for "Try again in…".
-String waitText(Duration d) {
+String waitText(Duration d, AppLocalizations l10n) {
   final seconds = d.inSeconds + 1;
-  if (seconds == 1) return 'a second';
-  if (seconds <= 60) return '$seconds seconds';
+  if (seconds <= 60) return l10n.waitSeconds(seconds);
   final minutes = (seconds / 60).ceil();
-  return '$minutes minutes';
+  return l10n.waitMinutes(minutes);
 }

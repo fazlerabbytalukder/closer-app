@@ -1,4 +1,5 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -43,12 +44,12 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
 
   Future<void> _forgot() async {
     FocusScope.of(context).unfocus();
-    if (!_emailTyped) return showHint(context, 'Type your email first, then tap “Forgot password?”');
+    if (!_emailTyped) return showHint(context, context.l10n.emailTypeFirst);
     setState(() => _busy = true);
     final sent = await runAction(context, () => ref.read(backendProvider).sendPasswordReset(_email.text));
     if (!mounted) return;
     setState(() => _busy = false);
-    if (sent) showToast(context, 'If that email has an account, a link is on its way. Check spam too.');
+    if (sent) showToast(context, context.l10n.emailResetSent);
   }
 
   Future<void> _submit() async {
@@ -103,7 +104,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                                   offset: const Offset(-8, 0),
                                   child: HeaderIconButton(
                                     icon: AppIcons.arrowBack,
-                                    tooltip: 'Back',
+                                    tooltip: context.l10n.commonBack,
                                     onTap: () {
                                       if (_busy) return;
                                       context.canPop() ? context.pop() : context.go('/welcome');
@@ -112,7 +113,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                                 ),
                                 const SizedBox(height: 16),
                                 Text(
-                                  _creating ? 'Create your account' : 'Sign in with email',
+                                  _creating ? context.l10n.emailCreateTitle : context.l10n.emailSignInTitle,
                                   style: const TextStyle(
                                     fontFamily: AppTheme.displayFamily,
                                     fontVariations: AppTheme.displayVariations,
@@ -124,9 +125,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  _creating
-                                      ? 'We’ll send you a link to confirm your email. You can start right away.'
-                                      : 'Used Google before? Go back and tap Continue with Google.',
+                                  _creating ? context.l10n.emailCreateHint : context.l10n.emailSignInHint,
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontFamily,
                                     fontWeight: FontWeight.w600,
@@ -164,7 +163,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                                     enableSuggestions: false,
                                     autofillHints: const [AutofillHints.username, AutofillHints.email],
                                     decoration: InputDecoration(
-                                      labelText: 'Email',
+                                      labelText: context.l10n.emailEmail,
                                       fillColor: fill,
                                       disabledBorder: border,
                                     ),
@@ -182,13 +181,13 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                                       if (_creating) AutofillHints.newPassword else AutofillHints.password,
                                     ],
                                     decoration: InputDecoration(
-                                      labelText: 'Password',
-                                      helperText: _creating ? 'At least $_shortest characters' : null,
+                                      labelText: context.l10n.emailPassword,
+                                      helperText: _creating ? context.l10n.emailAtLeast(_shortest) : null,
                                       fillColor: fill,
                                       disabledBorder: border,
                                       suffixIcon: TextButton(
                                         onPressed: () => setState(() => _hidden = !_hidden),
-                                        child: Text(_hidden ? 'Show' : 'Hide'),
+                                        child: Text(_hidden ? context.l10n.emailShow : context.l10n.emailHide),
                                       ),
                                     ),
                                     onChanged: (_) => setState(() {}),
@@ -196,7 +195,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                                   ),
                                   const SizedBox(height: 18),
                                   PillButton(
-                                    label: _creating ? 'Create account' : 'Sign in',
+                                    label: _creating ? context.l10n.emailCreate : context.l10n.emailSignIn,
                                     icon: AppIcons.person,
                                     loading: _busy,
                                     onPressed: _ready ? _submit : null,
@@ -204,7 +203,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                                   if (_busy) ...[
                                     const SizedBox(height: 12),
                                     Text(
-                                      'Getting your account ready. This can take up to a minute.',
+                                      context.l10n.emailBusy,
                                       textAlign: TextAlign.center,
                                       style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                                     ),
@@ -213,7 +212,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                                     TextButton(
                                       onPressed: () => setState(() => _creating = !_creating),
                                       child: Text(
-                                        _creating ? 'Have an account? Sign in' : 'New here? Create an account',
+                                        _creating ? context.l10n.emailHave : context.l10n.emailNew,
                                         textAlign: TextAlign.center,
                                       ),
                                     ),
@@ -221,7 +220,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                                       TextButton(
                                         onPressed: _forgot,
                                         style: TextButton.styleFrom(foregroundColor: context.cc.muted),
-                                        child: const Text('Forgot password?'),
+                                        child: Text(context.l10n.emailForgot),
                                       ),
                                   ],
                                 ],

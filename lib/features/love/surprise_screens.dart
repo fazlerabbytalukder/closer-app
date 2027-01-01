@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/closer_backend.dart' show checkCapsule;
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -69,17 +70,17 @@ class SurprisesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(capsulesProvider).hasValue) {
-      return const Scaffold(
+      return Scaffold(
         body: Column(
           children: [
-            PlainPageHeader(title: 'Surprise me', titleSize: 24),
-            Expanded(child: SkeletonList()),
+            PlainPageHeader(title: context.l10n.surTitle, titleSize: 24),
+            const Expanded(child: SkeletonList()),
           ],
         ),
       );
     }
     final me = ref.watch(authUidProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final all = (ref.watch(capsulesProvider).value ?? const <Capsule>[])
         .where((c) => c.kind == CapsuleKind.surprise)
@@ -92,12 +93,12 @@ class SurprisesScreen extends ConsumerWidget {
     return Scaffold(
       body: Column(
         children: [
-          const PlainPageHeader(title: 'Surprise me', titleSize: 24),
+          PlainPageHeader(title: context.l10n.surTitle, titleSize: 24),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
               children: [
-                PageSectionTitle('Surprise $name', top: 10),
+                PageSectionTitle(context.l10n.surFor(name), top: 10),
                 GridView.builder(
                   shrinkWrap: true,
                   padding: EdgeInsets.zero,
@@ -116,23 +117,23 @@ class SurprisesScreen extends ConsumerWidget {
                   ),
                 ),
                 // Ones still on their way aren't shown: it's a surprise.
-                if (toUnwrap.isNotEmpty) const PageSectionTitle('For you', top: 22),
+                if (toUnwrap.isNotEmpty) PageSectionTitle(context.l10n.surForYou, top: 22),
                 for (final c in toUnwrap)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: _SurpriseForYouCard(name: name, onTap: () => unwrapSurprise(context, ref, c)),
                   ),
-                if (opened.isNotEmpty) const PageSectionTitle('Unwrapped', top: 22),
-                for (final c in opened) _OpenedTile(capsule: c, label: 'From $name'),
-                if (sent.isNotEmpty) const PageSectionTitle('Sent by you', top: 22),
+                if (opened.isNotEmpty) PageSectionTitle(context.l10n.surUnwrapped, top: 22),
+                for (final c in opened) _OpenedTile(capsule: c, label: context.l10n.whenFrom(name)),
+                if (sent.isNotEmpty) PageSectionTitle(context.l10n.surSent, top: 22),
                 for (final c in sent)
                   _OpenedTile(
                     capsule: c,
                     label: c.openedAt != null
-                        ? '$name unwrapped it ${ref.watch(pairModeProvider).warm}'
+                        ? context.l10n.surTheyUnwrapped(name, ref.watch(pairModeProvider).warm)
                         : c.isUnlocked(now)
-                        ? 'Delivered ${dateAndTime('d MMM', c.unlockAt)}'
-                        : 'Arrives as a surprise ${opensIn(c.unlockAt, now).replaceFirst('Opens ', '')}',
+                        ? context.l10n.surDelivered(dateAndTime('d MMM', c.unlockAt, l10n: context.l10n))
+                        : context.l10n.surArrives(opensWhen(c.unlockAt, now, context.l10n) ?? ''),
                     onCancel: c.isUnlocked(now) ? null : () => _callOff(context, ref, c),
                   ),
               ],
@@ -148,14 +149,14 @@ class SurprisesScreen extends ConsumerWidget {
 Future<void> _callOff(BuildContext context, WidgetRef ref, Capsule c) async {
   final yes = await confirm(
     context,
-    title: 'Call off this surprise?',
-    body: 'It won’t arrive. ${ref.read(partnerNameProvider)} never knew it was coming.',
-    ok: 'Call it off',
+    title: context.l10n.surCallOffTitle,
+    body: context.l10n.surCallOffBody(context.l10n.partnerName(ref.read(partnerNameProvider))),
+    ok: context.l10n.surCallOff,
     destructive: true,
   );
   if (!yes || !context.mounted) return;
   final ok = await runAction(context, () => ref.read(backendProvider).deleteCapsule(c.id));
-  if (ok && context.mounted) showToast(context, 'Called off');
+  if (ok && context.mounted) showToast(context, context.l10n.surCalledOff);
 }
 
 /// Pastel tile for one kind of surprise (Figma "surprise-1-color-tiles"):
@@ -171,7 +172,7 @@ class _TypeTile extends StatelessWidget {
     final radius = BorderRadius.circular(24);
     return Semantics(
       button: true,
-      label: '${info.title}. ${info.subtitle}',
+      label: '${context.l10n.content(info.title)}. ${context.l10n.content(info.subtitle)}',
       excludeSemantics: true,
       child: Material(
         color: info.tone.fill(context),
@@ -191,10 +192,13 @@ class _TypeTile extends StatelessWidget {
                   child: AppIcon(info.icon, size: 21, color: info.tone.ink(context)),
                 ),
                 const Spacer(),
-                FitText(info.title, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 15)),
+                FitText(
+                  context.l10n.content(info.title),
+                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
                 const SizedBox(height: 2),
                 Text(
-                  info.subtitle,
+                  context.l10n.content(info.subtitle),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontSize: 12.5, height: 1.3),
@@ -259,12 +263,12 @@ class _SurpriseForYouCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            '$name sent you a surprise!',
+                            context.l10n.surSentYou(name),
                             style: context.tt.titleLarge?.copyWith(color: Brand.ink, fontSize: 18.5, height: 1.2),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            'Tap to unwrap',
+                            context.l10n.surTap,
                             style: context.tt.labelLarge?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
                           ),
                         ],
@@ -348,7 +352,7 @@ class _OpenedTile extends StatelessWidget {
       tone: t.tone,
       trailing: onCancel == null
           ? null
-          : IconButton(tooltip: 'Call it off', icon: const AppIcon(AppIcons.close), onPressed: onCancel),
+          : IconButton(tooltip: context.l10n.surCallOff, icon: const AppIcon(AppIcons.close), onPressed: onCancel),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -409,7 +413,7 @@ class _UnwrapViewState extends ConsumerState<_UnwrapView> {
 
   @override
   Widget build(BuildContext context) {
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SafeArea(
@@ -437,7 +441,7 @@ class _UnwrapViewState extends ConsumerState<_UnwrapView> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'From $name ${ref.watch(pairModeProvider).warm}',
+                              context.l10n.surFrom(name, ref.watch(pairModeProvider).warm),
                               style: context.tt.titleMedium?.copyWith(color: context.cc.muted),
                             ),
                             const SizedBox(height: Space.m),
@@ -448,7 +452,7 @@ class _UnwrapViewState extends ConsumerState<_UnwrapView> {
                             ),
                             const SizedBox(height: Space.l),
                             CloserButton(
-                              label: 'Send a heart back',
+                              label: context.l10n.surHeartBack,
                               icon: AppIcons.favoriteFilled,
                               kind: CloserButtonKind.accent,
                               onPressed: () async {
@@ -470,7 +474,7 @@ class _UnwrapViewState extends ConsumerState<_UnwrapView> {
                           children: [
                             const GiftBox(size: 140),
                             const SizedBox(height: Space.m),
-                            Text('Tap to unwrap', style: context.tt.titleLarge?.copyWith(color: Colors.white)),
+                            Text(context.l10n.surTap, style: context.tt.titleLarge?.copyWith(color: Colors.white)),
                           ],
                         ),
                       ),
@@ -563,19 +567,19 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
     setState(() => _busy = false);
     if (ok) {
       hapticMedium();
-      showToast(context, _later ? 'Scheduled 🤫 They won’t see it coming' : 'Surprise sent 🎁');
+      showToast(context, _later ? context.l10n.surScheduled : context.l10n.surSentToast);
       context.pop();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final t = _info(widget.type);
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return DiscardGuard(
       isDirty: () => _dirty,
-      what: 'this surprise',
+      what: DiscardWhat.surprise,
       child: Scaffold(
         body: Stack(
           children: [
@@ -593,7 +597,7 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
             Column(
               children: [
                 PlainPageHeader(
-                  title: t.title,
+                  title: context.l10n.content(t.title),
                   titleSize: 24,
                   titleIcon: IconTile(icon: t.icon, tone: t.tone, size: 36, filled: true),
                 ),
@@ -615,9 +619,9 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
-              label: Text(compliments[i]),
-              selected: _text.text == compliments[i],
-              onSelected: (_) => setState(() => _text.text = compliments[i]),
+              label: Text(context.l10n.content(compliments[i])),
+              selected: _text.text == context.l10n.content(compliments[i]),
+              onSelected: (_) => setState(() => _text.text = context.l10n.content(compliments[i])),
             ),
           ),
       ],
@@ -635,15 +639,15 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 140),
       children: [
         ...switch (widget.type) {
-          SurpriseType.note => [_NoteCard(controller: _text, hint: 'A secret note for $name…')],
+          SurpriseType.note => [_NoteCard(controller: _text, hint: context.l10n.surNoteFor(name))],
           SurpriseType.photo => [
-            PhotoField(path: _photo, onChanged: (p) => setState(() => _photo = p), label: 'Pick a photo'),
+            PhotoField(path: _photo, onChanged: (p) => setState(() => _photo = p), label: context.l10n.surPickPhoto),
             const SizedBox(height: Space.s),
             TextField(
               controller: _text,
               maxLength: 200,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'Add a message (optional)'),
+              decoration: InputDecoration(hintText: context.l10n.surMessage),
             ),
           ],
           SurpriseType.compliment => [
@@ -654,10 +658,10 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
               minLines: 1,
               onChanged: (_) => setState(() {}),
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'Write a compliment'),
+              decoration: InputDecoration(hintText: context.l10n.surCompliment),
             ),
             const SizedBox(height: Space.s),
-            Text('Or pick one', style: context.tt.titleSmall),
+            Text(context.l10n.surOrPick, style: context.tt.titleSmall),
             const SizedBox(height: Space.xs),
             _complimentIdeas(),
           ],
@@ -674,7 +678,7 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
                   Semantics(
                     button: true,
                     selected: _gift == g.id,
-                    label: g.name,
+                    label: context.l10n.content(g.name),
                     child: InkWell(
                       borderRadius: BorderRadius.circular(Radii.small + 4),
                       onTap: () => setState(() => _gift = g.id),
@@ -698,18 +702,18 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
             ),
             if (VirtualGift.byId(_gift) case final g?) ...[
               const SizedBox(height: Space.s),
-              Text(g.name, textAlign: TextAlign.center, style: context.tt.titleMedium),
+              Text(context.l10n.content(g.name), textAlign: TextAlign.center, style: context.tt.titleMedium),
             ],
             const SizedBox(height: Space.s),
             TextField(
               controller: _text,
               maxLength: 200,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(hintText: 'Add a message (optional)'),
+              decoration: InputDecoration(hintText: context.l10n.surMessage),
             ),
           ],
         },
-        const PageSectionTitle('When?', top: 22),
+        PageSectionTitle(context.l10n.commonWhen, top: 22),
         IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -718,7 +722,7 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
                 child: _WhenOption(
                   icon: AppIcons.boltFilled,
                   tone: SoftTone.violet,
-                  label: 'Right now',
+                  label: context.l10n.surNow,
                   selected: !_later,
                   onTap: () => setState(() => _later = false),
                 ),
@@ -728,7 +732,7 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
                 child: _WhenOption(
                   icon: AppIcons.casino,
                   tone: SoftTone.yellow,
-                  label: 'Surprise them',
+                  label: context.l10n.surThem,
                   selected: _later,
                   onTap: () => setState(() => _later = true),
                 ),
@@ -740,15 +744,13 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Text(
-            _later
-                ? 'It arrives at a random moment in the next 24 hours. $name won’t know when.'
-                : '$name gets it straight away.',
+            _later ? context.l10n.surRandom(name) : context.l10n.surStraight(name),
             style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontSize: 12.5),
           ),
         ),
         const SizedBox(height: 22),
         PillButton(
-          label: _later ? 'Schedule the surprise' : 'Send the surprise',
+          label: _later ? context.l10n.surSchedule : context.l10n.surSend,
           icon: AppIcons.cardGiftcard,
           color: _giftPink,
           height: 54,
@@ -823,7 +825,7 @@ class _NoteCardState extends State<_NoteCard> {
             Padding(
               padding: const EdgeInsets.only(right: 6),
               child: Text(
-                '${widget.controller.text.characters.length}/$_max',
+                '${context.l10n.digits(widget.controller.text.characters.length)}/${context.l10n.digits(_max)}',
                 style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
               ),
             ),

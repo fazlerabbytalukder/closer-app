@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/theme/gloss.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -9,7 +10,6 @@ import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum CloserButtonKind { primary, accent, secondary, ghost }
@@ -447,7 +447,8 @@ class RoundIconButton extends StatelessWidget {
 void showToast(BuildContext context, String message, {IconData? icon, SoftTone? tone}) {
   showToastCard(
     ScaffoldMessenger.of(context),
-    message: message,
+    // Error messages come in English from places with no screen.
+    message: context.l10n.content(message),
     icon: icon ?? AppIcons.check,
     tone: tone ?? (icon == null ? SoftTone.mint : SoftTone.violet),
   );
@@ -608,13 +609,14 @@ void hapticSoft() => HapticFeedback.lightImpact();
 void hapticMedium() => HapticFeedback.mediumImpact();
 
 /// Relative time like "just now", "2m ago", "3h ago", "Yesterday".
-String timeAgo(DateTime t, [DateTime? now]) {
+String timeAgo(DateTime t, {DateTime? now, AppLocalizations? l10n}) {
+  final l = l10n ?? englishL10n;
   final n = now ?? DateTime.now();
   final d = n.difference(t);
-  if (d.inSeconds < 45) return 'just now';
-  if (d.inMinutes < 60) return '${d.inMinutes}m ago';
-  if (d.inHours < 24) return '${d.inHours}h ago';
-  if (d.inDays == 1) return 'Yesterday';
-  if (d.inDays < 7) return '${d.inDays}d ago';
-  return DateFormat(t.year == n.year ? 'd MMM' : 'd MMM yyyy').format(t);
+  if (d.inSeconds < 45) return l.agoNow;
+  if (d.inMinutes < 60) return l.agoMinutes(d.inMinutes);
+  if (d.inHours < 24) return l.agoHours(d.inHours);
+  if (d.inDays == 1) return l.agoYesterday;
+  if (d.inDays < 7) return l.agoDays(d.inDays);
+  return l.date(t.year == n.year ? 'd MMM' : 'd MMM yyyy').format(t);
 }

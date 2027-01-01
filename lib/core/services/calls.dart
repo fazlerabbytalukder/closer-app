@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/call_log.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -98,24 +99,26 @@ abstract final class CallRinger {
     if (onScreen == callId || await CallOnThisPhone.isOn(callId)) return;
     final name = '${data['callerName'] ?? ''}';
     final photo = '${data['callerPhoto'] ?? ''}';
+    final l10n = backgroundL10n(await SharedPreferences.getInstance());
+    final who = name.isEmpty ? l10n.ntPerson : name;
     await FlutterCallkitIncoming.showCallkitIncoming(
       CallKitParams(
         id: callId,
-        nameCaller: name.isEmpty ? 'Your person' : name,
+        nameCaller: who,
         appName: 'Duosy',
         avatar: photo.isEmpty ? null : photo,
-        handle: 'Duosy audio call',
+        handle: l10n.content('Duosy audio call'),
         duration: int.tryParse('${data['ringMs'] ?? ''}') ?? 45000,
         // The chat's "Missed call" notification says it already.
         missedCallNotification: const NotificationParams(showNotification: false),
         callingNotification: NotificationParams(
           showNotification: true,
-          subtitle: 'Call with ${name.isEmpty ? 'your person' : name}',
-          callbackText: 'Hang up',
+          subtitle: l10n.ntCallWith(who),
+          callbackText: l10n.content('Hang up'),
           isShowCallback: true,
         ),
         extra: {'incoming': '1', 'pairId': '${data['pairId'] ?? ''}'},
-        android: const AndroidParams(
+        android: AndroidParams(
           // Android's own call notification (CallStyle on 14+, the standard
           // one with Accept / Decline before). The plugin's custom layout
           // gets cut off in the pop-up on Android 13 and older.
@@ -126,11 +129,11 @@ abstract final class CallRinger {
           backgroundColor: _purple,
           actionColor: '#2ECC71',
           textColor: '#FFFFFF',
-          incomingCallNotificationChannelName: 'Incoming calls',
-          missedCallNotificationChannelName: 'Missed calls',
+          incomingCallNotificationChannelName: l10n.content('Incoming calls'),
+          missedCallNotificationChannelName: l10n.content('Missed calls'),
           isShowFullLockedScreen: true,
-          textAccept: 'Accept',
-          textDecline: 'Decline',
+          textAccept: l10n.content('Accept'),
+          textDecline: l10n.content('Decline'),
         ),
         ios: const IOSParams(handleType: 'generic', supportsVideo: false, audioSessionMode: 'voiceChat'),
       ),
@@ -149,9 +152,9 @@ abstract final class CallRinger {
             .firstWhere((u) => u != null)
             .timeout(const Duration(seconds: 10));
       }
-      await FirebaseFunctions.instanceFor(
-        region: 'europe-west1',
-      ).httpsCallable('callRinging').call<Object?>({'callId': callId, 'pickingUp': true});
+      await FirebaseFunctions.instanceFor(region: 'europe-west1')
+          .httpsCallable('callRinging')
+          .call<Object?>({'callId': callId, 'pickingUp': true});
     } on Object catch (e) {
       CallLog.problem('picking up', e);
     }
@@ -166,9 +169,9 @@ abstract final class CallRinger {
             .firstWhere((u) => u != null)
             .timeout(const Duration(seconds: 10));
       }
-      final res = await FirebaseFunctions.instanceFor(
-        region: 'europe-west1',
-      ).httpsCallable('callRinging').call<Object?>({'callId': callId});
+      final res = await FirebaseFunctions.instanceFor(region: 'europe-west1')
+          .httpsCallable('callRinging')
+          .call<Object?>({'callId': callId});
       // A push that arrived late, for a call that's already over (or was
       // answered on another of your devices): stop ringing now.
       final data = res.data;
@@ -200,23 +203,26 @@ abstract final class CallRinger {
 
   /// The ongoing-call notification for a call you started (it keeps the
   /// microphone working while the app is in the background).
-  static Future<void> outgoing(String callId, String name) => FlutterCallkitIncoming.startCall(
-    CallKitParams(
-      id: callId,
-      nameCaller: name,
-      appName: 'Duosy',
-      handle: 'Duosy audio call',
-      callingNotification: NotificationParams(
-        showNotification: true,
-        subtitle: 'Call with $name',
-        callbackText: 'Hang up',
-        isShowCallback: true,
+  static Future<void> outgoing(String callId, String name) async {
+    final l10n = backgroundL10n(await SharedPreferences.getInstance());
+    await FlutterCallkitIncoming.startCall(
+      CallKitParams(
+        id: callId,
+        nameCaller: name,
+        appName: 'Duosy',
+        handle: l10n.content('Duosy audio call'),
+        callingNotification: NotificationParams(
+          showNotification: true,
+          subtitle: l10n.ntCallWith(name),
+          callbackText: l10n.content('Hang up'),
+          isShowCallback: true,
+        ),
+        // Android's own layout here too (the custom one gets cut off).
+        android: const AndroidParams(isCustomNotification: false, isShowLogo: false, backgroundColor: _purple),
+        ios: const IOSParams(handleType: 'generic', supportsVideo: false, audioSessionMode: 'voiceChat'),
       ),
-      // Android's own layout here too (the custom one gets cut off).
-      android: const AndroidParams(isCustomNotification: false, isShowLogo: false, backgroundColor: _purple),
-      ios: const IOSParams(handleType: 'generic', supportsVideo: false, audioSessionMode: 'voiceChat'),
-    ),
-  );
+    );
+  }
 
   static Future<void> connected(String callId) async {
     try {
@@ -311,14 +317,11 @@ Future<void> callkitBackgroundHandler(CallEvent event) async {
     // Sign-in is restored a moment after start: without it the server
     // refuses, and the caller would ring on until the timeout.
     if (FirebaseAuth.instance.currentUser == null) {
-      await FirebaseAuth.instance
-          .authStateChanges()
-          .firstWhere((u) => u != null)
-          .timeout(const Duration(seconds: 10));
+      await FirebaseAuth.instance.authStateChanges().firstWhere((u) => u != null).timeout(const Duration(seconds: 10));
     }
-    await FirebaseFunctions.instanceFor(
-      region: 'europe-west1',
-    ).httpsCallable('endCall').call<Object?>({'callId': id, 'reason': ?reason});
+    await FirebaseFunctions.instanceFor(region: 'europe-west1')
+        .httpsCallable('endCall')
+        .call<Object?>({'callId': id, 'reason': ?reason});
   } on Object catch (e) {
     CallLog.problem('background endCall', e);
   }

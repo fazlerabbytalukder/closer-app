@@ -1,3 +1,4 @@
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/call/call_screen.dart';
@@ -28,7 +29,7 @@ class OngoingCallBar extends StatelessWidget {
             else
               Semantics(
                 button: true,
-                label: 'Call with ${call.name}, ${call.status}. Tap to return to the call.',
+                label: context.l10n.ocSemantics(call.name, call.status),
                 child: StatusBarIcons.onDark(
                   child: Material(
                     color: _green,
@@ -50,9 +51,9 @@ class OngoingCallBar extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            const Text(
-                              'Tap to return',
-                              style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 12),
+                            Text(
+                              context.l10n.ocTap,
+                              style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w600, fontSize: 12),
                             ),
                           ],
                         ),

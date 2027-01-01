@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -150,7 +151,7 @@ class _MessageMenuState extends State<_MessageMenu> {
                         ),
                       Expanded(
                         child: Tooltip(
-                          message: 'More reactions',
+                          message: context.l10n.chatMoreReactions,
                           child: InkWell(
                             customBorder: const CircleBorder(),
                             onTap: () => Navigator.pop(context, 'more'),

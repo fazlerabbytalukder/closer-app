@@ -129,7 +129,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
-    expect(find.text('8:00 AM'), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^8:00\sAM$')), findsOneWidget);
   });
 
   testWidgets('rolling the hour past 11 turns PM into AM, and back', (tester) async {

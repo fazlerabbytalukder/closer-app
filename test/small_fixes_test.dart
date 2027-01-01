@@ -1,3 +1,4 @@
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/features/onboarding/pairing_screens.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,9 +85,9 @@ void main() {
     });
 
     test('says when', () {
-      expect(Countdown.describeRemind(240, hasTime: false), 'The day before at 8:00 PM');
-      expect(Countdown.describeRemind(2 * 1440 + 690, hasTime: false), '3 days before at 12:30 PM');
-      expect(Countdown.describeRemind(1440, hasTime: false), '1 day before');
+      expect(englishL10n.remindText(240, hasTime: false), 'The day before at 8:00 PM');
+      expect(englishL10n.remindText(2 * 1440 + 690, hasTime: false), '3 days before at 12:30 PM');
+      expect(englishL10n.remindText(1440, hasTime: false), '1 day before');
     });
 
     test('keeps its alarm when marked done', () {
@@ -96,14 +97,8 @@ void main() {
 
   test('a clock-time reminder several days before keeps its clock time', () {
     // 2 days before at 8:00 PM: Dec 6, 20:00, for an all-day event on Dec 8.
-    final e = Countdown(
-      id: 'e',
-      title: 'x',
-      date: DateTime(2026, 12, 8),
-      createdBy: 'a',
-      remindMinutesBefore: 1680,
-    );
-    expect(Countdown.describeRemind(e.remindMinutesBefore, hasTime: false), '2 days before at 8:00 PM');
+    final e = Countdown(id: 'e', title: 'x', date: DateTime(2026, 12, 8), createdBy: 'a', remindMinutesBefore: 1680);
+    expect(englishL10n.remindText(e.remindMinutesBefore, hasTime: false), '2 days before at 8:00 PM');
     expect(e.nextReminderAt(DateTime(2026, 12, 2)), DateTime(2026, 12, 6, 20));
   });
 }

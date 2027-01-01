@@ -155,7 +155,7 @@ Then wire RevenueCat and AdMob.
 ## Not wired yet
 
 - **RevenueCat** (`purchases_flutter`) and **AdMob** (`google_mobile_ads` + UMP consent). Both need real API keys and ad unit ids. The paywall and ad slots exist behind `lib/core/services/ads.dart` and `paywall_screen.dart`.
-- **German, French and Spanish translations.** Strings are currently English and inline. The Material localization delegates are already set up.
+- **More languages.** The app speaks English, Bangla, Spanish, Portuguese (Brazil), Indonesian, French and German: pages, question packs, games, notifications and Android widgets. Texts are in `lib/l10n/app_<language>.arb`, `lib/core/l10n/content_<language>.dart` and `questions_<language>.dart`, `android/app/src/main/res/values-<language>/` (Indonesian is `values-in`) and `functions/src/languages/<language>.ts`; a new one is registered in `lib/core/l10n/l10n.dart`, `functions/src/language.ts` and `ios/Runner/Info.plist`. Push texts need a functions deploy. Next: Hindi, Japanese, Korean, Turkish, Vietnamese, Italian, then Arabic (right to left). No native speaker has read the translations yet, and the iOS chat push title is still English.
 - **Analytics and Remote Config.** App Check is enforced (see [App Check](#app-check)). Crashlytics is on: release builds report Flutter and native crashes (`crash_reporting.dart`); debug and emulator runs don't.
 
 ## Tests

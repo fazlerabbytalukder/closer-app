@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
@@ -17,7 +18,6 @@ import 'package:closer_app/core/ui/voice.dart';
 import 'package:closer_app/features/love/love_widgets.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Night sky (Figma "goodnight screen"): deep navy, a touch lighter at the top.
@@ -57,7 +57,7 @@ class GoodnightScreen extends ConsumerWidget {
     }
     final me = ref.watch(authUidProvider).value;
     final partnerUid = ref.watch(partnerUidProvider);
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final friends = ref.watch(pairModeProvider) == PairMode.friends;
     final tonight = ref.watch(tonightProvider);
     final history = (ref.watch(goodnightsProvider).value ?? const <Goodnight>[])
@@ -96,7 +96,12 @@ class GoodnightScreen extends ConsumerWidget {
                         onTap: () => Navigator.of(context).maybePop(),
                       ),
                       const SizedBox(width: 12),
-                      Text('Goodnight', style: context.tt.headlineSmall?.copyWith(color: _ink, fontSize: 22)),
+                      Flexible(
+                        child: FitText(
+                          context.l10n.gnTitle,
+                          style: context.tt.headlineSmall?.copyWith(color: _ink, fontSize: 22),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -108,7 +113,7 @@ class GoodnightScreen extends ConsumerWidget {
                       const _NightHero(),
                       const SizedBox(height: 10),
                       Text(
-                        complete ? 'Sweet dreams, you two 💫' : 'Time to say goodnight',
+                        complete ? context.l10n.gnSweet : context.l10n.gnTime,
                         textAlign: TextAlign.center,
                         style: context.tt.headlineSmall?.copyWith(color: _ink, fontSize: 25),
                       ),
@@ -117,10 +122,10 @@ class GoodnightScreen extends ConsumerWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 24),
                         child: Text(
                           complete
-                              ? 'You both said goodnight tonight.'
+                              ? context.l10n.gnBoth
                               : Goodnight.isEvening(now)
-                              ? 'Share the best part of your day with $name.'
-                              : 'The ritual is for the evening, but you can say goodnight early.',
+                              ? context.l10n.gnShare(name)
+                              : context.l10n.gnEarly,
                           textAlign: TextAlign.center,
                           style: context.tt.bodySmall?.copyWith(
                             color: _soft,
@@ -133,7 +138,7 @@ class GoodnightScreen extends ConsumerWidget {
                       if (mine == null)
                         const _GoodnightForm()
                       else
-                        _EntryCard(title: 'You', entry: mine, friends: friends),
+                        _EntryCard(title: context.l10n.chatYou, entry: mine, friends: friends),
                       const SizedBox(height: 22),
                       if (theirs != null)
                         _EntryCard(title: name, entry: theirs, friends: friends)
@@ -156,7 +161,7 @@ class GoodnightScreen extends ConsumerWidget {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
-                                  mine == null ? '$name hasn’t said goodnight yet' : 'Waiting for $name’s goodnight…',
+                                  mine == null ? context.l10n.gnNotYet(name) : context.l10n.gnWaiting(name),
                                   style: context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w700),
                                 ),
                               ),
@@ -167,7 +172,7 @@ class GoodnightScreen extends ConsumerWidget {
                       if (history.isNotEmpty) ...[
                         const SizedBox(height: 24),
                         Text(
-                          'Past nights',
+                          context.l10n.gnPast,
                           style: context.tt.titleMedium?.copyWith(color: _ink, fontWeight: FontWeight.w600),
                         ),
                         const SizedBox(height: 10),
@@ -299,6 +304,13 @@ class _GlassCard extends StatelessWidget {
   }
 }
 
+/// "12/500" under the boxes, in the language's own digits.
+Widget _counter(BuildContext context, {required int currentLength, required bool isFocused, required int? maxLength}) =>
+    Text(
+      '${context.l10n.digits(currentLength)}/${context.l10n.digits(maxLength!)}',
+      style: context.tt.bodySmall?.copyWith(color: _soft, fontWeight: FontWeight.w600),
+    );
+
 InputDecoration _nightInput(String hint) {
   final border = OutlineInputBorder(
     borderRadius: BorderRadius.circular(16),
@@ -309,7 +321,6 @@ InputDecoration _nightInput(String hint) {
     hintStyle: const TextStyle(color: Color(0x99F4F1FF), fontWeight: FontWeight.w600),
     filled: true,
     fillColor: Colors.white.withValues(alpha: 0.07),
-    counterStyle: const TextStyle(color: _soft, fontWeight: FontWeight.w600),
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     border: border,
     enabledBorder: border,
@@ -334,11 +345,11 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
   bool _kiss = false;
   bool _busy = false;
 
-  static List<String> _presets({required bool friends}) => [
-    'Sweet dreams 💤',
-    if (friends) 'Goodnight, my friend 🌙' else 'Goodnight, love you 🌙',
-    'Can’t wait for tomorrow ✨',
-    'Sleep tight 🧸',
+  static List<String> _presets(BuildContext context, {required bool friends}) => [
+    context.l10n.gnP1,
+    if (friends) context.l10n.gnP2 else context.l10n.gnP3,
+    context.l10n.gnP4,
+    context.l10n.gnP5,
   ];
 
   @override
@@ -352,12 +363,12 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
   Future<void> _record() async {
     try {
       if (!await _recorder.start()) {
-        if (mounted) showToast(context, 'Allow the microphone to record a voice note', icon: AppIcons.micOff);
+        if (mounted) showToast(context, context.l10n.gnMic, icon: AppIcons.micOff);
         return;
       }
       if (mounted) setState(() => _recording = true);
     } on Object {
-      if (mounted) showToast(context, 'Couldn’t start recording', icon: AppIcons.micOff);
+      if (mounted) showToast(context, context.l10n.gnNoRecord, icon: AppIcons.micOff);
     }
   }
 
@@ -393,13 +404,13 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
     setState(() => _busy = false);
     if (ok) {
       hapticMedium();
-      showToast(context, 'Goodnight sent 🌙');
+      showToast(context, context.l10n.gnSent);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final friends = ref.watch(pairModeProvider) == PairMode.friends;
     final label = context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w700);
     final showPhotoButton = _photo == null;
@@ -408,24 +419,25 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Your goodnight', style: label),
+        Text(context.l10n.gnYours, style: label),
         const SizedBox(height: 8),
         TextField(
           controller: _message,
           style: const TextStyle(color: _ink, fontWeight: FontWeight.w600),
           cursorColor: _ink,
           maxLength: GoodnightEntry.maxText,
+          buildCounter: _counter,
           minLines: 1,
           maxLines: 4,
           textCapitalization: TextCapitalization.sentences,
-          decoration: _nightInput('Goodnight message for $name'),
+          decoration: _nightInput(context.l10n.gnFor(name)),
         ),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 10,
           children: [
-            for (final p in _presets(friends: friends))
+            for (final p in _presets(context, friends: friends))
               Material(
                 color: Colors.white.withValues(alpha: 0.08),
                 shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.16))),
@@ -444,17 +456,18 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
           ],
         ),
         const SizedBox(height: 26),
-        Text('Best moment of my day', style: label),
+        Text(context.l10n.gnBest, style: label),
         const SizedBox(height: 8),
         TextField(
           controller: _moment,
           style: const TextStyle(color: _ink, fontWeight: FontWeight.w600),
           cursorColor: _ink,
           maxLength: GoodnightEntry.maxText,
+          buildCounter: _counter,
           minLines: 1,
           maxLines: 3,
           textCapitalization: TextCapitalization.sentences,
-          decoration: _nightInput('Something that made you smile today'),
+          decoration: _nightInput(context.l10n.gnSmile),
         ),
         if (_photo != null) ...[
           const SizedBox(height: 4),
@@ -480,7 +493,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
                 child: VoicePlayer(mediaPath: _voice!.path, durationMs: _voice!.durationMs, onDark: true),
               ),
               IconButton(
-                tooltip: 'Remove voice note',
+                tooltip: context.l10n.gnRemoveVoice,
                 icon: const AppIcon(AppIcons.delete, color: _soft),
                 onPressed: () {
                   final f = File(_voice!.path);
@@ -500,7 +513,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
               final beside = box.maxWidth >= 106 + 190 * context.textGrowth;
               final buttons = [
                 if (showPhotoButton) PhotoField(path: null, onChanged: (p) => setState(() => _photo = p), onDark: true),
-                if (showVoiceButton) NightPill(icon: AppIcons.mic, label: 'Voice note', onTap: _record),
+                if (showVoiceButton) NightPill(icon: AppIcons.mic, label: context.l10n.gnVoice, onTap: _record),
               ];
               return Flex(
                 direction: beside ? Axis.horizontal : Axis.vertical,
@@ -543,8 +556,8 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
                   Flexible(
                     child: FitText(
                       _kiss
-                          ? '${friends ? 'Hug' : 'Kiss'} included ${_kissEmoji(friends: friends)}'
-                          : 'Add a goodnight ${friends ? 'hug' : 'kiss'}',
+                          ? context.l10n.gnIncluded(friends ? 'hug' : 'kiss', _kissEmoji(friends: friends))
+                          : context.l10n.gnAddKiss(friends ? 'hug' : 'kiss'),
                       style: context.tt.labelLarge?.copyWith(
                         color: const Color(0xFFFFC2DB),
                         fontWeight: FontWeight.w700,
@@ -558,7 +571,7 @@ class _GoodnightFormState extends ConsumerState<_GoodnightForm> {
         ),
         const SizedBox(height: 24),
         PillButton(
-          label: 'Say goodnight',
+          label: context.l10n.gnSay,
           icon: AppIcons.nightlight,
           color: _hotPink,
           height: 52,
@@ -595,7 +608,7 @@ class _EntryCard extends StatelessWidget {
               const SizedBox(width: 8),
               if (e.sentAt != null)
                 Text(
-                  clockTime(e.sentAt!),
+                  clockTime(e.sentAt!, context.l10n),
                   style: context.tt.labelSmall?.copyWith(color: _soft, fontWeight: FontWeight.w700),
                 ),
               if (e.kiss) ...[
@@ -622,7 +635,7 @@ class _EntryCard extends StatelessWidget {
           if (e.moment.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(
-              '✨ Best moment',
+              context.l10n.gnBestMoment,
               style: context.tt.labelMedium?.copyWith(color: _gold, fontWeight: FontWeight.w700),
             ),
             Text(
@@ -662,10 +675,14 @@ class _KissRain extends StatelessWidget {
           for (var i = 0; i < 7; i++)
             Align(
               alignment: Alignment(-0.9 + i * 0.3, 1),
-              child: Text(i.isEven ? _kissEmoji(friends: friends) : (friends ? '✨' : '💗'), style: const TextStyle(fontSize: 22))
-                  .animate(onPlay: loopUnlessStill(context), delay: (i * 260).ms)
-                  .moveY(begin: 0, end: -80, duration: 2400.ms, curve: Curves.easeOut)
-                  .fadeOut(delay: 1200.ms, duration: 1200.ms),
+              child:
+                  Text(
+                        i.isEven ? _kissEmoji(friends: friends) : (friends ? '✨' : '💗'),
+                        style: const TextStyle(fontSize: 22),
+                      )
+                      .animate(onPlay: loopUnlessStill(context), delay: (i * 260).ms)
+                      .moveY(begin: 0, end: -80, duration: 2400.ms, curve: Curves.easeOut)
+                      .fadeOut(delay: 1200.ms, duration: 1200.ms),
             ),
         ],
       ),
@@ -705,11 +722,11 @@ class _PastNight extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${date == null ? night.night : DateFormat('EEEE d MMMM').format(date)}${mine != null && theirs != null ? '  🌙' : ''}',
+              '${date == null ? night.night : context.l10n.date('EEEE d MMMM').format(date)}${mine != null && theirs != null ? '  🌙' : ''}',
               style: context.tt.labelLarge?.copyWith(color: _ink, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 4),
-            Text(line('You', mine), maxLines: 2, overflow: TextOverflow.ellipsis, style: small),
+            Text(line(context.l10n.chatYou, mine), maxLines: 2, overflow: TextOverflow.ellipsis, style: small),
             Text(line(name, theirs), maxLines: 2, overflow: TextOverflow.ellipsis, style: small),
           ],
         ),

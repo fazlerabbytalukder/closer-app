@@ -1,8 +1,10 @@
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -17,30 +19,30 @@ Future<void> startGameFlow(BuildContext context, WidgetRef ref, {bool replace = 
   final mine = ref.read(myQuestionsProvider).value ?? const <MyQuestion>[];
   final source = await showSoftSheet<GameSource>(
     context,
-    header: const SoftSheetHeader(
-      icon: AppIcon(AppIcons.trackChanges),
-      title: 'Which questions?',
-      subtitle: 'Your partner guesses your answers.',
+    header: SoftSheetHeader(
+      icon: const AppIcon(AppIcons.trackChanges),
+      title: context.l10n.gsWhich,
+      subtitle: context.l10n.gsGuesses,
       tone: SoftTone.pink,
     ),
     children: [
       SoftOptionTile(
         icon: AppIcons.autoAwesomeFilled,
-        title: GameSource.duosy.label,
-        subtitle: '5 of our 100 questions, new ones each time',
+        title: context.l10n.content(GameSource.duosy.label),
+        subtitle: context.l10n.gs5of100,
         onTap: () => Navigator.pop(context, GameSource.duosy),
       ),
       SoftOptionTile(
         icon: AppIcons.editNote,
-        title: GameSource.mine.label,
-        subtitle: mine.isEmpty ? 'Write your own questions first' : 'Pick up to 5 of yours. Ours fill the rest',
+        title: context.l10n.content(GameSource.mine.label),
+        subtitle: mine.isEmpty ? context.l10n.gsWriteFirst : context.l10n.gsUpTo5,
         tone: SoftTone.pink,
         onTap: () => Navigator.pop(context, GameSource.mine),
       ),
       SoftOptionTile(
         icon: AppIcons.shuffle,
-        title: GameSource.mix.label,
-        subtitle: mine.isEmpty ? 'Write your own questions first' : '2 of yours + 3 of ours',
+        title: context.l10n.content(GameSource.mix.label),
+        subtitle: mine.isEmpty ? context.l10n.gsWriteFirst : context.l10n.gs2plus3,
         tone: SoftTone.mint,
         onTap: () => Navigator.pop(context, GameSource.mix),
       ),
@@ -48,7 +50,7 @@ Future<void> startGameFlow(BuildContext context, WidgetRef ref, {bool replace = 
   );
   if (source == null || !context.mounted) return;
   if (source != GameSource.duosy && mine.isEmpty) {
-    showToast(context, 'Write a question of your own first', icon: AppIcons.editNote, tone: SoftTone.pink);
+    showToast(context, context.l10n.gsWriteOne, icon: AppIcons.editNote, tone: SoftTone.pink);
     await context.push('/games/questions');
     return;
   }
@@ -92,14 +94,16 @@ Future<List<String>?> _pickQuestions(BuildContext context, List<MyQuestion> mine
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
                   child: Text(
-                    'Pick up to $max',
+                    context.l10n.gsPickUpTo(context.l10n.digits(max)),
                     style: ctx.tt.titleLarge?.copyWith(fontSize: 18, fontWeight: FontWeight.w600),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
                   child: Text(
-                    fill > 0 ? '${chosen.length} picked · $fill of ours make it 5' : '5 picked · all yours',
+                    fill > 0
+                        ? context.l10n.gsPicked(context.l10n.digits(chosen.length), context.l10n.digits(fill))
+                        : context.l10n.gsPicked5,
                     style: ctx.tt.bodySmall?.copyWith(color: ctx.cc.muted, fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -124,7 +128,7 @@ Future<List<String>?> _pickQuestions(BuildContext context, List<MyQuestion> mine
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: PillButton(
-                    label: chosen.isEmpty ? 'Pick at least one' : 'Start game',
+                    label: chosen.isEmpty ? context.l10n.gsPickOne : context.l10n.gsStart,
                     height: 50,
                     onPressed: chosen.isEmpty ? null : () => Navigator.pop(ctx, chosen.toList()),
                   ),
@@ -147,33 +151,29 @@ class MyQuestionsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(myQuestionsProvider);
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final list = async.value ?? const <MyQuestion>[];
     return Scaffold(
       floatingActionButton: SoftFab(
         onTap: () => context.push('/games/questions/new'),
         icon: AppIcons.add,
-        label: 'New question',
+        label: context.l10n.gsNew,
       ),
       body: Column(
         children: [
-          const PlainPageHeader(title: 'My questions', boxed: true),
+          PlainPageHeader(title: context.l10n.gameMine, boxed: true),
           Expanded(
             child: !async.hasValue
                 ? const SkeletonList()
                 : list.isEmpty
-                ? EmptyState(
-                    emoji: '✍️',
-                    title: 'Ask about yourself',
-                    body: 'Write questions only you know the answer to. $name guesses them in a game.',
-                  )
+                ? EmptyState(emoji: '✍️', title: context.l10n.gsAskSelf, body: context.l10n.gsAskSelfBody(name))
                 : ListView(
                     padding: const EdgeInsets.fromLTRB(20, 6, 20, 100),
                     children: [
                       Padding(
                         padding: const EdgeInsets.only(left: 2, bottom: 12),
                         child: Text(
-                          'Only you can see these. $name meets them in a game.',
+                          context.l10n.gsOnlyYou(name),
                           style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
                         ),
                       ),
@@ -318,7 +318,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
         ..addAll(options.map((o) => TextEditingController(text: o)));
       _answer = null;
     });
-    showToast(context, 'Now tap the answer that’s true for you', icon: AppIcons.touchAppFilled, tone: SoftTone.mint);
+    showToast(context, context.l10n.gsTapTrue, icon: AppIcons.touchAppFilled, tone: SoftTone.mint);
   }
 
   /// Whether leaving now would lose something.
@@ -336,9 +336,9 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
       _answer! < _options.length;
 
   String? get _problem {
-    if (_text.text.trim().isEmpty) return 'Write the question';
-    if (_options.any((c) => c.text.trim().isEmpty)) return 'Fill in every option';
-    if (_answer == null) return 'Tap the answer that’s true for you';
+    if (_text.text.trim().isEmpty) return context.l10n.gsWriteQ;
+    if (_options.any((c) => c.text.trim().isEmpty)) return context.l10n.gsFillAll;
+    if (_answer == null) return context.l10n.gsTapAnswer;
     return null;
   }
 
@@ -372,9 +372,9 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
     final yes = await showSoftDialog(
       context,
       icon: const AppIcon(AppIcons.delete),
-      title: 'Delete this question?',
-      body: 'It won’t come up in games any more.',
-      ok: 'Delete',
+      title: context.l10n.gsDelete,
+      body: context.l10n.gsDeleteBody,
+      ok: context.l10n.chatDelete,
       tone: SoftTone.red,
     );
     if (yes != true || !mounted) return;
@@ -386,18 +386,20 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
   Widget build(BuildContext context) {
     ref.watch(myQuestionsProvider);
     _load();
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     final editing = widget.questionId != null;
     return DiscardGuard(
       isDirty: () => _dirty,
-      what: 'this question',
+      what: DiscardWhat.question,
       child: Scaffold(
         body: Column(
           children: [
             PlainPageHeader(
-              title: editing ? 'Edit question' : 'New question',
+              title: editing ? context.l10n.gsEdit : context.l10n.gsNew,
               boxed: true,
-              actions: [if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: 'Delete', onTap: _delete)],
+              actions: [
+                if (editing) CircleIconButton(icon: AppIcons.delete, tooltip: context.l10n.chatDelete, onTap: _delete),
+              ],
             ),
             Expanded(
               child: ListView(
@@ -410,22 +412,23 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (!editing && _text.text.trim().isEmpty) ...[
-                        Text(
-                          'Need an idea? Tap one',
-                          style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                        ),
+                        Text(context.l10n.gsIdea, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 10),
                         IdeaRow(
                           children: [
                             for (final (text, options) in _examples)
-                              ActionChip(label: FitText(text), onPressed: () => _useExample(text, options)),
+                              ActionChip(
+                                label: FitText(context.l10n.content(text)),
+                                onPressed: () =>
+                                    _useExample(context.l10n.content(text), options.map(context.l10n.content).toList()),
+                              ),
                           ],
                         ),
                         const SizedBox(height: Space.m),
                       ],
                     ],
                   ),
-                  Text('Question', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(context.l10n.gsQuestion, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _text,
@@ -435,20 +438,17 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
                     textCapitalization: TextCapitalization.sentences,
                     decoration: softFieldDecoration(
                       context,
-                      hint: 'My favourite street food is…',
+                      hint: context.l10n.content(_examples.first.$1),
                       max: MyQuestion.maxText,
                       length: _text.text.length,
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
                   const SizedBox(height: 20),
-                  Text(
-                    'Options · tap the one that’s true for you',
-                    style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
+                  Text(context.l10n.gsOptions, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 4),
                   Text(
-                    '$name has to guess it.',
+                    context.l10n.gsHasToGuess(name),
                     style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: Space.s),
@@ -480,12 +480,12 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
                         style: TextButton.styleFrom(backgroundColor: SoftTone.violet.fill(context)),
                         onPressed: () => setState(() => _options.add(TextEditingController())),
                         icon: const AppIcon(AppIcons.add, size: 18),
-                        label: const Text('Add option'),
+                        label: Text(context.l10n.gsAddOption),
                       ),
                     ),
                   const SizedBox(height: 22),
                   PillButton(
-                    label: editing ? 'Save' : 'Add question',
+                    label: editing ? context.l10n.chatSave : context.l10n.gsAdd,
                     loading: _saving,
                     onPressed: _saving ? null : _save,
                     color: _valid ? Brand.royal : Brand.royal.withValues(alpha: 0.55),
@@ -517,7 +517,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
 
   Future<void> _save(GameSchedule s) async {
     if (s.enabled && s.days.isEmpty) {
-      showToast(context, 'Pick at least one day', icon: AppIcons.calendarTodayFilled, tone: SoftTone.yellow);
+      showToast(context, context.l10n.gsPickDay, icon: AppIcons.calendarTodayFilled, tone: SoftTone.yellow);
       return;
     }
     setState(() => _saving = true);
@@ -527,7 +527,9 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
     if (ok) {
       showToast(
         context,
-        s.enabled ? 'Games will arrive ${s.daysLabel.toLowerCase()} at ${_time(context, s)}' : 'Schedule turned off',
+        s.enabled
+            ? context.l10n.gsWillArrive(context.l10n.inside(context.l10n.days(s)), _time(context, s))
+            : context.l10n.gsOff,
         icon: AppIcons.eventAvailable,
         tone: SoftTone.mint,
       );
@@ -536,12 +538,12 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
   }
 
   static String _time(BuildContext context, GameSchedule s) =>
-      MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay(hour: s.hour, minute: s.minute));
+      timeOfDayText(TimeOfDay(hour: s.hour, minute: s.minute), context.l10n);
 
   @override
   Widget build(BuildContext context) {
     final pair = ref.watch(pairProvider).value;
-    final name = ref.watch(partnerNameProvider);
+    final name = context.l10n.partnerName(ref.watch(partnerNameProvider));
     // Shown and edited in this phone's time; saving stores it in this
     // phone's timezone (the server records the saver's).
     final s = _draft ?? pair?.gameSchedule.inDeviceTime(DateTime.now()) ?? const GameSchedule();
@@ -549,7 +551,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
     return Scaffold(
       body: Column(
         children: [
-          const PlainPageHeader(title: 'Game schedule', boxed: true),
+          PlainPageHeader(title: context.l10n.gsTitle, boxed: true),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
@@ -565,11 +567,11 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Send games automatically',
+                              context.l10n.gsAuto,
                               style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                             ),
                             Text(
-                              'Taking turns: about you, then about $name.',
+                              context.l10n.gsTurns(name),
                               style: context.tt.bodySmall?.copyWith(
                                 color: context.cc.muted,
                                 fontWeight: FontWeight.w600,
@@ -593,7 +595,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Days', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(context.l10n.gsDays, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
                         Wrap(
                           spacing: 6,
@@ -601,7 +603,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                           children: [
                             for (var d = 0; d < 7; d++)
                               FilterChip(
-                                label: Text(GameSchedule.dayNames[d]),
+                                label: Text(context.l10n.weekday(d)),
                                 selected: s.days.contains(d),
                                 onSelected: (on) =>
                                     set(s.copyWith(days: on ? {...s.days, d} : ({...s.days}..remove(d)))),
@@ -610,11 +612,11 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                         ),
                         const SizedBox(height: 6),
                         ActionChip(
-                          label: const Text('Every day'),
+                          label: Text(context.l10n.gsEveryDay),
                           onPressed: () => set(s.copyWith(days: {0, 1, 2, 3, 4, 5, 6})),
                         ),
                         const SizedBox(height: Space.m),
-                        Text('Time', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(context.l10n.gsTime, style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
                         CloserCard(
                           onTap: () async {
@@ -635,7 +637,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                                 ),
                               ),
                               Text(
-                                'Change',
+                                context.l10n.commonChange,
                                 style: context.tt.labelLarge?.copyWith(
                                   color: context.cs.primary,
                                   fontWeight: FontWeight.w700,
@@ -645,7 +647,10 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                           ),
                         ),
                         const SizedBox(height: Space.m),
-                        Text('Questions', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                        Text(
+                          context.l10n.gsQuestions,
+                          style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                        ),
                         const SizedBox(height: 8),
                         for (final src in GameSource.values)
                           Padding(
@@ -656,11 +661,11 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                                 GameSource.mine => AppIcons.editNote,
                                 GameSource.mix => AppIcons.shuffle,
                               },
-                              title: src.label,
+                              title: context.l10n.content(src.label),
                               subtitle: switch (src) {
-                                GameSource.duosy => '5 of our 100 questions',
-                                GameSource.mine => 'Each person’s own questions (ours if they have none)',
-                                GameSource.mix => '2 of their own + 3 of ours',
+                                GameSource.duosy => context.l10n.gs5short,
+                                GameSource.mine => context.l10n.gsEach,
+                                GameSource.mix => context.l10n.gs2their,
                               },
                               selected: s.source == src,
                               onTap: () => set(s.copyWith(source: src)),
@@ -668,7 +673,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                           ),
                         const SizedBox(height: 4),
                         Text(
-                          'A new game waits until the last one is finished.',
+                          context.l10n.gsWaits,
                           style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
                         ),
                       ],
@@ -676,7 +681,7 @@ class _GameScheduleScreenState extends ConsumerState<GameScheduleScreen> {
                   ),
                 ),
                 const SizedBox(height: Space.l),
-                PillButton(label: 'Save', loading: _saving, onPressed: _saving ? null : () => _save(s)),
+                PillButton(label: context.l10n.chatSave, loading: _saving, onPressed: _saving ? null : () => _save(s)),
               ],
             ),
           ),
@@ -724,7 +729,7 @@ class _OptionField extends StatelessWidget {
           Semantics(
             button: true,
             selected: chosen,
-            label: 'This is my answer',
+            label: context.l10n.gsMyAnswer,
             child: GestureDetector(
               onTap: onChoose,
               child: Container(
@@ -754,7 +759,7 @@ class _OptionField extends StatelessWidget {
               textCapitalization: TextCapitalization.sentences,
               style: context.tt.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
               decoration: InputDecoration(
-                hintText: 'Option ${index + 1}',
+                hintText: context.l10n.gsOption(context.l10n.digits(index + 1)),
                 filled: false,
                 isDense: true,
                 counterText: '',
@@ -768,7 +773,7 @@ class _OptionField extends StatelessWidget {
           ),
           if (onRemove != null)
             IconButton(
-              tooltip: 'Remove option',
+              tooltip: context.l10n.gsRemoveOption,
               onPressed: onRemove,
               icon: AppIcon(AppIcons.close, size: 20, color: context.cc.muted),
             ),

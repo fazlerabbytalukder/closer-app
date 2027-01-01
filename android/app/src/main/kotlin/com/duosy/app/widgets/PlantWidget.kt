@@ -42,6 +42,7 @@ import com.duosy.app.widgets.ui.WidgetSizes
 import com.duosy.app.widgets.ui.WidgetTheme
 import com.duosy.app.widgets.ui.WidgetTile
 import com.duosy.app.widgets.ui.WithRealSize
+import com.duosy.app.widgets.ui.digits
 import com.duosy.app.widgets.ui.fittedSp
 import es.antonborri.home_widget.HomeWidgetGlanceState
 import es.antonborri.home_widget.HomeWidgetGlanceStateDefinition
@@ -82,14 +83,14 @@ class PlantWidget : GlanceAppWidget() {
         val streak = prefs.int(WidgetKeys.STREAK_COUNT) ?: 0
         val drawable = plantDrawable(stage, wilted)
         val streakText = if (streak > 0) {
-            context.getString(R.string.widget_streak, streak.toString())
+            context.getString(R.string.widget_streak, context.digits(streak))
         } else {
             context.getString(R.string.widget_streak_start)
         }
         val subtitle = if (wilted) context.getString(R.string.widget_plant_wilted) else null
         val plantCd = context.getString(R.string.widget_plant_cd)
 
-        val streakChip = if (streak > 0) "🔥 $streak" else "🌱 Day 1"
+        val streakChip = if (streak > 0) "🔥 ${context.digits(streak)}" else context.getString(R.string.widget_day_one)
 
         WidgetContainer(palette, onClick, padding = 12.dp) {
             if (WidgetSizes.isWide(LocalSize.current)) {
