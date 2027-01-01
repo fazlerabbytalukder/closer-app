@@ -336,7 +336,7 @@ class _SnapCameraState extends State<SnapCamera> with WidgetsBindingObserver {
                               ),
                               child: Text(
                                 _busy
-                                    ? '0:${secondsLeft.toString().padLeft(2, '0')}'
+                                    ? '${context.l10n.digits(0)}:${context.l10n.twoDigits(secondsLeft)}'
                                     : context.l10n.snapSeconds(context.l10n.digits(_limit.inSeconds)),
                                 style: const TextStyle(
                                   color: Colors.white,

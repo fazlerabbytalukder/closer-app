@@ -7,6 +7,7 @@ import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/voice.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:closer_app/features/home/home_screen.dart';
 import 'package:closer_app/features/love/letters_screens.dart';
@@ -528,6 +529,12 @@ void main() {
     await container.read(appLanguageProvider.notifier).set(AppLanguage.bn);
     await container.pump();
     expect(heard, ['de', 'bn']);
+  });
+
+  test('the length of a voice note is in the language’s digits', () {
+    const length = Duration(minutes: 1, seconds: 5);
+    expect(formatDuration(length, englishL10n), '1:05');
+    expect(formatDuration(length, lookupAppLocalizations(const Locale('bn'))), '১:০৫');
   });
 
   // Overflowing text fails these by itself.

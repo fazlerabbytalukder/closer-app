@@ -2287,7 +2287,7 @@ class _OutgoingBubble extends StatelessWidget {
               children: [
                 Text(
                   d.type == MessageType.voice
-                      ? context.l10n.chatVoiceLength('${secs ~/ 60}:${(secs % 60).toString().padLeft(2, '0')}')
+                      ? context.l10n.chatVoiceLength(formatDuration(Duration(seconds: secs), context.l10n))
                       : context.l10n.replyPreview(ReplyRef.snap),
                   style: context.tt.bodyLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
                 ),

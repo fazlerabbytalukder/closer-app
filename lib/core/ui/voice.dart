@@ -70,11 +70,9 @@ class VoiceRecorder {
   }
 }
 
-String formatDuration(Duration d) {
-  final m = d.inMinutes;
-  final s = d.inSeconds % 60;
-  return '$m:${s.toString().padLeft(2, '0')}';
-}
+/// "1:05", in the language's own digits.
+String formatDuration(Duration d, AppLocalizations l10n) =>
+    '${l10n.digits(d.inMinutes)}:${l10n.twoDigits(d.inSeconds % 60)}';
 
 /// The bar shown while recording: pulsing dot, timer, live levels, and
 /// cancel / send.
@@ -138,7 +136,7 @@ class _RecordingBarState extends State<RecordingBar> {
         ).animate(onPlay: loopUnlessStill(context, reverse: true)).fade(begin: 1, end: 0.2, duration: 600.ms),
         const SizedBox(width: 8),
         Text(
-          formatDuration(widget.recorder.elapsed),
+          formatDuration(widget.recorder.elapsed, context.l10n),
           style: context.tt.titleSmall?.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
         ),
         const SizedBox(width: 12),
@@ -412,7 +410,7 @@ class _VoicePlayerState extends ConsumerState<VoicePlayer> {
         ),
         const SizedBox(width: 8),
         Text(
-          formatDuration(_playing || _pos > Duration.zero ? total - _pos : total),
+          formatDuration(_playing || _pos > Duration.zero ? total - _pos : total, context.l10n),
           style: context.tt.labelSmall?.copyWith(color: fg, fontFeatures: const [FontFeature.tabularFigures()]),
         ),
         // While it plays (or is paused part-way): 1× → 1.5× → 2×.

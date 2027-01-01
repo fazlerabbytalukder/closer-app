@@ -42,7 +42,7 @@ class SettingsScreen extends ConsumerWidget {
     void update(NotificationPrefs p) => runAction(context, () => backend.updateNotificationPrefs(p));
     final quiet = prefs.quietStart != null;
 
-    String hour(int h) => '${h.toString().padLeft(2, '0')}:00';
+    String hour(int h) => '${context.l10n.twoDigits(h)}:${context.l10n.twoDigits(0)}';
 
     Future<int?> pickHour(int initial) async {
       final t = await showTimePicker(
