@@ -86,6 +86,15 @@ android {
         }
     }
 
+    // Google Play would send only the phone's own languages, and the app's
+    // language is picked in the app: the widgets and the alarm screen would
+    // stay English.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     // Lint's release check crashes while analysing the firebase_core plugin
     // (a bug in lint itself), which fails `flutter build apk --release`.
     lint {
