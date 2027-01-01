@@ -53,6 +53,15 @@ test("Spanish", () => {
   assert.match(es("How well do you know me? arrives on Mon, Fri at 8:05 PM."), /lun, vie a las 8:05|lun, vie a las 20:05/);
 });
 
+test("dates and digits in the newer languages", () => {
+  const opens = (l) => inLanguage("It opens on 14 February 2027. No peeking!", l);
+  assert.match(opens("ja"), /2027年2月14日/);
+  assert.match(opens("ko"), /2027년 2월 14일/);
+  assert.match(opens("tr"), /14 Şubat 2027/);
+  assert.match(opens("ar"), /14 فبراير 2027/);
+  assert.equal(inLanguage("15 minutes to go", "ar"), "بقي 15 دقيقة");
+});
+
 test("every text in the sources is in every language", () => {
   const dir = new URL("../src/", import.meta.url);
   const left = [];

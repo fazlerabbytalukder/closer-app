@@ -6,7 +6,7 @@ import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _display = TextStyle(
+TextStyle get _display => TextStyle(
   fontFamily: AppTheme.displayFamily,
   fontVariations: AppTheme.displayVariations,
   fontWeight: FontWeight.w600,
@@ -149,8 +149,8 @@ class _StepView extends StatelessWidget {
               child: Center(child: AppIcon(icon, size: 23, color: ink, twoTone: true)),
             ),
           ),
-          Positioned(
-            right: -5,
+          PositionedDirectional(
+            end: -5,
             top: -5,
             child: Container(
               width: 20,

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_photo_label">साथी की फ़ोटो</string>
+    <string name="widget_photo_description">आपके साथी की सबसे नई फ़ोटो, नोट या डूडल, सीधे आपकी होम स्क्रीन पर।</string>
+    <string name="widget_countdown_label">काउंटडाउन</string>
+    <string name="widget_countdown_description">साथ की अगली डेट में कितने दिन बाकी।</string>
+    <string name="widget_plant_label">स्ट्रीक पौधा</string>
+    <string name="widget_plant_description">आपका साझा पौधा और रोज़ की स्ट्रीक। इसे बढ़ाते रहें!</string>
+    <string name="widget_always_label">हमेशा मेरे साथ</string>
+    <string name="widget_always_description">दिन की एक याद, एक प्यारा संदेश और आपको मिले कितना समय हुआ।</string>
+
+    <string name="widget_not_paired">जुड़ने के लिए Duosy खोलें</string>
+    <string name="widget_waiting_first">%1$s की पहली फ़ोटो का इंतज़ार 💌</string>
+    <string name="widget_waiting_first_friends">%1$s की पहली फ़ोटो का इंतज़ार 📸</string>
+    <string name="widget_partner_fallback">आपका साथी</string>
+    <string name="widget_countdown_empty">Duosy में एक तारीख जोड़ें</string>
+    <string name="widget_countdown_chip">💕 अगली डेट</string>
+    <string name="widget_countdown_chip_friends">🎉 अगला</string>
+    <string name="widget_countdown_today">आज! 🎉</string>
+    <string name="widget_streak">🔥 %1$s दिन की स्ट्रीक</string>
+    <string name="widget_streak_start">आज अपनी स्ट्रीक शुरू करें 🌱</string>
+    <string name="widget_plant_chip">🌱 हमारे प्यार का पौधा</string>
+    <string name="widget_plant_chip_friends">🌱 हमारी स्ट्रीक का पौधा</string>
+    <string name="widget_plant_wilted">थोड़ा प्यार चाहिए 💧</string>
+    <string name="widget_photo_cd">%1$s की सबसे नई फ़ोटो</string>
+    <string name="widget_plant_cd">आपका साझा पौधा</string>
+    <string name="widget_always_cd">%1$s के साथ एक याद</string>
+    <string name="widget_always_chip">💞 हमेशा मेरे साथ</string>
+    <string name="widget_always_chip_friends">👯 हमेशा मेरे साथ</string>
+    <string name="widget_always_unset">पिछली मुलाकात कब?</string>
+    <string name="widget_always_now">अभी साथ में 💞</string>
+    <string name="widget_always_now_friends">अभी साथ में 👯</string>
+    <string name="widget_always_hours">%1$s मिले</string>
+
+    <string name="widget_from">%1$s की ओर से</string>
+    <string name="widget_thinking">तुम्हारी याद आ रही है 💭</string>
+    <string name="widget_day_one">🌱 दिन 1</string>
+    <string name="widget_time_now">अभी</string>
+    <string name="widget_time_minutes">%1$s मि पहले</string>
+    <string name="widget_time_hours">%1$s घं पहले</string>
+    <string name="widget_time_days">%1$s दिन पहले</string>
+    <!-- The part of the two texts under it that stands out. -->
+    <string name="widget_always_hours_value">%1$d घं पहले</string>
+
+    <plurals name="widget_days_to">
+        <item quantity="one">दिन, %1$s तक</item>
+        <item quantity="other">दिन, %1$s तक</item>
+    </plurals>
+    <plurals name="widget_always_days">
+        <item quantity="one">मिले %1$s हुआ</item>
+        <item quantity="other">मिले %1$s हुए</item>
+    </plurals>
+    <plurals name="widget_always_days_value">
+        <item quantity="one">%1$d दिन</item>
+        <item quantity="other">%1$d दिन</item>
+    </plurals>
+    <plurals name="widget_days_unit">
+        <item quantity="one">दिन</item>
+        <item quantity="other">दिन</item>
+    </plurals>
+    <plurals name="widget_days_left">
+        <item quantity="one">दिन बाकी</item>
+        <item quantity="other">दिन बाकी</item>
+    </plurals>
+</resources>

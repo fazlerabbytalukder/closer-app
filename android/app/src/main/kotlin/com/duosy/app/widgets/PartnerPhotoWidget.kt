@@ -54,6 +54,7 @@ import com.duosy.app.widgets.ui.WidgetTile
 import com.duosy.app.widgets.ui.WidgetUtils
 import com.duosy.app.widgets.ui.WithRealSize
 import com.duosy.app.widgets.ui.fittedSp
+import com.duosy.app.widgets.ui.inItsDirection
 import com.duosy.app.widgets.ui.linesIn
 import com.duosy.app.widgets.ui.realSize
 import com.duosy.app.widgets.ui.roundedIfSupported
@@ -200,7 +201,7 @@ class PartnerPhotoWidget : GlanceAppWidget() {
                     ) {
                         if (caption) {
                             Text(
-                                text = item.caption,
+                                text = item.caption.inItsDirection(),
                                 maxLines = 2,
                                 modifier = GlanceModifier.fillMaxWidth().padding(bottom = if (showFrom) 6.dp else 0.dp),
                                 style = TextStyle(
@@ -240,7 +241,7 @@ class PartnerPhotoWidget : GlanceAppWidget() {
         ) {
             Text("❝", style = TextStyle(color = palette.textMuted, fontSize = fittedSp(24f).sp, fontWeight = FontWeight.Bold))
             Text(
-                text = item.caption,
+                text = item.caption.inItsDirection(),
                 maxLines = linesIn(space, 17, maxLines),
                 style = TextStyle(color = palette.text, fontSize = fittedSp(17f).sp, fontWeight = FontWeight.Bold),
             )
@@ -312,13 +313,13 @@ class PartnerPhotoWidget : GlanceAppWidget() {
                 Spacer(GlanceModifier.height(8.dp))
                 Box(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
                     Text(
-                        text = item.caption.ifEmpty { LocalContext.current.getString(R.string.widget_thinking) },
+                        text = item.caption.ifEmpty { LocalContext.current.getString(R.string.widget_thinking) }.inItsDirection(),
                         maxLines = linesIn(space, 17, 3),
                         style = TextStyle(color = palette.text, fontSize = fittedSp(17f).sp, fontWeight = FontWeight.Bold),
                     )
                 }
                 Text(
-                    text = listOf(item.mood, item.time).filter { it.isNotEmpty() }.joinToString(" · "),
+                    text = listOf(item.mood, item.time).filter { it.isNotEmpty() }.joinToString(" · ").inItsDirection(),
                     maxLines = 1,
                     style = TextStyle(color = palette.textMuted, fontSize = fittedSp(12f).sp, fontWeight = FontWeight.Medium),
                 )
@@ -340,7 +341,7 @@ class PartnerPhotoWidget : GlanceAppWidget() {
                         style = TextStyle(color = palette.text, fontSize = 18.sp, fontWeight = FontWeight.Bold),
                     )
                     Text(
-                        text = listOf(item.mood, item.time).filter { it.isNotEmpty() }.joinToString(" · "),
+                        text = listOf(item.mood, item.time).filter { it.isNotEmpty() }.joinToString(" · ").inItsDirection(),
                         maxLines = 1,
                         style = TextStyle(color = palette.textMuted, fontSize = fittedSp(12f).sp, fontWeight = FontWeight.Medium),
                     )

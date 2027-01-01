@@ -41,6 +41,7 @@ import com.duosy.app.widgets.ui.WidgetTile
 import com.duosy.app.widgets.ui.WithRealSize
 import com.duosy.app.widgets.ui.digits
 import com.duosy.app.widgets.ui.fittedSp
+import com.duosy.app.widgets.ui.inItsDirection
 import com.duosy.app.widgets.ui.textGrowth
 import es.antonborri.home_widget.HomeWidgetGlanceState
 import es.antonborri.home_widget.HomeWidgetGlanceStateDefinition
@@ -151,7 +152,7 @@ class CountdownWidget : GlanceAppWidget() {
     @Composable
     private fun Label(text: String, palette: WidgetPalette, align: TextAlign, sizeSp: Int, maxLines: Int = 2) {
         Text(
-            text = text,
+            text = text.inItsDirection(),
             maxLines = maxLines,
             modifier = if (align == TextAlign.Center) GlanceModifier.fillMaxWidth() else GlanceModifier,
             style = TextStyle(color = palette.textMuted, fontSize = fittedSp(sizeSp.toFloat()).sp, fontWeight = FontWeight.Bold, textAlign = align),
@@ -169,7 +170,7 @@ class CountdownWidget : GlanceAppWidget() {
             RingBadge(emoji, palette, size = if (roomy) 48.dp else 36.dp, emojiSize = if (roomy) 20.sp else 15.sp)
             Spacer(GlanceModifier.height(if (roomy) 6.dp else 2.dp))
             Text(
-                text = context.getString(R.string.widget_countdown_today),
+                text = context.getString(R.string.widget_countdown_today).inItsDirection(),
                 maxLines = 1,
                 style = TextStyle(color = palette.text, fontSize = fittedSp(if (roomy) 22f else 18f).sp, fontWeight = FontWeight.Bold),
             )

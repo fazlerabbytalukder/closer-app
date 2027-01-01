@@ -63,8 +63,8 @@ class WishlistScreen extends ConsumerWidget {
                 const Expanded(child: TabBarView(children: [_Together(), _Gifts()])),
               ],
             ),
-            Positioned(
-              right: 20,
+            PositionedDirectional(
+              end: 20,
               bottom: (bottomInset > 20 ? bottomInset : 20) + 4,
               child: Builder(
                 builder: (ctx) {
@@ -226,7 +226,7 @@ class _TogetherState extends ConsumerState<_Together> {
                 if (done.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: _DoneToggle(
                       count: done.length,
                       open: _showDone,
@@ -301,7 +301,7 @@ class _FilterPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = selected ? Colors.white : context.cs.onSurface;
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsetsDirectional.only(end: 8),
       child: Semantics(
         button: true,
         selected: selected,
@@ -312,7 +312,7 @@ class _FilterPill extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Padding(
-              padding: EdgeInsets.fromLTRB(emoji == null ? 18 : 13, 0, 16, 0),
+              padding: EdgeInsetsDirectional.fromSTEB(emoji == null ? 18 : 13, 0, 16, 0),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -360,10 +360,10 @@ class _SummaryCard extends ConsumerWidget {
           ),
           child: Stack(
             children: [
-              Positioned(right: -30, top: -44, child: _Bubble(size: 130, color: white)),
-              Positioned(right: 70, bottom: -56, child: _Bubble(size: 96, color: white)),
+              PositionedDirectional(end: -30, top: -44, child: _Bubble(size: 130, color: white)),
+              PositionedDirectional(end: 70, bottom: -56, child: _Bubble(size: 96, color: white)),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 18, 18),
                 child: Row(
                   children: [
                     Expanded(
@@ -441,8 +441,8 @@ class _SecretCard extends StatelessWidget {
           color: const Color(0xFFFF9CCB),
           child: Stack(
             children: [
-              Positioned(
-                right: -10,
+              PositionedDirectional(
+                end: -10,
                 bottom: -24,
                 child: IgnorePointer(
                   child: Image.asset('assets/together/streak_mascot.png', width: 96, height: 106)
@@ -451,7 +451,7 @@ class _SecretCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 92, 18),
+                padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 92, 18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -682,7 +682,7 @@ class _DoneToggle extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 10, 8),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -756,6 +756,7 @@ class _WishCard extends ConsumerWidget {
                   children: [
                     Text(
                       w.title,
+                      textDirection: writtenDirection(w.title),
                       style: context.tt.titleSmall?.copyWith(
                         fontSize: 15,
                         height: 1.3,
@@ -768,6 +769,7 @@ class _WishCard extends ConsumerWidget {
                       const SizedBox(height: 2),
                       Text(
                         w.note,
+                        textDirection: writtenDirection(w.note),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: context.tt.bodySmall?.copyWith(height: 1.35, color: context.cc.muted),
@@ -852,7 +854,7 @@ class _MetaChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = _isDark(context) ? Colors.white : tone.icon;
     return Container(
-      padding: EdgeInsets.fromLTRB(icon == null ? 8 : 6, 3, 8, 3),
+      padding: EdgeInsetsDirectional.fromSTEB(icon == null ? 8 : 6, 3, 8, 3),
       decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(8)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -896,7 +898,7 @@ class _ActionPill extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 7, 13, 7),
+            padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 13, 7),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -948,7 +950,7 @@ class _AddWishButton extends StatelessWidget {
           child: SizedBox(
             height: 54,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 22, 0),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1129,7 +1131,13 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
             children: [
               const _EmojiTile(emoji: '🎁', tone: SoftTone.pink),
               const SizedBox(width: 13),
-              Expanded(child: Text(e.title, style: context.tt.headlineSmall?.copyWith(fontSize: 21))),
+              Expanded(
+                child: Text(
+                  e.title,
+                  textDirection: writtenDirection(e.title),
+                  style: context.tt.headlineSmall?.copyWith(fontSize: 21),
+                ),
+              ),
             ],
           ),
           if (e.price.isNotEmpty) ...[
@@ -1138,7 +1146,11 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
           ],
           if (e.note.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Text(e.note, style: context.tt.bodyLarge?.copyWith(fontSize: 15, height: 1.5)),
+            Text(
+              e.note,
+              textDirection: writtenDirection(e.note),
+              style: context.tt.bodyLarge?.copyWith(fontSize: 15, height: 1.5),
+            ),
           ],
         ],
       ),
@@ -1226,9 +1238,9 @@ class _WishEditScreenState extends ConsumerState<WishEditScreen> {
         child: Stack(
           children: [
             AspectRatio(aspectRatio: 4 / 3, child: StoredImage(_storedPhoto)),
-            Positioned(
+            PositionedDirectional(
               top: 8,
-              right: 8,
+              end: 8,
               child: CircleIconButton(
                 icon: AppIcons.close,
                 tooltip: context.l10n.sendRemovePhoto,
@@ -1299,7 +1311,7 @@ class _KindChip extends StatelessWidget {
           child: SizedBox(
             height: 42,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 0, 15, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 15, 0),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1375,7 +1387,7 @@ class _SoftField extends StatelessWidget {
               prefixIcon: icon == null
                   ? null
                   : Padding(
-                      padding: const EdgeInsets.only(left: 14, right: 8),
+                      padding: const EdgeInsetsDirectional.only(start: 14, end: 8),
                       child: AppIcon(icon, size: 20, color: dark ? Colors.white70 : Brand.royal),
                     ),
               prefixIconConstraints: const BoxConstraints(minWidth: 40, minHeight: 24),
@@ -1383,7 +1395,7 @@ class _SoftField extends StatelessWidget {
               fillColor: context.cc.card,
               counterText: '',
               contentPadding: maxLines == 1
-                  ? EdgeInsets.fromLTRB(icon == null ? 16 : 0, 16, 16, 16)
+                  ? EdgeInsetsDirectional.fromSTEB(icon == null ? 16 : 0, 16, 16, 16)
                   : const EdgeInsets.fromLTRB(14, 19, 14, 19),
               border: border,
               enabledBorder: border,
@@ -1395,12 +1407,12 @@ class _SoftField extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 6, right: 7),
+          padding: const EdgeInsetsDirectional.only(top: 6, end: 7),
           child: ValueListenableBuilder(
             valueListenable: controller,
             builder: (context, value, _) => Text(
               '${context.l10n.digits(value.text.characters.length)}/${context.l10n.digits(max)}',
-              textAlign: TextAlign.right,
+              textAlign: TextAlign.end,
               style: context.tt.labelSmall?.copyWith(color: muted),
             ),
           ),

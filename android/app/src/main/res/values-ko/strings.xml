@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_photo_label">짝꿍 사진</string>
+    <string name="widget_photo_description">짝꿍의 최신 사진, 메모, 낙서를 홈 화면에서 바로.</string>
+    <string name="widget_countdown_label">디데이</string>
+    <string name="widget_countdown_description">다음 데이트까지 남은 날.</string>
+    <string name="widget_plant_label">연속 기록 식물</string>
+    <string name="widget_plant_description">함께 키우는 식물과 매일의 연속 기록. 계속 키워 가요!</string>
+    <string name="widget_always_label">언제나 함께</string>
+    <string name="widget_always_description">오늘의 추억, 다정한 메시지, 마지막으로 만난 뒤 지난 시간.</string>
+
+    <string name="widget_not_paired">Duosy를 열어 연결하기</string>
+    <string name="widget_waiting_first">%1$s님의 첫 사진을 기다리는 중 💌</string>
+    <string name="widget_waiting_first_friends">%1$s님의 첫 사진을 기다리는 중 📸</string>
+    <string name="widget_partner_fallback">짝꿍</string>
+    <string name="widget_countdown_empty">Duosy에서 날짜 추가</string>
+    <string name="widget_countdown_chip">💕 다음 데이트</string>
+    <string name="widget_countdown_chip_friends">🎉 다음 일정</string>
+    <string name="widget_countdown_today">오늘! 🎉</string>
+    <string name="widget_streak">🔥 %1$s일 연속</string>
+    <string name="widget_streak_start">오늘 연속 기록을 시작하세요 🌱</string>
+    <string name="widget_plant_chip">🌱 우리 사랑의 식물</string>
+    <string name="widget_plant_chip_friends">🌱 우리 연속 기록 식물</string>
+    <string name="widget_plant_wilted">사랑이 필요해요 💧</string>
+    <string name="widget_photo_cd">%1$s님의 최신 사진</string>
+    <string name="widget_plant_cd">함께 키우는 식물</string>
+    <string name="widget_always_cd">%1$s님과의 추억</string>
+    <string name="widget_always_chip">💞 언제나 함께</string>
+    <string name="widget_always_chip_friends">👯 언제나 함께</string>
+    <string name="widget_always_unset">마지막 만남은?</string>
+    <string name="widget_always_now">지금 함께 💞</string>
+    <string name="widget_always_now_friends">지금 함께 👯</string>
+    <string name="widget_always_hours">%1$s에 만났어요</string>
+
+    <string name="widget_from">%1$s님이 보냄</string>
+    <string name="widget_thinking">네 생각 중 💭</string>
+    <string name="widget_day_one">🌱 1일째</string>
+    <string name="widget_time_now">지금</string>
+    <string name="widget_time_minutes">%1$s분 전</string>
+    <string name="widget_time_hours">%1$s시간 전</string>
+    <string name="widget_time_days">%1$s일 전</string>
+    <!-- The part of the two texts under it that stands out. -->
+    <string name="widget_always_hours_value">%1$d시간 전</string>
+
+    <plurals name="widget_days_to">
+        <item quantity="one">일 후 %1$s</item>
+        <item quantity="other">일 후 %1$s</item>
+    </plurals>
+    <plurals name="widget_always_days">
+        <item quantity="one">만난 지 %1$s</item>
+        <item quantity="other">만난 지 %1$s</item>
+    </plurals>
+    <plurals name="widget_always_days_value">
+        <item quantity="one">%1$d일</item>
+        <item quantity="other">%1$d일</item>
+    </plurals>
+    <plurals name="widget_days_unit">
+        <item quantity="one">일</item>
+        <item quantity="other">일</item>
+    </plurals>
+    <plurals name="widget_days_left">
+        <item quantity="one">일 남음</item>
+        <item quantity="other">일 남음</item>
+    </plurals>
+</resources>

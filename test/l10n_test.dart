@@ -511,6 +511,17 @@ void main() {
     expect(long('id'), 'Sabtu, 2 Januari 2027');
     expect(long('fr'), 'samedi 2 janvier 2027');
     expect(long('de'), 'Samstag, 2. Januar 2027');
+    expect(long('hi'), 'शनिवार, 2 जनवरी 2027');
+    expect(long('ja'), '2027年1月2日(土)');
+    expect(long('ko'), '2027년 1월 2일 토요일');
+    expect(long('tr'), '2 Ocak 2027 Cumartesi');
+    expect(long('vi'), 'Thứ Bảy, 2 tháng 1, 2027');
+    expect(long('th'), 'วันเสาร์ที่ 2 มกราคม 2027');
+    expect(long('it'), 'sabato 2 gennaio 2027');
+    expect(long('ar'), 'السبت، 2 يناير 2027');
+    expect(lookupAppLocalizations(const Locale('ar')).digits(27), '27');
+    expect(lookupAppLocalizations(const Locale('ja')).date('h:mm a').format(day), '午前9:00');
+    expect(lookupAppLocalizations(const Locale('ko')).date('EEE d MMM').format(day), '1월 2일 (토)');
     final de = lookupAppLocalizations(const Locale('de'));
     expect(de.date('EEE d MMM').format(day), 'Sa., 2. Jan.');
     expect(de.date('MMMM yyyy').format(day), 'Januar 2027');
@@ -529,6 +540,14 @@ void main() {
     await container.read(appLanguageProvider.notifier).set(AppLanguage.bn);
     await container.pump();
     expect(heard, ['de', 'bn']);
+  });
+
+  test('what people write reads in its own direction', () {
+    expect(writtenDirection('Hiii 👋 we have our own chat now!'), TextDirection.ltr);
+    expect(writtenDirection('آمين! Duosy'), TextDirection.rtl);
+    expect(writtenDirection('💞 أفكر فيك'), TextDirection.rtl);
+    expect(writtenDirection('আমি আছি।'), TextDirection.ltr);
+    expect(writtenDirection('😂 24!'), isNull);
   });
 
   test('the length of a voice note is in the language’s digits', () {

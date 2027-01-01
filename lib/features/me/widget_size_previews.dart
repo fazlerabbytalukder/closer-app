@@ -138,7 +138,7 @@ class _PhotoWide extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(0, 4, 4, 4),
+                      padding: const EdgeInsetsDirectional.fromSTEB(0, 4, 4, 4),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

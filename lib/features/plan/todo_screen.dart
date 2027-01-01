@@ -259,8 +259,8 @@ class _TodoScreenState extends ConsumerState<TodoScreen> {
             ],
           ),
           if (open.isNotEmpty || done.isNotEmpty)
-            Positioned(
-              right: 20,
+            PositionedDirectional(
+              end: 20,
               bottom: (bottomInset > 20 ? bottomInset : 20) + 4,
               child: _AddTaskButton(onTap: () => _editTodo(lists)),
             ),
@@ -287,7 +287,7 @@ class _ListPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = selected ? Colors.white : context.cs.onSurface;
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsetsDirectional.only(end: 8),
       child: Semantics(
         button: true,
         selected: selected,
@@ -306,7 +306,7 @@ class _ListPill extends StatelessWidget {
               onTap: onTap,
               onLongPress: onLongPress,
               child: Padding(
-                padding: EdgeInsets.fromLTRB(emoji == null ? 18 : 12, 0, 16, 0),
+                padding: EdgeInsetsDirectional.fromSTEB(emoji == null ? 18 : 12, 0, 16, 0),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -345,7 +345,7 @@ class _NewListPill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 16, 0),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 16, 0),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -407,10 +407,10 @@ class _ProgressCard extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              const Positioned(right: -34, top: -46, child: _Bubble(size: 140)),
-              const Positioned(left: 120, bottom: -60, child: _Bubble(size: 100)),
+              const PositionedDirectional(end: -34, top: -46, child: _Bubble(size: 140)),
+              const PositionedDirectional(start: 120, bottom: -60, child: _Bubble(size: 100)),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 18, 18, 18),
                 child: Row(
                   children: [
                     Expanded(
@@ -523,7 +523,7 @@ class _WhiteCard extends StatelessWidget {
   const _WhiteCard({required this.child, this.padding = const EdgeInsets.all(14), this.onTap, this.radius = 22});
 
   final Widget child;
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
   final double radius;
 
@@ -649,7 +649,7 @@ class _DoneToggle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Align(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       child: Material(
         color: SoftTone.mint.fill(context),
         shape: const StadiumBorder(),
@@ -657,7 +657,7 @@ class _DoneToggle extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 10, 8),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 10, 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -738,7 +738,7 @@ class _TodoRow extends ConsumerWidget {
         opacity: t.isDone ? 0.7 : 1,
         child: _WhiteCard(
           onTap: onEdit,
-          padding: const EdgeInsets.fromLTRB(8, 10, 12, 10),
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 10, 12, 10),
           child: Row(
             children: [
               _CheckCircle(
@@ -762,7 +762,7 @@ class _TodoRow extends ConsumerWidget {
                         decorationColor: context.cc.muted,
                         color: t.isDone ? context.cc.muted : context.cs.onSurface,
                       ),
-                      child: Text(t.text),
+                      child: Text(t.text, textDirection: writtenDirection(t.text)),
                     ),
                     if (chips.isNotEmpty) ...[
                       const SizedBox(height: 6),
@@ -835,7 +835,7 @@ class _MetaChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = _dark(context) ? Colors.white : tone.icon;
     return Container(
-      padding: EdgeInsets.fromLTRB(icon == null ? 8 : 6, 3, 8, 3),
+      padding: EdgeInsetsDirectional.fromSTEB(icon == null ? 8 : 6, 3, 8, 3),
       decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(8)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -868,7 +868,7 @@ class _WhoChip extends StatelessWidget {
     final fg = _dark(context) ? Colors.white : tone.icon;
     return Container(
       constraints: BoxConstraints(maxWidth: 96 * context.textGrowth),
-      padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 5, 10, 5),
       decoration: ShapeDecoration(color: tone.fill(context), shape: const StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -913,7 +913,7 @@ class _AddTaskButton extends StatelessWidget {
           child: SizedBox(
             height: 54,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 22, 0),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1146,7 +1146,7 @@ class _TodoFormState extends ConsumerState<_TodoForm> {
               children: [
                 for (final l in widget.lists)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsetsDirectional.only(end: 8),
                     child: _Choice(
                       leading: Text(l.emoji, style: const TextStyle(fontSize: 15)),
                       label: l.title,

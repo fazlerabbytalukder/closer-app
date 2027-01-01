@@ -204,13 +204,13 @@ class _ProgressHeader extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
-            right: -6,
+          PositionedDirectional(
+            end: -6,
             bottom: -26,
-            child: Image.asset('assets/home/progress_mascot.png', width: 96, height: 88),
+            child: Image.asset('assets/home/progress_mascot.png', width: 96, height: 88, matchTextDirection: true),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 20, 96, 20),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 20, 96, 20),
             child: Row(
               children: [
                 SizedBox(
@@ -224,7 +224,7 @@ class _ProgressHeader extends StatelessWidget {
                     child: Center(
                       child: Text(
                         context.l10n.digits(revealed),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.displayFamily,
                           fontVariations: AppTheme.displayVariations,
                           fontWeight: FontWeight.w600,
@@ -242,7 +242,7 @@ class _ProgressHeader extends StatelessWidget {
                     children: [
                       Text(
                         context.l10n.rsOf(context.l10n.digits(revealed), context.l10n.digits(Capsule.maxReasons)),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.displayFamily,
                           fontVariations: AppTheme.displayVariations,
                           fontWeight: FontWeight.w600,
@@ -370,7 +370,7 @@ class _SealedReasonState extends ConsumerState<_SealedReason> {
               child: InkWell(
                 onTap: _reveal,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+                  padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 12, 14),
                   child: Row(
                     children: [
                       Container(
@@ -488,7 +488,7 @@ class _WhiteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 16, 16, 16),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 16, 16, 16),
       decoration: BoxDecoration(
         color: context.cc.card,
         borderRadius: BorderRadius.circular(24),
@@ -562,8 +562,8 @@ class _PinkEmptyCard extends StatelessWidget {
                 Image.asset('assets/together/streak_mascot.png', width: 116, height: 128)
                     .animate(onPlay: loopUnlessStill(context, reverse: true))
                     .moveY(begin: 0, end: -5, duration: 1600.ms, curve: Curves.easeInOut),
-                Positioned(
-                  right: -6,
+                PositionedDirectional(
+                  end: -6,
                   bottom: 6,
                   child: Container(
                     width: 44,
@@ -583,7 +583,7 @@ class _PinkEmptyCard extends StatelessWidget {
           Text(
             title,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.displayFamily,
               fontVariations: AppTheme.displayVariations,
               fontWeight: FontWeight.w600,
@@ -890,7 +890,7 @@ class _WrittenCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Container(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+                  padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 10, 4),
                   decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(999)),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1014,10 +1014,15 @@ class _AddReasonSheet extends StatelessWidget {
               decoration: const BoxDecoration(gradient: _pinkGradient),
               child: Stack(
                 children: [
-                  Positioned(
-                    right: 4,
+                  PositionedDirectional(
+                    end: 4,
                     bottom: -28,
-                    child: Image.asset('assets/home/progress_mascot.png', width: 88, height: 80),
+                    child: Image.asset(
+                      'assets/home/progress_mascot.png',
+                      width: 88,
+                      height: 80,
+                      matchTextDirection: true,
+                    ),
                   ),
                   Align(
                     alignment: Alignment.topCenter,
@@ -1031,12 +1036,12 @@ class _AddReasonSheet extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: 20,
+                  PositionedDirectional(
+                    start: 20,
                     bottom: 16,
                     child: Text(
                       context.l10n.rsNumber(context.l10n.digits(number)),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.displayFamily,
                         fontVariations: AppTheme.displayVariations,
                         fontWeight: FontWeight.w600,

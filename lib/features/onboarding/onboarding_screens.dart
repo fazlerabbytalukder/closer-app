@@ -240,8 +240,8 @@ class _WelcomeHero extends StatelessWidget {
             children: [
               const Positioned.fill(child: DuosyPattern(color: Color(0x29FFFFFF))),
               // Pink glow behind the mascots.
-              const Positioned(
-                right: -170,
+              const PositionedDirectional(
+                end: -170,
                 bottom: -230,
                 width: 520,
                 height: 520,
@@ -254,8 +254,8 @@ class _WelcomeHero extends StatelessWidget {
                 ),
               ),
               // Mascots: 292pt wide, cut by the right and bottom edges.
-              Positioned(
-                right: -54,
+              PositionedDirectional(
+                end: -54,
                 top: height - 240,
                 child: Image.asset('assets/onboarding/ob3_mascots.png', width: 292, height: 323)
                     .animate()
@@ -265,8 +265,8 @@ class _WelcomeHero extends StatelessWidget {
                     .animate(onPlay: loopUnlessStill(context, reverse: true), delay: 700.ms)
                     .moveY(begin: 0, end: -6, duration: 1800.ms, curve: Curves.easeInOut),
               ),
-              Positioned(
-                left: 33,
+              PositionedDirectional(
+                start: 33,
                 top: top + 43,
                 child: const _MissYouTile()
                     .animate()
@@ -443,10 +443,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                 ).animate().fadeIn(delay: 100.ms, duration: 400.ms),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 8, 8, 0),
+                  padding: const EdgeInsetsDirectional.fromSTEB(0, 8, 8, 0),
                   child: Text(
                     '${context.l10n.digits(_name.text.length)}/${context.l10n.digits(24)}',
-                    textAlign: TextAlign.right,
+                    textAlign: TextAlign.end,
                     style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontWeight: FontWeight.w600,
@@ -502,7 +502,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             children: [
                               if (canBack) ...[
                                 Transform.translate(
-                                  offset: const Offset(-8, 0),
+                                  offset: Offset(context.isRtl ? 8 : -8, 0),
                                   child: HeaderIconButton(
                                     icon: AppIcons.arrowBack,
                                     tooltip: MaterialLocalizations.of(context).backButtonTooltip,
@@ -513,7 +513,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ],
                               Text(
                                 widget.editing ? context.l10n.meEditProfile : context.l10n.profileTitle,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.displayFamily,
                                   fontVariations: AppTheme.displayVariations,
                                   fontWeight: FontWeight.w600,
@@ -562,7 +562,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               Padding(
-                                padding: const EdgeInsets.only(left: 4, bottom: 8),
+                                padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
                                 child: Text(
                                   context.l10n.profileName,
                                   style: TextStyle(
@@ -668,8 +668,8 @@ class _EditPhotoCard extends StatelessWidget {
           color: const Color(0xFFFF9CCB),
           child: Stack(
             children: [
-              Positioned(
-                right: -6,
+              PositionedDirectional(
+                end: -6,
                 bottom: -28,
                 child: IgnorePointer(
                   child: Image.asset('assets/together/streak_mascot.png', width: 86, height: 94)
@@ -707,8 +707,8 @@ class _EditPhotoCard extends StatelessWidget {
                                   ),
                                   child: Avatar(name: name, photo: photo, size: 106),
                                 ),
-                                Positioned(
-                                  right: 0,
+                                PositionedDirectional(
+                                  end: 0,
                                   bottom: 0,
                                   child: Container(
                                     width: 34,
@@ -783,8 +783,8 @@ class _PhotoPicker extends StatelessWidget {
                 ),
                 child: Avatar(name: name, photo: photo, size: _size - 8),
               ),
-              Positioned(
-                right: -2,
+              PositionedDirectional(
+                end: -2,
                 bottom: 2,
                 child: Container(
                   width: 40,
@@ -910,7 +910,7 @@ class _PairedScreenState extends ConsumerState<PairedScreen> {
                                 children: [
                                   Text(
                                     context.l10n.connectedTitle(name),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: AppTheme.displayFamily,
                                       fontVariations: AppTheme.displayVariations,
                                       fontWeight: FontWeight.w600,
@@ -1041,11 +1041,11 @@ class _ConnectedAvatars extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Positioned(left: 0, top: 0, child: _ringed(me, mePhoto)),
-          Positioned(right: 0, top: 0, child: _ringed(partner, partnerPhoto)),
+          PositionedDirectional(start: 0, top: 0, child: _ringed(me, mePhoto)),
+          PositionedDirectional(end: 0, top: 0, child: _ringed(partner, partnerPhoto)),
           // Heart badge where the two meet.
-          Positioned(
-            left: _size - _overlap / 2 - 21,
+          PositionedDirectional(
+            start: _size - _overlap / 2 - 21,
             bottom: 0,
             child:
                 Container(
@@ -1062,13 +1062,13 @@ class _ConnectedAvatars extends StatelessWidget {
                     .animate(onPlay: loopUnlessStill(context, reverse: true))
                     .scaleXY(begin: 0.92, end: 1.08, duration: 900.ms, curve: Curves.easeInOut),
           ),
-          const Positioned(
-            left: -22,
+          const PositionedDirectional(
+            start: -22,
             top: 4,
             child: AppIcon(AppIcons.autoAwesomeFilled, size: 20, color: Color(0xFFFFD1EC)),
           ),
-          const Positioned(
-            right: -18,
+          const PositionedDirectional(
+            end: -18,
             bottom: 18,
             child: AppIcon(AppIcons.autoAwesomeFilled, size: 14, color: Colors.white70),
           ),
@@ -1232,8 +1232,8 @@ class _NotifyHero extends ConsumerWidget {
                         .shake(delay: 600.ms, duration: 700.ms, hz: 4, rotation: 0.12)
                         .then(delay: 1800.ms),
                   ),
-                  Positioned(
-                    right: 6,
+                  PositionedDirectional(
+                    end: 6,
                     top: 6,
                     child: Container(
                       width: 22,
@@ -1249,8 +1249,8 @@ class _NotifyHero extends ConsumerWidget {
               ),
             ).animate().scaleXY(begin: 0.6, end: 1, duration: 600.ms, curve: Curves.easeOutBack),
           ),
-          Positioned(
-            left: 22,
+          PositionedDirectional(
+            start: 22,
             top: mid - 128,
             child: Transform.rotate(
               angle: -0.05,
@@ -1262,8 +1262,8 @@ class _NotifyHero extends ConsumerWidget {
               ),
             ).animate().fadeIn(delay: 300.ms, duration: 450.ms).slideX(begin: -0.15, end: 0),
           ),
-          Positioned(
-            right: 22,
+          PositionedDirectional(
+            end: 22,
             top: mid + 70,
             child: Transform.rotate(
               angle: 0.04,
@@ -1294,7 +1294,7 @@ class SampleNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       constraints: const BoxConstraints(maxWidth: 220),
-      padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 14, 8),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),

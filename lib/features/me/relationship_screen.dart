@@ -174,7 +174,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                           WidgetSpan(
                             alignment: PlaceholderAlignment.middle,
                             child: Padding(
-                              padding: const EdgeInsets.only(right: 4),
+                              padding: const EdgeInsetsDirectional.only(end: 4),
                               child: AppIcon(
                                 couple ? AppIcons.favorite : AppIcons.people,
                                 size: 14,
@@ -289,7 +289,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: Space.s),
                       child: Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: FilledButton(
                           onPressed: () {
                             FocusScope.of(context).unfocus();
@@ -327,7 +327,7 @@ class _RelationshipScreenState extends ConsumerState<RelationshipScreen> {
                           )
                         else
                           const Padding(
-                            padding: EdgeInsets.only(right: 4),
+                            padding: EdgeInsetsDirectional.only(end: 4),
                             child: AppIcon(AppIcons.calendarToday, size: 20),
                           ),
                       ],
@@ -553,9 +553,9 @@ class _TypeTile extends StatelessWidget {
                 ),
               ),
               if (selected)
-                Positioned(
+                PositionedDirectional(
                   top: -8,
-                  right: 10,
+                  end: 10,
                   child: Container(
                     width: 22,
                     height: 22,

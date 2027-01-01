@@ -357,8 +357,8 @@ class _Hero extends StatelessWidget {
           color: const Color(0xFFFF9CCB),
           child: Stack(
             children: [
-              Positioned(
-                right: -8,
+              PositionedDirectional(
+                end: -8,
                 bottom: -22,
                 child: IgnorePointer(
                   child: Image.asset('assets/together/streak_mascot.png', width: 104, height: 114)
@@ -367,7 +367,7 @@ class _Hero extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 100, 22),
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 100, 22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -414,7 +414,7 @@ class _HeroPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: 28,
-      padding: const EdgeInsets.fromLTRB(10, 0, 13, 0),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 13, 0),
       decoration: const ShapeDecoration(color: Colors.white, shape: StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -594,7 +594,7 @@ class _MilestoneCard extends StatelessWidget {
     const pink = Color(0xFFC2185B);
     return Container(
       width: 124 * math.min(_textScale(context), 1.5),
-      padding: const EdgeInsets.fromLTRB(14, 14, 10, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 10, 12),
       decoration: BoxDecoration(
         color: reached ? SoftTone.pink.fill(context) : context.cc.card,
         borderRadius: BorderRadius.circular(22),
@@ -638,9 +638,9 @@ class _MilestoneCard extends StatelessWidget {
             ],
           ),
           if (reached)
-            Positioned(
+            PositionedDirectional(
               top: -2,
-              right: 0,
+              end: 0,
               child: Container(
                 width: 20,
                 height: 20,
@@ -982,15 +982,19 @@ class _MoodTrend extends StatelessWidget {
         children: [
           SizedBox(
             height: 110,
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: _MoodPainter(
-                mine: mine,
-                theirs: theirs,
-                me: _meColor,
-                partner: _partnerColor,
-                grid: _track(context),
-                ring: _panel(context),
+            // Today is where the dates under it end.
+            child: Transform.flip(
+              flipX: context.isRtl,
+              child: CustomPaint(
+                size: Size.infinite,
+                painter: _MoodPainter(
+                  mine: mine,
+                  theirs: theirs,
+                  me: _meColor,
+                  partner: _partnerColor,
+                  grid: _track(context),
+                  ring: _panel(context),
+                ),
               ),
             ),
           ),
@@ -1152,7 +1156,7 @@ class _Numbers extends StatelessWidget {
       final (icon, tone, value, label) = t;
       return Container(
         constraints: const BoxConstraints(minHeight: 148),
-        padding: const EdgeInsets.fromLTRB(16, 16, 14, 14),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 14, 14),
         decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(24)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1169,7 +1173,7 @@ class _Numbers extends StatelessWidget {
             const SizedBox(height: 16),
             FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: Text(value, style: context.tt.headlineSmall?.copyWith(fontSize: 26, height: 1.1)),
             ),
             const SizedBox(height: 2),
@@ -1323,8 +1327,8 @@ class _Polaroid extends StatelessWidget {
                 borderRadius: BorderRadius.circular(16),
                 child: SizedBox.square(dimension: 126, child: StoredImage(path)),
               ),
-              Positioned(
-                right: -4,
+              PositionedDirectional(
+                end: -4,
                 bottom: -8,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),

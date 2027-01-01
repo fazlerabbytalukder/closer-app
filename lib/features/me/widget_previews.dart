@@ -447,7 +447,7 @@ class WidgetPhoto extends StatelessWidget {
                 ),
               ),
             ),
-          if (badge != null) Positioned(top: 8, right: 8, child: badge!),
+          if (badge != null) PositionedDirectional(top: 8, end: 8, child: badge!),
         ],
       ),
     );
@@ -579,7 +579,7 @@ class CountdownWidgetPreview extends ConsumerWidget {
                   // As big as the room above the words allows.
                   Expanded(
                     child: Align(
-                      alignment: Alignment.bottomLeft,
+                      alignment: AlignmentDirectional.bottomStart,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(

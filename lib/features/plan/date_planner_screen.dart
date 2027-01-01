@@ -281,8 +281,8 @@ class DatePlannerScreen extends ConsumerWidget {
           // With nothing planned the button is on the card that says so: here
           // it would cover that card on a small screen.
           if (upcoming.isNotEmpty)
-            Positioned(
-              right: 20,
+            PositionedDirectional(
+              end: 20,
               bottom: (bottomInset > 20 ? bottomInset : 20) + 4,
               child: _PlanDateButton(
                 label: friends ? context.l10n.datePlanHangout : context.l10n.datePlanDate,
@@ -443,13 +443,13 @@ class _GoalCard extends StatelessWidget {
             child: Stack(
               children: [
                 // Soft decor circles, like the other hero cards.
-                const Positioned(right: -30, top: -40, child: _Bubble(size: 130)),
-                const Positioned(right: 60, bottom: -50, child: _Bubble(size: 90)),
-                Padding(padding: EdgeInsets.fromLTRB(18, 18, g == null ? 18 : 46, 18), child: body),
+                const PositionedDirectional(end: -30, top: -40, child: _Bubble(size: 130)),
+                const PositionedDirectional(end: 60, bottom: -50, child: _Bubble(size: 90)),
+                Padding(padding: EdgeInsetsDirectional.fromSTEB(18, 18, g == null ? 18 : 46, 18), child: body),
                 if (g != null)
-                  Positioned(
+                  PositionedDirectional(
                     top: 12,
-                    right: 12,
+                    end: 12,
                     child: Container(
                       width: 34,
                       height: 34,
@@ -489,7 +489,7 @@ class _WhitePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.fromLTRB(icon == null ? 12 : 10, 6, 13, 6),
+      padding: EdgeInsetsDirectional.fromSTEB(icon == null ? 12 : 10, 6, 13, 6),
       decoration: const ShapeDecoration(color: Colors.white, shape: StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -595,7 +595,13 @@ class _RateCard extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(event.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                      Text(
+                        event.title,
+                        textDirection: writtenDirection(event.title),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.tt.titleSmall,
+                      ),
                       const SizedBox(height: 2),
                       Text(
                         context.l10n.date('EEEE d MMMM').format(event.date),
@@ -656,7 +662,13 @@ class _PastDate extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(event.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                  Text(
+                    event.title,
+                    textDirection: writtenDirection(event.title),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.titleSmall,
+                  ),
                   const SizedBox(height: 2),
                   Text(
                     '${context.l10n.date('d MMM yyyy').format(event.date)} · ${event.isVirtual ? context.l10n.calOnlineIn : context.l10n.calInPersonIn}',
@@ -867,7 +879,7 @@ class _SmallPill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 7, 14, 7),
+          padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 14, 7),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -908,7 +920,7 @@ class _PlanDateButton extends StatelessWidget {
           child: SizedBox(
             height: 54,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 22, 0),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1067,7 +1079,9 @@ class _IdeaPickerState extends ConsumerState<_IdeaPicker> {
                   children: [
                     _EmojiTile(emoji: w.category.emojiFor(mode), tone: SoftTone.pink),
                     const SizedBox(width: 12),
-                    Expanded(child: Text(w.title, style: context.tt.titleSmall)),
+                    Expanded(
+                      child: Text(w.title, textDirection: writtenDirection(w.title), style: context.tt.titleSmall),
+                    ),
                     AppIcon(AppIcons.chevronRight, color: context.cc.muted),
                   ],
                 ),

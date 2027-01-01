@@ -224,12 +224,12 @@ class AvatarPair extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Avatar(name: me, photo: mePhoto, size: size, ring: bg),
-          Positioned(
-            left: size * 0.75,
+          PositionedDirectional(
+            start: size * 0.75,
             child: Avatar(name: partner, photo: partnerPhoto, size: size, ring: bg),
           ),
-          Positioned(
-            left: size * 0.62,
+          PositionedDirectional(
+            start: size * 0.62,
             bottom: -4,
             child: Container(
               padding: const EdgeInsets.all(3),

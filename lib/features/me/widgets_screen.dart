@@ -327,8 +327,8 @@ class _Header extends StatelessWidget {
     return Stack(
       children: [
         if (mascots)
-          Positioned(
-            right: -3,
+          PositionedDirectional(
+            end: -3,
             top: MediaQuery.paddingOf(context).top + 60,
             child: ExcludeSemantics(
               child: Image.asset('assets/together/header_mascots.png', width: 90, height: 100)
@@ -350,7 +350,7 @@ class _Header extends StatelessWidget {
               ],
             ),
             Padding(
-              padding: EdgeInsets.fromLTRB(20, 2, mascots ? 100 : 20, 0),
+              padding: EdgeInsetsDirectional.fromSTEB(20, 2, mascots ? 100 : 20, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -517,7 +517,7 @@ class _TileView extends StatelessWidget {
       height: label,
       child: Padding(
         // The button is drawn over the end.
-        padding: const EdgeInsets.only(left: 6, right: 40),
+        padding: const EdgeInsetsDirectional.only(start: 6, end: 40),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -571,7 +571,7 @@ class _TileView extends StatelessWidget {
           width: 44,
           height: beside ? 44 : label,
           child: Align(
-            alignment: Alignment.centerRight,
+            alignment: AlignmentDirectional.centerEnd,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 250),
               width: 32,
@@ -588,7 +588,10 @@ class _TileView extends StatelessWidget {
     );
     return SizedBox(
       width: beside ? null : size.width,
-      child: Stack(alignment: beside ? Alignment.centerRight : Alignment.bottomRight, children: [body, button]),
+      child: Stack(
+        alignment: beside ? AlignmentDirectional.centerEnd : AlignmentDirectional.bottomEnd,
+        children: [body, button],
+      ),
     );
   }
 }
@@ -654,8 +657,8 @@ class _ThemeSwatch extends StatelessWidget {
                     ),
                   ),
                   if (checked || locked)
-                    Positioned(
-                      right: 0,
+                    PositionedDirectional(
+                      end: 0,
                       bottom: 0,
                       child: Container(
                         width: 20,

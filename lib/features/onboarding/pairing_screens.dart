@@ -93,7 +93,7 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                             children: [
                               Text(
                                 context.l10n.pairWho,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.displayFamily,
                                   fontVariations: AppTheme.displayVariations,
                                   fontWeight: FontWeight.w600,
@@ -689,7 +689,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Transform.translate(
-                                offset: const Offset(-8, 0),
+                                offset: Offset(context.isRtl ? 8 : -8, 0),
                                 child: HeaderIconButton(
                                   icon: AppIcons.arrowBack,
                                   tooltip: context.l10n.commonBack,
@@ -702,7 +702,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                               const SizedBox(height: 16),
                               Text(
                                 context.l10n.pairEnterCode,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.displayFamily,
                                   fontVariations: AppTheme.displayVariations,
                                   fontWeight: FontWeight.w600,

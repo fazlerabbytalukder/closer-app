@@ -275,13 +275,13 @@ class _PinkLetterCard extends StatelessWidget {
         onTap: onTap,
         child: Stack(
           children: [
-            Positioned(
-              right: 6,
+            PositionedDirectional(
+              end: 6,
               bottom: -8,
               child: Image.asset('assets/together/streak_mascot.png', width: 76, height: 84),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 96, 18),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 96, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -353,7 +353,7 @@ class _LetterRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 12, 14),
           child: Row(
             children: [
               Container(
@@ -659,8 +659,8 @@ class _WriteLetterScreenState extends ConsumerState<WriteLetterScreen> {
                           ),
                         ),
                       ),
-                      Positioned(
-                        right: -6,
+                      PositionedDirectional(
+                        end: -6,
                         top: -14,
                         child: Container(
                           width: 42,
@@ -1046,8 +1046,8 @@ class _Sealed extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
-            left: -40,
+          PositionedDirectional(
+            start: -40,
             top: -40,
             child: Container(
               width: 120,
@@ -1065,6 +1065,9 @@ class _Sealed extends StatelessWidget {
                 const SizedBox(height: 18),
                 Text(
                   capsule.title.isEmpty ? context.l10n.letterFrom(name) : capsule.title,
+                  textDirection: writtenDirection(
+                    capsule.title.isEmpty ? context.l10n.letterFrom(name) : capsule.title,
+                  ),
                   textAlign: TextAlign.center,
                   style: context.tt.headlineSmall?.copyWith(fontSize: 25, color: Brand.ink, height: 1.15),
                 ),
@@ -1126,8 +1129,8 @@ class _PinkNoticeCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
-            left: -40,
+          PositionedDirectional(
+            start: -40,
             top: -40,
             child: Container(
               width: 120,
@@ -1135,8 +1138,8 @@ class _PinkNoticeCard extends StatelessWidget {
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), shape: BoxShape.circle),
             ),
           ),
-          Positioned(
-            right: -30,
+          PositionedDirectional(
+            end: -30,
             bottom: -50,
             child: Container(
               width: 130,
@@ -1212,6 +1215,9 @@ class _Unopened extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   capsule.title.isEmpty ? context.l10n.letterFrom(name) : capsule.title,
+                  textDirection: writtenDirection(
+                    capsule.title.isEmpty ? context.l10n.letterFrom(name) : capsule.title,
+                  ),
                   textAlign: TextAlign.center,
                   style: context.tt.headlineSmall?.copyWith(fontSize: 22),
                 ),
@@ -1262,11 +1268,12 @@ class LetterPaper extends StatelessWidget {
               children: [
                 if (capsule.title.isNotEmpty) ...[
                   Padding(
-                    padding: const EdgeInsets.only(right: 24),
+                    padding: const EdgeInsetsDirectional.only(end: 24),
                     child: Text(
                       capsule.title,
-                      style: const TextStyle(
-                        fontFamily: 'Fredoka',
+                      textDirection: writtenDirection(capsule.title),
+                      style: TextStyle(
+                        fontFamily: AppTheme.displayFamily,
                         fontSize: 22,
                         fontWeight: FontWeight.w600,
                         color: Brand.ink,
@@ -1288,7 +1295,7 @@ class LetterPaper extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: Text(
                     '— $signature, ${context.l10n.date('d MMMM yyyy').format(capsule.createdAt)}',
                     style: const TextStyle(
@@ -1303,8 +1310,8 @@ class LetterPaper extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
-          right: -6,
+        PositionedDirectional(
+          end: -6,
           top: -14,
           child: Container(
             width: 46,

@@ -1,23 +1,39 @@
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/data/content.dart';
+import 'package:closer_app/core/l10n/content_ar.dart';
 import 'package:closer_app/core/l10n/content_bn.dart';
 import 'package:closer_app/core/l10n/content_de.dart';
 import 'package:closer_app/core/l10n/content_es.dart';
 import 'package:closer_app/core/l10n/content_fr.dart';
+import 'package:closer_app/core/l10n/content_hi.dart';
 import 'package:closer_app/core/l10n/content_id.dart';
+import 'package:closer_app/core/l10n/content_it.dart';
+import 'package:closer_app/core/l10n/content_ja.dart';
+import 'package:closer_app/core/l10n/content_ko.dart';
 import 'package:closer_app/core/l10n/content_pt.dart';
+import 'package:closer_app/core/l10n/content_th.dart';
+import 'package:closer_app/core/l10n/content_tr.dart';
+import 'package:closer_app/core/l10n/content_vi.dart';
 import 'package:closer_app/core/l10n/l10n.dart';
+import 'package:closer_app/core/l10n/questions_ar.dart';
 import 'package:closer_app/core/l10n/questions_bn.dart';
 import 'package:closer_app/core/l10n/questions_de.dart';
 import 'package:closer_app/core/l10n/questions_es.dart';
 import 'package:closer_app/core/l10n/questions_fr.dart';
+import 'package:closer_app/core/l10n/questions_hi.dart';
 import 'package:closer_app/core/l10n/questions_id.dart';
+import 'package:closer_app/core/l10n/questions_it.dart';
+import 'package:closer_app/core/l10n/questions_ja.dart';
+import 'package:closer_app/core/l10n/questions_ko.dart';
 import 'package:closer_app/core/l10n/questions_pt.dart';
+import 'package:closer_app/core/l10n/questions_th.dart';
+import 'package:closer_app/core/l10n/questions_tr.dart';
+import 'package:closer_app/core/l10n/questions_vi.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:shared_preferences/shared_preferences.dart';
 
 export 'package:closer_app/l10n/gen/app_localizations.dart';
@@ -30,7 +46,15 @@ enum AppLanguage {
   pt('Português (Brasil)', ready: true),
   id('Bahasa Indonesia', ready: true),
   fr('Français', ready: true),
-  de('Deutsch', ready: true);
+  de('Deutsch', ready: true),
+  hi('हिन्दी', ready: true),
+  ja('日本語', ready: true),
+  ko('한국어', ready: true),
+  tr('Türkçe', ready: true),
+  vi('Tiếng Việt', ready: true),
+  th('ไทย', ready: true),
+  it('Italiano', ready: true),
+  ar('العربية', ready: true);
 
   AppLanguage(this.nativeName, {required this.ready});
 
@@ -56,9 +80,10 @@ class AppLanguageNotifier extends Notifier<AppLanguage?> {
 
   @override
   AppLanguage? build() {
-    final code = ref.watch(prefsProvider).getString(_key);
-    return AppLanguage.available.where((l) => l.name == code).firstOrNull;
+    return _of(ref.watch(prefsProvider).getString(_key));
   }
+
+  static AppLanguage? _of(String? code) => AppLanguage.available.where((l) => l.name == code).firstOrNull;
 
   Future<void> set(AppLanguage? language) async {
     final prefs = ref.read(prefsProvider);
@@ -78,14 +103,14 @@ final englishL10n = lookupAppLocalizations(const Locale('en'));
 /// The app's language where there is no screen to ask: notifications, widgets
 /// and a push with the app closed. The one picked in Settings, else the
 /// phone's, as the screens have it.
-AppLocalizations backgroundL10n(SharedPreferences prefs) {
-  AppLanguage? of(String? code) => AppLanguage.available.where((l) => l.name == code).firstOrNull;
-  final language =
-      of(prefs.getString(AppLanguageNotifier._key)) ??
-      PlatformDispatcher.instance.locales.map((l) => of(l.languageCode)).nonNulls.firstOrNull ??
-      AppLanguage.en;
-  return lookupAppLocalizations(language.locale);
-}
+AppLocalizations backgroundL10n(SharedPreferences prefs) =>
+    lookupAppLocalizations(languageOnScreen(AppLanguageNotifier._of(prefs.getString(AppLanguageNotifier._key))).locale);
+
+/// [picked] in Settings, else the phone's first language the app has.
+AppLanguage languageOnScreen(AppLanguage? picked) =>
+    picked ??
+    PlatformDispatcher.instance.locales.map((l) => AppLanguageNotifier._of(l.languageCode)).nonNulls.firstOrNull ??
+    AppLanguage.en;
 
 extension L10nContext on BuildContext {
   /// The app's text in the current language (English where the app's
@@ -108,6 +133,14 @@ const _contents = {
   'id': [contentId, questionsId],
   'fr': [contentFr, questionsFr],
   'de': [contentDe, questionsDe],
+  'hi': [contentHi, questionsHi],
+  'ja': [contentJa, questionsJa],
+  'ko': [contentKo, questionsKo],
+  'tr': [contentTr, questionsTr],
+  'vi': [contentVi, questionsVi],
+  'th': [contentTh, questionsTh],
+  'it': [contentIt, questionsIt],
+  'ar': [contentAr, questionsAr],
 };
 
 extension L10nValues on AppLocalizations {
@@ -126,8 +159,12 @@ extension L10nValues on AppLocalizations {
       _contents[localeName]?.any((texts) => texts.containsKey(english)) ?? localeName == 'en';
 
   /// [word] inside a sentence: small letters, but for German, whose nouns keep
-  /// their capital.
-  String inside(String word) => localeName == 'de' ? word : word.toLowerCase();
+  /// their capital. Turkish has two letters i, each with its own capital.
+  String inside(String word) => switch (localeName) {
+    'de' => word,
+    'tr' => word.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase(),
+    _ => word.toLowerCase(),
+  };
 
   /// "Mon"; 0 is Sunday.
   String weekday(int day) => content(GameSchedule.dayNames[day]);
@@ -160,7 +197,12 @@ extension L10nValues on AppLocalizations {
   String twoDigits(int n) => NumberFormat('00', localeName).format(n);
 
   /// For [DateFormat]; null is its own default, English.
-  String? get dateLocale => localeName == 'en' ? null : localeName;
+  String? get dateLocale {
+    // 2027, not ٢٠٢٧: the digits everything else in Arabic has here. Set for
+    // all of the app, as Flutter's own date picker asks for it too.
+    if (localeName == 'ar') DateFormat.useNativeDigitsByDefaultFor('ar', false);
+    return localeName == 'en' ? null : localeName;
+  }
 
   /// A date format with this language's month and day names, written its way:
   /// "Freitag, 2. Januar", "viernes, 2 de enero de 2027".
@@ -170,11 +212,37 @@ extension L10nValues on AppLocalizations {
     final comma = pattern.replaceAll('E d', 'E, d');
     return switch (localeName) {
       'de' => comma.replaceAll('d M', 'd. M'),
-      'id' => comma,
+      'id' || 'hi' => comma,
+      'vi' => comma.replaceAll('MMMM yyyy', 'MMMM, yyyy'),
+      'ar' => pattern.replaceAll(RegExp('E,? d'), 'E، d'),
+      'th' => pattern.replaceAll(RegExp('EEEE,? d'), "EEEE'ที่' d"),
       'es' || 'pt' => comma.replaceAll('MMMM yyyy', "MMMM 'de' yyyy").replaceAll('d MMMM', "d 'de' MMMM"),
+      // The weekday comes last.
+      'tr' => _weekdayLast(pattern, (weekday) => ' $weekday'),
+      // Year, month, day, weekday; morning or afternoon before the hour.
+      'ja' =>
+        _weekdayLast(pattern, (_) => '(E)')
+            .replaceAllMapped(_dayMonthYear, (m) => _yearFirst(m, '年', '月', '日'))
+            .replaceAll('h:mm a', 'ah:mm')
+            .replaceAll('h a', "ah'時'"),
+      'ko' =>
+        _weekdayLast(pattern, (weekday) => weekday == 'EEEE' ? ' EEEE' : ' (E)')
+            .replaceAllMapped(_dayMonthYear, (m) => _yearFirst(m, '년 ', '월 ', '일').trim())
+            .replaceAll('h:mm a', 'a h:mm')
+            .replaceAll('h a', "a h'시'"),
       _ => pattern,
     };
   }
+
+  static final _weekdayFirst = RegExp(r'^(E+),? (d .*)$');
+  static final _dayMonthYear = RegExp('(d )?MMMM?( yyyy)?');
+
+  static String _weekdayLast(String pattern, String Function(String weekday) shape) =>
+      pattern.replaceFirstMapped(_weekdayFirst, (m) => '${m[2]}${shape(m[1]!)}');
+
+  /// "2 January 2027" as "2027年1月2日"; the parts that aren't asked for stay out.
+  static String _yearFirst(Match m, String year, String month, String day) =>
+      "${m[2] == null ? '' : "yyyy'$year'"}M'$month'${m[1] == null ? '' : "d'$day'"}";
 
   /// A mood's name. Moods are saved by their English name; one this version
   /// doesn't know is shown as it is.
@@ -249,4 +317,14 @@ extension TapKindL10n on TapKind {
 
 extension RelationLabelL10n on RelationLabel {
   String titleIn(AppLocalizations l10n) => l10n.relationLabel(id);
+}
+
+/// Which way something a person wrote reads, from its first letter: English in an
+/// Arabic app keeps its full stop at the end, and the other way round. Null when
+/// there are no letters, so the page decides.
+TextDirection? writtenDirection(String text) {
+  // Emoji out first: Bidi takes them for left-to-right letters.
+  final letters = text.replaceAll(RegExp(r'[\uD800-\uDFFF\uFE0F]'), '');
+  if (Bidi.startsWithRtl(letters)) return TextDirection.rtl;
+  return Bidi.startsWithLtr(letters) ? TextDirection.ltr : null;
 }

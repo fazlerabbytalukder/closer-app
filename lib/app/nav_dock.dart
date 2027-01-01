@@ -163,8 +163,8 @@ class _NavDockState extends State<NavDock> with SingleTickerProviderStateMixin {
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(child: CustomPaint(painter: _BarPainter(colors))),
-        Positioned(
-          left: x - pillWidth / 2,
+        PositionedDirectional(
+          start: x - pillWidth / 2,
           top: _Dims.iconY - _Dims.pillHeight / 2,
           width: pillWidth,
           height: _Dims.pillHeight,
@@ -184,8 +184,8 @@ class _NavDockState extends State<NavDock> with SingleTickerProviderStateMixin {
           ),
         ),
         for (var slot = 0; slot < NavDock._count; slot++)
-          Positioned(
-            left: left(slot),
+          PositionedDirectional(
+            start: left(slot),
             top: 0,
             bottom: 0,
             width: slot == NavDock.sendSlot ? _Dims.sendWidth : tabWidth,

@@ -171,7 +171,7 @@ class MyQuestionsScreen extends ConsumerWidget {
                     padding: const EdgeInsets.fromLTRB(20, 6, 20, 100),
                     children: [
                       Padding(
-                        padding: const EdgeInsets.only(left: 2, bottom: 12),
+                        padding: const EdgeInsetsDirectional.only(start: 2, bottom: 12),
                         child: Text(
                           context.l10n.gsOnlyYou(name),
                           style: context.tt.bodySmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w600),
@@ -475,7 +475,7 @@ class _MyQuestionEditorState extends ConsumerState<MyQuestionEditor> {
                     ),
                   if (_options.length < MyQuestion.maxOptions)
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: TextButton.icon(
                         style: TextButton.styleFrom(backgroundColor: SoftTone.violet.fill(context)),
                         onPressed: () => setState(() => _options.add(TextEditingController())),
@@ -715,7 +715,7 @@ class _OptionField extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.fromLTRB(6, 4, 4, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 4, 4),
       decoration: BoxDecoration(
         color: chosen ? SoftTone.mint.fill(context) : context.cc.card,
         borderRadius: BorderRadius.circular(20),

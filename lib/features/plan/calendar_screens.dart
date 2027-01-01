@@ -130,8 +130,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               ),
             ],
           ),
-          Positioned(
-            right: 20,
+          PositionedDirectional(
+            end: 20,
             bottom: (bottomInset > 20 ? bottomInset : 20) + 4,
             child: _PlanButton(onTap: _add),
           ),
@@ -188,7 +188,7 @@ class _CountdownCard extends StatelessWidget {
             child: InkWell(
               onTap: () => context.push('/calendar/edit?id=${c.id}'),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 14, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -214,6 +214,7 @@ class _CountdownCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       c.title,
+                      textDirection: writtenDirection(c.title),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.tt.labelMedium?.copyWith(fontSize: 13, color: fg.withValues(alpha: 0.85)),
@@ -300,7 +301,7 @@ class _SmallPill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(10, 7, 14, 7),
+          padding: const EdgeInsetsDirectional.fromSTEB(10, 7, 14, 7),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -385,7 +386,7 @@ class _PlanButton extends StatelessWidget {
           child: SizedBox(
             height: 54,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 22, 0),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -438,7 +439,7 @@ class _MonthGrid extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(6, 0, 0, 0),
+          padding: const EdgeInsetsDirectional.fromSTEB(6, 0, 0, 0),
           child: Row(
             children: [
               Expanded(
@@ -732,7 +733,7 @@ class EventTile extends ConsumerWidget {
             borderRadius: BorderRadius.circular(22),
             onTap: () => context.push('/calendar/edit?id=${e.id}'),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 4, 14),
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 4, 14),
               child: Row(
                 children: [
                   Container(
@@ -747,7 +748,11 @@ class EventTile extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(e.title, style: context.tt.titleSmall?.copyWith(color: context.cs.onSurface)),
+                        Text(
+                          e.title,
+                          textDirection: writtenDirection(e.title),
+                          style: context.tt.titleSmall?.copyWith(color: context.cs.onSurface),
+                        ),
                         const SizedBox(height: 2),
                         Text(
                           [
@@ -1235,7 +1240,11 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
     child: Stack(
       children: [
         // Peeks over the name field.
-        Positioned(right: 14, top: 6, child: Image.asset('assets/home/progress_mascot.png', width: 76, height: 84)),
+        PositionedDirectional(
+          end: 14,
+          top: 6,
+          child: Image.asset('assets/home/progress_mascot.png', width: 76, height: 84, matchTextDirection: true),
+        ),
         Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -1243,7 +1252,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
             children: [
               Container(
                 constraints: const BoxConstraints(minHeight: 44),
-                padding: const EdgeInsets.only(left: 4, right: 88),
+                padding: const EdgeInsetsDirectional.only(start: 4, end: 88),
                 alignment: AlignmentDirectional.centerStart,
                 child: Text(context.l10n.calPlanWhat, style: context.tt.titleMedium?.copyWith(color: Brand.ink)),
               ),
@@ -1302,7 +1311,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
         enabledBorder: edge(),
         focusedBorder: edge(const BorderSide(color: Brand.royal, width: 1.6)),
         suffixIcon: Padding(
-          padding: const EdgeInsets.only(right: 14),
+          padding: const EdgeInsetsDirectional.only(end: 14),
           child: Text(
             '${context.l10n.digits(_title.text.length)}/${context.l10n.digits(Countdown.maxTitle)}',
             style: context.tt.labelSmall?.copyWith(
@@ -1330,7 +1339,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
   }) => InkWell(
     onTap: onTap,
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),
       child: Row(
         children: [
           IconTile(icon: icon, tone: tone, size: 42, filled: true),
@@ -1530,7 +1539,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
                           ),
                           if (theirs != null)
                             Padding(
-                              padding: const EdgeInsets.fromLTRB(68, 0, 16, 12),
+                              padding: const EdgeInsetsDirectional.fromSTEB(68, 0, 16, 12),
                               child: Text(
                                 context.l10n.calTheirsNote(theirs),
                                 style: context.tt.bodySmall?.copyWith(
@@ -1797,7 +1806,7 @@ class _ToggleRow extends StatelessWidget {
     return InkWell(
       onTap: onChanged == null ? null : () => onChanged!(!value),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12),
         child: Row(
           children: [
             Expanded(
@@ -1864,7 +1873,7 @@ class _FieldCard extends StatelessWidget {
           contentPadding: const EdgeInsets.symmetric(vertical: 16),
           prefixIcon: AppIcon(icon, color: context.cs.primary, size: 22),
           suffixIcon: Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsetsDirectional.only(end: 16),
             child: Text(
               '${context.l10n.digits(controller.text.length)}/${context.l10n.digits(maxLength)}',
               style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),

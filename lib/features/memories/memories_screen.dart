@@ -69,8 +69,8 @@ class MemoriesScreen extends ConsumerWidget {
                 clipBehavior: Clip.none,
                 children: [
                   Positioned(left: 0, right: 0, top: 0, height: top + 110, child: const HeroBackdrop(radius: 32)),
-                  Positioned(
-                    right: -8,
+                  PositionedDirectional(
+                    end: -8,
                     top: top - 14,
                     child: Image.asset('assets/together/header_mascots.png', width: 112, height: 124)
                         .animate(onPlay: loopUnlessStill(context, reverse: true))
@@ -113,7 +113,7 @@ class MemoriesScreen extends ConsumerWidget {
                   SliverPadding(
                     padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
                     sliver: SliverToBoxAdapter(
-                      child: Align(alignment: Alignment.centerLeft, child: _MonthPill(e.key)),
+                      child: Align(alignment: AlignmentDirectional.centerStart, child: _MonthPill(e.key)),
                     ),
                   ),
                 SliverPadding(
@@ -240,9 +240,13 @@ class _Tile extends ConsumerWidget {
                   children: [
                     AppImage(image),
                     if (item.secret && item.revealedAt == null)
-                      const Positioned(top: 6, left: 6, child: Text('🕵️', style: TextStyle(fontSize: 18))),
+                      const PositionedDirectional(top: 6, start: 6, child: Text('🕵️', style: TextStyle(fontSize: 18))),
                     if (item.reactions.isNotEmpty)
-                      Positioned(right: 7, bottom: 7, child: _ReactionPill(item.reactions.values.toSet().join())),
+                      PositionedDirectional(
+                        end: 7,
+                        bottom: 7,
+                        child: _ReactionPill(item.reactions.values.toSet().join()),
+                      ),
                   ],
                 ),
               ),
@@ -386,8 +390,8 @@ class _SampleNote extends StatelessWidget {
             ),
             child: Stack(
               children: [
-                const Positioned(left: 8, top: 8, child: _Dot(size: 16, alpha: 0.3)),
-                const Positioned(right: -10, bottom: -10, child: _Dot(size: 40, alpha: 0.25)),
+                const PositionedDirectional(start: 8, top: 8, child: _Dot(size: 16, alpha: 0.3)),
+                const PositionedDirectional(end: -10, bottom: -10, child: _Dot(size: 40, alpha: 0.25)),
                 Center(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -398,7 +402,7 @@ class _SampleNote extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (reaction != null) Positioned(right: 6, bottom: 6, child: _ReactionPill(reaction!)),
+                if (reaction != null) PositionedDirectional(end: 6, bottom: 6, child: _ReactionPill(reaction!)),
               ],
             ),
           ),
@@ -505,7 +509,11 @@ class ItemViewerScreen extends ConsumerWidget {
                   child: Column(
                     children: [
                       if (item.caption.isNotEmpty)
-                        Text(item.caption, style: context.tt.titleMedium?.copyWith(color: Colors.white)),
+                        Text(
+                          item.caption,
+                          textDirection: writtenDirection(item.caption),
+                          style: context.tt.titleMedium?.copyWith(color: Colors.white),
+                        ),
                       if (item.secret) _SecretLine(item: item, mine: item.senderId == me, name: name),
                       const SizedBox(height: Space.s),
                       ReactionBar(item: item, onDark: true),

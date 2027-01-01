@@ -106,8 +106,8 @@ class TimelineScreen extends ConsumerWidget {
               ),
             ],
           ),
-          Positioned(
-            right: 20,
+          PositionedDirectional(
+            end: 20,
             bottom: math.max(bottomInset, 20),
             child: _AddMomentButton(onTap: () => context.push('/timeline/edit')),
           ),
@@ -147,8 +147,8 @@ class _IntroCard extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 120),
             child: Stack(
               children: [
-                Positioned(
-                  right: -12,
+                PositionedDirectional(
+                  end: -12,
                   top: 38,
                   child: IgnorePointer(
                     child: Image.asset('assets/together/streak_mascot.png', width: 100, height: 110)
@@ -157,7 +157,7 @@ class _IntroCard extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 19, 84, 17),
+                  padding: const EdgeInsetsDirectional.fromSTEB(18, 19, 84, 17),
                   child: Text(
                     friends ? context.l10n.timeFriendsHint : context.l10n.timeLoveHint,
                     style: context.tt.bodyMedium?.copyWith(height: 1.5, color: Brand.ink),
@@ -197,7 +197,7 @@ class _AddMomentButton extends StatelessWidget {
           child: SizedBox(
             height: 54,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 22, 0),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -224,7 +224,7 @@ class _TimelineTail extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: SizedBox(
           width: 44,
           child: Column(
@@ -376,7 +376,7 @@ class _MomentRow extends StatelessWidget {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 70),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(17, 14, 16, 14),
+                        padding: const EdgeInsetsDirectional.fromSTEB(17, 14, 16, 14),
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -392,11 +392,16 @@ class _MomentRow extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               m.auto ? context.l10n.content(m.title) : m.title,
+                              textDirection: writtenDirection(m.auto ? context.l10n.content(m.title) : m.title),
                               style: context.tt.labelLarge?.copyWith(height: 1.3, color: context.cs.onSurface),
                             ),
                             if (m.note.isNotEmpty) ...[
                               const SizedBox(height: 4),
-                              Text(m.note, style: context.tt.bodyMedium?.copyWith(color: context.cc.muted)),
+                              Text(
+                                m.note,
+                                textDirection: writtenDirection(m.note),
+                                style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+                              ),
                             ],
                             if (m.photoPath != null) ...[
                               const SizedBox(height: Space.s),
@@ -632,9 +637,9 @@ class _TimelineEditScreenState extends ConsumerState<TimelineEditScreen> {
                             borderRadius: BorderRadius.circular(20),
                             child: AspectRatio(aspectRatio: 4 / 3, child: StoredImage(_storedPhoto)),
                           ),
-                          Positioned(
+                          PositionedDirectional(
                             top: 8,
-                            right: 8,
+                            end: 8,
                             child: CircleIconButton(
                               icon: AppIcons.close,
                               tooltip: context.l10n.sendRemovePhoto,
@@ -689,7 +694,7 @@ class _PresetChip extends StatelessWidget {
         child: SizedBox(
           height: 42,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 0, 15, 0),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 15, 0),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -771,12 +776,12 @@ class _SoftField extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 7, right: 7),
+          padding: const EdgeInsetsDirectional.only(top: 7, end: 7),
           child: ValueListenableBuilder(
             valueListenable: controller,
             builder: (context, value, _) => Text(
               '${context.l10n.digits(value.text.characters.length)}/${context.l10n.digits(max)}',
-              textAlign: TextAlign.right,
+              textAlign: TextAlign.end,
               style: context.tt.labelSmall?.copyWith(color: muted),
             ),
           ),

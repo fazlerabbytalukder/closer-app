@@ -178,7 +178,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                           children: [
                             for (var i = 0; i < monthly; i++)
                               Padding(
-                                padding: const EdgeInsets.only(right: 8),
+                                padding: const EdgeInsetsDirectional.only(end: 8),
                                 child: Opacity(
                                   opacity: i < s.freezesLeft ? 1 : 0.35,
                                   child: Container(
@@ -206,7 +206,7 @@ class _PlantScreenState extends ConsumerState<PlantScreen> with SingleTickerProv
                                   color: context.cc.muted,
                                   fontWeight: FontWeight.w700,
                                 ),
-                                alignment: Alignment.centerRight,
+                                alignment: AlignmentDirectional.centerEnd,
                               ),
                             ),
                           ],
@@ -426,7 +426,7 @@ Future<void> _showGuide(BuildContext context, {required bool plus, required Stri
                 children: [
                   // Mint header card with the plant (Figma "your plant info screen").
                   Container(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+                    padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 16, 12),
                     decoration: BoxDecoration(
                       color: SoftTone.mint.fill(context),
                       borderRadius: BorderRadius.circular(24),
@@ -504,7 +504,7 @@ class _GuideStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 16, 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -742,7 +742,7 @@ class _MilestonePill extends StatelessWidget {
     final tone = bloom ? SoftTone.pink : SoftTone.mint;
     final fg = done ? tone.ink(context) : context.cc.muted;
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 14, 8),
       decoration: BoxDecoration(
         color: done ? tone.fill(context) : (dark ? context.cs.surfaceContainerHigh : const Color(0xFFEDE9F7)),
         borderRadius: BorderRadius.circular(999),

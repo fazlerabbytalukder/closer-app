@@ -30,7 +30,7 @@ class _PinkCard extends StatelessWidget {
   const _PinkCard({required this.child, this.padding = const EdgeInsets.fromLTRB(18, 18, 18, 18)});
 
   final Widget child;
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +55,7 @@ class _WhiteCard extends StatelessWidget {
 
   final Widget child;
   final VoidCallback? onTap;
-  final EdgeInsets padding;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -162,8 +162,8 @@ class GamesScreen extends ConsumerWidget {
                   padding: EdgeInsets.zero,
                   child: Stack(
                     children: [
-                      Positioned(
-                        right: -6,
+                      PositionedDirectional(
+                        end: -6,
                         bottom: -24,
                         child: Image.asset('assets/together/streak_mascot.png', width: 118, height: 131),
                       ),
@@ -180,7 +180,7 @@ class GamesScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 14),
                             Padding(
-                              padding: const EdgeInsets.only(right: 100),
+                              padding: const EdgeInsetsDirectional.only(end: 100),
                               child: Text(
                                 context.l10n.gameAnswer5,
                                 style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 24, height: 1.2),
@@ -188,7 +188,7 @@ class GamesScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 8),
                             Padding(
-                              padding: const EdgeInsets.only(right: 90),
+                              padding: const EdgeInsetsDirectional.only(end: 90),
                               child: Text(
                                 context.l10n.gameSwap(name),
                                 style: context.tt.bodySmall?.copyWith(color: Brand.ink, fontWeight: FontWeight.w600),
@@ -197,7 +197,7 @@ class GamesScreen extends ConsumerWidget {
                             const SizedBox(height: 18),
                             Padding(
                               // Clear of the mascot, also on a small phone.
-                              padding: const EdgeInsets.only(right: 100),
+                              padding: const EdgeInsetsDirectional.only(end: 100),
                               child: SizedBox(
                                 // Wider with big phone text.
                                 width: (180 * context.textGrowth).clamp(180, 220),
@@ -647,13 +647,13 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
             padding: EdgeInsets.zero,
             child: Stack(
               children: [
-                Positioned(
-                  right: 2,
+                PositionedDirectional(
+                  end: 2,
                   bottom: -8,
                   child: Image.asset('assets/together/streak_mascot.png', width: 72, height: 80),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 84, 20),
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 18, 84, 20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -680,7 +680,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
               padding: const EdgeInsets.only(bottom: 10),
               child: _WhiteCard(
                 onTap: () => _choose(o),
-                padding: const EdgeInsets.fromLTRB(16, 15, 14, 15),
+                padding: const EdgeInsetsDirectional.fromSTEB(16, 15, 14, 15),
                 child: Row(
                   children: [
                     Expanded(
@@ -783,8 +783,8 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
             padding: EdgeInsets.zero,
             child: Stack(
               children: [
-                Positioned(
-                  left: -34,
+                PositionedDirectional(
+                  start: -34,
                   top: -34,
                   child: Container(
                     width: 104,
@@ -792,8 +792,8 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
                     decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.22), shape: BoxShape.circle),
                   ),
                 ),
-                Positioned(
-                  right: -26,
+                PositionedDirectional(
+                  end: -26,
                   bottom: -30,
                   child: Container(
                     width: 90,
@@ -840,7 +840,7 @@ class _GamePlayScreenState extends ConsumerState<GamePlayScreen> {
         ),
         const SizedBox(height: 22),
         Padding(
-          padding: const EdgeInsets.only(left: 2, bottom: 10),
+          padding: const EdgeInsetsDirectional.only(start: 2, bottom: 10),
           child: Text(context.l10n.gameAnswers, style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
         ),
         // All answers in one white card, split by hairlines.

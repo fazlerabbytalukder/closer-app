@@ -146,7 +146,7 @@ class _FailedBanner extends ConsumerWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(color: Brand.pinkTint, borderRadius: BorderRadius.circular(18)),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 12),
           child: Row(
             children: [
               const AppIcon(AppIcons.error, color: Color(0xFFD6246E)),
@@ -214,10 +214,10 @@ class _Hero extends ConsumerWidget {
         // Ends halfway down the stat tiles, however tall the text above makes it.
         const Positioned(left: 0, right: 0, top: 0, bottom: 76, child: HeroBackdrop()),
         // Mascots peek out on the right, just behind the stat tiles.
-        Positioned(
-          right: -6,
+        PositionedDirectional(
+          end: -6,
           top: top + 36,
-          child: Image.asset('assets/home/header_mascots.png', width: 144, height: 159)
+          child: Image.asset('assets/home/header_mascots.png', width: 144, height: 159, matchTextDirection: true)
               .animate(onPlay: loopUnlessStill(context, reverse: true))
               .moveY(begin: 0, end: -6, duration: 1800.ms, curve: Curves.easeInOut),
         ),
@@ -230,11 +230,11 @@ class _Hero extends ConsumerWidget {
                 children: [
                   Expanded(
                     child: Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: _Glass(
                         // Your partner's profile (relationship settings are a tap from there).
                         onTap: () => openPartnerProfile(context),
-                        padding: const EdgeInsets.fromLTRB(6, 5, 16, 5),
+                        padding: const EdgeInsetsDirectional.fromSTEB(6, 5, 16, 5),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -273,7 +273,7 @@ class _Hero extends ConsumerWidget {
               ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: 119),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 10, 120, 10),
+                  padding: const EdgeInsetsDirectional.fromSTEB(0, 10, 120, 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -282,7 +282,7 @@ class _Hero extends ConsumerWidget {
                       // the greeting off ("Good mornin…").
                       FittedBox(
                         fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
+                        alignment: AlignmentDirectional.centerStart,
                         child: Text(
                           context.l10n.homeGreeting(greeting, first),
                           maxLines: 1,
@@ -398,7 +398,7 @@ class _CoupleName extends StatelessWidget {
         for (final text in [context.l10n.homeYouAnd(name), if (known) context.l10n.homeYouAnd(first)]) {
           if (width(text) <= room) {
             return Padding(
-              padding: const EdgeInsets.only(left: 10),
+              padding: const EdgeInsetsDirectional.only(start: 10),
               child: Text(text, maxLines: 1, softWrap: false, style: style),
             );
           }
@@ -406,7 +406,7 @@ class _CoupleName extends StatelessWidget {
         // A long first name: cut it, as long as enough of it shows.
         if (known && room >= width(context.l10n.homeYouAnd('Abc…'))) {
           return Padding(
-            padding: const EdgeInsets.only(left: 10),
+            padding: const EdgeInsetsDirectional.only(start: 10),
             child: Text(context.l10n.homeYouAnd(first), maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
           );
         }
@@ -506,13 +506,13 @@ class _ProgressCard extends ConsumerWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
-            right: -6,
+          PositionedDirectional(
+            end: -6,
             bottom: -18,
-            child: Image.asset('assets/home/progress_mascot.png', width: 116, height: 127),
+            child: Image.asset('assets/home/progress_mascot.png', width: 116, height: 127, matchTextDirection: true),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(18, 18, 104, 18),
+            padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 104, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -639,7 +639,7 @@ class _NoticeCard extends StatelessWidget {
         borderRadius: radius,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 16, 14),
           child: Row(
             children: [
               Container(
@@ -790,7 +790,7 @@ class _LatestCard extends ConsumerWidget {
                     left: 14,
                     right: 14,
                     child: Align(
-                      alignment: Alignment.topLeft,
+                      alignment: AlignmentDirectional.topStart,
                       child: _GlassChip(
                         children: [
                           Container(
@@ -821,9 +821,9 @@ class _LatestCard extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: Space.m,
-                    right: Space.m - 4,
+                  PositionedDirectional(
+                    start: Space.m,
+                    end: Space.m - 4,
                     bottom: Space.m - 4,
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
@@ -832,7 +832,7 @@ class _LatestCard extends ConsumerWidget {
                           child: l.caption.isEmpty
                               ? const SizedBox.shrink()
                               : Padding(
-                                  padding: const EdgeInsets.only(bottom: 6, right: Space.s),
+                                  padding: const EdgeInsetsDirectional.only(bottom: 6, end: Space.s),
                                   child: Text(
                                     l.caption,
                                     maxLines: 2,
@@ -889,7 +889,7 @@ class _GlassChip extends StatelessWidget {
       child: BackdropFilter(
         filter: ui.ImageFilter.blur(sigmaX: 12, sigmaY: 12),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(5, 5, 14, 5),
+          padding: const EdgeInsetsDirectional.fromSTEB(5, 5, 14, 5),
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.82),
             borderRadius: BorderRadius.circular(999),
@@ -964,7 +964,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
           children: [
             // Floating confetti: little hearts and sparkles drifting softly.
             Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 12, 18),
+              padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 12, 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -975,7 +975,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Container(
-                              padding: const EdgeInsets.fromLTRB(10, 5, 12, 5),
+                              padding: const EdgeInsetsDirectional.fromSTEB(10, 5, 12, 5),
                               decoration: BoxDecoration(
                                 color: dark ? Brand.pink.withValues(alpha: 0.16) : Brand.pinkTint,
                                 borderRadius: BorderRadius.circular(999),
@@ -1042,7 +1042,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
         children: [
           for (final k in TapKind.choicesFor(ref.watch(pairModeProvider)))
             Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsetsDirectional.only(end: 8),
               child: Material(
                 color: dark ? Colors.white.withValues(alpha: 0.1) : const Color(0xFFF3EEFF),
                 shape: const StadiumBorder(),
@@ -1052,7 +1052,7 @@ class _HeartTapState extends ConsumerState<_HeartTap> with SingleTickerProviderS
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 40),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(13, 9, 16, 9),
+                      padding: const EdgeInsetsDirectional.fromSTEB(13, 9, 16, 9),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -1180,11 +1180,11 @@ class _Bubble extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: dark ? Colors.white.withValues(alpha: 0.1) : Colors.white,
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(4),
-          topRight: Radius.circular(16),
-          bottomLeft: Radius.circular(16),
-          bottomRight: Radius.circular(16),
+        borderRadius: const BorderRadiusDirectional.only(
+          topStart: Radius.circular(4),
+          topEnd: Radius.circular(16),
+          bottomStart: Radius.circular(16),
+          bottomEnd: Radius.circular(16),
         ),
         boxShadow: dark ? null : const [BoxShadow(color: Color(0x14E0557F), blurRadius: 10, offset: Offset(0, 3))],
       ),
@@ -1230,7 +1230,7 @@ class _QuestionCard extends ConsumerWidget {
                 children: [
                   Flexible(
                     child: Container(
-                      padding: const EdgeInsets.fromLTRB(12, 6, 14, 6),
+                      padding: const EdgeInsetsDirectional.fromSTEB(12, 6, 14, 6),
                       decoration: BoxDecoration(
                         color: dark ? context.cc.card : Colors.white,
                         borderRadius: BorderRadius.circular(100),
@@ -1296,7 +1296,7 @@ class _Glass extends StatelessWidget {
 
   final Widget child;
   final VoidCallback onTap;
-  final EdgeInsets? padding;
+  final EdgeInsetsGeometry? padding;
   final String? tooltip;
 
   @override

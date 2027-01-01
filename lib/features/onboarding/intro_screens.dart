@@ -30,7 +30,7 @@ abstract final class _C {
 /// Every screen in the frame is drawn on a 390 × 844 canvas.
 const _designWidth = 390.0;
 
-const _fredoka = AppTheme.displayFamily;
+String get _fredoka => AppTheme.displayFamily;
 const _nunito = AppTheme.fontFamily;
 
 // ---------------------------------------------------------------------------
@@ -83,7 +83,7 @@ class SplashScreen extends StatelessWidget {
                 Positioned.fill(
                   child: SafeArea(
                     child: Padding(
-                      padding: EdgeInsets.only(left: 32 * s, top: 48 * s),
+                      padding: EdgeInsetsDirectional.only(start: 32 * s, top: 48 * s),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -401,7 +401,7 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Align(
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: AnimatedOpacity(
                           opacity: _last ? 0 : 1,
                           duration: 200.ms,
@@ -430,7 +430,7 @@ class _IntroScreenState extends ConsumerState<IntroScreen> {
                                 children: [
                                   Text(
                                     page.title,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: _fredoka,
                                       fontVariations: AppTheme.displayVariations,
                                       fontWeight: FontWeight.w600,
@@ -655,7 +655,7 @@ class _HomeScreenArt extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         context.l10n.introThinking,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: _fredoka,
                           fontVariations: AppTheme.displayVariations,
                           fontWeight: FontWeight.w600,
@@ -729,7 +729,7 @@ class _TilesArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const label = TextStyle(fontFamily: _nunito, fontWeight: FontWeight.w700, fontSize: 10, letterSpacing: 1);
-    const big = TextStyle(
+    final big = TextStyle(
       fontFamily: _fredoka,
       fontVariations: AppTheme.displayVariations,
       fontWeight: FontWeight.w600,
@@ -824,7 +824,7 @@ class _TilesArt extends StatelessWidget {
               const Spacer(),
               Text(
                 context.l10n.introQuestionSample,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: _fredoka,
                   fontVariations: AppTheme.displayVariations,
                   fontWeight: FontWeight.w600,

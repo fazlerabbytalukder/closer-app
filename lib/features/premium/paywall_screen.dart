@@ -99,7 +99,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Align(
-                              alignment: Alignment.centerRight,
+                              alignment: AlignmentDirectional.centerEnd,
                               child: HeaderIconButton(
                                 icon: AppIcons.close,
                                 tooltip: context.l10n.commonClose,
@@ -167,6 +167,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                                           ),
                                         ),
                                       ),
+                                      const SizedBox(width: 8),
                                       AppIcon(AppIcons.check, size: 18, color: SoftTone.mint.ink(context)),
                                     ],
                                   ),
@@ -271,7 +272,7 @@ class _PlusTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(10, 5, 13, 5),
+    padding: const EdgeInsetsDirectional.fromSTEB(10, 5, 13, 5),
     decoration: ShapeDecoration(
       color: Colors.white.withValues(alpha: 0.2),
       shape: StadiumBorder(side: BorderSide(color: Colors.white.withValues(alpha: 0.4))),
@@ -320,7 +321,7 @@ class _Plan extends StatelessWidget {
         onTap: onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 16, 14),
           decoration: BoxDecoration(
             color: selected ? SoftTone.violet.fill(context) : context.cc.card,
             borderRadius: BorderRadius.circular(24),

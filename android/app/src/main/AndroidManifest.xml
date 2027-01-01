@@ -38,6 +38,7 @@
 
     <application
         android:label="Duosy"
+        android:supportsRtl="true"
         android:requestLegacyExternalStorage="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

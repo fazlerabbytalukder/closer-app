@@ -77,6 +77,7 @@ class NoteCard extends StatelessWidget {
                     child: Text(
                       text.isEmpty ? context.l10n.sendWriteSweet : text,
                       textAlign: TextAlign.center,
+                      textDirection: writtenDirection(text),
                       style: TextStyle(
                         fontFamily: noteFonts[style.font],
                         fontSize: _fontSizeFor(text, 34),
@@ -138,6 +139,7 @@ abstract final class NoteRenderer {
         ui.ParagraphBuilder(
             ui.ParagraphStyle(
               textAlign: TextAlign.center,
+              textDirection: writtenDirection(text) ?? TextDirection.ltr,
               fontFamily: noteFonts[style.font],
               fontSize: _fontSizeFor(text, 34) * scale,
               fontWeight: FontWeight.w700,

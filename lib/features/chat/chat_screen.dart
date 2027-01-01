@@ -1241,8 +1241,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
               Positioned(left: 0, right: 0, top: 0, child: ChatEdgeFade.top(height: bars.top + 10)),
               Positioned(left: 0, right: 0, bottom: 0, child: ChatEdgeFade.bottom(height: bars.bottom + 6)),
               if (!loading && !empty)
-                Positioned(
-                  right: 14,
+                PositionedDirectional(
+                  end: 14,
                   bottom: bars.bottom + 12,
                   child: ValueListenableBuilder<bool>(
                     valueListenable: _farUp,
@@ -1270,7 +1270,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     // Deleted already: nothing to tick, but in line with the rest.
     if (m.isDeleted) {
       return Padding(
-        padding: const EdgeInsets.only(left: ChatSelectRow.inset),
+        padding: const EdgeInsetsDirectional.only(start: ChatSelectRow.inset),
         child: IgnorePointer(child: bubble),
       );
     }
@@ -1282,7 +1282,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     builder: (context) => Padding(
       padding: EdgeInsets.fromLTRB(12, MediaQuery.paddingOf(context).top + 8, 12, 0),
       child: ChatGlass(
-        padding: const EdgeInsets.fromLTRB(7, 7, 16, 7),
+        padding: const EdgeInsetsDirectional.fromSTEB(7, 7, 16, 7),
         child: Row(
           children: [
             _RoundIconButton(icon: AppIcons.arrowBack, tooltip: context.l10n.chatStopChoosing, onTap: _stopSelecting),
@@ -1337,7 +1337,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
         return Padding(
           padding: EdgeInsets.fromLTRB(12, MediaQuery.paddingOf(context).top + 8, 12, 0),
           child: ChatGlass(
-            padding: EdgeInsets.fromLTRB(widget.inBubble ? 10 : 7, 7, 8, 7),
+            padding: EdgeInsetsDirectional.fromSTEB(widget.inBubble ? 10 : 7, 7, 8, 7),
             child: Row(
               children: [
                 if (!widget.inBubble) ...[
@@ -1372,7 +1372,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                               AnimatedSwitcher(
                                 duration: 200.ms,
                                 layoutBuilder: (now, before) =>
-                                    Stack(alignment: Alignment.centerLeft, children: [...before, ?now]),
+                                    Stack(alignment: AlignmentDirectional.centerStart, children: [...before, ?now]),
                                 child: typing
                                     ? Text(
                                         context.l10n.chatTyping,
@@ -1475,7 +1475,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                       AnimatedSize(
                         duration: 180.ms,
                         curve: Curves.easeOutCubic,
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: typed
                             ? const SizedBox(height: 46, width: 6)
                             : _SnapButton(onTap: _sending ? null : _pickSnap),
@@ -1700,7 +1700,7 @@ class _EventPill extends StatelessWidget {
       fontSize: 11.5,
     );
     final pill = Container(
-      padding: EdgeInsets.fromLTRB(5, action == null ? 4 : 5, 11, action == null ? 4 : 5),
+      padding: EdgeInsetsDirectional.fromSTEB(5, action == null ? 4 : 5, 11, action == null ? 4 : 5),
       decoration: BoxDecoration(
         color: ChatColors.raised(context).withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(16),
@@ -2082,7 +2082,7 @@ class _OutgoingAlbum extends StatelessWidget {
             context.l10n.digits(items.length),
           );
     return Align(
-      alignment: Alignment.centerRight,
+      alignment: AlignmentDirectional.centerEnd,
       child: Padding(
         padding: const EdgeInsets.only(top: 2, bottom: 10),
         child: Column(
@@ -2092,7 +2092,7 @@ class _OutgoingAlbum extends StatelessWidget {
             ChatPhotoGrid(
               count: items.length,
               width: width,
-              shape: chatBubbleRadius(mine: true, first: true, last: true),
+              shape: chatBubbleRadius(context, mine: true, first: true, last: true),
               tile: (context, i) {
                 final p = items[i];
                 // Up already: just the photo.
@@ -2122,9 +2122,9 @@ class _OutgoingAlbum extends StatelessWidget {
                                 ),
                         ),
                       ),
-                      Positioned(
+                      PositionedDirectional(
                         top: 4,
-                        right: 4,
+                        end: 4,
                         child: Semantics(
                           button: true,
                           label: p.failed || p.entry == null ? context.l10n.chatRemove : context.l10n.chatStopSending,
@@ -2146,7 +2146,7 @@ class _OutgoingAlbum extends StatelessWidget {
               },
             ),
             Padding(
-              padding: const EdgeInsets.only(top: 4, right: 4),
+              padding: const EdgeInsetsDirectional.only(top: 4, end: 4),
               child: Text(
                 status,
                 style: context.tt.labelSmall?.copyWith(
@@ -2228,7 +2228,7 @@ class _OutgoingBubble extends StatelessWidget {
       // The same box a sent photo gets, so it doesn't jump in size once sent.
       final maxW = chatPhotoMaxWidth(MediaQuery.sizeOf(context).width);
       content = ClipRRect(
-        borderRadius: chatBubbleRadius(mine: true, first: true, last: true),
+        borderRadius: chatBubbleRadius(context, mine: true, first: true, last: true),
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxW, maxHeight: maxW * 4 / 3),
           child: Stack(
@@ -2256,9 +2256,9 @@ class _OutgoingBubble extends StatelessWidget {
                 ),
               ),
               if (d.type == MessageType.snap)
-                Positioned(
+                PositionedDirectional(
                   top: 8,
-                  left: 8,
+                  start: 8,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(999)),
@@ -2268,7 +2268,7 @@ class _OutgoingBubble extends StatelessWidget {
                     ),
                   ),
                 ),
-              Positioned(top: 6, right: 6, child: close),
+              PositionedDirectional(top: 6, end: 6, child: close),
             ],
           ),
         ),
@@ -2301,7 +2301,7 @@ class _OutgoingBubble extends StatelessWidget {
       );
     }
     return Align(
-      alignment: Alignment.centerRight,
+      alignment: AlignmentDirectional.centerEnd,
       child: GestureDetector(
         onTap: failed ? onRetry : null,
         child: Padding(
@@ -2314,11 +2314,11 @@ class _OutgoingBubble extends StatelessWidget {
                   child: failed
                       ? DecoratedBox(
                           decoration: BoxDecoration(color: ChatColors.failed, borderRadius: BorderRadius.circular(22)),
-                          child: Padding(padding: const EdgeInsets.fromLTRB(14, 11, 10, 11), child: content),
+                          child: Padding(padding: const EdgeInsetsDirectional.fromSTEB(14, 11, 10, 11), child: content),
                         )
                       : ChatFlow(
                           radius: BorderRadius.circular(22),
-                          child: Padding(padding: const EdgeInsets.fromLTRB(14, 11, 10, 11), child: content),
+                          child: Padding(padding: const EdgeInsetsDirectional.fromSTEB(14, 11, 10, 11), child: content),
                         ),
                 ),
         ),
@@ -2517,7 +2517,7 @@ class _TypingBubble extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
             decoration: BoxDecoration(
               color: ChatColors.raised(context),
-              borderRadius: chatBubbleRadius(mine: false, first: true, last: true),
+              borderRadius: chatBubbleRadius(context, mine: false, first: true, last: true),
               border: Border.all(color: ChatColors.line(context)),
             ),
             child: Row(
@@ -2642,7 +2642,7 @@ class _BubbleState extends State<_Bubble> {
     final onBrand = mine && !saved;
     final fg = onBrand ? Colors.white : context.cs.onSurface;
     final bubbleColor = saved ? (dark ? const Color(0xFF4A3712) : const Color(0xFFFFE6B3)) : ChatColors.raised(context);
-    final radius = chatBubbleRadius(mine: mine, first: widget.first, last: widget.tail);
+    final radius = chatBubbleRadius(context, mine: mine, first: widget.first, last: widget.tail);
     // A picture on its own is its whole bubble; with words it sits inside one.
     final pictureRadius = m.text.isEmpty && m.replyTo == null && !saved
         ? radius
@@ -2685,7 +2685,11 @@ class _BubbleState extends State<_Bubble> {
             const SizedBox(height: 6),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-              child: Text(m.text, style: context.tt.bodyLarge?.copyWith(color: fg)),
+              child: Text(
+                m.text,
+                textDirection: writtenDirection(m.text),
+                style: context.tt.bodyLarge?.copyWith(color: fg),
+              ),
             ),
           ],
         ],
@@ -2698,6 +2702,7 @@ class _BubbleState extends State<_Bubble> {
         ),
         MessageType.text => Text(
           m.text,
+          textDirection: writtenDirection(m.text),
           style: context.tt.bodyLarge?.copyWith(color: fg, height: 1.35, fontWeight: FontWeight.w600),
         ),
         MessageType.voice => VoicePlayer(
@@ -2735,7 +2740,11 @@ class _BubbleState extends State<_Bubble> {
               const SizedBox(height: 6),
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-                child: Text(m.text, style: context.tt.bodyLarge?.copyWith(color: fg)),
+                child: Text(
+                  m.text,
+                  textDirection: writtenDirection(m.text),
+                  style: context.tt.bodyLarge?.copyWith(color: fg),
+                ),
               ),
             ],
           ],
@@ -2756,7 +2765,7 @@ class _BubbleState extends State<_Bubble> {
           : photo
           ? const EdgeInsets.all(5)
           : m.type == MessageType.snap || m.type == MessageType.voice
-          ? const EdgeInsets.fromLTRB(9, 9, 14, 9)
+          ? const EdgeInsetsDirectional.fromSTEB(9, 9, 14, 9)
           : const EdgeInsets.fromLTRB(15, 10, 15, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2783,6 +2792,7 @@ class _BubbleState extends State<_Bubble> {
                   ),
                   Text(
                     context.l10n.replyPreview(r.preview),
+                    textDirection: writtenDirection(context.l10n.replyPreview(r.preview)),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: context.tt.bodySmall?.copyWith(color: fg.withValues(alpha: 0.85)),
@@ -2830,7 +2840,7 @@ class _BubbleState extends State<_Bubble> {
         : Positioned.fill(
             child: Align(
               // The icon sits on the side the bubble moves away from.
-              alignment: _drag > 0 ? Alignment.centerLeft : Alignment.centerRight,
+              alignment: _drag > 0 ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
               child: Opacity(
                 opacity: (_drag.abs() / _trigger).clamp(0.0, 1.0),
                 child: Transform.scale(
@@ -2857,7 +2867,10 @@ class _BubbleState extends State<_Bubble> {
       onLongPress: () => widget.onLongPress(_box),
       onHorizontalDragUpdate: m.isDeleted
           ? null
-          : (d) => setState(() => _drag = (_drag + d.delta.dx).clamp(-_maxDrag, canSave ? _maxDrag : 0)),
+          : (d) => setState(
+              () =>
+                  _drag = (_drag + (context.isRtl ? -d.delta.dx : d.delta.dx)).clamp(-_maxDrag, canSave ? _maxDrag : 0),
+            ),
       onHorizontalDragEnd: m.isDeleted
           ? null
           : (_) {
@@ -2875,7 +2888,7 @@ class _BubbleState extends State<_Bubble> {
           ?swipeHint,
           AnimatedContainer(
             duration: _drag == 0 ? 200.ms : Duration.zero,
-            transform: Matrix4.translationValues(_drag, 0, 0),
+            transform: Matrix4.translationValues(context.isRtl ? -_drag : _drag, 0, 0),
             padding: EdgeInsets.only(top: 2, bottom: widget.tail ? 10 : 2),
             child: Column(
               crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
@@ -2905,10 +2918,10 @@ class _BubbleState extends State<_Bubble> {
                             child: bubble,
                           ),
                           if (reactions.isNotEmpty)
-                            Positioned(
+                            PositionedDirectional(
                               bottom: 0,
-                              right: mine ? null : 6,
-                              left: mine ? 6 : null,
+                              end: mine ? null : 6,
+                              start: mine ? 6 : null,
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                 decoration: BoxDecoration(
@@ -2929,7 +2942,7 @@ class _BubbleState extends State<_Bubble> {
                 ),
                 if (saved)
                   Padding(
-                    padding: EdgeInsets.only(top: 3, left: indent + 6, right: 6),
+                    padding: EdgeInsetsDirectional.only(top: 3, start: indent + 6, end: 6),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -2948,7 +2961,7 @@ class _BubbleState extends State<_Bubble> {
                   ),
                 if (widget.tail)
                   Padding(
-                    padding: EdgeInsets.only(top: 4, left: indent + 6, right: 6),
+                    padding: EdgeInsetsDirectional.only(top: 4, start: indent + 6, end: 6),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -3080,7 +3093,7 @@ class _ReplyingTo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.fromLTRB(1, 1, 1, 6),
-      padding: const EdgeInsets.fromLTRB(12, 7, 2, 7),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 7, 2, 7),
       decoration: BoxDecoration(color: SoftTone.violet.fill(context), borderRadius: BorderRadius.circular(22)),
       child: Row(
         children: [
@@ -3097,7 +3110,13 @@ class _ReplyingTo extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: context.tt.labelMedium?.copyWith(color: context.cs.primary, fontWeight: FontWeight.w700),
                 ),
-                Text(preview, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
+                Text(
+                  preview,
+                  textDirection: writtenDirection(preview),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.tt.bodySmall,
+                ),
               ],
             ),
           ),

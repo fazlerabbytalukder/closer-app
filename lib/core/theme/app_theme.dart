@@ -165,6 +165,9 @@ extension CloserThemeX on BuildContext {
   ColorScheme get cs => Theme.of(this).colorScheme;
   TextTheme get tt => Theme.of(this).textTheme;
 
+  /// Arabic is read from right to left.
+  bool get isRtl => Directionality.of(this) == TextDirection.rtl;
+
   /// How much bigger than normal the phone shows body text. Android grows
   /// small text more than big text, so scale the room for a line by this,
   /// not by handing its width to the text scaler.
@@ -177,7 +180,15 @@ abstract final class AppTheme {
 
   /// Heading font (Fredoka, variable) for titles and big numbers, drawn at
   /// medium weight ([displayVariations]) so headings stay soft.
-  static const displayFamily = 'Fredoka';
+  /// Nunito where Fredoka lacks letters ([useHeadingFontFor]).
+  static String get displayFamily => _displayFamily;
+  static String _displayFamily = 'Fredoka';
+
+  /// Call before [build] whenever the language may have changed. Fredoka has
+  /// no ğ, ş, İ and hardly any Vietnamese letters, and headings with single
+  /// letters from another font look broken; Nunito has them all.
+  static void useHeadingFontFor(String languageCode) =>
+      _displayFamily = const {'tr', 'vi'}.contains(languageCode) ? fontFamily : 'Fredoka';
 
   /// Fredoka's weight axis for every heading style.
   static const displayVariations = [FontVariation('wght', 500)];
@@ -275,9 +286,9 @@ abstract final class AppTheme {
 
     // Figma type: Fredoka 600 for headings, titles and big numbers; Nunito
     // 600-800 for everything else (rows and buttons 800, descriptions 600-700).
-    const display = AppTheme.displayFamily;
+    final display = AppTheme.displayFamily;
     const body = AppTheme.fontFamily;
-    const base = TextTheme(
+    final base = TextTheme(
       displayLarge: TextStyle(
         fontFamily: display,
         fontVariations: AppTheme.displayVariations,
@@ -334,13 +345,13 @@ abstract final class AppTheme {
         fontWeight: FontWeight.w600,
         height: 1.3,
       ),
-      titleSmall: TextStyle(fontFamily: body, fontSize: 15, fontWeight: FontWeight.w700, height: 1.3),
-      bodyLarge: TextStyle(fontFamily: body, fontSize: 16, fontWeight: FontWeight.w400, height: 1.45),
-      bodyMedium: TextStyle(fontFamily: body, fontSize: 14, fontWeight: FontWeight.w400, height: 1.45),
-      bodySmall: TextStyle(fontFamily: body, fontSize: 12, fontWeight: FontWeight.w400, height: 1.4),
-      labelLarge: TextStyle(fontFamily: body, fontSize: 16, fontWeight: FontWeight.w700),
-      labelMedium: TextStyle(fontFamily: body, fontSize: 14, fontWeight: FontWeight.w600),
-      labelSmall: TextStyle(fontFamily: body, fontSize: 12, fontWeight: FontWeight.w600),
+      titleSmall: const TextStyle(fontFamily: body, fontSize: 15, fontWeight: FontWeight.w700, height: 1.3),
+      bodyLarge: const TextStyle(fontFamily: body, fontSize: 16, fontWeight: FontWeight.w400, height: 1.45),
+      bodyMedium: const TextStyle(fontFamily: body, fontSize: 14, fontWeight: FontWeight.w400, height: 1.45),
+      bodySmall: const TextStyle(fontFamily: body, fontSize: 12, fontWeight: FontWeight.w400, height: 1.4),
+      labelLarge: const TextStyle(fontFamily: body, fontSize: 16, fontWeight: FontWeight.w700),
+      labelMedium: const TextStyle(fontFamily: body, fontSize: 14, fontWeight: FontWeight.w600),
+      labelSmall: const TextStyle(fontFamily: body, fontSize: 12, fontWeight: FontWeight.w600),
     );
     const controlShape = RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Radii.control)));
     final text = base.apply(

@@ -179,13 +179,13 @@ class _PartnerMoodCard extends StatelessWidget {
       ),
       child: Stack(
         children: [
-          Positioned(
-            right: -6,
+          PositionedDirectional(
+            end: -6,
             bottom: -26,
-            child: Image.asset('assets/home/progress_mascot.png', width: 84, height: 92),
+            child: Image.asset('assets/home/progress_mascot.png', width: 84, height: 92, matchTextDirection: true),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 84, 14),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 84, 14),
             child: Row(
               children: [
                 Container(

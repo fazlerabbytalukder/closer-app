@@ -132,7 +132,7 @@ class _MessageMenuState extends State<_MessageMenu> {
             left: 12,
             right: 12,
             child: Align(
-              alignment: widget.mine ? Alignment.centerRight : Alignment.centerLeft,
+              alignment: widget.mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 372),
                 child: Container(
@@ -312,7 +312,7 @@ class ChatSelectRow extends StatelessWidget {
               duration: const Duration(milliseconds: 140),
               width: 24,
               height: 24,
-              margin: const EdgeInsets.only(left: 2, right: 10),
+              margin: const EdgeInsetsDirectional.only(start: 2, end: 10),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: selected ? Brand.royal : ChatColors.raised(context),

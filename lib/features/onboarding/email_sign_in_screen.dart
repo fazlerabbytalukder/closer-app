@@ -101,7 +101,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Transform.translate(
-                                  offset: const Offset(-8, 0),
+                                  offset: Offset(context.isRtl ? 8 : -8, 0),
                                   child: HeaderIconButton(
                                     icon: AppIcons.arrowBack,
                                     tooltip: context.l10n.commonBack,
@@ -114,7 +114,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                                 const SizedBox(height: 16),
                                 Text(
                                   _creating ? context.l10n.emailCreateTitle : context.l10n.emailSignInTitle,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: AppTheme.displayFamily,
                                     fontVariations: AppTheme.displayVariations,
                                     fontWeight: FontWeight.w600,

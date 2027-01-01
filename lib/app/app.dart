@@ -316,6 +316,10 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     }
   }
 
+  /// The heading font goes by the phone's language when none is picked.
+  @override
+  void didChangeLocales(List<Locale>? locales) => setState(() {});
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -331,6 +335,7 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     final router = ref.watch(routerProvider);
     final mode = ref.watch(pairModeProvider);
     final themeMode = ref.watch(themeModeProvider);
+    AppTheme.useHeadingFontFor(languageOnScreen(ref.watch(appLanguageProvider)).name);
     return MaterialApp.router(
       title: 'Duosy',
       debugShowCheckedModeBanner: false,

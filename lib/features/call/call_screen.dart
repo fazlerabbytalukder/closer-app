@@ -720,7 +720,7 @@ class _CallScreenState extends ConsumerState<CallScreen> with WidgetsBindingObse
                 child: Column(
                   children: [
                     Align(
-                      alignment: Alignment.centerLeft,
+                      alignment: AlignmentDirectional.centerStart,
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                         child: over

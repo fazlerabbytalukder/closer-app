@@ -83,8 +83,8 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
               clipBehavior: Clip.none,
               children: [
                 Positioned(left: 0, right: 0, top: 0, height: top + 160, child: const HeroBackdrop()),
-                Positioned(
-                  right: -8,
+                PositionedDirectional(
+                  end: -8,
                   top: top - 10,
                   child: Image.asset('assets/together/header_mascots.png', width: 112, height: 124)
                       .animate(onPlay: loopUnlessStill(context, reverse: true))
@@ -97,7 +97,7 @@ class _TogetherScreenState extends ConsumerState<TogetherScreen> {
                     children: [
                       // Clear of the mascots.
                       Padding(
-                        padding: const EdgeInsets.only(right: 88),
+                        padding: const EdgeInsetsDirectional.only(end: 88),
                         child: FitText(
                           context.l10n.togTitle,
                           style: context.tt.headlineLarge?.copyWith(color: Colors.white, fontSize: 40, height: 1.1),
@@ -486,7 +486,7 @@ class _ForToday extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(20),
                 onTap: () => context.push(route),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 18, 8),
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 18, 8),
                   child: Row(
                     children: [
                       IconTile(icon: icon, tone: tone, size: 40, filled: true),

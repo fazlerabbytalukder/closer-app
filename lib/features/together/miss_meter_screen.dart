@@ -86,7 +86,7 @@ class _MissMeterScreenState extends ConsumerState<MissMeterScreen> {
                 if (history.isNotEmpty && me != null) ...[
                   const SizedBox(height: 22),
                   Padding(
-                    padding: const EdgeInsets.only(left: 2, bottom: 10),
+                    padding: const EdgeInsetsDirectional.only(start: 2, bottom: 10),
                     child: Text(
                       context.l10n.missPast,
                       style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
@@ -523,7 +523,7 @@ class _HistoryRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(14, 11, 10, 11),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 11, 10, 11),
         decoration: BoxDecoration(color: SoftTone.violet.fill(context), borderRadius: BorderRadius.circular(20)),
         // Not enough room beside the date (a long name, big text): the pills
         // go below it, whole.

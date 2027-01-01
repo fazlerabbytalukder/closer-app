@@ -51,6 +51,7 @@ import com.duosy.app.widgets.ui.WidgetTile
 import com.duosy.app.widgets.ui.WidgetUtils
 import com.duosy.app.widgets.ui.WithRealSize
 import com.duosy.app.widgets.ui.fittedSp
+import com.duosy.app.widgets.ui.inItsDirection
 import com.duosy.app.widgets.ui.linesIn
 import com.duosy.app.widgets.ui.realSize
 import com.duosy.app.widgets.ui.roundedIfSupported
@@ -167,7 +168,7 @@ class AlwaysWithMeWidget : GlanceAppWidget() {
     private fun Message(s: State, palette: WidgetPalette, maxLines: Int, sizeSp: Int, modifier: GlanceModifier = GlanceModifier) {
         if (s.message.isEmpty()) return
         Text(
-            text = "“${s.message}”",
+            text = "“${s.message}”".inItsDirection(),
             maxLines = maxLines,
             modifier = modifier,
             style = TextStyle(color = palette.text, fontSize = fittedSp(sizeSp.toFloat()).sp, fontWeight = FontWeight.Bold),

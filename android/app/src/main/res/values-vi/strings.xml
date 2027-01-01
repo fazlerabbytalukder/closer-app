@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_photo_label">Ảnh của người ấy</string>
+    <string name="widget_photo_description">Ảnh, lời nhắn hoặc hình vẽ mới nhất của người ấy, ngay trên màn hình chính.</string>
+    <string name="widget_countdown_label">Đếm ngược</string>
+    <string name="widget_countdown_description">Số ngày còn lại đến lần gặp tiếp theo.</string>
+    <string name="widget_plant_label">Cây chuỗi ngày</string>
+    <string name="widget_plant_description">Cây chung và chuỗi hằng ngày của hai bạn. Cùng nuôi lớn nhé!</string>
+    <string name="widget_always_label">Luôn bên mình</string>
+    <string name="widget_always_description">Một kỷ niệm trong ngày, một lời ngọt ngào và đã bao lâu kể từ lần gặp cuối.</string>
+
+    <string name="widget_not_paired">Mở Duosy để kết nối</string>
+    <string name="widget_waiting_first">Đang chờ ảnh đầu tiên của %1$s 💌</string>
+    <string name="widget_waiting_first_friends">Đang chờ ảnh đầu tiên của %1$s 📸</string>
+    <string name="widget_partner_fallback">người ấy</string>
+    <string name="widget_countdown_empty">Thêm một ngày trong Duosy</string>
+    <string name="widget_countdown_chip">💕 Hẹn kế tiếp</string>
+    <string name="widget_countdown_chip_friends">🎉 Sắp tới</string>
+    <string name="widget_countdown_today">Hôm nay! 🎉</string>
+    <string name="widget_streak">🔥 Chuỗi %1$s ngày</string>
+    <string name="widget_streak_start">Bắt đầu chuỗi hôm nay 🌱</string>
+    <string name="widget_plant_chip">🌱 Cây tình yêu của chúng mình</string>
+    <string name="widget_plant_chip_friends">🌱 Cây chuỗi của chúng mình</string>
+    <string name="widget_plant_wilted">Cần chút yêu thương 💧</string>
+    <string name="widget_photo_cd">Ảnh mới nhất từ %1$s</string>
+    <string name="widget_plant_cd">Cây chung của hai bạn</string>
+    <string name="widget_always_cd">Một kỷ niệm với %1$s</string>
+    <string name="widget_always_chip">💞 Luôn bên mình</string>
+    <string name="widget_always_chip_friends">👯 Luôn bên mình</string>
+    <string name="widget_always_unset">Lần cuối gặp là khi nào?</string>
+    <string name="widget_always_now">Đang ở bên nhau 💞</string>
+    <string name="widget_always_now_friends">Đang ở bên nhau 👯</string>
+    <string name="widget_always_hours">Gặp nhau %1$s</string>
+
+    <string name="widget_from">Từ %1$s</string>
+    <string name="widget_thinking">Đang nghĩ về cậu 💭</string>
+    <string name="widget_day_one">🌱 Ngày 1</string>
+    <string name="widget_time_now">vừa xong</string>
+    <string name="widget_time_minutes">%1$s phút trước</string>
+    <string name="widget_time_hours">%1$s giờ trước</string>
+    <string name="widget_time_days">%1$s ngày trước</string>
+    <!-- The part of the two texts under it that stands out. -->
+    <string name="widget_always_hours_value">%1$d giờ trước</string>
+
+    <plurals name="widget_days_to">
+        <item quantity="one">ngày đến %1$s</item>
+        <item quantity="other">ngày đến %1$s</item>
+    </plurals>
+    <plurals name="widget_always_days">
+        <item quantity="one">%1$s kể từ lần gặp</item>
+        <item quantity="other">%1$s kể từ lần gặp</item>
+    </plurals>
+    <plurals name="widget_always_days_value">
+        <item quantity="one">%1$d ngày</item>
+        <item quantity="other">%1$d ngày</item>
+    </plurals>
+    <plurals name="widget_days_unit">
+        <item quantity="one">ngày</item>
+        <item quantity="other">ngày</item>
+    </plurals>
+    <plurals name="widget_days_left">
+        <item quantity="one">ngày nữa</item>
+        <item quantity="other">ngày nữa</item>
+    </plurals>
+</resources>

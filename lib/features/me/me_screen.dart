@@ -310,7 +310,7 @@ class _MoodCard extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 74),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 18, 12),
               child: Row(
                 children: [
                   Container(
@@ -502,7 +502,7 @@ class _GroupRow extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 68),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 18, 12),
           child: Row(
             children: [
               Container(
@@ -546,7 +546,7 @@ class _TintRow extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 64),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 11, 18, 11),
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 11, 18, 11),
               child: Row(
                 children: [
                   Container(

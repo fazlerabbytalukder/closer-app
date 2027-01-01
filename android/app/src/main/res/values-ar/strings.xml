@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_photo_label">صورة من شخصك المفضل</string>
+    <string name="widget_photo_description">آخر صورة أو ملاحظة أو رسمة من شخصك المفضل، على شاشتك الرئيسية.</string>
+    <string name="widget_countdown_label">العد التنازلي</string>
+    <string name="widget_countdown_description">الأيام المتبقية حتى موعدكما القادم.</string>
+    <string name="widget_plant_label">نبتة السلسلة</string>
+    <string name="widget_plant_description">نبتتكما المشتركة وسلسلة أيامكما. اجعلاها تكبر!</string>
+    <string name="widget_always_label">معي دائمًا</string>
+    <string name="widget_always_description">ذكرى اليوم ورسالة لطيفة وكم مضى على آخر لقاء.</string>
+
+    <string name="widget_not_paired">افتح Duosy للاتصال</string>
+    <string name="widget_waiting_first">بانتظار أول صورة من %1$s 💌</string>
+    <string name="widget_waiting_first_friends">بانتظار أول صورة من %1$s 📸</string>
+    <string name="widget_partner_fallback">شخصك المفضل</string>
+    <string name="widget_countdown_empty">أضف تاريخًا في Duosy</string>
+    <string name="widget_countdown_chip">💕 الموعد القادم</string>
+    <string name="widget_countdown_chip_friends">🎉 القادم</string>
+    <string name="widget_countdown_today">اليوم! 🎉</string>
+    <string name="widget_streak">🔥 سلسلة الأيام: %1$s</string>
+    <string name="widget_streak_start">ابدآ سلسلتكما اليوم 🌱</string>
+    <string name="widget_plant_chip">🌱 نبتة حبنا</string>
+    <string name="widget_plant_chip_friends">🌱 نبتة سلسلتنا</string>
+    <string name="widget_plant_wilted">تحتاج إلى بعض الحب 💧</string>
+    <string name="widget_photo_cd">آخر صورة من %1$s</string>
+    <string name="widget_plant_cd">نبتتكما المشتركة</string>
+    <string name="widget_always_cd">ذكرى مع %1$s</string>
+    <string name="widget_always_chip">💞 معي دائمًا</string>
+    <string name="widget_always_chip_friends">👯 معي دائمًا</string>
+    <string name="widget_always_unset">متى كان آخر لقاء؟</string>
+    <string name="widget_always_now">معًا الآن 💞</string>
+    <string name="widget_always_now_friends">معًا الآن 👯</string>
+    <string name="widget_always_hours">التقيتما %1$s</string>
+
+    <string name="widget_from">من %1$s</string>
+    <string name="widget_thinking">أفكر فيك 💭</string>
+    <string name="widget_day_one">🌱 اليوم 1</string>
+    <string name="widget_time_now">الآن</string>
+    <string name="widget_time_minutes">قبل %1$s د</string>
+    <string name="widget_time_hours">قبل %1$s س</string>
+    <string name="widget_time_days">قبل %1$s ي</string>
+    <!-- The part of the two texts under it that stands out. -->
+    <string name="widget_always_hours_value">قبل %1$d س</string>
+
+    <plurals name="widget_days_to">
+        <item quantity="one">يوم حتى %1$s</item>
+        <item quantity="two">يوم حتى %1$s</item>
+        <item quantity="few">أيام حتى %1$s</item>
+        <item quantity="many">يومًا حتى %1$s</item>
+        <item quantity="other">يوم حتى %1$s</item>
+    </plurals>
+    <plurals name="widget_always_days">
+        <item quantity="one">مضى %1$s على لقائنا</item>
+        <item quantity="two">مضى %1$s على لقائنا</item>
+        <item quantity="few">مضى %1$s على لقائنا</item>
+        <item quantity="many">مضى %1$s على لقائنا</item>
+        <item quantity="other">مضى %1$s على لقائنا</item>
+    </plurals>
+    <plurals name="widget_always_days_value">
+        <item quantity="one">يوم</item>
+        <item quantity="two">يومان</item>
+        <item quantity="few">%1$d أيام</item>
+        <item quantity="many">%1$d يومًا</item>
+        <item quantity="other">%1$d يوم</item>
+    </plurals>
+    <plurals name="widget_days_unit">
+        <item quantity="one">يوم</item>
+        <item quantity="two">يوم</item>
+        <item quantity="few">أيام</item>
+        <item quantity="many">يومًا</item>
+        <item quantity="other">يوم</item>
+    </plurals>
+    <plurals name="widget_days_left">
+        <item quantity="one">يوم متبقٍ</item>
+        <item quantity="two">يوم متبقٍ</item>
+        <item quantity="few">أيام متبقية</item>
+        <item quantity="many">يومًا متبقيًا</item>
+        <item quantity="other">يوم متبقٍ</item>
+    </plurals>
+</resources>

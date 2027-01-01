@@ -84,6 +84,7 @@ class BubbleChatApp extends ConsumerWidget {
     final mode = ref.watch(pairModeProvider);
     final me = ref.watch(meProvider);
     final paired = me.value?.pairId != null;
+    AppTheme.useHeadingFontFor(languageOnScreen(ref.watch(appLanguageProvider)).name);
     return MaterialApp(
       title: 'Duosy',
       debugShowCheckedModeBanner: false,

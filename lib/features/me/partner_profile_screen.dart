@@ -100,7 +100,7 @@ class PartnerProfileScreen extends ConsumerWidget {
                       Row(
                         children: [
                           Transform.translate(
-                            offset: const Offset(-8, 0),
+                            offset: Offset(context.isRtl ? 8 : -8, 0),
                             child: HeaderIconButton(
                               icon: AppIcons.arrowBack,
                               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
@@ -430,7 +430,7 @@ class _InfoTile extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       constraints: const BoxConstraints(minHeight: 128),
-      padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 14, 16),
       decoration: BoxDecoration(color: tone.fill(context), borderRadius: BorderRadius.circular(24)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -522,7 +522,7 @@ class _StatusCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 16, 14),
       decoration: BoxDecoration(
         color: context.cc.card,
         borderRadius: BorderRadius.circular(24),
@@ -536,7 +536,11 @@ class _StatusCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('“$text”', style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.3)),
+                Text(
+                  '“$text”',
+                  textDirection: writtenDirection(text),
+                  style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700, height: 1.3),
+                ),
                 const SizedBox(height: 2),
                 Text(context.l10n.ppStatus(when), style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
               ],
@@ -574,8 +578,8 @@ class _TogetherCard extends StatelessWidget {
           color: const Color(0xFFFF9CCB),
           child: Stack(
             children: [
-              Positioned(
-                right: -8,
+              PositionedDirectional(
+                end: -8,
                 bottom: -22,
                 child: IgnorePointer(
                   child: Image.asset('assets/together/streak_mascot.png', width: 104, height: 114)
@@ -584,7 +588,7 @@ class _TogetherCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 96, 22),
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 96, 22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -606,7 +610,7 @@ class _TogetherCard extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 6),
                         child: Container(
                           height: 28,
-                          padding: const EdgeInsets.fromLTRB(10, 0, 13, 0),
+                          padding: const EdgeInsetsDirectional.fromSTEB(10, 0, 13, 0),
                           decoration: const ShapeDecoration(color: Colors.white, shape: StadiumBorder()),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -661,7 +665,7 @@ class _TintRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 12, 12),
           child: Row(
             children: [
               Container(

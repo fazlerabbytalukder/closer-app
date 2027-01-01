@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_photo_label">相手の写真</string>
+    <string name="widget_photo_description">相手からの最新の写真、メモ、落書きを、ホーム画面に直接。</string>
+    <string name="widget_countdown_label">カウントダウン</string>
+    <string name="widget_countdown_description">次のデートまでの残り日数。</string>
+    <string name="widget_plant_label">連続記録の植物</string>
+    <string name="widget_plant_description">ふたりの植物と毎日の連続記録。育て続けよう！</string>
+    <string name="widget_always_label">いつも一緒</string>
+    <string name="widget_always_description">今日の思い出、素敵なメッセージ、最後に会ってからの時間。</string>
+
+    <string name="widget_not_paired">Duosy を開いてつながる</string>
+    <string name="widget_waiting_first">%1$sの最初の写真を待っています 💌</string>
+    <string name="widget_waiting_first_friends">%1$sの最初の写真を待っています 📸</string>
+    <string name="widget_partner_fallback">相手</string>
+    <string name="widget_countdown_empty">Duosy で日付を追加</string>
+    <string name="widget_countdown_chip">💕 次のデート</string>
+    <string name="widget_countdown_chip_friends">🎉 次の予定</string>
+    <string name="widget_countdown_today">今日！ 🎉</string>
+    <string name="widget_streak">🔥 %1$s日連続</string>
+    <string name="widget_streak_start">今日から連続記録を始めよう 🌱</string>
+    <string name="widget_plant_chip">🌱 ふたりの愛の植物</string>
+    <string name="widget_plant_chip_friends">🌱 ふたりの連続記録の植物</string>
+    <string name="widget_plant_wilted">愛が必要みたい 💧</string>
+    <string name="widget_photo_cd">%1$sからの最新の写真</string>
+    <string name="widget_plant_cd">ふたりの植物</string>
+    <string name="widget_always_cd">%1$sとの思い出</string>
+    <string name="widget_always_chip">💞 いつも一緒</string>
+    <string name="widget_always_chip_friends">👯 いつも一緒</string>
+    <string name="widget_always_unset">最後に会ったのは？</string>
+    <string name="widget_always_now">今、一緒 💞</string>
+    <string name="widget_always_now_friends">今、一緒 👯</string>
+    <string name="widget_always_hours">%1$sに会いました</string>
+
+    <string name="widget_from">%1$sから</string>
+    <string name="widget_thinking">想ってるよ 💭</string>
+    <string name="widget_day_one">🌱 1日目</string>
+    <string name="widget_time_now">今</string>
+    <string name="widget_time_minutes">%1$s分前</string>
+    <string name="widget_time_hours">%1$s時間前</string>
+    <string name="widget_time_days">%1$s日前</string>
+    <!-- The part of the two texts under it that stands out. -->
+    <string name="widget_always_hours_value">%1$d時間前</string>
+
+    <plurals name="widget_days_to">
+        <item quantity="one">日、%1$sまで</item>
+        <item quantity="other">日、%1$sまで</item>
+    </plurals>
+    <plurals name="widget_always_days">
+        <item quantity="one">会ってから%1$s</item>
+        <item quantity="other">会ってから%1$s</item>
+    </plurals>
+    <plurals name="widget_always_days_value">
+        <item quantity="one">%1$d日</item>
+        <item quantity="other">%1$d日</item>
+    </plurals>
+    <plurals name="widget_days_unit">
+        <item quantity="one">日</item>
+        <item quantity="other">日</item>
+    </plurals>
+    <plurals name="widget_days_left">
+        <item quantity="one">日後</item>
+        <item quantity="other">日後</item>
+    </plurals>
+</resources>

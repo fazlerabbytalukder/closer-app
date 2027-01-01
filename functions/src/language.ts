@@ -14,6 +14,14 @@ import {PT} from "./languages/pt";
 import {ID} from "./languages/id";
 import {FR} from "./languages/fr";
 import {DE} from "./languages/de";
+import {HI} from "./languages/hi";
+import {JA} from "./languages/ja";
+import {KO} from "./languages/ko";
+import {TR} from "./languages/tr";
+import {VI} from "./languages/vi";
+import {TH} from "./languages/th";
+import {IT} from "./languages/it";
+import {AR} from "./languages/ar";
 
 type Rows = readonly (readonly [string, string])[];
 export interface Language {
@@ -178,7 +186,7 @@ const BN: Language = {
   ],
 };
 
-export const LANGUAGES: Record<string, Language> = {bn: BN, es: ES, pt: PT, id: ID, fr: FR, de: DE};
+export const LANGUAGES: Record<string, Language> = {bn: BN, es: ES, pt: PT, id: ID, fr: FR, de: DE, hi: HI, ja: JA, ko: KO, tr: TR, vi: VI, th: TH, it: IT, ar: AR};
 
 /** The language codes the app sends ("en" needs no work here). */
 export function cleanLanguage(v: unknown): string {

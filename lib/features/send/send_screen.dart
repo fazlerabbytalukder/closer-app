@@ -926,7 +926,7 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
           const SizedBox(height: 14),
           // Tools in one white pill: size, pen / eraser, undo, photo.
           Container(
-            padding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 2, 6, 2),
             decoration: BoxDecoration(
               color: context.cc.card,
               borderRadius: BorderRadius.circular(999),
@@ -1029,8 +1029,8 @@ class _SendScreenState extends ConsumerState<SendScreen> with SingleTickerProvid
                         alignment: Alignment.center,
                         children: [
                           Image.asset('assets/together/streak_mascot.png', width: 104, height: 115),
-                          Positioned(
-                            right: 6,
+                          PositionedDirectional(
+                            end: 6,
                             top: 0,
                             child: Container(
                               width: 42,
@@ -1199,7 +1199,12 @@ class _LocationStamp extends StatelessWidget {
                       : (g.place.isEmpty ? context.l10n.sendHere : g.place),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: ink, fontFamily: 'Fredoka', fontWeight: FontWeight.w600, fontSize: 16),
+                  style: TextStyle(
+                    color: ink,
+                    fontFamily: AppTheme.displayFamily,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
                 ),
                 if (g != null) Text(g.coords, style: small),
                 Text(
@@ -1414,7 +1419,7 @@ class _OptionCard extends StatelessWidget {
         child: InkWell(
           onTap: () => onChanged(!value),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8),
             child: Row(
               children: [
                 Expanded(
@@ -1509,9 +1514,9 @@ class _NoteField extends StatelessWidget {
           border: none,
           enabledBorder: none,
           focusedBorder: none,
-          contentPadding: const EdgeInsets.fromLTRB(18, 16, 8, 16),
+          contentPadding: const EdgeInsetsDirectional.fromSTEB(18, 16, 8, 16),
           suffixIcon: Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsetsDirectional.only(end: 16),
             child: Text(
               '${context.l10n.digits(controller.text.length)}/${context.l10n.digits(maxLength)}',
               style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),

@@ -696,7 +696,7 @@ class _FactPill extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       height: 28,
-      padding: const EdgeInsets.fromLTRB(9, 0, 12, 0),
+      padding: const EdgeInsetsDirectional.fromSTEB(9, 0, 12, 0),
       decoration: ShapeDecoration(color: dark ? Colors.white12 : Colors.white, shape: const StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -813,8 +813,8 @@ class _HelpHero extends StatelessWidget {
           color: const Color(0xFFFF9CCB),
           child: Stack(
             children: [
-              Positioned(
-                right: -6,
+              PositionedDirectional(
+                end: -6,
                 bottom: -30,
                 child: IgnorePointer(
                   child: Image.asset('assets/together/streak_mascot.png', width: 100, height: 110)
@@ -823,7 +823,7 @@ class _HelpHero extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 104, 22),
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 20, 104, 22),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -908,7 +908,7 @@ class _FaqState extends State<_Faq> {
                     ),
                     if (_open)
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(53, 10, 8, 4),
+                        padding: const EdgeInsetsDirectional.fromSTEB(53, 10, 8, 4),
                         child: Text(
                           widget.a,
                           style: context.tt.bodyMedium?.copyWith(height: 1.5, color: context.cc.muted),
@@ -1032,8 +1032,8 @@ class _WidgetHelpNote extends StatelessWidget {
           color: const Color(0xFFFF9CCB),
           child: Stack(
             children: [
-              Positioned(
-                right: -8,
+              PositionedDirectional(
+                end: -8,
                 bottom: -34,
                 child: IgnorePointer(
                   child: Image.asset('assets/together/streak_mascot.png', width: 96, height: 105)
@@ -1042,7 +1042,7 @@ class _WidgetHelpNote extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(19, 20, 92, 20),
+                padding: const EdgeInsetsDirectional.fromSTEB(19, 20, 92, 20),
                 child: Text(
                   context.l10n.widgetHelpNote,
                   style: const TextStyle(
@@ -1421,7 +1421,7 @@ class _TintCardRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+          padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 12, 14),
           child: Row(
             children: [
               Container(

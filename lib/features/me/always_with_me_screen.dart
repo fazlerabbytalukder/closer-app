@@ -295,7 +295,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
             const SizedBox(width: 10),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(0, 4, 4, 4),
+                padding: const EdgeInsetsDirectional.fromSTEB(0, 4, 4, 4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -304,6 +304,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
                     Expanded(
                       child: Text(
                         '“$message”',
+                        textDirection: writtenDirection(message),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 16, height: 1.2),
@@ -347,7 +348,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
           ),
         ),
       ),
-      if (chip != null) Positioned(left: 8, top: 8, child: chip),
+      if (chip != null) PositionedDirectional(start: 8, top: 8, child: chip),
     ],
   );
 
@@ -387,7 +388,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
                   : Stack(
                       children: [
                         Center(child: WidgetBadge(mode.emoji, palette: p, size: 84)),
-                        Positioned(left: 8, top: 8, child: chip),
+                        PositionedDirectional(start: 8, top: 8, child: chip),
                       ],
                     ),
             ),
@@ -396,6 +397,7 @@ class _AlwaysWidgetPreviewState extends ConsumerState<AlwaysWidgetPreview> {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 '“$message”',
+                textDirection: writtenDirection(message),
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(color: p.text, fontWeight: FontWeight.w700, fontSize: 17, height: 1.2),

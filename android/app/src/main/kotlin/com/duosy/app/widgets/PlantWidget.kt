@@ -44,6 +44,7 @@ import com.duosy.app.widgets.ui.WidgetTile
 import com.duosy.app.widgets.ui.WithRealSize
 import com.duosy.app.widgets.ui.digits
 import com.duosy.app.widgets.ui.fittedSp
+import com.duosy.app.widgets.ui.inItsDirection
 import es.antonborri.home_widget.HomeWidgetGlanceState
 import es.antonborri.home_widget.HomeWidgetGlanceStateDefinition
 import es.antonborri.home_widget.actionStartActivity
@@ -103,7 +104,7 @@ class PlantWidget : GlanceAppWidget() {
                         Chip(context.getString(chip), palette)
                         Spacer(GlanceModifier.height(6.dp))
                         Text(
-                            text = streakText,
+                            text = streakText.inItsDirection(),
                             maxLines = 2,
                             style = TextStyle(color = palette.text, fontSize = fittedSp(17f).sp, fontWeight = FontWeight.Bold),
                         )
@@ -141,7 +142,7 @@ class PlantWidget : GlanceAppWidget() {
     @Composable
     private fun SubText(text: String, palette: WidgetPalette, align: TextAlign) {
         Text(
-            text = text,
+            text = text.inItsDirection(),
             maxLines = 1,
             style = TextStyle(color = palette.textMuted, fontSize = fittedSp(12f).sp, fontWeight = FontWeight.Medium, textAlign = align),
         )

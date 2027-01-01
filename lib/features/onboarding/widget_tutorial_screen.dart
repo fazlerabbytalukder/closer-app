@@ -410,7 +410,7 @@ class _Phone extends StatelessWidget {
   }
 }
 
-const _display = TextStyle(
+TextStyle get _display => TextStyle(
   fontFamily: AppTheme.displayFamily,
   fontVariations: AppTheme.displayVariations,
   fontWeight: FontWeight.w600,
@@ -457,7 +457,7 @@ class _StatusLine extends StatelessWidget {
         children: [
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(left: 8),
+              padding: const EdgeInsetsDirectional.only(start: 8),
               child: Text(
                 time,
                 style: const TextStyle(
@@ -480,7 +480,7 @@ class _StatusLine extends StatelessWidget {
               child: Container(
                 width: 22,
                 height: 11,
-                margin: const EdgeInsets.only(right: 8),
+                margin: const EdgeInsetsDirectional.only(end: 8),
                 decoration: BoxDecoration(color: Brand.ink, borderRadius: BorderRadius.circular(4)),
               ),
             ),

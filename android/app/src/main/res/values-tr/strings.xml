@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_photo_label">Partner fotoğrafı</string>
+    <string name="widget_photo_description">Sevdiğin kişinin son fotoğrafı, notu veya çizimi, ana ekranında.</string>
+    <string name="widget_countdown_label">Geri sayım</string>
+    <string name="widget_countdown_description">Birlikte sonraki buluşmanıza kalan günler.</string>
+    <string name="widget_plant_label">Seri bitkisi</string>
+    <string name="widget_plant_description">Ortak bitkiniz ve günlük seriniz. Büyütmeye devam!</string>
+    <string name="widget_always_label">Hep yanımda</string>
+    <string name="widget_always_description">Günün anısı, tatlı bir mesaj ve son görüşmenizden bu yana geçen süre.</string>
+
+    <string name="widget_not_paired">Bağlanmak için Duosy’yi aç</string>
+    <string name="widget_waiting_first">%1$s ilk fotoğrafı gönderecek 💌</string>
+    <string name="widget_waiting_first_friends">%1$s ilk fotoğrafı gönderecek 📸</string>
+    <string name="widget_partner_fallback">sevdiğin kişi</string>
+    <string name="widget_countdown_empty">Duosy’de bir tarih ekle</string>
+    <string name="widget_countdown_chip">💕 Buluşma</string>
+    <string name="widget_countdown_chip_friends">🎉 Sıradaki</string>
+    <string name="widget_countdown_today">Bugün! 🎉</string>
+    <string name="widget_streak">🔥 %1$s günlük seri</string>
+    <string name="widget_streak_start">Serinizi bugün başlatın 🌱</string>
+    <string name="widget_plant_chip">🌱 Aşk bitkimiz</string>
+    <string name="widget_plant_chip_friends">🌱 Seri bitkimiz</string>
+    <string name="widget_plant_wilted">Biraz sevgi istiyor 💧</string>
+    <string name="widget_photo_cd">%1$s: son fotoğraf</string>
+    <string name="widget_plant_cd">Ortak bitkiniz</string>
+    <string name="widget_always_cd">%1$s ile bir anı</string>
+    <string name="widget_always_chip">💞 Hep yanımda</string>
+    <string name="widget_always_chip_friends">👯 Hep yanımda</string>
+    <string name="widget_always_unset">Son görüşme?</string>
+    <string name="widget_always_now">Şu an birlikte 💞</string>
+    <string name="widget_always_now_friends">Şu an birlikte 👯</string>
+    <string name="widget_always_hours">%1$s görüştünüz</string>
+
+    <string name="widget_from">Gönderen: %1$s</string>
+    <string name="widget_thinking">Aklımdasın 💭</string>
+    <string name="widget_day_one">🌱 1. gün</string>
+    <string name="widget_time_now">şimdi</string>
+    <string name="widget_time_minutes">%1$s dk önce</string>
+    <string name="widget_time_hours">%1$s sa önce</string>
+    <string name="widget_time_days">%1$s g önce</string>
+    <!-- The part of the two texts under it that stands out. -->
+    <string name="widget_always_hours_value">%1$d sa önce</string>
+
+    <plurals name="widget_days_to">
+        <item quantity="one">gün kaldı: %1$s</item>
+        <item quantity="other">gün kaldı: %1$s</item>
+    </plurals>
+    <plurals name="widget_always_days">
+        <item quantity="one">Görüşeli %1$s</item>
+        <item quantity="other">Görüşeli %1$s</item>
+    </plurals>
+    <plurals name="widget_always_days_value">
+        <item quantity="one">%1$d gün</item>
+        <item quantity="other">%1$d gün</item>
+    </plurals>
+    <plurals name="widget_days_unit">
+        <item quantity="one">gün</item>
+        <item quantity="other">gün</item>
+    </plurals>
+    <plurals name="widget_days_left">
+        <item quantity="one">gün kaldı</item>
+        <item quantity="other">gün kaldı</item>
+    </plurals>
+</resources>

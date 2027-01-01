@@ -65,15 +65,15 @@ class ChatBackdrop extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            Positioned(
-              left: -170,
+            PositionedDirectional(
+              start: -170,
               top: -120,
               width: 460,
               height: 460,
               child: glow(dark ? const Color(0x3D7A45F0) : const Color(0x38A98BFF)),
             ),
-            Positioned(
-              right: -190,
+            PositionedDirectional(
+              end: -190,
               bottom: -60,
               width: 480,
               height: 480,
@@ -304,14 +304,15 @@ class _FlowPainter extends CustomPainter {
 
 /// The corners of a bubble: round, and tight on the sender's side where it
 /// meets the next one of the same run.
-BorderRadius chatBubbleRadius({required bool mine, required bool first, required bool last}) {
+BorderRadius chatBubbleRadius(BuildContext context, {required bool mine, required bool first, required bool last}) {
   const round = Radius.circular(22);
   const tight = Radius.circular(7);
   final top = first ? round : tight;
   final bottom = last ? round : tight;
-  return mine
-      ? BorderRadius.only(topLeft: round, bottomLeft: round, topRight: top, bottomRight: bottom)
-      : BorderRadius.only(topRight: round, bottomRight: round, topLeft: top, bottomLeft: bottom);
+  final radius = mine
+      ? BorderRadiusDirectional.only(topStart: round, bottomStart: round, topEnd: top, bottomEnd: bottom)
+      : BorderRadiusDirectional.only(topEnd: round, bottomEnd: round, topStart: top, bottomStart: bottom);
+  return radius.resolve(Directionality.of(context));
 }
 
 final _emoji = RegExp(
@@ -382,7 +383,7 @@ class ChatTtlPill extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 9, 14, 9),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 9, 14, 9),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [

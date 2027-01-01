@@ -181,7 +181,7 @@ class _TypeTile extends StatelessWidget {
           borderRadius: radius,
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 14, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -241,15 +241,15 @@ class _SurpriseForYouCard extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 112),
             child: Stack(
               children: [
-                Positioned(
-                  right: 4,
+                PositionedDirectional(
+                  end: 4,
                   bottom: -10,
                   child: Image.asset('assets/together/streak_mascot.png', width: 82, height: 91)
                       .animate(onPlay: loopUnlessStill(context, reverse: true))
                       .moveY(begin: 0, end: -4, duration: 1600.ms, curve: Curves.easeInOut),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 96, 18),
+                  padding: const EdgeInsetsDirectional.fromSTEB(16, 18, 96, 18),
                   child: LayoutBuilder(
                     builder: (context, box) {
                       final gift = Container(
@@ -314,7 +314,7 @@ class _SoftRow extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.fromLTRB(14, 14, 16, 14),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 16, 14),
       decoration: BoxDecoration(
         color: context.cc.card,
         borderRadius: BorderRadius.circular(24),
@@ -585,8 +585,8 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
           children: [
             // Figma: the mascot sits in the bottom-right corner of the page.
             if (!keyboardOpen)
-              Positioned(
-                right: 22,
+              PositionedDirectional(
+                end: 22,
                 bottom: 0,
                 child: IgnorePointer(
                   child: Image.asset('assets/together/streak_mascot.png', width: 96, height: 106)
@@ -617,7 +617,7 @@ class _NewSurpriseScreenState extends ConsumerState<NewSurpriseScreen> {
       children: [
         for (var i = first; i < compliments.length; i += 2)
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: const EdgeInsetsDirectional.only(end: 8),
             child: ChoiceChip(
               label: Text(context.l10n.content(compliments[i])),
               selected: _text.text == context.l10n.content(compliments[i]),
@@ -823,7 +823,7 @@ class _NoteCardState extends State<_NoteCard> {
             ),
             const SizedBox(height: 6),
             Padding(
-              padding: const EdgeInsets.only(right: 6),
+              padding: const EdgeInsetsDirectional.only(end: 6),
               child: Text(
                 '${context.l10n.digits(widget.controller.text.characters.length)}/${context.l10n.digits(_max)}',
                 style: context.tt.labelSmall?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
@@ -877,7 +877,7 @@ class _WhenOption extends StatelessWidget {
             borderRadius: radius,
             onTap: onTap,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 12, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

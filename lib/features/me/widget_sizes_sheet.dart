@@ -204,7 +204,7 @@ class AddedMark extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = SoftTone.mint.ink(context);
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 10, 4),
       decoration: BoxDecoration(color: SoftTone.mint.fill(context), borderRadius: BorderRadius.circular(999)),
       child: Row(
         mainAxisSize: MainAxisSize.min,

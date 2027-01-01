@@ -111,7 +111,7 @@ fun WidgetMessage(
             RingBadge(emoji, palette, size = if (roomy) 48.dp else 36.dp, emojiSize = if (roomy) 20.sp else 15.sp)
         }
         Text(
-            text = text,
+            text = text.inItsDirection(),
             modifier = GlanceModifier.fillMaxWidth().padding(top = if (roomy) 8.dp else 4.dp),
             maxLines = 3,
             style = TextStyle(
@@ -140,7 +140,7 @@ fun Chip(
             .padding(horizontal = 11.dp, vertical = 5.dp),
     ) {
         Text(
-            text = text,
+            text = text.inItsDirection(),
             maxLines = 1,
             style = TextStyle(color = palette.onChip, fontSize = size.sp, fontWeight = FontWeight.Bold),
         )
@@ -230,7 +230,7 @@ fun SinceText(
     live: Boolean = false,
 ) {
     // The time is never broken over two lines.
-    val whole = since.text.replace(since.value, since.value.replace(' ', '\u00A0'))
+    val whole = since.text.replace(since.value, since.value.replace(' ', '\u00A0')).inItsDirection()
     if (live) {
         Text(
             text = whole,
@@ -241,7 +241,7 @@ fun SinceText(
         return
     }
     val context = LocalContext.current
-    val start = if (since.value.isEmpty()) -1 else since.text.indexOf(since.value)
+    val start = if (since.value.isEmpty()) -1 else whole.indexOf(since.value.replace(' ', '\u00A0'))
     val styled = SpannableString(whole)
     val base = if (start < 0) strong else soft
     if (start >= 0) {

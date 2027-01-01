@@ -150,8 +150,8 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                   ),
                   child: Stack(
                     children: [
-                      Positioned(
-                        right: 6,
+                      PositionedDirectional(
+                        end: 6,
                         top: q.revealed ? 8 : null,
                         bottom: q.revealed ? null : 6,
                         child: Image.asset('assets/together/streak_mascot.png', width: 76, height: 84),
@@ -177,7 +177,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                             ),
                             const SizedBox(height: 10),
                             Padding(
-                              padding: const EdgeInsets.only(right: 80),
+                              padding: const EdgeInsetsDirectional.only(end: 80),
                               child: Text(
                                 context.l10n.content(q.text),
                                 style: context.tt.headlineSmall?.copyWith(color: Brand.ink, fontSize: 22, height: 1.25),
@@ -186,7 +186,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                             if (journey.isNotEmpty) ...[
                               const SizedBox(height: 8),
                               Padding(
-                                padding: const EdgeInsets.only(right: 80),
+                                padding: const EdgeInsetsDirectional.only(end: 80),
                                 child: Text(
                                   journey,
                                   style: context.tt.labelMedium?.copyWith(
@@ -301,7 +301,7 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
                     ),
                     // Changeable until $name answers; then both are revealed as they are.
                     Align(
-                      alignment: Alignment.centerRight,
+                      alignment: AlignmentDirectional.centerEnd,
                       child: TextButton.icon(
                         onPressed: () => setState(() {
                           _editing = true;
@@ -401,7 +401,7 @@ class _AnswerBubble extends StatelessWidget {
     final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(18),
@@ -438,6 +438,7 @@ class _AnswerBubble extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   text,
+                  textDirection: writtenDirection(text),
                   style: context.tt.bodyLarge?.copyWith(color: ink, fontWeight: FontWeight.w700, height: 1.35),
                 ),
               ],
@@ -461,7 +462,7 @@ class _LockedAnswer extends StatelessWidget {
   Widget build(BuildContext context) {
     final bar = SoftTone.mint.icon.withValues(alpha: 0.18);
     Widget line(double widthFactor) => FractionallySizedBox(
-      alignment: Alignment.centerLeft,
+      alignment: AlignmentDirectional.centerStart,
       widthFactor: widthFactor,
       child: Container(
         height: 10,
@@ -804,7 +805,7 @@ class _PackRow extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 14, 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

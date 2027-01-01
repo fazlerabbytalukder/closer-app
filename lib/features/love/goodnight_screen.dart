@@ -246,10 +246,10 @@ class _EdgeStars extends StatelessWidget {
         builder: (_, box) => Stack(
           children: [
             for (var i = 0; i < 14; i++)
-              Positioned(
+              PositionedDirectional(
                 // The page keeps 20 clear at the sides.
-                left: i.isEven ? 1 + r.nextDouble() * 5 : null,
-                right: i.isOdd ? 1 + r.nextDouble() * 5 : null,
+                start: i.isEven ? 1 + r.nextDouble() * 5 : null,
+                end: i.isOdd ? 1 + r.nextDouble() * 5 : null,
                 top: (i + r.nextDouble()) / 14 * (box.maxHeight - 20),
                 child: _Star(index: i ~/ 2, random: r),
               ),
@@ -623,6 +623,7 @@ class _EntryCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               '“${e.message}”',
+              textDirection: writtenDirection(e.message),
               style: const TextStyle(
                 fontFamily: 'Nunito',
                 fontSize: 17,

@@ -49,7 +49,7 @@ class EventPopupNotice extends ConsumerWidget {
           borderRadius: BorderRadius.circular(22),
           onTap: () => unawaited(allowEventPopups(context)),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 12, 14),
             child: Row(
               children: [
                 const IconTile(icon: AppIcons.alarm, tone: SoftTone.yellow, size: 42),

@@ -279,9 +279,9 @@ class _HeroCard extends StatelessWidget {
           child: Stack(
             children: [
               for (final (i, d) in _decor.indexed)
-                Positioned(
-                  left: d.left ? d.x : null,
-                  right: d.left ? null : d.x,
+                PositionedDirectional(
+                  start: d.left ? d.x : null,
+                  end: d.left ? null : d.x,
                   top: d.y,
                   child:
                       IgnorePointer(
@@ -573,7 +573,7 @@ class _ShrineView extends ConsumerWidget {
         children: [
           for (final i in pinned)
             Padding(
-              padding: const EdgeInsets.only(right: 8),
+              padding: const EdgeInsetsDirectional.only(end: 8),
               child: GestureDetector(
                 onTap: () => context.push('/item/${i.id}'),
                 onLongPress: editable
@@ -1000,6 +1000,7 @@ class _MessageRow extends StatelessWidget {
                   Expanded(
                     child: Text(
                       '“$text”',
+                      textDirection: writtenDirection(text),
                       style: context.tt.bodyMedium?.copyWith(
                         fontSize: 15,
                         fontWeight: FontWeight.w700,

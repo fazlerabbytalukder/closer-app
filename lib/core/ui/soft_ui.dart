@@ -39,8 +39,8 @@ class HeroBackdrop extends StatelessWidget {
             child: Stack(
               children: [
                 Positioned.fill(child: DuosyPattern(color: Color(0x29FFFFFF))),
-                Positioned(
-                  right: -140,
+                PositionedDirectional(
+                  end: -140,
                   top: -20,
                   width: 440,
                   height: 440,
@@ -158,11 +158,11 @@ class SpeechBubble extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.95),
-        borderRadius: const BorderRadius.only(
-          topLeft: Radius.circular(14),
-          topRight: Radius.circular(14),
-          bottomLeft: Radius.circular(14),
-          bottomRight: Radius.circular(4),
+        borderRadius: const BorderRadiusDirectional.only(
+          topStart: Radius.circular(14),
+          topEnd: Radius.circular(14),
+          bottomStart: Radius.circular(14),
+          bottomEnd: Radius.circular(4),
         ),
         boxShadow: Shadows.soft,
       ),
@@ -202,7 +202,7 @@ class SegmentedProgress extends StatelessWidget {
                 duration: const Duration(milliseconds: 350),
                 height: height,
                 decoration: BoxDecoration(color: i < done ? fill : track, borderRadius: BorderRadius.circular(height)),
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 padding: const EdgeInsets.all(2),
                 child: i == done - 1
                     ? Container(
@@ -280,7 +280,7 @@ class RitualTile extends StatelessWidget {
           borderRadius: radius,
           onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 15, 12),
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 15, 12),
             child: Row(
               children: [
                 Container(
@@ -424,7 +424,7 @@ class SoftHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.m, Space.m),
+      padding: const EdgeInsetsDirectional.fromSTEB(Space.l, Space.m, Space.m, Space.m),
       child: Row(
         children: [
           Expanded(
@@ -545,7 +545,7 @@ class HeaderIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 8),
+      padding: const EdgeInsetsDirectional.only(start: 8),
       child: Tooltip(
         message: tooltip,
         child: Material(
@@ -588,11 +588,11 @@ class PeekingMascots extends StatelessWidget {
 /// One line of text that gets smaller when there isn't room for it (big
 /// phone text, a long name) before it's ever cut.
 class FitText extends StatelessWidget {
-  const FitText(this.text, {super.key, this.style, this.alignment = Alignment.centerLeft});
+  const FitText(this.text, {super.key, this.style, this.alignment = AlignmentDirectional.centerStart});
 
   final String text;
   final TextStyle? style;
-  final Alignment alignment;
+  final AlignmentGeometry alignment;
 
   /// Longer than this (at the normal text size), the end is cut: it would
   /// get too small to read.
@@ -674,7 +674,7 @@ class PlainPageHeader extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(20, top + 12, 20, 8),
         child: Container(
           height: 56,
-          padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 12, 8),
           decoration: BoxDecoration(
             color: context.cc.card,
             borderRadius: BorderRadius.circular(999),
@@ -862,7 +862,7 @@ InputDecoration softFieldDecoration(
         (max == null
             ? null
             : Padding(
-                padding: const EdgeInsets.only(right: 14),
+                padding: const EdgeInsetsDirectional.only(end: 14),
                 child: Text(
                   '${context.l10n.digits(length)}/${context.l10n.digits(max)}',
                   style: context.tt.labelSmall?.copyWith(color: context.cc.muted),
@@ -1214,7 +1214,7 @@ class SoftOptionTile extends StatelessWidget {
       selected: selected,
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(9, 8, 14, 8),
+        padding: const EdgeInsetsDirectional.fromSTEB(9, 8, 14, 8),
         child: Row(
           children: [
             Container(
@@ -1420,7 +1420,7 @@ class SoftSwitch extends StatelessWidget {
               child: AnimatedAlign(
                 duration: const Duration(milliseconds: 180),
                 curve: Curves.easeOutCubic,
-                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
                 child: Container(
                   width: _knob - 2,
                   height: _knob - 2,
@@ -1487,7 +1487,7 @@ class SoftFab extends StatelessWidget {
           child: SizedBox(
             height: 54,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 22, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 22, 0),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [

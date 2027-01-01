@@ -180,18 +180,18 @@ class PhotoField extends StatelessWidget {
               child: Image.file(File(p), fit: BoxFit.cover),
             ),
           ),
-          Positioned(
+          PositionedDirectional(
             top: 10,
-            right: 10,
+            end: 10,
             child: CircleIconButton(
               icon: AppIcons.close,
               tooltip: context.l10n.sendRemovePhoto,
               onTap: () => onChanged(null),
             ),
           ),
-          Positioned(
+          PositionedDirectional(
             bottom: 10,
-            right: 10,
+            end: 10,
             child: CircleIconButton(icon: AppIcons.edit, tooltip: context.l10n.photoChange, onTap: _pick),
           ),
         ],
@@ -258,6 +258,7 @@ class CapsuleBody extends ConsumerWidget {
             if (c.text.isNotEmpty)
               Text(
                 c.text,
+                textDirection: writtenDirection(c.text),
                 textAlign: center ? TextAlign.center : TextAlign.start,
                 style: textStyle ?? context.tt.bodyLarge?.copyWith(height: 1.5),
               ),

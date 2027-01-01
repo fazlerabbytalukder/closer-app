@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_photo_label">รูปของอีกคน</string>
+    <string name="widget_photo_description">รูป โน้ต หรือภาพวาดล่าสุดของคนของคุณ บนหน้าจอหลักเลย</string>
+    <string name="widget_countdown_label">นับถอยหลัง</string>
+    <string name="widget_countdown_description">อีกกี่วันจะถึงเดตครั้งหน้าของคุณ</string>
+    <string name="widget_plant_label">ต้นไม้สตรีค</string>
+    <string name="widget_plant_description">ต้นไม้และสตรีคประจำวันของคุณสองคน ช่วยกันให้โตนะ!</string>
+    <string name="widget_always_label">อยู่กับฉันเสมอ</string>
+    <string name="widget_always_description">ความทรงจำของวัน ข้อความหวาน ๆ และนานแค่ไหนแล้วตั้งแต่เจอกันล่าสุด</string>
+
+    <string name="widget_not_paired">เปิด Duosy เพื่อเชื่อมต่อ</string>
+    <string name="widget_waiting_first">รอรูปแรกจาก %1$s 💌</string>
+    <string name="widget_waiting_first_friends">รอรูปแรกจาก %1$s 📸</string>
+    <string name="widget_partner_fallback">คนของคุณ</string>
+    <string name="widget_countdown_empty">เพิ่มวันที่ใน Duosy</string>
+    <string name="widget_countdown_chip">💕 เดตครั้งหน้า</string>
+    <string name="widget_countdown_chip_friends">🎉 ถัดไป</string>
+    <string name="widget_countdown_today">วันนี้! 🎉</string>
+    <string name="widget_streak">🔥 สตรีค %1$s วัน</string>
+    <string name="widget_streak_start">เริ่มสตรีควันนี้ 🌱</string>
+    <string name="widget_plant_chip">🌱 ต้นรักของเรา</string>
+    <string name="widget_plant_chip_friends">🌱 ต้นไม้สตรีคของเรา</string>
+    <string name="widget_plant_wilted">ต้องการความรักหน่อย 💧</string>
+    <string name="widget_photo_cd">รูปล่าสุดจาก %1$s</string>
+    <string name="widget_plant_cd">ต้นไม้ของคุณสองคน</string>
+    <string name="widget_always_cd">ความทรงจำกับ %1$s</string>
+    <string name="widget_always_chip">💞 อยู่กับฉันเสมอ</string>
+    <string name="widget_always_chip_friends">👯 อยู่กับฉันเสมอ</string>
+    <string name="widget_always_unset">เจอกันล่าสุดเมื่อไร</string>
+    <string name="widget_always_now">ตอนนี้อยู่ด้วยกัน 💞</string>
+    <string name="widget_always_now_friends">ตอนนี้อยู่ด้วยกัน 👯</string>
+    <string name="widget_always_hours">เจอกันเมื่อ %1$s</string>
+
+    <string name="widget_from">จาก %1$s</string>
+    <string name="widget_thinking">คิดถึงเธออยู่ 💭</string>
+    <string name="widget_day_one">🌱 วันที่ 1</string>
+    <string name="widget_time_now">เมื่อสักครู่</string>
+    <string name="widget_time_minutes">%1$s นาทีก่อน</string>
+    <string name="widget_time_hours">%1$s ชม.ก่อน</string>
+    <string name="widget_time_days">%1$s วันก่อน</string>
+    <!-- The part of the two texts under it that stands out. -->
+    <string name="widget_always_hours_value">%1$d ชม.ก่อน</string>
+
+    <plurals name="widget_days_to">
+        <item quantity="one">วันจะถึง %1$s</item>
+        <item quantity="other">วันจะถึง %1$s</item>
+    </plurals>
+    <plurals name="widget_always_days">
+        <item quantity="one">%1$s ตั้งแต่เจอกัน</item>
+        <item quantity="other">%1$s ตั้งแต่เจอกัน</item>
+    </plurals>
+    <plurals name="widget_always_days_value">
+        <item quantity="one">%1$d วัน</item>
+        <item quantity="other">%1$d วัน</item>
+    </plurals>
+    <plurals name="widget_days_unit">
+        <item quantity="one">วัน</item>
+        <item quantity="other">วัน</item>
+    </plurals>
+    <plurals name="widget_days_left">
+        <item quantity="one">วันที่เหลือ</item>
+        <item quantity="other">วันที่เหลือ</item>
+    </plurals>
+</resources>

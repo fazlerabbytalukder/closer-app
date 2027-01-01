@@ -131,8 +131,9 @@ final _english = {for (final l in _others) l: _englishFor(l)};
 
 final _others = AppLanguage.values.where((l) => l != AppLanguage.en);
 
-/// The fonts here have no Bangla, so running over says nothing in it.
-bool _hasFont(AppLanguage l) => l != AppLanguage.bn;
+/// The fonts here have no Bangla, Hindi, Japanese, Korean, Thai or Arabic, so
+/// running over says nothing in them.
+bool _hasFont(AppLanguage l) => !const {'bn', 'hi', 'ja', 'ko', 'th', 'ar'}.contains(l.name);
 
 /// The couple's own words, though the app has the same ones to offer.
 const _theirs = {
@@ -449,6 +450,8 @@ void main() {
       timezone: 'Asia/Dhaka',
     );
 
+    AppTheme.useHeadingFontFor(language ?? 'en');
+    addTearDown(() => AppTheme.useHeadingFontFor('en'));
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,

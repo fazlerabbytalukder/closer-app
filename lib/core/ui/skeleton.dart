@@ -150,7 +150,7 @@ class ChatSkeleton extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Align(
-                alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                alignment: mine ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
                 child: FractionallySizedBox(
                   widthFactor: w,
                   child: SkeletonBox(height: h, radius: 22),
@@ -206,7 +206,10 @@ class SkeletonGrid extends StatelessWidget {
         physics: const NeverScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(Space.m, Space.l, Space.m, Space.l),
         children: [
-          const Align(alignment: Alignment.centerLeft, child: SkeletonBox(width: 120, height: 26, radius: 999)),
+          const Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SkeletonBox(width: 120, height: 26, radius: 999),
+          ),
           const SizedBox(height: Space.m),
           GridView.count(
             crossAxisCount: columns,
