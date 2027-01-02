@@ -1,0 +1,67 @@
+{
+  "repository": "https://android.googlesource.com/platform/external/noto-fonts",
+  "revision": "1763da7de494446263d6e6b7b9e9328eac8ecdd8",
+  "android_tag": "android-15.0.0_r1",
+  "files": [
+    {
+      "source": "notosansbengali/NotoSansBengali-VF.ttf",
+      "file": "NotoSansBengali-VF.ttf",
+      "sha256": "78ad923ecd8d10005d23632aad2299c001c049b5de9aeb04d739f5d689af7412"
+    },
+    {
+      "source": "notosansbengali/NOTICE",
+      "file": "notosansbengali-NOTICE.txt",
+      "sha256": "754f0e221aa7d5a915489f3bf1f20fe53ddc35ab2834a4d91656d78f9622de70"
+    },
+    {
+      "source": "notosansdevanagari/NotoSansDevanagari-VF.ttf",
+      "file": "NotoSansDevanagari-VF.ttf",
+      "sha256": "4d3dc977b444667bc8c5af0193d963f95ca86629a117f02e02bfb86495a928fe"
+    },
+    {
+      "source": "notosansdevanagari/NOTICE",
+      "file": "notosansdevanagari-NOTICE.txt",
+      "sha256": "a216f6f8d85c7228093e0ee5e258d9d377e6671f68acb4db1930b29583d0f331"
+    },
+    {
+      "source": "notosansthai/NotoSansThai-Regular.ttf",
+      "file": "NotoSansThai-Regular.ttf",
+      "sha256": "0dc4e81ac4fe236db1a1d8a9cdb28971b9c136de08f2e6328e365e11c76410de"
+    },
+    {
+      "source": "notosansthai/NotoSansThai-Bold.ttf",
+      "file": "NotoSansThai-Bold.ttf",
+      "sha256": "cb0c042aa09133898650ac487ce4866956b105bf1474ee82648832c500ff3c35"
+    },
+    {
+      "source": "notosansthai/NOTICE",
+      "file": "notosansthai-NOTICE.txt",
+      "sha256": "2e98fd23a52d253db8612cd5942c8f2ff4111b21d2367050fdca91d8ccc374a0"
+    },
+    {
+      "source": "notonaskharabic/NotoNaskhArabic-Regular.ttf",
+      "file": "NotoNaskhArabic-Regular.ttf",
+      "sha256": "4a23dc5dea7f846fb274f7ebb256d25063bc432e2cb810fc9eeb964a3d7ae217"
+    },
+    {
+      "source": "notonaskharabic/NotoNaskhArabic-Bold.ttf",
+      "file": "NotoNaskhArabic-Bold.ttf",
+      "sha256": "929b986ed48ea5f6579afc211f9d6058d6db2304611bc109a4b22fff39b98d76"
+    },
+    {
+      "source": "notonaskharabic/NOTICE",
+      "file": "notonaskharabic-NOTICE.txt",
+      "sha256": "07fc70bfeb985cc1a87a8587d0a0c80bab11c86c9dc3fd95b6f0cb332f983e96"
+    },
+    {
+      "source": "notosanscjk/NotoSansCJK-Regular.ttc",
+      "file": "NotoSansCJK-Regular.ttc",
+      "sha256": "39fb47c543da50618ab99e8b9e5529e54566bdbef41719308165975f627d5c93"
+    },
+    {
+      "source": "notosanscjk/NOTICE",
+      "file": "notosanscjk-NOTICE.txt",
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2"
+    }
+  ]
+}

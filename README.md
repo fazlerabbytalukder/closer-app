@@ -165,10 +165,29 @@ flutter test
 flutter analyze
 tool/test_rules.sh       # Firestore security rules, on the emulator (Java 25+)
 tool/test_functions.sh   # Cloud Functions, on the emulators (Java 25+)
+bash tool/check_layout_languages.sh  # Full 15-language UI audit, no emulator
 ```
 
-All of them run on GitHub Actions on every push and pull request
+All of them run on GitHub Actions on every push to `main` and every pull request
 (`.github/workflows/tests.yml`).
+
+The **UI layout (15 languages)** CI job runs every supported language with
+Android fallback fonts, including Bangla, Hindi, Thai, Arabic, Japanese and
+Korean. It checks the expanded screen matrix in light mode at 411 px and dark
+mode at 320 px with 1.5× text, plus navigation, the language picker and streak
+summaries. Text overflow, clipped app labels and squeezed text fail the job.
+The existing English 360 px check also runs.
+
+The audit downloads pinned AOSP Noto fonts and their license notices, verifies
+SHA-256 checksums and caches them in `build/layout-fonts`. Python 3 and internet
+access are needed for the first run; subsequent runs reuse verified files.
+Versions and checksums are in `tool/layout_fonts.json`. To update fonts, update
+the pinned revision and checksums together and rerun the complete audit.
+Fonts are test fixtures and are not bundled into the app.
+
+Each CI run uploads the `ui-layout-audit` artifact with JSON test results and
+screenshots, retained for 14 days even when layout tests fail. Locally these
+files are written to `build/layout-audit`.
 
 ## Is the live project up to date?
 

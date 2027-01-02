@@ -62,8 +62,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _name = 'Christopher';
 
-// Supply fonts copied from /system/fonts on an Android emulator to include
-// every script in the strict layout checks. The normal suite needs no device.
+// tool/check_layout_languages.sh supplies pinned Android fallback fonts for
+// every script. Both the CI audit and the normal suite run without a device.
 const _scriptFontDirectory = String.fromEnvironment('CLOSER_LAYOUT_FONT_DIR');
 const _screenshotsDirectory = String.fromEnvironment('CLOSER_LAYOUT_SCREENSHOTS');
 const _captureKey = ValueKey('layout-capture');
@@ -171,6 +171,18 @@ Future<void> _capture(WidgetTester tester, String name) async {
     await file.writeAsBytes(data!.buffer.asUint8List());
     snapshot.dispose();
   });
+}
+
+Future<void> _checkLayout(WidgetTester tester, AppLanguage language, String screenshot, {bool capture = false}) async {
+  final error = tester.takeException();
+  final squeezed = _squeezed(tester);
+  final clipped = _scriptFontDirectory.isEmpty ? <String>[] : _clippedAppLabels(tester, language);
+  if (capture || error != null || squeezed.isNotEmpty || clipped.isNotEmpty) {
+    await _capture(tester, screenshot);
+  }
+  expect(error, isNull, reason: screenshot);
+  expect(squeezed, isEmpty, reason: screenshot);
+  expect(clipped, isEmpty, reason: screenshot);
 }
 
 /// Words in a box lower than they are, so their feet are cut off. (An emoji or
@@ -721,9 +733,7 @@ void main() {
               text: 1.5,
               language: language.name,
             );
-            expect(tester.takeException(), isNull);
-            expect(_squeezed(tester), isEmpty);
-            expect(_clippedAppLabels(tester, language), isEmpty);
+            await _checkLayout(tester, language, '${language.name}_nav_$selected');
             await close(tester);
           }
           await open(tester, const MeScreen(), width: 320, height: 640, text: 1.5, language: language.name);
@@ -738,9 +748,7 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(seconds: 1));
           expect(find.byType(BottomSheet), findsOneWidget);
-          expect(tester.takeException(), isNull);
-          expect(_squeezed(tester), isEmpty);
-          expect(_clippedAppLabels(tester, language), isEmpty);
+          await _checkLayout(tester, language, '${language.name}_language_picker', capture: true);
           final list = tester
               .stateList<ScrollableState>(
                 find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)),
@@ -750,8 +758,7 @@ void main() {
           while (list.position.pixels < list.position.maxScrollExtent) {
             list.position.jumpTo((list.position.pixels + 250).clamp(0, list.position.maxScrollExtent));
             await tester.pump();
-            expect(tester.takeException(), isNull);
-            expect(_squeezed(tester), isEmpty);
+            await _checkLayout(tester, language, '${language.name}_language_picker_${list.position.pixels.round()}');
           }
           await close(tester);
         });
@@ -804,13 +811,13 @@ void main() {
             brightness: brightness,
             language: language.name,
           );
-          final error = tester.takeException();
-          if (error != null || const {'home', 'me', 'settings', 'together', 'calendar', 'widgets'}.contains(name)) {
-            await _capture(tester, '${language.name}_${width.round()}_${text}_$name');
-          }
-          expect(error, isNull);
-          expect(_squeezed(tester), isEmpty);
-          if (_scriptFontDirectory.isNotEmpty) expect(_clippedAppLabels(tester, language), isEmpty);
+          final screenshot = '${language.name}_${width.round()}_${text}_$name';
+          await _checkLayout(
+            tester,
+            language,
+            screenshot,
+            capture: const {'home', 'me', 'settings', 'together', 'calendar', 'widgets'}.contains(name),
+          );
           // On to the end: lists build what comes into view.
           final list = tester
               .stateList<ScrollableState>(find.byType(Scrollable))
@@ -820,11 +827,7 @@ void main() {
           while (list != null && list.position.pixels < list.position.maxScrollExtent) {
             list.position.jumpTo((list.position.pixels + height / 2).clamp(0, list.position.maxScrollExtent));
             await tester.pump(const Duration(milliseconds: 500));
-            expect(tester.takeException(), isNull, reason: 'at ${list.position.pixels}');
-            expect(_squeezed(tester), isEmpty, reason: 'at ${list.position.pixels}');
-            if (_scriptFontDirectory.isNotEmpty) {
-              expect(_clippedAppLabels(tester, language), isEmpty, reason: 'at ${list.position.pixels}');
-            }
+            await _checkLayout(tester, language, '${screenshot}_${list.position.pixels.round()}');
           }
           await close(tester);
         });

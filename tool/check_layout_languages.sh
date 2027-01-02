@@ -1,27 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Use the emulator's own fallback fonts for scripts absent from bundled fonts.
-# Example: bash tool/check_layout_languages.sh emulator-5554
-device="${1:?Usage: bash tool/check_layout_languages.sh <adb-device-id>}"
-if command -v adb >/dev/null 2>&1; then
-  adb_bin=adb
-else
-  task_sdk="$(sed -n 's/^sdk.dir=//p' android/local.properties)"
-  adb_bin="$task_sdk/platform-tools/adb"
-fi
-font_dir="$(mktemp -d "${TMPDIR:-/tmp}/duosy-layout-fonts.XXXXXX")"
-trap 'rm -rf "$font_dir"' EXIT
+# Runs the complete 15-language audit without a device or Android SDK.
+# Optional argument: directory in which to cache the pinned font fixtures.
+repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo_dir"
+font_dir="${1:-build/layout-fonts}"
+python3 tool/fetch_layout_fonts.py "$font_dir"
+font_dir="$(cd "$font_dir" && pwd)"
+mkdir -p build/layout-audit
 
-for name in \
-  NotoSansBengali-VF.ttf NotoSansDevanagari-VF.ttf \
-  NotoSansThai-Regular.ttf NotoSansThai-Bold.ttf \
-  NotoNaskhArabic-Regular.ttf NotoNaskhArabic-Bold.ttf \
-  NotoSansCJK-Regular.ttc; do
-  "$adb_bin" -s "$device" pull "/system/fonts/$name" "$font_dir/"
-done
-
-flutter test test/filled_pages_test.dart \
+flutter test --no-pub test/filled_pages_test.dart \
   "--dart-define=CLOSER_LAYOUT_FONT_DIR=$font_dir" \
   --dart-define=CLOSER_LAYOUT_SCREENSHOTS=build/layout-audit \
+  --file-reporter json:build/layout-audit/results.jsonl \
   --name 'nothing runs over|localized controls fit|localized streak summaries'
