@@ -7222,4 +7222,15 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get widgetHelpPixelBattery =>
       'Setelan → Aplikasi → Duosy → Penggunaan baterai aplikasi → Tidak dibatasi';
+
+  @override
+  String get startupTitle => 'Ayo coba lagi';
+
+  @override
+  String get startupErrorBody =>
+      'Duosy belum berhasil dibuka. Silakan coba lagi.';
+
+  @override
+  String get startupTimeoutBody =>
+      'Duosy membutuhkan waktu lebih lama untuk dibuka. Silakan coba lagi.';
 }

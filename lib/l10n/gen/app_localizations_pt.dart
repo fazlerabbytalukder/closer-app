@@ -7221,4 +7221,15 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get widgetHelpPixelBattery =>
       'Configurações → Apps → Duosy → Uso da bateria pelo app → Sem restrições';
+
+  @override
+  String get startupTitle => 'Vamos tentar de novo';
+
+  @override
+  String get startupErrorBody =>
+      'Não foi possível iniciar o Duosy. Tente novamente.';
+
+  @override
+  String get startupTimeoutBody =>
+      'O Duosy está demorando mais que o esperado para iniciar. Tente novamente.';
 }

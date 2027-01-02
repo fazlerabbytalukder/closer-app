@@ -7165,4 +7165,14 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get widgetHelpPixelBattery =>
       'การตั้งค่า → แอป → Duosy → การใช้แบตเตอรี่ของแอป → ไม่จำกัด';
+
+  @override
+  String get startupTitle => 'ลองอีกครั้งกันนะ';
+
+  @override
+  String get startupErrorBody => 'ไม่สามารถเริ่ม Duosy ได้ โปรดลองอีกครั้ง';
+
+  @override
+  String get startupTimeoutBody =>
+      'Duosy ใช้เวลาเริ่มต้นนานกว่าปกติ โปรดลองอีกครั้ง';
 }

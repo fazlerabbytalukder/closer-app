@@ -1722,5 +1722,8 @@
   "widgetHelpOppoAutostart": "Cài đặt → Ứng dụng → Duosy → Tự khởi chạy: Bật",
   "widgetHelpVivoBattery": "Cài đặt → Pin → Tiêu thụ điện năng nền → Duosy: Cho phép",
   "widgetHelpVivoAutostart": "i Manager → Quản lý ứng dụng → Tự khởi động → Duosy: Bật",
-  "widgetHelpPixelBattery": "Cài đặt → Ứng dụng → Duosy → Mức sử dụng pin của ứng dụng → Không hạn chế"
+  "widgetHelpPixelBattery": "Cài đặt → Ứng dụng → Duosy → Mức sử dụng pin của ứng dụng → Không hạn chế",
+  "startupTitle": "Cùng thử lại nhé",
+  "startupErrorBody": "Duosy không thể khởi động xong. Vui lòng thử lại.",
+  "startupTimeoutBody": "Duosy đang khởi động lâu hơn dự kiến. Vui lòng thử lại."
 }

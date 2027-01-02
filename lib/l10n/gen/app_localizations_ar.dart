@@ -7335,4 +7335,14 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get widgetHelpPixelBattery =>
       'الإعدادات → التطبيقات → Duosy → استخدام بطارية التطبيق → غير مقيّد';
+
+  @override
+  String get startupTitle => 'لنحاول مرة أخرى';
+
+  @override
+  String get startupErrorBody => 'تعذّر بدء Duosy. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get startupTimeoutBody =>
+      'يستغرق بدء Duosy وقتًا أطول من المتوقع. يُرجى المحاولة مرة أخرى.';
 }

@@ -10463,6 +10463,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Settings → Apps → Duosy → App battery usage → Unrestricted'**
   String get widgetHelpPixelBattery;
+
+  /// Title of the recoverable app initialization error screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Let’s try that again'**
+  String get startupTitle;
+
+  /// Startup failed; no internal exception details are shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Duosy couldn’t finish starting. Please try again.'**
+  String get startupErrorBody;
+
+  /// Startup deadline elapsed; the user can retry without restarting services.
+  ///
+  /// In en, this message translates to:
+  /// **'Duosy is taking longer than expected to start. Please try again.'**
+  String get startupTimeoutBody;
 }
 
 class _AppLocalizationsDelegate

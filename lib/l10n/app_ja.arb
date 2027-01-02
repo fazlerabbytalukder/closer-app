@@ -1722,5 +1722,8 @@
   "widgetHelpOppoAutostart": "設定 → アプリ → Duosy → 自動起動：オン",
   "widgetHelpVivoBattery": "設定 → バッテリー → バックグラウンドの電力消費 → Duosy：許可",
   "widgetHelpVivoAutostart": "i Manager → アプリ管理 → 自動起動 → Duosy：オン",
-  "widgetHelpPixelBattery": "設定 → アプリ → Duosy → アプリのバッテリー使用量 → 制限なし"
+  "widgetHelpPixelBattery": "設定 → アプリ → Duosy → アプリのバッテリー使用量 → 制限なし",
+  "startupTitle": "もう一度試しましょう",
+  "startupErrorBody": "Duosyを起動できませんでした。もう一度お試しください。",
+  "startupTimeoutBody": "Duosyの起動に通常より時間がかかっています。もう一度お試しください。"
 }

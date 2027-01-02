@@ -2,8 +2,23 @@ import 'dart:async';
 
 import 'package:closer_app/core/data/firebase/firebase_setup.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
+
+/// A caught startup failure may happen before the normal error handlers exist.
+/// Reporting is best-effort and never delays the recovery screen.
+Future<void> reportStartupFailure(Object error, StackTrace stack) async {
+  if (kDebugMode || useFirebaseEmulator) return;
+  try {
+    if (Firebase.apps.isEmpty) return;
+    final crashlytics = FirebaseCrashlytics.instance;
+    await crashlytics.setCrashlyticsCollectionEnabled(true);
+    await crashlytics.recordError(error, stack, reason: 'App startup');
+  } on Object {
+    // Firebase itself may be the service that failed to initialize.
+  }
+}
 
 /// Sends crashes to Firebase Crashlytics. Call once after Firebase is set up.
 ///

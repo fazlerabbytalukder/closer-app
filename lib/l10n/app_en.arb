@@ -5708,5 +5708,11 @@
   "widgetHelpVivoBattery": "Settings → Battery → Background power consumption → Duosy: Allow",
   "widgetHelpVivoAutostart": "i Manager → App manager → Autostart → Duosy: On",
   "widgetHelpPixelBattery": "Settings → Apps → Duosy → App battery usage → Unrestricted",
-  "@adRewardCountdown": {"placeholders": {"seconds": {"type": "String"}}}
+  "@adRewardCountdown": {"placeholders": {"seconds": {"type": "String"}}},
+  "startupTitle": "Let’s try that again",
+  "startupErrorBody": "Duosy couldn’t finish starting. Please try again.",
+  "startupTimeoutBody": "Duosy is taking longer than expected to start. Please try again.",
+  "@startupTitle": {"description": "Title of the recoverable app initialization error screen."},
+  "@startupErrorBody": {"description": "Startup failed; no internal exception details are shown."},
+  "@startupTimeoutBody": {"description": "Startup deadline elapsed; the user can retry without restarting services."}
 }

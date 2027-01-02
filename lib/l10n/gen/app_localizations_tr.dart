@@ -7197,4 +7197,14 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get widgetHelpPixelBattery =>
       'Ayarlar → Uygulamalar → Duosy → Uygulama pil kullanımı → Kısıtlanmamış';
+
+  @override
+  String get startupTitle => 'Bir daha deneyelim';
+
+  @override
+  String get startupErrorBody => 'Duosy başlatılamadı. Lütfen tekrar dene.';
+
+  @override
+  String get startupTimeoutBody =>
+      'Duosy’nin başlaması beklenenden uzun sürüyor. Lütfen tekrar dene.';
 }

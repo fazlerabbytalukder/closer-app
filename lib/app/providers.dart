@@ -721,8 +721,8 @@ final introSeenProvider = NotifierProvider<IntroSeen, bool>(IntroSeen.new);
 class SplashGate extends Notifier<bool> {
   static const minDuration = Duration(milliseconds: 2200);
 
-  /// Set by `main()` before startup work, so time spent initialising (with
-  /// the splash already on screen) counts towards [minDuration].
+  /// Set by the startup shell's first frame, so time spent initialising
+  /// with the splash on screen counts towards [minDuration].
   static DateTime started = DateTime.now();
 
   @override

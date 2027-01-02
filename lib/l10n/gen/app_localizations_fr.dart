@@ -7242,4 +7242,14 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get widgetHelpPixelBattery =>
       'Paramètres → Applications → Duosy → Utilisation de la batterie → Sans restriction';
+
+  @override
+  String get startupTitle => 'Réessayons';
+
+  @override
+  String get startupErrorBody => 'Duosy n’a pas pu démarrer. Réessaie.';
+
+  @override
+  String get startupTimeoutBody =>
+      'Duosy met plus de temps que prévu à démarrer. Réessaie.';
 }

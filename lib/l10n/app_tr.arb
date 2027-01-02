@@ -1722,5 +1722,8 @@
   "widgetHelpOppoAutostart": "Ayarlar → Uygulamalar → Duosy → Otomatik başlatma: Açık",
   "widgetHelpVivoBattery": "Ayarlar → Pil → Arka plan güç tüketimi → Duosy: İzin ver",
   "widgetHelpVivoAutostart": "i Manager → Uygulama yöneticisi → Otomatik başlatma → Duosy: Açık",
-  "widgetHelpPixelBattery": "Ayarlar → Uygulamalar → Duosy → Uygulama pil kullanımı → Kısıtlanmamış"
+  "widgetHelpPixelBattery": "Ayarlar → Uygulamalar → Duosy → Uygulama pil kullanımı → Kısıtlanmamış",
+  "startupTitle": "Bir daha deneyelim",
+  "startupErrorBody": "Duosy başlatılamadı. Lütfen tekrar dene.",
+  "startupTimeoutBody": "Duosy’nin başlaması beklenenden uzun sürüyor. Lütfen tekrar dene."
 }

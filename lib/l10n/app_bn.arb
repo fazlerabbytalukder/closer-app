@@ -1722,5 +1722,8 @@
   "widgetHelpOppoAutostart": "সেটিংস → অ্যাপস → Duosy → স্বয়ংক্রিয় চালু: চালু",
   "widgetHelpVivoBattery": "সেটিংস → ব্যাটারি → ব্যাকগ্রাউন্ডে ব্যাটারি ব্যবহার → Duosy: অনুমতি দিন",
   "widgetHelpVivoAutostart": "i Manager → অ্যাপ ম্যানেজার → অটোস্টার্ট → Duosy: চালু",
-  "widgetHelpPixelBattery": "সেটিংস → অ্যাপস → Duosy → অ্যাপের ব্যাটারি ব্যবহার → সীমাহীন"
+  "widgetHelpPixelBattery": "সেটিংস → অ্যাপস → Duosy → অ্যাপের ব্যাটারি ব্যবহার → সীমাহীন",
+  "startupTitle": "আবার চেষ্টা করা যাক",
+  "startupErrorBody": "Duosy চালু করা যায়নি। আবার চেষ্টা করুন।",
+  "startupTimeoutBody": "Duosy চালু হতে স্বাভাবিকের চেয়ে বেশি সময় লাগছে। আবার চেষ্টা করুন।"
 }

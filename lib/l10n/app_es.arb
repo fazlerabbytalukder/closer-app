@@ -1722,5 +1722,8 @@
   "widgetHelpOppoAutostart": "Ajustes → Aplicaciones → Duosy → Inicio automático: Activado",
   "widgetHelpVivoBattery": "Ajustes → Batería → Consumo en segundo plano → Duosy: Permitir",
   "widgetHelpVivoAutostart": "i Manager → Administrador de aplicaciones → Inicio automático → Duosy: Activado",
-  "widgetHelpPixelBattery": "Ajustes → Aplicaciones → Duosy → Uso de batería de la aplicación → Sin restricciones"
+  "widgetHelpPixelBattery": "Ajustes → Aplicaciones → Duosy → Uso de batería de la aplicación → Sin restricciones",
+  "startupTitle": "Vamos a intentarlo de nuevo",
+  "startupErrorBody": "Duosy no pudo terminar de iniciarse. Inténtalo de nuevo.",
+  "startupTimeoutBody": "Duosy está tardando más de lo esperado en iniciarse. Inténtalo de nuevo."
 }

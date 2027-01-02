@@ -7104,4 +7104,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get widgetHelpPixelBattery => '설정 → 앱 → Duosy → 앱 배터리 사용량 → 제한 없음';
+
+  @override
+  String get startupTitle => '다시 시도해 볼까요?';
+
+  @override
+  String get startupErrorBody => 'Duosy를 시작하지 못했어요. 다시 시도해 주세요.';
+
+  @override
+  String get startupTimeoutBody => 'Duosy를 시작하는 데 평소보다 오래 걸리고 있어요. 다시 시도해 주세요.';
 }

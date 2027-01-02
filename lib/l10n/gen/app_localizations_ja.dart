@@ -7097,4 +7097,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get widgetHelpPixelBattery => '設定 → アプリ → Duosy → アプリのバッテリー使用量 → 制限なし';
+
+  @override
+  String get startupTitle => 'もう一度試しましょう';
+
+  @override
+  String get startupErrorBody => 'Duosyを起動できませんでした。もう一度お試しください。';
+
+  @override
+  String get startupTimeoutBody => 'Duosyの起動に通常より時間がかかっています。もう一度お試しください。';
 }

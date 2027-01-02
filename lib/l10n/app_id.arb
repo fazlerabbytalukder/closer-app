@@ -1722,5 +1722,8 @@
   "widgetHelpOppoAutostart": "Setelan → Aplikasi → Duosy → Mulai otomatis: Aktif",
   "widgetHelpVivoBattery": "Setelan → Baterai → Konsumsi daya latar belakang → Duosy: Izinkan",
   "widgetHelpVivoAutostart": "i Manager → Pengelola aplikasi → Mulai otomatis → Duosy: Aktif",
-  "widgetHelpPixelBattery": "Setelan → Aplikasi → Duosy → Penggunaan baterai aplikasi → Tidak dibatasi"
+  "widgetHelpPixelBattery": "Setelan → Aplikasi → Duosy → Penggunaan baterai aplikasi → Tidak dibatasi",
+  "startupTitle": "Ayo coba lagi",
+  "startupErrorBody": "Duosy belum berhasil dibuka. Silakan coba lagi.",
+  "startupTimeoutBody": "Duosy membutuhkan waktu lebih lama untuk dibuka. Silakan coba lagi."
 }

@@ -7187,4 +7187,15 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get widgetHelpPixelBattery =>
       'Cài đặt → Ứng dụng → Duosy → Mức sử dụng pin của ứng dụng → Không hạn chế';
+
+  @override
+  String get startupTitle => 'Cùng thử lại nhé';
+
+  @override
+  String get startupErrorBody =>
+      'Duosy không thể khởi động xong. Vui lòng thử lại.';
+
+  @override
+  String get startupTimeoutBody =>
+      'Duosy đang khởi động lâu hơn dự kiến. Vui lòng thử lại.';
 }

@@ -7245,4 +7245,15 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get widgetHelpPixelBattery =>
       'Einstellungen → Apps → Duosy → Akkunutzung der App → Nicht eingeschränkt';
+
+  @override
+  String get startupTitle => 'Versuchen wir es noch einmal';
+
+  @override
+  String get startupErrorBody =>
+      'Duosy konnte nicht vollständig starten. Bitte versuche es erneut.';
+
+  @override
+  String get startupTimeoutBody =>
+      'Duosy braucht länger als erwartet zum Starten. Bitte versuche es erneut.';
 }

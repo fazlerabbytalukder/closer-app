@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:closer_app/app/nav_dock.dart';
 import 'package:closer_app/app/providers.dart';
+import 'package:closer_app/app/startup_app.dart';
 import 'package:closer_app/app/update_gate.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/l10n/content_bn.dart';
@@ -674,6 +675,8 @@ void main() {
 
   final layoutPages = [
     ...pages,
+    ('startup_error', StartupErrorScreen(timedOut: false, onRetry: () {})),
+    ('startup_timeout', StartupErrorScreen(timedOut: true, onRetry: () {})),
     ('settings', const SettingsScreen()),
     ('privacy', const PrivacyScreen()),
     ('help', const HelpScreen()),
