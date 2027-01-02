@@ -10691,6 +10691,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open Duosy to see your notification.'**
   String get ntPrivatePreview;
+
+  /// No description provided for @libraryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chat'**
+  String get libraryTitle;
+
+  /// No description provided for @libraryRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get libraryRefresh;
+
+  /// No description provided for @librarySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search messages and captions'**
+  String get librarySearch;
+
+  /// No description provided for @libraryAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get libraryAll;
+
+  /// No description provided for @libraryStarred.
+  ///
+  /// In en, this message translates to:
+  /// **'Starred'**
+  String get libraryStarred;
+
+  /// No description provided for @libraryText.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get libraryText;
+
+  /// No description provided for @libraryPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get libraryPhotos;
+
+  /// No description provided for @libraryVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get libraryVoice;
+
+  /// No description provided for @libraryPrivateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Stars sync privately to your account. They do not keep disappearing messages.'**
+  String get libraryPrivateHint;
+
+  /// No description provided for @libraryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search runs on this device. Load older messages to search further back.'**
+  String get libraryHint;
+
+  /// No description provided for @libraryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load messages. Please refresh.'**
+  String get libraryError;
+
+  /// No description provided for @libraryStarEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No available starred messages.'**
+  String get libraryStarEmpty;
+
+  /// No description provided for @libraryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching messages in loaded history.'**
+  String get libraryEmpty;
+
+  /// No description provided for @libraryOffline.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing cached history. Connect and refresh for current results.'**
+  String get libraryOffline;
+
+  /// No description provided for @libraryStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get libraryStop;
+
+  /// No description provided for @libraryOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'Search older messages'**
+  String get libraryOlder;
+
+  /// No description provided for @librarySearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching older messages…'**
+  String get librarySearching;
+
+  /// No description provided for @libraryUnstar.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove star'**
+  String get libraryUnstar;
+
+  /// No description provided for @libraryStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Star privately'**
+  String get libraryStar;
+
+  /// No description provided for @libraryStarFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update star. Please try again.'**
+  String get libraryStarFailed;
+
+  /// No description provided for @libraryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This message or chat is no longer available.'**
+  String get libraryUnavailable;
 }
 
 class _AppLocalizationsDelegate

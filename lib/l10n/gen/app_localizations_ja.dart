@@ -7215,4 +7215,67 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'Duosyを開いて通知を確認してください。';
+
+  @override
+  String get libraryTitle => 'チャットを検索';
+
+  @override
+  String get libraryRefresh => '更新';
+
+  @override
+  String get librarySearch => 'メッセージと説明文を検索';
+
+  @override
+  String get libraryAll => 'すべて';
+
+  @override
+  String get libraryStarred => 'スター付き';
+
+  @override
+  String get libraryText => 'テキスト';
+
+  @override
+  String get libraryPhotos => '写真';
+
+  @override
+  String get libraryVoice => '音声';
+
+  @override
+  String get libraryPrivateHint => 'スターは自分のアカウントに非公開で同期されます。消えるメッセージは保存されません。';
+
+  @override
+  String get libraryHint => '検索はこの端末で行います。さらに遡るには古いメッセージを読み込んでください。';
+
+  @override
+  String get libraryError => 'メッセージを読み込めませんでした。更新してください。';
+
+  @override
+  String get libraryStarEmpty => '表示できるスター付きメッセージはありません。';
+
+  @override
+  String get libraryEmpty => '読み込んだ履歴に一致するメッセージはありません。';
+
+  @override
+  String get libraryOffline => 'キャッシュした履歴を表示しています。接続して更新してください。';
+
+  @override
+  String get libraryStop => '停止';
+
+  @override
+  String get libraryOlder => '古いメッセージを検索';
+
+  @override
+  String get librarySearching => '古いメッセージを検索中…';
+
+  @override
+  String get libraryUnstar => 'スターを外す';
+
+  @override
+  String get libraryStar => '非公開のスターを付ける';
+
+  @override
+  String get libraryStarFailed => 'スターを更新できませんでした。もう一度お試しください。';
+
+  @override
+  String get libraryUnavailable => 'このメッセージまたはチャットは利用できません。';
 }

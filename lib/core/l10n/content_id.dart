@@ -484,4 +484,6 @@ const contentId = <String, String>{
   "It's not your turn": 'Ini bukan giliranmu',
   'Unknown event': 'Peristiwa tidak dikenal',
   'Unknown setting': 'Setelan tidak dikenal',
+  'You are no longer in this chat.': 'Pesan atau obrolan ini tidak tersedia lagi.',
+  'This message is no longer available.': 'Pesan atau obrolan ini tidak tersedia lagi.',
 };

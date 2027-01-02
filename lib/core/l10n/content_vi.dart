@@ -484,4 +484,6 @@ const contentVi = <String, String>{
   "It's not your turn": 'Chưa đến lượt bạn',
   'Unknown event': 'Sự kiện không xác định',
   'Unknown setting': 'Cài đặt không xác định',
+  'You are no longer in this chat.': 'Tin nhắn hoặc cuộc trò chuyện này không còn khả dụng.',
+  'This message is no longer available.': 'Tin nhắn hoặc cuộc trò chuyện này không còn khả dụng.',
 };

@@ -479,4 +479,6 @@ const contentJa = <String, String>{
   "It's not your turn": 'あなたの番ではありません',
   'Unknown event': '不明なイベントです',
   'Unknown setting': '不明な設定です',
+  'You are no longer in this chat.': 'このメッセージまたはチャットは利用できません。',
+  'This message is no longer available.': 'このメッセージまたはチャットは利用できません。',
 };

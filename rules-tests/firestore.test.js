@@ -12,6 +12,13 @@ import {
   deleteField,
   doc,
   getDoc,
+  getDocs,
+  query,
+  orderBy,
+  documentId,
+  limit,
+  startAt,
+  startAfter,
   increment,
   serverTimestamp,
   setDoc,
@@ -523,5 +530,62 @@ describe("shrines", () => {
     await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/shrines/alice`), shrine({coverPath: "pairs/p2/media/carol/c1.jpg"})));
     await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/shrines/alice`), shrine({photos: [mine, "exports/eve/all.zip"]})));
     await assertFails(setDoc(doc(alice(), `pairs/${PAIR}/shrines/alice`), shrine({photos: [mine, mine, mine, mine, mine, mine, mine, mine, "x"]})));
+  });
+});
+
+describe("private chat stars", () => {
+  const path = `users/alice/chatStars/${PAIR}/messages/m1`;
+  test("only the owner reads and writes their pointers", async () => {
+    await assertSucceeds(setDoc(doc(alice(), path), {starredAt: serverTimestamp()}));
+    await assertSucceeds(getDoc(doc(alice(), path)));
+    await assertSucceeds(getDocs(collection(alice(), `users/alice/chatStars/${PAIR}/messages`)));
+    await assertFails(getDocs(collection(bob(), `users/alice/chatStars/${PAIR}/messages`)));
+    for (const db of [bob(), eve(), nobody()]) {
+      await assertFails(getDoc(doc(db, path)));
+      await assertFails(setDoc(doc(db, path), {starredAt: serverTimestamp()}));
+      await assertFails(deleteDoc(doc(db, path)));
+    }
+    await assertSucceeds(updateDoc(doc(alice(), path), {starredAt: serverTimestamp()}));
+    await assertSucceeds(deleteDoc(doc(alice(), path)));
+  });
+  test("a star cannot copy content or change its timestamp arbitrarily", async () => {
+    for (const extra of [{text: 'secret'}, {mediaPath: 'secret.jpg'}, {ttl: 'never'}]) {
+      await assertFails(setDoc(doc(alice(), path), {starredAt: serverTimestamp(), ...extra}));
+    }
+    await assertFails(setDoc(doc(alice(), path), {}));
+    await assertFails(setDoc(doc(alice(), path), {starredAt: Timestamp.fromMillis(1)}));
+    await assertFails(setDoc(doc(alice(), `users/alice/chatStars/${PAIR}/messages/missing`), {starredAt: serverTimestamp()}));
+  });
+  for (const extra of [{type: 'snap'}, {type: 'event'}, {deletedAt: new Date()}, {uploading: true}, {hiddenFor: ['alice']}]) {
+    test(`rejects unavailable source ${JSON.stringify(extra)}`, async () => {
+      await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), `pairs/${PAIR}/messages/m1`), extra));
+      await assertFails(setDoc(doc(alice(), path), {starredAt: serverTimestamp()}));
+    });
+  }
+  test("an ended pair cannot read or add stars, but its owner can remove them", async () => {
+    await assertSucceeds(setDoc(doc(alice(), path), {starredAt: serverTimestamp()}));
+    await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), `pairs/${PAIR}`), {status: 'ended'}));
+    await assertFails(getDoc(doc(alice(), path)));
+    await assertFails(setDoc(doc(alice(), path), {starredAt: serverTimestamp()}));
+    await assertSucceeds(deleteDoc(doc(alice(), path)));
+  });
+});
+
+
+describe("chat history cursors", () => {
+  test("same-second nanoseconds and ID ties paginate without skipping messages", async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await deleteDoc(doc(db, `pairs/${PAIR}/messages/m1`));
+      for (const [id, nanos] of [['z', 125000], ['b', 124000], ['a', 124000], ['old', 123000]]) {
+        await setDoc(doc(db, `pairs/${PAIR}/messages/${id}`), {...textMessage('alice'), createdAt: new Timestamp(10, nanos)});
+      }
+    });
+    const base = query(collection(alice(), `pairs/${PAIR}/messages`), orderBy('createdAt', 'desc'), orderBy(documentId(), 'desc'));
+    const first = await assertSucceeds(getDocs(query(base, startAt(new Timestamp(10, 125000), 'z'), limit(2))));
+    const last = first.docs.at(-1);
+    const second = await assertSucceeds(getDocs(query(base, startAfter(last.data().createdAt, last.id), limit(2))));
+    const ids = [...first.docs, ...second.docs].map(d => d.id).join(',');
+    if (ids !== 'z,b,a,old') throw new Error(`Incorrect pagination: ${ids}`);
   });
 });

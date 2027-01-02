@@ -483,4 +483,6 @@ const contentTh = <String, String>{
   "It's not your turn": 'ยังไม่ถึงตาคุณ',
   'Unknown event': 'ไม่รู้จักกิจกรรมนี้',
   'Unknown setting': 'ไม่รู้จักการตั้งค่านี้',
+  'You are no longer in this chat.': 'ข้อความหรือแชตนี้ไม่พร้อมใช้งานแล้ว',
+  'This message is no longer available.': 'ข้อความหรือแชตนี้ไม่พร้อมใช้งานแล้ว',
 };

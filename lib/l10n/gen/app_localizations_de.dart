@@ -7375,4 +7375,73 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get ntPrivatePreview =>
       'Öffne Duosy, um deine Benachrichtigung zu sehen.';
+
+  @override
+  String get libraryTitle => 'Chat durchsuchen';
+
+  @override
+  String get libraryRefresh => 'Aktualisieren';
+
+  @override
+  String get librarySearch => 'Nachrichten und Bildtexte suchen';
+
+  @override
+  String get libraryAll => 'Alle';
+
+  @override
+  String get libraryStarred => 'Mit Stern';
+
+  @override
+  String get libraryText => 'Text';
+
+  @override
+  String get libraryPhotos => 'Fotos';
+
+  @override
+  String get libraryVoice => 'Sprache';
+
+  @override
+  String get libraryPrivateHint =>
+      'Sterne werden privat mit deinem Konto synchronisiert. Selbstlöschende Nachrichten bleiben dadurch nicht erhalten.';
+
+  @override
+  String get libraryHint =>
+      'Die Suche läuft auf diesem Gerät. Lade ältere Nachrichten, um weiter zurückzusuchen.';
+
+  @override
+  String get libraryError =>
+      'Nachrichten konnten nicht geladen werden. Bitte aktualisieren.';
+
+  @override
+  String get libraryStarEmpty => 'Keine verfügbaren Nachrichten mit Stern.';
+
+  @override
+  String get libraryEmpty => 'Keine Treffer im geladenen Verlauf.';
+
+  @override
+  String get libraryOffline =>
+      'Zwischengespeicherter Verlauf. Für aktuelle Ergebnisse verbinden und aktualisieren.';
+
+  @override
+  String get libraryStop => 'Stopp';
+
+  @override
+  String get libraryOlder => 'Ältere Nachrichten suchen';
+
+  @override
+  String get librarySearching => 'Ältere Nachrichten werden durchsucht…';
+
+  @override
+  String get libraryUnstar => 'Stern entfernen';
+
+  @override
+  String get libraryStar => 'Privaten Stern setzen';
+
+  @override
+  String get libraryStarFailed =>
+      'Stern konnte nicht aktualisiert werden. Versuche es erneut.';
+
+  @override
+  String get libraryUnavailable =>
+      'Diese Nachricht oder dieser Chat ist nicht mehr verfügbar.';
 }

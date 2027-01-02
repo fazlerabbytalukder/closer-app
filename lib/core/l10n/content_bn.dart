@@ -483,4 +483,6 @@ const contentBn = <String, String>{
   "It's not your turn": 'এখন আপনার পালা নয়',
   'Unknown event': 'এই ইভেন্ট চেনা যাচ্ছে না',
   'Unknown setting': 'এই সেটিং চেনা যাচ্ছে না',
+  'You are no longer in this chat.': 'এই মেসেজ বা চ্যাট আর উপলভ্য নেই।',
+  'This message is no longer available.': 'এই মেসেজ বা চ্যাট আর উপলভ্য নেই।',
 };

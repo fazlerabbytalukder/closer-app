@@ -484,4 +484,6 @@ const contentHi = <String, String>{
   "It's not your turn": 'अभी आपकी बारी नहीं है',
   'Unknown event': 'यह इवेंट पहचाना नहीं गया',
   'Unknown setting': 'यह सेटिंग पहचानी नहीं गई',
+  'You are no longer in this chat.': 'यह मैसेज या चैट अब उपलब्ध नहीं है।',
+  'This message is no longer available.': 'यह मैसेज या चैट अब उपलब्ध नहीं है।',
 };

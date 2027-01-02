@@ -485,4 +485,6 @@ const contentPt = <String, String>{
   "It's not your turn": 'Não é a sua vez',
   'Unknown event': 'Evento desconhecido',
   'Unknown setting': 'Configuração desconhecida',
+  'You are no longer in this chat.': 'Esta mensagem ou conversa já não está disponível.',
+  'This message is no longer available.': 'Esta mensagem ou conversa já não está disponível.',
 };

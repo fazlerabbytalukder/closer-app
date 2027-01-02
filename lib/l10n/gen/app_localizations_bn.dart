@@ -7261,4 +7261,70 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'নোটিফিকেশন দেখতে Duosy খুলুন।';
+
+  @override
+  String get libraryTitle => 'চ্যাটে খুঁজুন';
+
+  @override
+  String get libraryRefresh => 'রিফ্রেশ';
+
+  @override
+  String get librarySearch => 'মেসেজ ও ছবির ক্যাপশন খুঁজুন';
+
+  @override
+  String get libraryAll => 'সব';
+
+  @override
+  String get libraryStarred => 'তারকাচিহ্নিত';
+
+  @override
+  String get libraryText => 'লেখা';
+
+  @override
+  String get libraryPhotos => 'ছবি';
+
+  @override
+  String get libraryVoice => 'ভয়েস';
+
+  @override
+  String get libraryPrivateHint =>
+      'তারকাচিহ্ন শুধু আপনার অ্যাকাউন্টে সিঙ্ক হয়। এতে অদৃশ্য হওয়া মেসেজ থেকে যায় না।';
+
+  @override
+  String get libraryHint =>
+      'এই ডিভাইসেই খোঁজা হয়। আরও আগে খুঁজতে পুরোনো মেসেজ লোড করুন।';
+
+  @override
+  String get libraryError => 'মেসেজ লোড হয়নি। আবার রিফ্রেশ করুন।';
+
+  @override
+  String get libraryStarEmpty => 'দেখার মতো তারকাচিহ্নিত মেসেজ নেই।';
+
+  @override
+  String get libraryEmpty => 'লোড হওয়া মেসেজে কোনো মিল নেই।';
+
+  @override
+  String get libraryOffline =>
+      'ক্যাশে থাকা মেসেজ দেখানো হচ্ছে। সংযোগ দিয়ে রিফ্রেশ করুন।';
+
+  @override
+  String get libraryStop => 'থামান';
+
+  @override
+  String get libraryOlder => 'পুরোনো মেসেজ খুঁজুন';
+
+  @override
+  String get librarySearching => 'পুরোনো মেসেজ খোঁজা হচ্ছে…';
+
+  @override
+  String get libraryUnstar => 'তারকাচিহ্ন সরান';
+
+  @override
+  String get libraryStar => 'ব্যক্তিগত তারকাচিহ্ন দিন';
+
+  @override
+  String get libraryStarFailed => 'তারকাচিহ্ন বদলানো যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get libraryUnavailable => 'এই মেসেজ বা চ্যাট আর উপলভ্য নেই।';
 }

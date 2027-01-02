@@ -7222,4 +7222,68 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'Duosy를 열어 알림을 확인하세요.';
+
+  @override
+  String get libraryTitle => '채팅 검색';
+
+  @override
+  String get libraryRefresh => '새로고침';
+
+  @override
+  String get librarySearch => '메시지와 설명 검색';
+
+  @override
+  String get libraryAll => '전체';
+
+  @override
+  String get libraryStarred => '별표';
+
+  @override
+  String get libraryText => '텍스트';
+
+  @override
+  String get libraryPhotos => '사진';
+
+  @override
+  String get libraryVoice => '음성';
+
+  @override
+  String get libraryPrivateHint =>
+      '별표는 내 계정에 비공개로 동기화됩니다. 사라지는 메시지를 보관하지는 않습니다.';
+
+  @override
+  String get libraryHint => '이 기기에서 검색합니다. 더 이전 내용을 찾으려면 이전 메시지를 불러오세요.';
+
+  @override
+  String get libraryError => '메시지를 불러오지 못했습니다. 새로고침해 주세요.';
+
+  @override
+  String get libraryStarEmpty => '사용 가능한 별표 메시지가 없습니다.';
+
+  @override
+  String get libraryEmpty => '불러온 기록에 일치하는 메시지가 없습니다.';
+
+  @override
+  String get libraryOffline => '캐시된 기록입니다. 최신 결과를 보려면 연결 후 새로고침하세요.';
+
+  @override
+  String get libraryStop => '중지';
+
+  @override
+  String get libraryOlder => '이전 메시지 검색';
+
+  @override
+  String get librarySearching => '이전 메시지 검색 중…';
+
+  @override
+  String get libraryUnstar => '별표 해제';
+
+  @override
+  String get libraryStar => '비공개 별표 추가';
+
+  @override
+  String get libraryStarFailed => '별표를 변경하지 못했습니다. 다시 시도해 주세요.';
+
+  @override
+  String get libraryUnavailable => '이 메시지 또는 채팅은 더 이상 사용할 수 없습니다.';
 }

@@ -26,6 +26,8 @@ import 'package:closer_app/core/ui/voice.dart';
 import 'package:closer_app/features/call/call_alerts_help.dart';
 import 'package:closer_app/features/call/call_screen.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
+import 'package:closer_app/features/chat/chat_library.dart';
+import 'package:closer_app/features/chat/chat_library_screen.dart';
 import 'package:closer_app/features/chat/chat_message_menu.dart';
 import 'package:closer_app/features/chat/chat_outbox.dart';
 import 'package:closer_app/features/chat/chat_photos.dart';
@@ -810,6 +812,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (m.isDeleted) return unawaited(_deleteSelected([m], me));
     final current = me == null ? null : m.reactions[me];
     final canDownload = m.type == MessageType.photo && m.mediaPath != null;
+    final pairId = ref.read(pairIdProvider);
+    final stars = pairId == null
+        ? const <String>{}
+        : ref.read(starredMessageIdsProvider(pairId)).value ?? const <String>{};
     final action = await showChatMessageMenu(
       context,
       message: at,
@@ -817,6 +823,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
       reaction: current,
       note: canDownload && m.senderId != me ? context.l10n.chatDownloadNote(_partnerName) : null,
       actions: [
+        if (me != null &&
+            pairId != null &&
+            libraryMessageVisible(
+              m,
+              viewer: me,
+              hidden: ref.read(chatStateProvider).value?[me]?.hidden ?? const {},
+              now: DateTime.now(),
+            ))
+          ChatMenuAction(
+            id: 'star',
+            icon: stars.contains(m.id) ? AppIcons.starFilled : AppIcons.star,
+            label: stars.contains(m.id) ? context.l10n.libraryUnstar : context.l10n.libraryStar,
+            tone: SoftTone.yellow,
+          ),
         ChatMenuAction(id: 'reply', icon: AppIcons.reply, label: context.l10n.chatReply, tone: SoftTone.violet),
         if (m.type == MessageType.text)
           ChatMenuAction(id: 'copy', icon: AppIcons.copy, label: context.l10n.chatCopy, tone: SoftTone.blue),
@@ -837,6 +857,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     if (action.startsWith('react:')) {
       final e = action.substring(6);
       await runAction(context, () => backend.reactToMessage(m.id, current == e ? null : e));
+    } else if (action == 'star' && pairId != null) {
+      await changeChatStar(context, ref, pairId, m.id, !stars.contains(m.id));
     } else if (action == 'reply') {
       _reply(m);
     } else if (action == 'copy') {
@@ -952,6 +974,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final partnerMood = Mood.current(partner?.mood, now);
     final pair = ref.watch(pairProvider).value;
+    if (pair != null) ref.watch(starredMessageIdsProvider(pair.id));
     final ttl = _ttl = pair?.chatTtl ?? ChatTtl.fallback;
     // Timed messages vanish on time, before the hourly cleanup deletes them.
     final loaded = ref.watch(messagesProvider);
@@ -1415,6 +1438,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> with WidgetsBindingObse
                   _RoundIconButton(icon: AppIcons.callFilled, tooltip: context.l10n.chatAudioCall, onTap: _call),
                   const SizedBox(width: 6),
                 ],
+                _RoundIconButton(
+                  icon: AppIcons.search,
+                  tooltip: context.l10n.libraryTitle,
+                  onTap: () => openChatLibrary(context),
+                ),
+                const SizedBox(width: 6),
                 _TtlChip(ttl: ttl, onTap: _pickTtl, iconOnly: tight),
                 if (widget.inBubble) ...[
                   const SizedBox(width: 6),

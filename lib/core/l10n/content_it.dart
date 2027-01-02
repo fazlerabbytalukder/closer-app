@@ -26,7 +26,8 @@ const contentIt = <String, String>{
   'Something went wrong. Please try again.': 'Qualcosa è andato storto. Riprova.',
   'Cancelled': 'Annullato',
   'Add a Google account to this phone to sign in.': 'Aggiungi un account Google a questo telefono per accedere.',
-  'No connection. It’ll send by itself when you’re back online 📶': 'Nessuna connessione. Partirà da solo quando torni online 📶',
+  'No connection. It’ll send by itself when you’re back online 📶':
+      'Nessuna connessione. Partirà da solo quando torni online 📶',
   'A rose': 'Una rosa',
   'A bouquet': 'Un mazzo di fiori',
   'A teddy bear': 'Un orsacchiotto',
@@ -103,7 +104,8 @@ const contentIt = <String, String>{
   'Travel': 'Viaggio',
   'Experience': 'Esperienza',
   'Other': 'Altro',
-  'Only the person who set this can change it. Ask them to change it.': 'Può cambiarlo solo chi l’ha impostato. Chiedi di cambiarlo.',
+  'Only the person who set this can change it. Ask them to change it.':
+      'Può cambiarlo solo chi l’ha impostato. Chiedi di cambiarlo.',
   'Write your reason first': 'Scrivi prima il motivo',
   'You’ve written all 100 reasons 🎉': 'Hai scritto tutti i 100 motivi 🎉',
   'Write your letter first': 'Scrivi prima la lettera',
@@ -241,7 +243,8 @@ const contentIt = <String, String>{
   'Couldn’t make the account. Please try again.': 'Non è stato possibile creare l’account. Riprova.',
   'Couldn’t send the email. Please try again.': 'Non è stato possibile inviare l’email. Riprova.',
   'Too many tries. Please wait a moment and try again.': 'Troppi tentativi. Aspetta un momento e riprova.',
-  'That email already has an account. Sign in, or continue with Google.': 'Questa email ha già un account. Accedi, oppure continua con Google.',
+  'That email already has an account. Sign in, or continue with Google.':
+      'Questa email ha già un account. Accedi, oppure continua con Google.',
   'Choose a stronger password.': 'Scegli una password più sicura.',
   'That email or password isn’t right.': 'Email o password non corretta.',
   'That label doesn’t match your relationship type': 'Questo nome non va d’accordo con il tipo di relazione',
@@ -271,9 +274,11 @@ const contentIt = <String, String>{
   'That was cancelled. Please try again.': 'È stato annullato. Riprova.',
   'Calls are not available in this version.': 'Le chiamate non sono disponibili in questa versione.',
   'Turn on Location, then try again.': 'Attiva la posizione, poi riprova.',
-  'Allow Location for Duosy in Settings to send where you are.': 'Consenti la posizione per Duosy nelle Impostazioni per mandare dove sei.',
+  'Allow Location for Duosy in Settings to send where you are.':
+      'Consenti la posizione per Duosy nelle Impostazioni per mandare dove sei.',
   'Location permission is needed to send where you are.': 'Serve l’autorizzazione alla posizione per mandare dove sei.',
-  'Couldn’t find your location. Try again outside or near a window.': 'Non troviamo la tua posizione. Riprova all’aperto o vicino a una finestra.',
+  'Couldn’t find your location. Try again outside or near a window.':
+      'Non troviamo la tua posizione. Riprova all’aperto o vicino a una finestra.',
   'Together since this day': 'Insieme da questo giorno',
   'Friends since this day': 'Amici da questo giorno',
   'We connected on Duosy': 'Ci siamo collegati su Duosy',
@@ -428,7 +433,8 @@ const contentIt = <String, String>{
   'Got it': 'Ho capito',
   'Open Duosy': 'Apri Duosy',
   'Event pop-ups': 'Popup degli eventi',
-  "When an event begins, if Duosy can't open over other apps": 'Quando inizia un evento, se Duosy non può aprirsi sopra le altre app',
+  "When an event begins, if Duosy can't open over other apps":
+      'Quando inizia un evento, se Duosy non può aprirsi sopra le altre app',
   'Calendar alarms': 'Sveglie del calendario',
   'Reminders you set to ring as an alarm': 'Promemoria che suonano come una sveglia',
   'Calendar alarms, full screen': 'Sveglie del calendario, a schermo intero',
@@ -478,4 +484,6 @@ const contentIt = <String, String>{
   "It's not your turn": 'Non è il tuo turno',
   'Unknown event': 'Evento sconosciuto',
   'Unknown setting': 'Impostazione sconosciuta',
+  'You are no longer in this chat.': 'Questo messaggio o questa chat non è più disponibile.',
+  'This message is no longer available.': 'Questo messaggio o questa chat non è più disponibile.',
 };

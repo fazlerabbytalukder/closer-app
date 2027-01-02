@@ -7332,4 +7332,71 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'Open Duosy to see your notification.';
+
+  @override
+  String get libraryTitle => 'Search chat';
+
+  @override
+  String get libraryRefresh => 'Refresh';
+
+  @override
+  String get librarySearch => 'Search messages and captions';
+
+  @override
+  String get libraryAll => 'All';
+
+  @override
+  String get libraryStarred => 'Starred';
+
+  @override
+  String get libraryText => 'Text';
+
+  @override
+  String get libraryPhotos => 'Photos';
+
+  @override
+  String get libraryVoice => 'Voice';
+
+  @override
+  String get libraryPrivateHint =>
+      'Stars sync privately to your account. They do not keep disappearing messages.';
+
+  @override
+  String get libraryHint =>
+      'Search runs on this device. Load older messages to search further back.';
+
+  @override
+  String get libraryError => 'Could not load messages. Please refresh.';
+
+  @override
+  String get libraryStarEmpty => 'No available starred messages.';
+
+  @override
+  String get libraryEmpty => 'No matching messages in loaded history.';
+
+  @override
+  String get libraryOffline =>
+      'Showing cached history. Connect and refresh for current results.';
+
+  @override
+  String get libraryStop => 'Stop';
+
+  @override
+  String get libraryOlder => 'Search older messages';
+
+  @override
+  String get librarySearching => 'Searching older messages…';
+
+  @override
+  String get libraryUnstar => 'Remove star';
+
+  @override
+  String get libraryStar => 'Star privately';
+
+  @override
+  String get libraryStarFailed => 'Could not update star. Please try again.';
+
+  @override
+  String get libraryUnavailable =>
+      'This message or chat is no longer available.';
 }

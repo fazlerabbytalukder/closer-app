@@ -7460,4 +7460,70 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'افتح Duosy لرؤية إشعارك.';
+
+  @override
+  String get libraryTitle => 'البحث في الدردشة';
+
+  @override
+  String get libraryRefresh => 'تحديث';
+
+  @override
+  String get librarySearch => 'ابحث في الرسائل والتعليقات';
+
+  @override
+  String get libraryAll => 'الكل';
+
+  @override
+  String get libraryStarred => 'المميزة بنجمة';
+
+  @override
+  String get libraryText => 'نصوص';
+
+  @override
+  String get libraryPhotos => 'صور';
+
+  @override
+  String get libraryVoice => 'صوت';
+
+  @override
+  String get libraryPrivateHint =>
+      'تتزامن النجوم بشكل خاص مع حسابك. ولا تحتفظ بالرسائل ذاتية الاختفاء.';
+
+  @override
+  String get libraryHint =>
+      'يتم البحث على هذا الجهاز. حمّل الرسائل الأقدم للبحث فيها.';
+
+  @override
+  String get libraryError => 'تعذر تحميل الرسائل. يرجى التحديث.';
+
+  @override
+  String get libraryStarEmpty => 'لا توجد رسائل مميزة متاحة.';
+
+  @override
+  String get libraryEmpty => 'لا توجد نتائج في الرسائل المحمّلة.';
+
+  @override
+  String get libraryOffline =>
+      'يُعرض السجل المخزن مؤقتًا. اتصل وحدّث للنتائج الحالية.';
+
+  @override
+  String get libraryStop => 'إيقاف';
+
+  @override
+  String get libraryOlder => 'البحث في الرسائل الأقدم';
+
+  @override
+  String get librarySearching => 'جارٍ البحث في الرسائل الأقدم…';
+
+  @override
+  String get libraryUnstar => 'إزالة النجمة';
+
+  @override
+  String get libraryStar => 'تمييز بنجمة خاصة';
+
+  @override
+  String get libraryStarFailed => 'تعذر تحديث النجمة. حاول مجددًا.';
+
+  @override
+  String get libraryUnavailable => 'لم تعد هذه الرسالة أو الدردشة متاحة.';
 }

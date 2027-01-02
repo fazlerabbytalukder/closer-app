@@ -7325,4 +7325,70 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'Bildirimini görmek için Duosy’yi aç.';
+
+  @override
+  String get libraryTitle => 'Sohbette ara';
+
+  @override
+  String get libraryRefresh => 'Yenile';
+
+  @override
+  String get librarySearch => 'Mesaj ve açıklamalarda ara';
+
+  @override
+  String get libraryAll => 'Tümü';
+
+  @override
+  String get libraryStarred => 'Yıldızlı';
+
+  @override
+  String get libraryText => 'Metin';
+
+  @override
+  String get libraryPhotos => 'Fotoğraf';
+
+  @override
+  String get libraryVoice => 'Ses';
+
+  @override
+  String get libraryPrivateHint =>
+      'Yıldızlar hesabınla özel olarak eşitlenir. Kaybolan mesajları saklamaz.';
+
+  @override
+  String get libraryHint =>
+      'Arama bu cihazda yapılır. Daha geriye gitmek için eski mesajları yükle.';
+
+  @override
+  String get libraryError => 'Mesajlar yüklenemedi. Lütfen yenile.';
+
+  @override
+  String get libraryStarEmpty => 'Kullanılabilir yıldızlı mesaj yok.';
+
+  @override
+  String get libraryEmpty => 'Yüklenen geçmişte eşleşme yok.';
+
+  @override
+  String get libraryOffline =>
+      'Önbellekteki geçmiş gösteriliyor. Güncel sonuçlar için bağlanıp yenile.';
+
+  @override
+  String get libraryStop => 'Durdur';
+
+  @override
+  String get libraryOlder => 'Eski mesajlarda ara';
+
+  @override
+  String get librarySearching => 'Eski mesajlar aranıyor…';
+
+  @override
+  String get libraryUnstar => 'Yıldızı kaldır';
+
+  @override
+  String get libraryStar => 'Özel yıldız ekle';
+
+  @override
+  String get libraryStarFailed => 'Yıldız güncellenemedi. Tekrar dene.';
+
+  @override
+  String get libraryUnavailable => 'Bu mesaj veya sohbet artık kullanılamıyor.';
 }

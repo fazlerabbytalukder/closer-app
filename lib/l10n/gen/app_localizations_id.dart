@@ -7350,4 +7350,71 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'Buka Duosy untuk melihat notifikasimu.';
+
+  @override
+  String get libraryTitle => 'Cari obrolan';
+
+  @override
+  String get libraryRefresh => 'Muat ulang';
+
+  @override
+  String get librarySearch => 'Cari pesan dan keterangan';
+
+  @override
+  String get libraryAll => 'Semua';
+
+  @override
+  String get libraryStarred => 'Berbintang';
+
+  @override
+  String get libraryText => 'Teks';
+
+  @override
+  String get libraryPhotos => 'Foto';
+
+  @override
+  String get libraryVoice => 'Suara';
+
+  @override
+  String get libraryPrivateHint =>
+      'Bintang disinkronkan secara pribadi ke akunmu. Pesan yang menghilang tidak akan disimpan.';
+
+  @override
+  String get libraryHint =>
+      'Pencarian dilakukan di perangkat ini. Muat pesan lama untuk mencari lebih jauh.';
+
+  @override
+  String get libraryError => 'Tidak dapat memuat pesan. Silakan muat ulang.';
+
+  @override
+  String get libraryStarEmpty => 'Tidak ada pesan berbintang yang tersedia.';
+
+  @override
+  String get libraryEmpty => 'Tidak ada kecocokan dalam riwayat yang dimuat.';
+
+  @override
+  String get libraryOffline =>
+      'Menampilkan riwayat tersimpan. Hubungkan dan muat ulang untuk hasil terbaru.';
+
+  @override
+  String get libraryStop => 'Hentikan';
+
+  @override
+  String get libraryOlder => 'Cari pesan lama';
+
+  @override
+  String get librarySearching => 'Mencari pesan lama…';
+
+  @override
+  String get libraryUnstar => 'Hapus bintang';
+
+  @override
+  String get libraryStar => 'Beri bintang pribadi';
+
+  @override
+  String get libraryStarFailed => 'Tidak dapat memperbarui bintang. Coba lagi.';
+
+  @override
+  String get libraryUnavailable =>
+      'Pesan atau obrolan ini tidak tersedia lagi.';
 }

@@ -9,6 +9,7 @@ import 'package:closer_app/core/data/content.dart';
 import 'package:closer_app/core/data/local/partner_simulator.dart';
 import 'package:closer_app/core/data/local/text_repair.dart';
 import 'package:closer_app/core/data/question_order.dart';
+import 'package:closer_app/core/models/chat_library.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/models/streak_rules.dart';
 import 'package:closer_app/core/services/note_renderer.dart';
@@ -1417,6 +1418,79 @@ class LocalBackend implements CloserBackend {
           ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
     return list.length > limit ? list.sublist(list.length - limit) : list;
   });
+
+  List<ChatMessage> _libraryMessages(String pairId) => [
+    for (final entry in _sub('messages', pairId).entries)
+      ChatMessage.fromJson(entry.key, Map<String, dynamic>.from(entry.value as Map)),
+  ]..sort((a, b) => ChatHistoryCursor.local(b).compareTo(ChatHistoryCursor.local(a)));
+
+  @override
+  Future<ChatHistoryCursor?> chatHistoryAnchor(String pairId) async {
+    if (currentUid == null || myPairId != pairId) return null;
+    final messages = _libraryMessages(pairId);
+    return messages.isEmpty ? null : ChatHistoryCursor.local(messages.first);
+  }
+
+  @override
+  Stream<ChatHistoryPage> watchChatHistoryPage(
+    String pairId, {
+    required ChatHistoryCursor anchor,
+    ChatHistoryCursor? before,
+    int limit = 100,
+  }) => _watch(() {
+    if (currentUid == null || myPairId != pairId) return const ChatHistoryPage(messages: []);
+    final messages = _libraryMessages(pairId)
+        .where((message) {
+          final cursor = ChatHistoryCursor.local(message);
+          return before == null ? cursor.compareTo(anchor) <= 0 : cursor.compareTo(before) < 0;
+        })
+        .take(limit)
+        .toList();
+    return ChatHistoryPage(
+      messages: messages,
+      last: messages.isEmpty ? null : ChatHistoryCursor.local(messages.last),
+      hasMore: messages.length == limit,
+    );
+  });
+
+  @override
+  Stream<List<ChatMessage>> watchMessagesByIds(String pairId, Set<String> ids) => _watch(
+    () => currentUid == null || myPairId != pairId
+        ? []
+        : _libraryMessages(pairId).where((m) => ids.contains(m.id)).toList(),
+  );
+
+  Map<String, dynamic> _stars(String pairId) {
+    final owner = userDoc(_me)!;
+    final pairs = (owner['chatStars'] ??= <String, dynamic>{}) as Map<String, dynamic>;
+    return (pairs[pairId] ??= <String, dynamic>{}) as Map<String, dynamic>;
+  }
+
+  @override
+  Stream<Set<String>> watchStarredMessageIds(String pairId) =>
+      _watch(() => currentUid == null || myPairId != pairId ? <String>{} : _stars(pairId).keys.toSet());
+
+  @override
+  Future<void> setMessageStarred(String pairId, String messageId, {required bool starred}) async {
+    if (_pairId != pairId) throw const CloserException('You are no longer in this chat.');
+    if (!starred) {
+      _stars(pairId).remove(messageId);
+    } else {
+      final raw = _sub('messages', pairId)[messageId];
+      if (raw == null) throw const CloserException('This message is no longer available.');
+      final message = ChatMessage.fromJson(messageId, Map<String, dynamic>.from(raw as Map));
+      if (message.isDeleted ||
+          message.isExpired(DateTime.now()) ||
+          message.isSnap ||
+          message.isEvent ||
+          message.uploading ||
+          message.hiddenFor.contains(_me)) {
+        throw const CloserException('This message is no longer available.');
+      }
+      _stars(pairId)[messageId] = {'starredAt': DateTime.now().millisecondsSinceEpoch};
+    }
+    _commit();
+  }
 
   /// Offline demo: files are on the phone, nothing to wait for.
   @override

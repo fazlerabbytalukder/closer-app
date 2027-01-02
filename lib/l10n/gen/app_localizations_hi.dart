@@ -7336,4 +7336,70 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'नोटिफ़िकेशन देखने के लिए Duosy खोलें।';
+
+  @override
+  String get libraryTitle => 'चैट में खोजें';
+
+  @override
+  String get libraryRefresh => 'रीफ़्रेश करें';
+
+  @override
+  String get librarySearch => 'मैसेज और कैप्शन खोजें';
+
+  @override
+  String get libraryAll => 'सभी';
+
+  @override
+  String get libraryStarred => 'तारांकित';
+
+  @override
+  String get libraryText => 'टेक्स्ट';
+
+  @override
+  String get libraryPhotos => 'फ़ोटो';
+
+  @override
+  String get libraryVoice => 'आवाज़';
+
+  @override
+  String get libraryPrivateHint =>
+      'सितारे आपके खाते में निजी रूप से सिंक होते हैं। इससे गायब होने वाले मैसेज सुरक्षित नहीं रहते।';
+
+  @override
+  String get libraryHint =>
+      'खोज इसी डिवाइस पर होती है। और पीछे खोजने के लिए पुराने मैसेज लोड करें।';
+
+  @override
+  String get libraryError => 'मैसेज लोड नहीं हुए। रीफ़्रेश करें।';
+
+  @override
+  String get libraryStarEmpty => 'कोई उपलब्ध तारांकित मैसेज नहीं।';
+
+  @override
+  String get libraryEmpty => 'लोड किए इतिहास में कोई मेल नहीं।';
+
+  @override
+  String get libraryOffline =>
+      'कैश किया इतिहास दिख रहा है। नए नतीजों के लिए कनेक्ट करके रीफ़्रेश करें।';
+
+  @override
+  String get libraryStop => 'रोकें';
+
+  @override
+  String get libraryOlder => 'पुराने मैसेज खोजें';
+
+  @override
+  String get librarySearching => 'पुराने मैसेज खोजे जा रहे हैं…';
+
+  @override
+  String get libraryUnstar => 'सितारा हटाएँ';
+
+  @override
+  String get libraryStar => 'निजी सितारा लगाएँ';
+
+  @override
+  String get libraryStarFailed => 'सितारा अपडेट नहीं हुआ। फिर कोशिश करें।';
+
+  @override
+  String get libraryUnavailable => 'यह मैसेज या चैट अब उपलब्ध नहीं है।';
 }

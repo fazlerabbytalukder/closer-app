@@ -7370,4 +7370,72 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'Ouvrez Duosy pour voir votre notification.';
+
+  @override
+  String get libraryTitle => 'Rechercher dans la discussion';
+
+  @override
+  String get libraryRefresh => 'Actualiser';
+
+  @override
+  String get librarySearch => 'Rechercher messages et légendes';
+
+  @override
+  String get libraryAll => 'Tout';
+
+  @override
+  String get libraryStarred => 'Favoris';
+
+  @override
+  String get libraryText => 'Texte';
+
+  @override
+  String get libraryPhotos => 'Photos';
+
+  @override
+  String get libraryVoice => 'Voix';
+
+  @override
+  String get libraryPrivateHint =>
+      'Les étoiles sont synchronisées en privé avec votre compte. Elles ne conservent pas les messages éphémères.';
+
+  @override
+  String get libraryHint =>
+      'La recherche se fait sur cet appareil. Chargez les anciens messages pour remonter plus loin.';
+
+  @override
+  String get libraryError => 'Impossible de charger les messages. Actualisez.';
+
+  @override
+  String get libraryStarEmpty => 'Aucun message favori disponible.';
+
+  @override
+  String get libraryEmpty => 'Aucun résultat dans les messages chargés.';
+
+  @override
+  String get libraryOffline =>
+      'Historique en cache affiché. Connectez-vous et actualisez pour des résultats à jour.';
+
+  @override
+  String get libraryStop => 'Arrêter';
+
+  @override
+  String get libraryOlder => 'Chercher les anciens messages';
+
+  @override
+  String get librarySearching => 'Recherche des anciens messages…';
+
+  @override
+  String get libraryUnstar => 'Retirer des favoris';
+
+  @override
+  String get libraryStar => 'Ajouter aux favoris privés';
+
+  @override
+  String get libraryStarFailed =>
+      'Impossible de modifier le favori. Réessayez.';
+
+  @override
+  String get libraryUnavailable =>
+      'Ce message ou cette discussion n’est plus disponible.';
 }

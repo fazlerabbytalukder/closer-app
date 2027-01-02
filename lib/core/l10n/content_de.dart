@@ -487,4 +487,6 @@ const contentDe = <String, String>{
   "It's not your turn": 'Du bist nicht dran',
   'Unknown event': 'Unbekanntes Ereignis',
   'Unknown setting': 'Unbekannte Einstellung',
+  'You are no longer in this chat.': 'Diese Nachricht oder dieser Chat ist nicht mehr verfügbar.',
+  'This message is no longer available.': 'Diese Nachricht oder dieser Chat ist nicht mehr verfügbar.',
 };

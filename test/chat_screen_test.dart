@@ -19,6 +19,8 @@ const sam = 'sam';
 
 /// The bit of a backend the chat talks to: remembers what was sent.
 class ChatBackend extends Fake implements CloserBackend {
+  @override
+  Stream<Set<String>> watchStarredMessageIds(String pairId) => Stream.value({});
   final sent = <ChatDraft>[];
   final reactions = <(String, String?)>[];
   final hidden = <(String, bool)>[];

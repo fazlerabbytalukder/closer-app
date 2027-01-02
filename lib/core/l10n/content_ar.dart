@@ -481,4 +481,6 @@ const contentAr = <String, String>{
   "It's not your turn": 'ليس دورك',
   'Unknown event': 'حدث غير معروف',
   'Unknown setting': 'إعداد غير معروف',
+  'You are no longer in this chat.': 'لم تعد هذه الرسالة أو الدردشة متاحة.',
+  'This message is no longer available.': 'لم تعد هذه الرسالة أو الدردشة متاحة.',
 };

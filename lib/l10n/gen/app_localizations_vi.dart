@@ -7315,4 +7315,71 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'Mở Duosy để xem thông báo.';
+
+  @override
+  String get libraryTitle => 'Tìm trong trò chuyện';
+
+  @override
+  String get libraryRefresh => 'Làm mới';
+
+  @override
+  String get librarySearch => 'Tìm tin nhắn và chú thích';
+
+  @override
+  String get libraryAll => 'Tất cả';
+
+  @override
+  String get libraryStarred => 'Đã gắn sao';
+
+  @override
+  String get libraryText => 'Văn bản';
+
+  @override
+  String get libraryPhotos => 'Ảnh';
+
+  @override
+  String get libraryVoice => 'Giọng nói';
+
+  @override
+  String get libraryPrivateHint =>
+      'Dấu sao đồng bộ riêng tư với tài khoản của bạn. Chúng không giữ lại tin nhắn tự biến mất.';
+
+  @override
+  String get libraryHint =>
+      'Tìm kiếm trên thiết bị này. Tải tin nhắn cũ để tìm xa hơn.';
+
+  @override
+  String get libraryError => 'Không thể tải tin nhắn. Vui lòng làm mới.';
+
+  @override
+  String get libraryStarEmpty => 'Không có tin nhắn gắn sao khả dụng.';
+
+  @override
+  String get libraryEmpty => 'Không có kết quả trong lịch sử đã tải.';
+
+  @override
+  String get libraryOffline =>
+      'Đang hiển thị lịch sử lưu đệm. Kết nối và làm mới để có kết quả mới nhất.';
+
+  @override
+  String get libraryStop => 'Dừng';
+
+  @override
+  String get libraryOlder => 'Tìm tin nhắn cũ';
+
+  @override
+  String get librarySearching => 'Đang tìm tin nhắn cũ…';
+
+  @override
+  String get libraryUnstar => 'Bỏ gắn sao';
+
+  @override
+  String get libraryStar => 'Gắn sao riêng tư';
+
+  @override
+  String get libraryStarFailed => 'Không thể cập nhật dấu sao. Hãy thử lại.';
+
+  @override
+  String get libraryUnavailable =>
+      'Tin nhắn hoặc cuộc trò chuyện này không còn khả dụng.';
 }

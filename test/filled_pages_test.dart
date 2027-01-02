@@ -9,11 +9,13 @@ import 'package:closer_app/app/update_gate.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/l10n/content_bn.dart';
 import 'package:closer_app/core/l10n/l10n.dart';
+import 'package:closer_app/core/models/chat_library.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/widget_diagnostics.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
+import 'package:closer_app/features/chat/chat_library_screen.dart';
 import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:closer_app/features/home/home_screen.dart';
 import 'package:closer_app/features/insights/insights_screen.dart';
@@ -89,6 +91,33 @@ ThemeData _layoutTheme(Brightness brightness, PairMode mode) {
 }
 
 class _Backend extends Fake implements CloserBackend {
+  ChatMessage get libraryMessage => ChatMessage(
+    id: 'library-1',
+    senderId: 'me',
+    createdAt: DateTime(2027),
+    text: 'An ordinary afternoon together, a long caption with many beautiful memories.',
+  );
+  @override
+  Future<ChatHistoryCursor?> chatHistoryAnchor(String pairId) async => ChatHistoryCursor.local(libraryMessage);
+  @override
+  Stream<ChatHistoryPage> watchChatHistoryPage(
+    String pairId, {
+    required ChatHistoryCursor anchor,
+    ChatHistoryCursor? before,
+    int limit = 100,
+  }) => Stream.value(
+    ChatHistoryPage(
+      messages: before == null ? [libraryMessage] : [],
+      last: ChatHistoryCursor.local(libraryMessage),
+      hasMore: before == null,
+    ),
+  );
+  @override
+  Stream<Set<String>> watchStarredMessageIds(String pairId) => Stream.value({'library-1'});
+  @override
+  Stream<List<ChatMessage>> watchMessagesByIds(String pairId, Set<String> ids) =>
+      Stream.value([if (ids.contains(libraryMessage.id)) libraryMessage]);
+
   @override
   bool get isSimulated => true;
   @override
@@ -702,6 +731,7 @@ void main() {
   final layoutPages = [
     ...pages,
     ('notification_preview', const NotificationPreviewScreen()),
+    ('chat_library', const ChatLibraryScreen()),
     (
       'usage_consent',
       const Scaffold(
@@ -847,6 +877,7 @@ void main() {
               'widgets',
               'widget_status',
               'notification_preview',
+              'chat_library',
             }.contains(name),
           );
           // On to the end: lists build what comes into view.
@@ -891,6 +922,7 @@ void main() {
         ('update', const UpdatePage(url: '')),
         ('widget_status', const WidgetDiagnosticsScreen()),
         ('notification_preview', const NotificationPreviewScreen()),
+        ('chat_library', const ChatLibraryScreen()),
         (
           'usage_consent',
           const Scaffold(

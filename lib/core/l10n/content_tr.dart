@@ -485,4 +485,6 @@ const contentTr = <String, String>{
   "It's not your turn": 'Sıra sende değil',
   'Unknown event': 'Bilinmeyen etkinlik',
   'Unknown setting': 'Bilinmeyen ayar',
+  'You are no longer in this chat.': 'Bu mesaj veya sohbet artık kullanılamıyor.',
+  'This message is no longer available.': 'Bu mesaj veya sohbet artık kullanılamıyor.',
 };

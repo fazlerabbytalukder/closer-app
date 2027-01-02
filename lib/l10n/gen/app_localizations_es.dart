@@ -7344,4 +7344,71 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'Abre Duosy para ver tu notificación.';
+
+  @override
+  String get libraryTitle => 'Buscar en el chat';
+
+  @override
+  String get libraryRefresh => 'Actualizar';
+
+  @override
+  String get librarySearch => 'Buscar mensajes y descripciones';
+
+  @override
+  String get libraryAll => 'Todo';
+
+  @override
+  String get libraryStarred => 'Destacados';
+
+  @override
+  String get libraryText => 'Texto';
+
+  @override
+  String get libraryPhotos => 'Fotos';
+
+  @override
+  String get libraryVoice => 'Voz';
+
+  @override
+  String get libraryPrivateHint =>
+      'Las estrellas se sincronizan de forma privada con tu cuenta. No conservan los mensajes temporales.';
+
+  @override
+  String get libraryHint =>
+      'La búsqueda se realiza en este dispositivo. Carga mensajes anteriores para buscar más atrás.';
+
+  @override
+  String get libraryError => 'No se pudieron cargar los mensajes. Actualiza.';
+
+  @override
+  String get libraryStarEmpty => 'No hay mensajes destacados disponibles.';
+
+  @override
+  String get libraryEmpty => 'No hay coincidencias en el historial cargado.';
+
+  @override
+  String get libraryOffline =>
+      'Se muestra el historial en caché. Conéctate y actualiza para ver resultados actuales.';
+
+  @override
+  String get libraryStop => 'Detener';
+
+  @override
+  String get libraryOlder => 'Buscar mensajes anteriores';
+
+  @override
+  String get librarySearching => 'Buscando mensajes anteriores…';
+
+  @override
+  String get libraryUnstar => 'Quitar estrella';
+
+  @override
+  String get libraryStar => 'Destacar en privado';
+
+  @override
+  String get libraryStarFailed =>
+      'No se pudo actualizar la estrella. Inténtalo de nuevo.';
+
+  @override
+  String get libraryUnavailable => 'Este mensaje o chat ya no está disponible.';
 }

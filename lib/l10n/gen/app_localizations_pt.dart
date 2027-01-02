@@ -7349,4 +7349,72 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'Abra o Duosy para ver sua notificação.';
+
+  @override
+  String get libraryTitle => 'Pesquisar na conversa';
+
+  @override
+  String get libraryRefresh => 'Atualizar';
+
+  @override
+  String get librarySearch => 'Pesquisar mensagens e legendas';
+
+  @override
+  String get libraryAll => 'Tudo';
+
+  @override
+  String get libraryStarred => 'Com estrela';
+
+  @override
+  String get libraryText => 'Texto';
+
+  @override
+  String get libraryPhotos => 'Fotos';
+
+  @override
+  String get libraryVoice => 'Voz';
+
+  @override
+  String get libraryPrivateHint =>
+      'As estrelas são sincronizadas em privado com a tua conta. Não preservam mensagens temporárias.';
+
+  @override
+  String get libraryHint =>
+      'A pesquisa decorre neste dispositivo. Carrega mensagens antigas para pesquisar mais atrás.';
+
+  @override
+  String get libraryError => 'Não foi possível carregar mensagens. Atualiza.';
+
+  @override
+  String get libraryStarEmpty => 'Não há mensagens com estrela disponíveis.';
+
+  @override
+  String get libraryEmpty => 'Sem resultados no histórico carregado.';
+
+  @override
+  String get libraryOffline =>
+      'A mostrar o histórico em cache. Liga-te e atualiza para obter resultados atuais.';
+
+  @override
+  String get libraryStop => 'Parar';
+
+  @override
+  String get libraryOlder => 'Pesquisar mensagens antigas';
+
+  @override
+  String get librarySearching => 'A pesquisar mensagens antigas…';
+
+  @override
+  String get libraryUnstar => 'Remover estrela';
+
+  @override
+  String get libraryStar => 'Marcar com estrela privada';
+
+  @override
+  String get libraryStarFailed =>
+      'Não foi possível atualizar a estrela. Tenta novamente.';
+
+  @override
+  String get libraryUnavailable =>
+      'Esta mensagem ou conversa já não está disponível.';
 }

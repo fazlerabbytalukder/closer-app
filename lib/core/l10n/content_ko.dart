@@ -478,4 +478,6 @@ const contentKo = <String, String>{
   "It's not your turn": '내 차례가 아니에요',
   'Unknown event': '알 수 없는 이벤트예요',
   'Unknown setting': '알 수 없는 설정이에요',
+  'You are no longer in this chat.': '이 메시지 또는 채팅은 더 이상 사용할 수 없습니다.',
+  'This message is no longer available.': '이 메시지 또는 채팅은 더 이상 사용할 수 없습니다.',
 };

@@ -7292,4 +7292,70 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'เปิด Duosy เพื่อดูการแจ้งเตือน';
+
+  @override
+  String get libraryTitle => 'ค้นหาแชต';
+
+  @override
+  String get libraryRefresh => 'รีเฟรช';
+
+  @override
+  String get librarySearch => 'ค้นหาข้อความและคำบรรยาย';
+
+  @override
+  String get libraryAll => 'ทั้งหมด';
+
+  @override
+  String get libraryStarred => 'ติดดาว';
+
+  @override
+  String get libraryText => 'ข้อความ';
+
+  @override
+  String get libraryPhotos => 'รูปภาพ';
+
+  @override
+  String get libraryVoice => 'เสียง';
+
+  @override
+  String get libraryPrivateHint =>
+      'ดาวจะซิงค์กับบัญชีของคุณแบบส่วนตัว แต่จะไม่เก็บข้อความที่หายไป';
+
+  @override
+  String get libraryHint =>
+      'ค้นหาบนอุปกรณ์นี้ โหลดข้อความเก่าเพื่อค้นหาย้อนหลัง';
+
+  @override
+  String get libraryError => 'โหลดข้อความไม่ได้ โปรดรีเฟรช';
+
+  @override
+  String get libraryStarEmpty => 'ไม่มีข้อความติดดาวที่ดูได้';
+
+  @override
+  String get libraryEmpty => 'ไม่พบข้อความที่ตรงกันในประวัติที่โหลด';
+
+  @override
+  String get libraryOffline =>
+      'กำลังแสดงประวัติที่แคชไว้ เชื่อมต่อแล้วรีเฟรชเพื่อดูผลล่าสุด';
+
+  @override
+  String get libraryStop => 'หยุด';
+
+  @override
+  String get libraryOlder => 'ค้นหาข้อความเก่า';
+
+  @override
+  String get librarySearching => 'กำลังค้นหาข้อความเก่า…';
+
+  @override
+  String get libraryUnstar => 'เอาดาวออก';
+
+  @override
+  String get libraryStar => 'ติดดาวส่วนตัว';
+
+  @override
+  String get libraryStarFailed => 'อัปเดตดาวไม่ได้ โปรดลองอีกครั้ง';
+
+  @override
+  String get libraryUnavailable => 'ข้อความหรือแชตนี้ไม่พร้อมใช้งานแล้ว';
 }

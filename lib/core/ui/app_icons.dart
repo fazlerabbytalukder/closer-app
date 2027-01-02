@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 /// liked, saved, done) and two-tone inside tinted tiles. Draw them with
 /// `AppIcon`.
 abstract final class AppIcons {
+  static const search = IconData(0xf690, fontFamily: 'FluentRegular');
   static const acUnit = IconData(0xf89c, fontFamily: 'FluentRegular');
   static const add = IconData(0xe907, fontFamily: 'IconsaxLinear');
   static const addAPhoto = IconData(0xea6b, fontFamily: 'IconsaxLinear');

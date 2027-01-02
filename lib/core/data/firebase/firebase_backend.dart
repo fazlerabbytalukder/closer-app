@@ -19,6 +19,7 @@ import 'package:closer_app/core/data/firebase/saved_image_urls.dart';
 import 'package:closer_app/core/data/firebase/send_queue.dart';
 import 'package:closer_app/core/data/firebase/server_errors.dart';
 import 'package:closer_app/core/l10n/l10n.dart';
+import 'package:closer_app/core/models/chat_library.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/device_timezone.dart';
 import 'package:closer_app/core/services/emoji_support.dart';
@@ -1946,6 +1947,124 @@ class FirebaseBackend implements CloserBackend {
             .toList(),
       )
       .transform(_emptyOnPermissionDenied());
+
+  Query<Map<String, dynamic>> _historyQuery(String pairId) => _db
+      .collection('pairs/$pairId/messages')
+      .orderBy('createdAt', descending: true)
+      .orderBy(FieldPath.documentId, descending: true);
+
+  ChatHistoryCursor? _historyCursor(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    final at = doc.data()['createdAt'];
+    return at is Timestamp ? ChatHistoryCursor(doc.id, at.seconds, at.nanoseconds) : null;
+  }
+
+  @override
+  Future<ChatHistoryCursor?> chatHistoryAnchor(String pairId) async {
+    final snapshot = await _historyQuery(pairId).limit(1).get();
+    return snapshot.docs.isEmpty ? null : _historyCursor(snapshot.docs.first);
+  }
+
+  @override
+  Stream<ChatHistoryPage> watchChatHistoryPage(
+    String pairId, {
+    required ChatHistoryCursor anchor,
+    ChatHistoryCursor? before,
+    int limit = 100,
+  }) {
+    final cursor = before ?? anchor;
+    final values = <Object>[Timestamp(cursor.seconds, cursor.nanoseconds), cursor.id];
+    final query = before == null ? _historyQuery(pairId).startAt(values) : _historyQuery(pairId).startAfter(values);
+    return query.limit(limit).snapshots(includeMetadataChanges: true).map((snapshot) {
+      final last = snapshot.docs.isEmpty ? null : _historyCursor(snapshot.docs.last);
+      return ChatHistoryPage(
+        messages: [
+          for (final doc in snapshot.docs)
+            ChatMessage.fromJson(doc.id, doc.data(), pending: doc.metadata.hasPendingWrites),
+        ],
+        last: last,
+        hasMore: snapshot.docs.length == limit && last != null,
+        fromCache: snapshot.metadata.isFromCache,
+      );
+    });
+  }
+
+  @override
+  Stream<List<ChatMessage>> watchMessagesByIds(String pairId, Set<String> ids) {
+    if (ids.isEmpty) return Stream.value(const []);
+    final all = ids.toList()..sort();
+    final chunks = [for (var i = 0; i < all.length; i += 30) all.sublist(i, min(i + 30, all.length))];
+    final values = <int, List<ChatMessage>>{};
+    final subscriptions = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+    late final StreamController<List<ChatMessage>> output;
+    output = StreamController<List<ChatMessage>>(
+      onListen: () {
+        for (final (index, chunk) in chunks.indexed) {
+          subscriptions.add(
+            _db
+                .collection('pairs/$pairId/messages')
+                .where(FieldPath.documentId, whereIn: chunk)
+                .snapshots(includeMetadataChanges: true)
+                .listen(
+                  (snapshot) {
+                    values[index] = [
+                      for (final doc in snapshot.docs)
+                        ChatMessage.fromJson(doc.id, doc.data(), pending: doc.metadata.hasPendingWrites),
+                    ];
+                    if (!output.isClosed && values.length == chunks.length) {
+                      output.add([for (final page in values.values) ...page]);
+                    }
+                  },
+                  onError: (Object error, StackTrace stack) {
+                    values.remove(index);
+                    if (!output.isClosed) output.addError(error, stack);
+                  },
+                ),
+          );
+        }
+      },
+      onCancel: () async {
+        for (final sub in subscriptions) {
+          await sub.cancel();
+        }
+      },
+    );
+    return output.stream;
+  }
+
+  @override
+  Stream<Set<String>> watchStarredMessageIds(String pairId) => _forCurrentUser(
+    (uid) => uid == null
+        ? Stream.value(<String>{})
+        : _db
+              .collection('users/$uid/chatStars/$pairId/messages')
+              .snapshots()
+              .map((snapshot) => {for (final doc in snapshot.docs) doc.id}),
+  );
+
+  @override
+  Future<void> setMessageStarred(String pairId, String messageId, {required bool starred}) async {
+    final uid = _uid;
+    if (await _requirePairId() != pairId) throw const CloserException('You are no longer in this chat.');
+    final star = _db.doc('users/$uid/chatStars/$pairId/messages/$messageId');
+    if (!starred) {
+      await star.delete();
+      return;
+    }
+    await _db.runTransaction((transaction) async {
+      final source = await transaction.get(_db.doc('pairs/$pairId/messages/$messageId'));
+      if (!source.exists) throw const CloserException('This message is no longer available.');
+      final message = ChatMessage.fromJson(source.id, source.data()!);
+      if (message.isDeleted ||
+          message.isExpired(DateTime.now()) ||
+          message.isEvent ||
+          message.isSnap ||
+          message.uploading ||
+          message.hiddenFor.contains(uid)) {
+        throw const CloserException('This message is no longer available.');
+      }
+      transaction.set(star, {'starredAt': FieldValue.serverTimestamp()});
+    });
+  }
 
   /// Messages are written directly (rules-checked) so they appear at once,
   /// even offline; a function notifies the partner.

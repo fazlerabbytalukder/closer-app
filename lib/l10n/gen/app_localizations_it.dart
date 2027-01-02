@@ -7354,4 +7354,71 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get ntPrivatePreview => 'Apri Duosy per vedere la notifica.';
+
+  @override
+  String get libraryTitle => 'Cerca nella chat';
+
+  @override
+  String get libraryRefresh => 'Aggiorna';
+
+  @override
+  String get librarySearch => 'Cerca messaggi e didascalie';
+
+  @override
+  String get libraryAll => 'Tutti';
+
+  @override
+  String get libraryStarred => 'Preferiti';
+
+  @override
+  String get libraryText => 'Testo';
+
+  @override
+  String get libraryPhotos => 'Foto';
+
+  @override
+  String get libraryVoice => 'Voce';
+
+  @override
+  String get libraryPrivateHint =>
+      'Le stelle si sincronizzano privatamente con il tuo account. Non conservano i messaggi temporanei.';
+
+  @override
+  String get libraryHint =>
+      'La ricerca avviene su questo dispositivo. Carica messaggi precedenti per cercare più indietro.';
+
+  @override
+  String get libraryError => 'Impossibile caricare i messaggi. Aggiorna.';
+
+  @override
+  String get libraryStarEmpty => 'Nessun messaggio preferito disponibile.';
+
+  @override
+  String get libraryEmpty => 'Nessun risultato nella cronologia caricata.';
+
+  @override
+  String get libraryOffline =>
+      'Cronologia nella cache. Connettiti e aggiorna per risultati attuali.';
+
+  @override
+  String get libraryStop => 'Interrompi';
+
+  @override
+  String get libraryOlder => 'Cerca messaggi precedenti';
+
+  @override
+  String get librarySearching => 'Ricerca nei messaggi precedenti…';
+
+  @override
+  String get libraryUnstar => 'Rimuovi stella';
+
+  @override
+  String get libraryStar => 'Aggiungi stella privata';
+
+  @override
+  String get libraryStarFailed => 'Impossibile aggiornare la stella. Riprova.';
+
+  @override
+  String get libraryUnavailable =>
+      'Questo messaggio o questa chat non è più disponibile.';
 }

@@ -74,6 +74,22 @@ service cloud.firestore {
         && validProfile(request.resource.data)
         && request.resource.data.get('pairId', null) == resource.data.get('pairId', null);
       allow delete: if false; // deleteAccount function only
+
+      // Personal pointers only. The partner's access to the profile does not
+      // grant access to these nested documents, or to any copied message text.
+      match /chatStars/{pairId}/messages/{messageId} {
+        function source() { return get(/databases/$(database)/documents/pairs/$(pairId)/messages/$(messageId)).data; }
+        allow read: if isSelf(uid) && isActiveMember(pairId);
+        allow create, update: if isSelf(uid) && isActiveMember(pairId)
+          && exists(/databases/$(database)/documents/pairs/$(pairId)/messages/$(messageId))
+          && source().type in ['text', 'photo', 'voice']
+          && source().get('deletedAt', null) == null
+          && source().get('uploading', false) != true
+          && !(uid in source().get('hiddenFor', []))
+          && request.resource.data.keys().hasOnly(['starredAt'])
+          && request.resource.data.starredAt == request.time;
+        allow delete: if isSelf(uid);
+      }
     }
 
     // Function-only collections.

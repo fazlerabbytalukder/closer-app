@@ -1,3 +1,4 @@
+import 'package:closer_app/core/models/chat_library.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/notification_preview.dart';
 
@@ -279,6 +280,17 @@ abstract class CloserBackend {
   // ----------------------------------------------------------------- chat
   /// Newest last, at most [limit] of the most recent messages.
   Stream<List<ChatMessage>> watchMessages(String pairId, {int limit = 100});
+
+  Future<ChatHistoryCursor?> chatHistoryAnchor(String pairId);
+  Stream<ChatHistoryPage> watchChatHistoryPage(
+    String pairId, {
+    required ChatHistoryCursor anchor,
+    ChatHistoryCursor? before,
+    int limit = 100,
+  });
+  Stream<List<ChatMessage>> watchMessagesByIds(String pairId, Set<String> ids);
+  Stream<Set<String>> watchStarredMessageIds(String pairId);
+  Future<void> setMessageStarred(String pairId, String messageId, {required bool starred});
 
   /// Uploads the photo / voice file (if any) and sends the message.
   /// [control] follows the upload's progress and can cancel it.
