@@ -121,34 +121,62 @@ void main() {
     expect(cleared, 1);
   });
 
-  for (final (mode, remote, title, body) in [
-    (NotificationPreview.full, 'full', 'Alice', 'private message'),
-    (NotificationPreview.name, 'full', 'Alice', englishL10n.ntPrivatePreview),
-    (NotificationPreview.generic, 'full', 'Duosy', englishL10n.ntPrivatePreview),
-    (NotificationPreview.full, 'generic', 'Duosy', englishL10n.ntPrivatePreview),
-  ]) {
-    test('background notification payload: $mode / $remote', () async {
+  const expectedPolicies = [
+    [NotificationPreview.full, NotificationPreview.name, NotificationPreview.generic],
+    [NotificationPreview.name, NotificationPreview.name, NotificationPreview.generic],
+    [NotificationPreview.generic, NotificationPreview.generic, NotificationPreview.generic],
+  ];
+  for (final mode in NotificationPreview.values) {
+    for (final remote in NotificationPreview.values) {
+      test('background notification payload: $mode / $remote', () async {
+        await prefs.setString(NotificationPreviews.key, mode.name);
+        final effective = expectedPolicies[mode.index][remote.index];
+        await handleCloserMessage(
+          RemoteMessage(
+            data: {
+              'type': 'chat',
+              'messageId': '${mode.name}-${remote.name}',
+              'pairId': 'p',
+              'title': 'Alice',
+              'body': 'private message',
+              'senderPhoto': 'https://private/avatar',
+              'notificationPreview': remote.name,
+            },
+          ),
+        );
+        expect(shown, hasLength(1));
+        expect(shown.single['title'], effective == NotificationPreview.generic ? 'Duosy' : 'Alice');
+        expect(
+          shown.single['body'],
+          effective == NotificationPreview.full ? 'private message' : englishL10n.ntPrivatePreview,
+        );
+        expect(shown.single['payload'], '/chat');
+        if (effective != NotificationPreview.full) {
+          expect(jsonEncode(shown.single), isNot(contains('private message')));
+          expect(jsonEncode(shown.single), isNot(contains('https://private/avatar')));
+          final android = shown.single['platformSpecifics']! as Map;
+          expect(android['actions'], isNull);
+          expect(android['styleInformation'], {'htmlFormatContent': false, 'htmlFormatTitle': false});
+        }
+      });
+    }
+  }
+
+  for (final mode in NotificationPreview.values) {
+    test('missed-call notification respects $mode and removes private-mode actions', () async {
       await prefs.setString(NotificationPreviews.key, mode.name);
-      await handleCloserMessage(
-        RemoteMessage(
-          data: {
-            'type': 'chat',
-            'messageId': '${mode.name}-$remote',
-            'pairId': 'p',
-            'title': 'Alice',
-            'body': 'private message',
-            'senderPhoto': 'https://private/avatar',
-            'notificationPreview': remote,
-          },
-        ),
-      );
+      await showMissedCallNotification('Alice', remotePreview: NotificationPreview.full);
       expect(shown, hasLength(1));
-      expect(shown.single['title'], title);
-      expect(shown.single['body'], body);
-      expect(shown.single['payload'], '/chat');
-      if (mode != NotificationPreview.full || remote != 'full') {
-        expect(jsonEncode(shown.single), isNot(contains('private message')));
-        expect(jsonEncode(shown.single), isNot(contains('https://private/avatar')));
+      expect(shown.single['title'], mode == NotificationPreview.generic ? 'Duosy' : 'Alice');
+      expect(
+        shown.single['body'],
+        mode == NotificationPreview.full ? englishL10n.ntMissedCall : englishL10n.ntPrivatePreview,
+      );
+      final android = shown.single['platformSpecifics']! as Map;
+      if (mode == NotificationPreview.full) {
+        expect(android['actions'], hasLength(1));
+      } else {
+        expect(android['actions'], isNull);
       }
     });
   }
@@ -191,6 +219,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(NotificationPreviews.read(prefs), NotificationPreview.generic);
     expect(find.text(englishL10n.previewSaving), findsNothing);
+  });
+
+  testWidgets('Full to Name to Generic to Full saves each policy and clears old previews', (tester) async {
+    final backend = _Backend();
+    await open(tester, backend);
+    for (final (mode, label, delta) in [
+      (NotificationPreview.name, englishL10n.previewName, 150.0),
+      (NotificationPreview.generic, englishL10n.previewGeneric, 150.0),
+      (NotificationPreview.full, englishL10n.previewFull, -150.0),
+    ]) {
+      await tester.scrollUntilVisible(find.text(label), delta);
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(NotificationPreviews.read(prefs), mode);
+    }
+    expect(backend.calls, [NotificationPreview.name, NotificationPreview.generic, NotificationPreview.full]);
+    expect(cleared, 3);
   });
 
   testWidgets('a failed server write keeps the previous setting and offers retry', (tester) async {
