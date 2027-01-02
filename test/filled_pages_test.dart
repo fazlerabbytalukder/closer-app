@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
+import 'package:closer_app/app/nav_dock.dart';
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/app/update_gate.dart';
 import 'package:closer_app/core/data/closer_backend.dart';
@@ -10,6 +12,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
+import 'package:closer_app/features/chat/chat_screen.dart';
 import 'package:closer_app/features/home/home_screen.dart';
 import 'package:closer_app/features/insights/insights_screen.dart';
 import 'package:closer_app/features/lock/app_lock_screen.dart';
@@ -28,13 +31,18 @@ import 'package:closer_app/features/me/settings_screens.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:closer_app/features/me/widgets_screen.dart';
 import 'package:closer_app/features/memories/memories_screen.dart';
+import 'package:closer_app/features/onboarding/email_sign_in_screen.dart';
+import 'package:closer_app/features/onboarding/intro_screens.dart';
 import 'package:closer_app/features/onboarding/onboarding_screens.dart';
+import 'package:closer_app/features/onboarding/pairing_screens.dart';
+import 'package:closer_app/features/onboarding/widget_tutorial_screen.dart';
 import 'package:closer_app/features/plan/calendar_screens.dart';
 import 'package:closer_app/features/plan/date_planner_screen.dart';
 import 'package:closer_app/features/plan/todo_screen.dart';
 import 'package:closer_app/features/plan/wishlist_screens.dart';
 import 'package:closer_app/features/premium/paywall_screen.dart';
 import 'package:closer_app/features/send/reply_screen.dart';
+import 'package:closer_app/features/send/send_screen.dart';
 import 'package:closer_app/features/together/game_screens.dart';
 import 'package:closer_app/features/together/game_setup_screens.dart';
 import 'package:closer_app/features/together/miss_meter_screen.dart';
@@ -52,6 +60,28 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// don't show what gets cut or runs over.
 
 const _name = 'Christopher';
+
+// Supply fonts copied from /system/fonts on an Android emulator to include
+// every script in the strict layout checks. The normal suite needs no device.
+const _scriptFontDirectory = String.fromEnvironment('CLOSER_LAYOUT_FONT_DIR');
+const _screenshotsDirectory = String.fromEnvironment('CLOSER_LAYOUT_SCREENSHOTS');
+const _captureKey = ValueKey('layout-capture');
+final _pageVisible = ValueNotifier(true);
+const _scriptFonts = {
+  'LayoutBengali': ['NotoSansBengali-VF.ttf'],
+  'LayoutDevanagari': ['NotoSansDevanagari-VF.ttf'],
+  'LayoutThai': ['NotoSansThai-Regular.ttf', 'NotoSansThai-Bold.ttf'],
+  'LayoutArabic': ['NotoNaskhArabic-Regular.ttf', 'NotoNaskhArabic-Bold.ttf'],
+  'LayoutCJK': ['NotoSansCJK-Regular.ttc'],
+};
+
+ThemeData _layoutTheme(Brightness brightness, PairMode mode) {
+  final theme = AppTheme.build(brightness, mode);
+  if (_scriptFontDirectory.isEmpty) return theme;
+  return theme.copyWith(
+    textTheme: theme.textTheme.apply(fontFamilyFallback: [..._scriptFonts.keys, ...AppTheme.emojiFallback]),
+  );
+}
 
 class _Backend extends Fake implements CloserBackend {
   @override
@@ -76,6 +106,17 @@ class _Backend extends Fake implements CloserBackend {
   Stream<int> watchQueuedSends() => Stream.value(0);
   @override
   Stream<List<FailedSend>> watchFailedSends() => Stream.value(const []);
+  @override
+  Future<void> clearViewedMessages() async {}
+  @override
+  Future<void> setChatOpen({required bool open}) async {}
+  @override
+  Future<void> markChatRead({required DateTime upTo}) async {}
+  @override
+  Future<void> setTyping({required bool typing}) async {}
+  @override
+  Future<Invite> createInvite(PairMode mode) async =>
+      Invite(code: 'ABC234', inviterUid: 'me', mode: mode, expiresAt: DateTime.now().add(const Duration(hours: 20)));
 }
 
 /// The app's own fonts: with the test font nothing fits where it does on a phone.
@@ -88,17 +129,56 @@ Future<void> _loadFonts() async {
     }
     await loader.load();
   }
+  if (_scriptFontDirectory.isNotEmpty) {
+    for (final MapEntry(:key, :value) in _scriptFonts.entries) {
+      final loader = FontLoader(key);
+      for (final name in value) {
+        loader.addFont(File('$_scriptFontDirectory/$name').readAsBytes().then(ByteData.sublistView));
+      }
+      await loader.load();
+    }
+  }
 }
 
 bool _cut(WidgetTester tester, Finder text) => tester
     .renderObject<RenderParagraph>(find.descendant(of: text, matching: find.byType(RichText)).first)
     .didExceedMaxLines;
 
+final _appLabels = {
+  for (final language in AppLanguage.values)
+    language: (json.decode(File('lib/l10n/app_${language.name}.arb').readAsStringSync()) as Map<String, dynamic>)
+        .entries
+        .where((e) => !e.key.startsWith('@') && e.value is String)
+        .map((e) => e.value as String)
+        .toSet(),
+};
+
+List<String> _clippedAppLabels(WidgetTester tester, AppLanguage language) => [
+  for (final paragraph in tester.allRenderObjects.whereType<RenderParagraph>())
+    if (paragraph.didExceedMaxLines && _appLabels[language]!.contains(paragraph.text.toPlainText()))
+      paragraph.text.toPlainText(),
+];
+
+Future<void> _capture(WidgetTester tester, String name) async {
+  if (_screenshotsDirectory.isEmpty) return;
+  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_captureKey));
+  await tester.runAsync(() async {
+    final snapshot = await boundary.toImage();
+    final data = await snapshot.toByteData(format: ui.ImageByteFormat.png);
+    final file = File('$_screenshotsDirectory/$name.png');
+    await file.parent.create(recursive: true);
+    await file.writeAsBytes(data!.buffer.asUint8List());
+    snapshot.dispose();
+  });
+}
+
 /// Words in a box lower than they are, so their feet are cut off. (An emoji or
 /// a number in a circle only loses the empty space of its line.)
 List<String> _squeezed(WidgetTester tester) => [
   for (final p in tester.allRenderObjects.whereType<RenderParagraph>())
-    if (p.textSize.height > p.size.height + 0.6 && RegExp('[a-zA-Z]{2}').hasMatch(p.text.toPlainText()))
+    if (p.textSize.height > p.size.height + 0.6 &&
+        RegExp('[a-zA-Z\u00c0-\u024f\u0600-\u06ff\u0900-\u09ff\u0e00-\u0e7f\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]{2}')
+            .hasMatch(p.text.toPlainText()))
       '"${p.text.toPlainText()}" ${p.textSize.height} in ${p.size.height}',
 ];
 
@@ -133,7 +213,8 @@ final _others = AppLanguage.values.where((l) => l != AppLanguage.en);
 
 /// The fonts here have no Bangla, Hindi, Japanese, Korean, Thai or Arabic, so
 /// running over says nothing in them.
-bool _hasFont(AppLanguage l) => !const {'bn', 'hi', 'ja', 'ko', 'th', 'ar'}.contains(l.name);
+bool _hasFont(AppLanguage l) =>
+    _scriptFontDirectory.isNotEmpty || !const {'bn', 'hi', 'ja', 'ko', 'th', 'ar'}.contains(l.name);
 
 /// The couple's own words, though the app has the same ones to offer.
 const _theirs = {
@@ -420,6 +501,7 @@ void main() {
     List<String> frozen = const [],
     String? language,
   }) async {
+    _pageVisible.value = true;
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = Size(width, height);
     const bars = FakeViewPadding(top: 35, bottom: 24);
@@ -521,7 +603,7 @@ void main() {
           latestTapProvider.overrideWith((_) => Stream.value(null)),
         ],
         child: MaterialApp(
-          theme: AppTheme.build(brightness, mode),
+          theme: _layoutTheme(brightness, mode),
           localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
           supportedLocales: [for (final l in AppLanguage.values) l.locale],
           locale: Locale(language ?? 'en'),
@@ -529,7 +611,18 @@ void main() {
             data: MediaQuery.of(context).copyWith(disableAnimations: true, textScaler: TextScaler.linear(text)),
             child: StatusBarIcons(child: child!),
           ),
-          home: page,
+          home: Builder(
+            builder: (context) => RepaintBoundary(
+              key: _captureKey,
+              child: ColoredBox(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                child: ValueListenableBuilder(
+                  valueListenable: _pageVisible,
+                  builder: (_, visible, _) => visible ? page : const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -539,6 +632,9 @@ void main() {
   }
 
   Future<void> close(WidgetTester tester) async {
+    _pageVisible.value = false;
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(seconds: 20));
   }
@@ -576,12 +672,124 @@ void main() {
     ('relationship', const RelationshipScreen()),
   ];
 
+  final layoutPages = [
+    ...pages,
+    ('settings', const SettingsScreen()),
+    ('privacy', const PrivacyScreen()),
+    ('help', const HelpScreen()),
+    ('widget_help', const WidgetHelpScreen()),
+    ('widgets', const WidgetsScreen()),
+    ('always', const AlwaysWithMeScreen()),
+    ('mood', const MoodScreen()),
+    ('plus', const PaywallScreen(trigger: 'calls')),
+    ('lock', const AppLockScreen()),
+    ('schedule', const GameScheduleScreen()),
+    ('question_new', const MyQuestionEditor()),
+    ('wish_new', const WishEditScreen()),
+    ('surprise_new', const NewSurpriseScreen(type: SurpriseType.note)),
+    ('welcome', const WelcomeScreen()),
+    ('email', const EmailSignInScreen()),
+    ('intro', const IntroScreen()),
+    ('profile', const ProfileScreen(editing: true)),
+    ('pair_mode', const ModeScreen()),
+    ('invite', const InviteScreen()),
+    ('pair_code', const CodeScreen()),
+    ('paired', const PairedScreen()),
+    ('widget_tutorial', const WidgetTutorialScreen()),
+    ('notification_permission', const NotificationsPermissionScreen()),
+    ('send_photo', const SendScreen()),
+    ('send_note', const SendScreen(initialTab: 'note')),
+    ('send_doodle', const SendScreen(initialTab: 'doodle')),
+    ('chat', const ChatScreen()),
+  ];
+
+  if (_scriptFontDirectory.isNotEmpty) {
+    group('localized controls fit:', () {
+      for (final language in AppLanguage.values) {
+        testWidgets(language.name, (tester) async {
+          for (final selected in [0, 1, 3, 4]) {
+            await open(
+              tester,
+              Scaffold(
+                bottomNavigationBar: NavDock(selected: selected, onSelect: (_) {}),
+              ),
+              width: 320,
+              height: 640,
+              text: 1.5,
+              language: language.name,
+            );
+            expect(tester.takeException(), isNull);
+            expect(_squeezed(tester), isEmpty);
+            expect(_clippedAppLabels(tester, language), isEmpty);
+            await close(tester);
+          }
+          await open(tester, const MeScreen(), width: 320, height: 640, text: 1.5, language: language.name);
+          final title = lookupAppLocalizations(language.locale).settingsLanguage;
+          final pageScroll = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+          while (find.text(title).hitTestable().evaluate().isEmpty) {
+            expect(pageScroll.pixels, lessThan(pageScroll.maxScrollExtent));
+            pageScroll.jumpTo((pageScroll.pixels + 120).clamp(0, pageScroll.maxScrollExtent));
+            await tester.pump(const Duration(milliseconds: 500));
+          }
+          await tester.tap(find.text(title).hitTestable());
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          expect(find.byType(BottomSheet), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          expect(_squeezed(tester), isEmpty);
+          expect(_clippedAppLabels(tester, language), isEmpty);
+          final list = tester
+              .stateList<ScrollableState>(
+                find.descendant(of: find.byType(BottomSheet), matching: find.byType(Scrollable)),
+              )
+              .where((s) => s.position.axis == Axis.vertical)
+              .first;
+          while (list.position.pixels < list.position.maxScrollExtent) {
+            list.position.jumpTo((list.position.pixels + 250).clamp(0, list.position.maxScrollExtent));
+            await tester.pump();
+            expect(tester.takeException(), isNull);
+            expect(_squeezed(tester), isEmpty);
+          }
+          await close(tester);
+        });
+      }
+    });
+    group('localized streak summaries keep whole words:', () {
+      for (final language in AppLanguage.values) {
+        testWidgets(language.name, (tester) async {
+          await open(tester, const TogetherScreen(), width: 320, height: 640, text: 1.5, language: language.name);
+          final title = find.text(lookupAppLocalizations(language.locale).togDayStreak(34));
+          final paragraph = tester.renderObject<RenderParagraph>(
+            find.descendant(of: title, matching: find.byType(RichText)).first,
+          );
+          expect(paragraph.getMinIntrinsicWidth(double.infinity), lessThanOrEqualTo(paragraph.size.width + 0.6));
+          expect(tester.takeException(), isNull);
+          expect(_squeezed(tester), isEmpty);
+          await _capture(tester, '${language.name}_320_1.5_together');
+          await close(tester);
+          await open(tester, const HomeScreen(), width: 320, height: 640, text: 1.5, language: language.name);
+          final progressTitle = find.text(lookupAppLocalizations(language.locale).homeProgress);
+          final progress = tester.renderObject<RenderParagraph>(
+            find.descendant(of: progressTitle, matching: find.byType(RichText)).first,
+          );
+          expect(progress.getMinIntrinsicWidth(double.infinity), lessThanOrEqualTo(progress.size.width + 0.6));
+          expect(tester.takeException(), isNull);
+          expect(_squeezed(tester), isEmpty);
+          await _capture(tester, '${language.name}_320_1.5_home');
+          await close(tester);
+        });
+      }
+    });
+  }
+
   for (final (mode, width, height, text, brightness, language) in [
     (PairMode.friends, 360.0, 800.0, 1.3, Brightness.light, AppLanguage.en),
+    if (_scriptFontDirectory.isNotEmpty)
+      for (final l in AppLanguage.values) (PairMode.friends, 411.0, 914.0, 1.0, Brightness.light, l),
     for (final l in AppLanguage.values.where(_hasFont)) (PairMode.couple, 320.0, 640.0, 1.5, Brightness.dark, l),
   ]) {
     group('nothing runs over at ${width.round()} wide, text $text, ${language.name}:', () {
-      for (final (name, page) in pages) {
+      for (final (name, page) in _scriptFontDirectory.isEmpty ? pages : layoutPages) {
         testWidgets(name, (tester) async {
           await open(
             tester,
@@ -593,8 +801,13 @@ void main() {
             brightness: brightness,
             language: language.name,
           );
-          expect(tester.takeException(), isNull);
+          final error = tester.takeException();
+          if (error != null || const {'home', 'me', 'settings', 'together', 'calendar', 'widgets'}.contains(name)) {
+            await _capture(tester, '${language.name}_${width.round()}_${text}_$name');
+          }
+          expect(error, isNull);
           expect(_squeezed(tester), isEmpty);
+          if (_scriptFontDirectory.isNotEmpty) expect(_clippedAppLabels(tester, language), isEmpty);
           // On to the end: lists build what comes into view.
           final list = tester
               .stateList<ScrollableState>(find.byType(Scrollable))
@@ -606,6 +819,9 @@ void main() {
             await tester.pump(const Duration(milliseconds: 500));
             expect(tester.takeException(), isNull, reason: 'at ${list.position.pixels}');
             expect(_squeezed(tester), isEmpty, reason: 'at ${list.position.pixels}');
+            if (_scriptFontDirectory.isNotEmpty) {
+              expect(_clippedAppLabels(tester, language), isEmpty, reason: 'at ${list.position.pixels}');
+            }
           }
           await close(tester);
         });

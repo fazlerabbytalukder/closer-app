@@ -6147,6 +6147,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get pwManage => 'Quản lý gói';
 
   @override
+  String get pwDemoTurnOff => 'Bản demo: tắt Plus';
+
+  @override
   String get pwSubscribe => 'Đăng ký';
 
   @override
@@ -7135,4 +7138,53 @@ class AppLocalizationsVi extends AppLocalizations {
   String onDate(String date) {
     return 'ngày $date';
   }
+
+  @override
+  String get adSponsored => 'Được tài trợ';
+
+  @override
+  String adRewardCountdown(String seconds) {
+    return 'Quảng cáo thử nghiệm — phần thưởng mở sau $seconds giây';
+  }
+
+  @override
+  String get adSkipNoReward => 'Bỏ qua (không nhận thưởng)';
+
+  @override
+  String get pwDemoNoCharge => 'Chế độ demo: không thu tiền thật.';
+
+  @override
+  String get pwDemoNothingRestore =>
+      'Không có giao dịch để khôi phục trong chế độ demo';
+
+  @override
+  String get widgetHelpSamsungBattery =>
+      'Cài đặt → Ứng dụng → Duosy → Pin → Không hạn chế';
+
+  @override
+  String get widgetHelpXiaomiAutostart =>
+      'Cài đặt → Ứng dụng → Quản lý ứng dụng → Duosy → Tự khởi động: Bật';
+
+  @override
+  String get widgetHelpXiaomiBattery => 'Tiết kiệm pin → Không hạn chế';
+
+  @override
+  String get widgetHelpOppoBattery =>
+      'Cài đặt → Pin → Duosy → Cho phép hoạt động nền';
+
+  @override
+  String get widgetHelpOppoAutostart =>
+      'Cài đặt → Ứng dụng → Duosy → Tự khởi chạy: Bật';
+
+  @override
+  String get widgetHelpVivoBattery =>
+      'Cài đặt → Pin → Tiêu thụ điện năng nền → Duosy: Cho phép';
+
+  @override
+  String get widgetHelpVivoAutostart =>
+      'i Manager → Quản lý ứng dụng → Tự khởi động → Duosy: Bật';
+
+  @override
+  String get widgetHelpPixelBattery =>
+      'Cài đặt → Ứng dụng → Duosy → Mức sử dụng pin của ứng dụng → Không hạn chế';
 }

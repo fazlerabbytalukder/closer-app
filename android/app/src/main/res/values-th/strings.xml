@@ -62,4 +62,5 @@
         <item quantity="one">วันที่เหลือ</item>
         <item quantity="other">วันที่เหลือ</item>
     </plurals>
+    <string name="incoming_calls_channel">สายเรียกเข้า</string>
 </resources>

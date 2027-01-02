@@ -1479,6 +1479,7 @@
   "pwCancel": "Cancele quando quiser",
   "pwHave": "Você e {name} têm o Duosy Plus {emoji}",
   "pwManage": "Gerenciar assinatura",
+  "pwDemoTurnOff": "Demo: desativar Plus",
   "pwSubscribe": "Assinar",
   "pwPriceYear": "{price}/ano. Cancele quando quiser no Google Play.",
   "pwPriceMonth": "{price}/mês. Cancele quando quiser no Google Play.",
@@ -1708,5 +1709,18 @@
   "ntInPerson": "Pessoalmente",
   "ntTime": "{kind, select, hangout{Hora do rolê!} romantic{Hora do seu encontro!} meetup{Hora de se ver!} trip{Hora da sua viagem!} call{Hora da sua ligação!} birthday{Hoje é aniversário!} anniversary{É o aniversário de vocês!} other{Chegou a hora!}}",
   "ntToday": "{kind, select, hangout{Hoje tem rolê!} romantic{Seu encontro é hoje!} meetup{Hoje vocês se veem!} trip{Sua viagem começa hoje!} call{Sua ligação é hoje!} birthday{Hoje é aniversário!} anniversary{É o aniversário de vocês!} other{É hoje!}}",
-  "onDate": "em {date}"
+  "onDate": "em {date}",
+  "adSponsored": "Patrocinado",
+  "adRewardCountdown": "Anúncio de teste — sua recompensa será liberada em {seconds} s",
+  "adSkipNoReward": "Pular (sem recompensa)",
+  "pwDemoNoCharge": "Modo demo: sem cobrança real.",
+  "pwDemoNothingRestore": "Não há compras para restaurar no modo demo",
+  "widgetHelpSamsungBattery": "Configurações → Apps → Duosy → Bateria → Sem restrições",
+  "widgetHelpXiaomiAutostart": "Configurações → Apps → Gerenciar apps → Duosy → Inicialização automática: Ativada",
+  "widgetHelpXiaomiBattery": "Economia de bateria → Sem restrições",
+  "widgetHelpOppoBattery": "Configurações → Bateria → Duosy → Permitir atividade em segundo plano",
+  "widgetHelpOppoAutostart": "Configurações → Apps → Duosy → Inicialização automática: Ativada",
+  "widgetHelpVivoBattery": "Configurações → Bateria → Consumo em segundo plano → Duosy: Permitir",
+  "widgetHelpVivoAutostart": "i Manager → Gerenciador de apps → Inicialização automática → Duosy: Ativada",
+  "widgetHelpPixelBattery": "Configurações → Apps → Duosy → Uso da bateria pelo app → Sem restrições"
 }

@@ -399,8 +399,7 @@ class _Action extends StatelessWidget {
               const SizedBox(height: 7),
               Text(
                 label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontWeight: FontWeight.w700,
@@ -452,8 +451,6 @@ class _InfoTile extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
             style: context.tt.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
               fontSize: 15,

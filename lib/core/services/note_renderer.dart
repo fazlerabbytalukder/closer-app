@@ -74,16 +74,25 @@ class NoteCard extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Center(
-                    child: Text(
-                      text.isEmpty ? context.l10n.sendWriteSweet : text,
-                      textAlign: TextAlign.center,
-                      textDirection: writtenDirection(text),
-                      style: TextStyle(
-                        fontFamily: noteFonts[style.font],
-                        fontSize: _fontSizeFor(text, 34),
-                        fontWeight: FontWeight.w700,
-                        height: 1.2,
-                        color: text.isEmpty ? bg.ink.withValues(alpha: 0.7) : bg.ink,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: s - 48,
+                        child: Text(
+                          text.isEmpty ? context.l10n.sendWriteSweet : text,
+                          // This is the image canvas; the editor below scales
+                          // normally with accessibility text settings.
+                          textScaler: TextScaler.noScaling,
+                          textAlign: TextAlign.center,
+                          textDirection: writtenDirection(text),
+                          style: TextStyle(
+                            fontFamily: noteFonts[style.font],
+                            fontSize: _fontSizeFor(text, 34),
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                            color: text.isEmpty ? bg.ink.withValues(alpha: 0.7) : bg.ink,
+                          ),
+                        ),
                       ),
                     ),
                   ),

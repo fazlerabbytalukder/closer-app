@@ -313,6 +313,24 @@ void main() {
     }
   });
 
+  test('friendly literal errors from every backend have translations', () {
+    final quotedError = RegExp(
+      r'''(?:CloserException|NetworkException)\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")''',
+    );
+    final messages = <String>{
+      for (final file in Directory('lib').listSync(recursive: true).whereType<File>())
+        if (file.path.endsWith('.dart') && !file.path.contains('/l10n/'))
+          for (final match in quotedError.allMatches(file.readAsStringSync()))
+            if (!(match[1] ?? match[2]!).contains(r'$'))
+              (match[1] ?? match[2]!).replaceAll(r"\'", "'").replaceAll(r'\"', '"'),
+    };
+    expect(messages.length, greaterThan(60));
+    for (final language in AppLanguage.values.where((l) => l != AppLanguage.en)) {
+      final l10n = lookupAppLocalizations(language.locale);
+      expect(messages.where((message) => !l10n.hasContent(message)), isEmpty, reason: language.name);
+    }
+  });
+
   test('every relationship label has its own text', () {
     final en = lookupAppLocalizations(AppLanguage.en.locale);
     for (final l in RelationLabel.all) {
@@ -321,22 +339,85 @@ void main() {
   });
 
   testWidgets('picking a language changes the app at once and is remembered', (tester) async {
-    final prefs = await _open(tester, const SettingsScreen());
-    expect(find.text('Quiet hours'), findsOneWidget);
+    final prefs = await _open(tester, const MeScreen());
+    expect(find.text('Language'), findsOneWidget);
     await tester.tap(find.text('Same as phone'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('বাংলা'));
     await tester.pumpAndSettle();
-    expect(find.text('নীরব সময়'), findsOneWidget);
-    expect(find.text('Quiet hours'), findsNothing);
+    expect(find.text('ভাষা'), findsOneWidget);
+    expect(find.text('Language'), findsNothing);
     expect(prefs.getString('app_language'), 'bn');
 
     await tester.tap(find.text('বাংলা'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ফোনের ভাষা'));
     await tester.pumpAndSettle();
-    expect(find.text('Quiet hours'), findsOneWidget);
+    expect(find.text('Language'), findsOneWidget);
     expect(prefs.getString('app_language'), isNull);
+  });
+
+  testWidgets('open pages update through every language without restarting', (tester) async {
+    final pages = <(Widget, String Function(AppLocalizations))>[
+      (const MeScreen(), (l) => l.navMe),
+      (const SettingsScreen(), (l) => l.settingsTitle),
+      (const PrivacyScreen(), (l) => l.privacyTitle),
+      (const HelpScreen(), (l) => l.helpTitle),
+      (const WidgetHelpScreen(), (l) => l.widgetHelpTitle),
+      (const WelcomeScreen(), (l) => l.welcomeDemo),
+      (const ProfileScreen(editing: true), (l) => l.meEditProfile),
+      (const SendScreen(initialTab: 'note'), (l) => l.navSend),
+    ];
+    final english = _arb(AppLanguage.en);
+    for (final (page, title) in pages) {
+      final prefs = await _open(tester, page, language: 'en', settle: false);
+      final container = ProviderScope.containerOf(tester.element(find.byType(_App)));
+      for (final language in [...AppLanguage.values.skip(1), AppLanguage.en]) {
+        await container.read(appLanguageProvider.notifier).set(language);
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 700));
+        }
+        final reason = '${page.runtimeType}: ${language.name}';
+        final error = tester.takeException();
+        // The test font lacks some scripts; other errors still fail.
+        if (error != null) expect('$error', contains('overflowed'), reason: reason);
+        expect(find.text(title(lookupAppLocalizations(language.locale))), findsWidgets, reason: reason);
+        expect(prefs.getString('app_language'), language.name, reason: reason);
+        final translated = _arb(language);
+        final leftovers = {
+          for (final key in _keys(english))
+            if (english[key] != translated[key]) english[key] as String,
+        };
+        final shown = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).nonNulls.toSet();
+        expect(shown.intersection(leftovers), isEmpty, reason: reason);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 20));
+    }
+  });
+
+  testWidgets('expanded widget battery instructions use every selected language', (tester) async {
+    for (final language in AppLanguage.values) {
+      final l10n = lookupAppLocalizations(language.locale);
+      await _open(tester, const WidgetHelpScreen(), language: language.name);
+      final cards = [
+        ('Samsung (One UI)', [l10n.widgetHelpSamsungBattery]),
+        ('Xiaomi / Redmi / POCO (HyperOS, MIUI)', [l10n.widgetHelpXiaomiAutostart, l10n.widgetHelpXiaomiBattery]),
+        ('Oppo / Realme / OnePlus (ColorOS)', [l10n.widgetHelpOppoBattery, l10n.widgetHelpOppoAutostart]),
+        ('Vivo (Funtouch / OriginOS)', [l10n.widgetHelpVivoBattery, l10n.widgetHelpVivoAutostart]),
+        (l10n.widgetHelpPixel, [l10n.widgetHelpPixelBattery]),
+      ];
+      for (final (title, steps) in cards) {
+        await tester.ensureVisible(find.text(title));
+        await tester.tap(find.text(title));
+        await tester.pumpAndSettle();
+        for (final step in steps) {
+          expect(find.text(step), findsWidgets, reason: '${language.name}: $title');
+        }
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(seconds: 1));
+    }
   });
 
   testWidgets('a phone in a language without text gets English', (tester) async {

@@ -1298,6 +1298,7 @@ class _EventEditScreenState extends ConsumerState<EventEditScreen> {
       style: context.tt.bodyLarge?.copyWith(color: Brand.ink, fontWeight: FontWeight.w700),
       decoration: InputDecoration(
         hintText: hint,
+        hintMaxLines: 3,
         hintStyle: context.tt.bodyLarge?.copyWith(
           color: Brand.ink.withValues(alpha: 0.55),
           fontWeight: FontWeight.w600,

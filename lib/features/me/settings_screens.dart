@@ -240,7 +240,6 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                   ],
                 ),
-                const _LanguageSection(),
                 _SettingsTitle(context.l10n.settingsAppearance),
                 _SettingsGroup(
                   children: [
@@ -284,55 +283,29 @@ class SettingsScreen extends ConsumerWidget {
   }
 }
 
-/// The app's language: the phone's, or one picked here. Left out while only
-/// one is ready.
-class _LanguageSection extends ConsumerWidget {
-  const _LanguageSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final languages = AppLanguage.available;
-    if (languages.length < 2) return const SizedBox.shrink();
-    final chosen = ref.watch(appLanguageProvider);
-    final l10n = context.l10n;
-    Future<void> pick() => showSoftSheet<void>(
-      context,
-      header: SoftSheetHeader(
-        icon: const AppIcon(AppIcons.chatBubble),
-        title: l10n.settingsLanguage,
-        subtitle: l10n.settingsLanguageSheetHint,
-      ),
-      children: [
-        for (final lang in [null, ...languages])
-          _LanguageChoice(
-            label: lang?.nativeName ?? l10n.settingsLanguagePhone,
-            selected: lang == chosen,
-            onTap: () {
-              unawaited(ref.read(appLanguageProvider.notifier).set(lang));
-              Navigator.of(context, rootNavigator: true).pop();
-            },
-          ),
-      ],
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SettingsTitle(l10n.settingsLanguage),
-        _SettingsGroup(
-          children: [
-            _SettingsRow(
-              icon: AppIcons.chatBubble,
-              tone: SoftTone.mint,
-              title: l10n.settingsLanguage,
-              subtitle: chosen?.nativeName ?? l10n.settingsLanguagePhone,
-              trailing: const _Chevron(),
-              onTap: pick,
-            ),
-          ],
+/// Opens the language picker directly from the Me tab.
+Future<void> showAppLanguagePicker(BuildContext context, WidgetRef ref) {
+  final chosen = ref.read(appLanguageProvider);
+  final l10n = context.l10n;
+  return showSoftSheet<void>(
+    context,
+    header: SoftSheetHeader(
+      icon: const AppIcon(AppIcons.chatBubble),
+      title: l10n.settingsLanguage,
+      subtitle: l10n.settingsLanguageSheetHint,
+    ),
+    children: [
+      for (final lang in [null, ...AppLanguage.available])
+        _LanguageChoice(
+          label: lang?.nativeName ?? l10n.settingsLanguagePhone,
+          selected: lang == chosen,
+          onTap: () {
+            unawaited(ref.read(appLanguageProvider.notifier).set(lang));
+            Navigator.of(context, rootNavigator: true).pop();
+          },
         ),
-      ],
-    );
-  }
+    ],
+  );
 }
 
 class _LanguageChoice extends StatelessWidget {
@@ -695,21 +668,23 @@ class _FactPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     return Container(
-      height: 28,
-      padding: const EdgeInsetsDirectional.fromSTEB(9, 0, 12, 0),
+      constraints: const BoxConstraints(minHeight: 28),
+      padding: const EdgeInsetsDirectional.fromSTEB(9, 5, 12, 5),
       decoration: ShapeDecoration(color: dark ? Colors.white12 : Colors.white, shape: const StadiumBorder()),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           AppIcon(icon, size: 14, color: dark ? Colors.white : Brand.royal),
           const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontWeight: FontWeight.w700,
-              fontSize: 12,
-              color: dark ? Colors.white : Brand.ink,
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+                color: dark ? Colors.white : Brand.ink,
+              ),
             ),
           ),
         ],
@@ -931,37 +906,18 @@ class _FaqState extends State<_Faq> {
 class WidgetHelpScreen extends StatelessWidget {
   const WidgetHelpScreen({super.key});
 
-  /// The menu names stay in English: each maker translates them its own way.
+  /// Device-specific settings paths in the app's language.
   static List<(String, List<String>, SoftTone)> _oems(AppLocalizations l10n) => [
-    (
-      'Samsung (One UI)',
-      ['Settings → Apps → Duosy → Battery → Unrestricted', l10n.widgetHelpSamsungSleeping],
-      SoftTone.violet,
-    ),
+    ('Samsung (One UI)', [l10n.widgetHelpSamsungBattery, l10n.widgetHelpSamsungSleeping], SoftTone.violet),
     (
       'Xiaomi / Redmi / POCO (HyperOS, MIUI)',
-      [
-        'Settings → Apps → Manage apps → Duosy → Autostart: On',
-        'Battery saver → No restrictions',
-        l10n.widgetHelpXiaomiLock,
-      ],
+      [l10n.widgetHelpXiaomiAutostart, l10n.widgetHelpXiaomiBattery, l10n.widgetHelpXiaomiLock],
       SoftTone.pink,
     ),
-    (
-      'Oppo / Realme / OnePlus (ColorOS)',
-      ['Settings → Battery → Duosy → Allow background activity', 'Settings → Apps → Duosy → Auto launch: On'],
-      SoftTone.mint,
-    ),
-    (
-      'Vivo (Funtouch / OriginOS)',
-      [
-        'Settings → Battery → Background power consumption → Duosy: Allow',
-        'i Manager → App manager → Autostart → Duosy: On',
-      ],
-      SoftTone.yellow,
-    ),
+    ('Oppo / Realme / OnePlus (ColorOS)', [l10n.widgetHelpOppoBattery, l10n.widgetHelpOppoAutostart], SoftTone.mint),
+    ('Vivo (Funtouch / OriginOS)', [l10n.widgetHelpVivoBattery, l10n.widgetHelpVivoAutostart], SoftTone.yellow),
     ('Huawei / Honor (EMUI, MagicOS)', [l10n.widgetHelpHuaweiManual], SoftTone.blue),
-    (l10n.widgetHelpPixel, ['Settings → Apps → Duosy → App battery usage → Unrestricted'], SoftTone.violet),
+    (l10n.widgetHelpPixel, [l10n.widgetHelpPixelBattery], SoftTone.violet),
   ];
 
   @override

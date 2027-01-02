@@ -62,4 +62,5 @@
         <item quantity="one">hari lagi</item>
         <item quantity="other">hari lagi</item>
     </plurals>
+    <string name="incoming_calls_channel">Panggilan masuk</string>
 </resources>

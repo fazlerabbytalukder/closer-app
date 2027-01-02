@@ -4813,6 +4813,7 @@
     }
   },
   "pwManage": "Manage subscription",
+  "pwDemoTurnOff": "Demo: turn Plus off",
   "pwSubscribe": "Subscribe",
   "pwPriceYear": "{price}/year. Cancel anytime in Google Play.",
   "@pwPriceYear": {
@@ -5693,5 +5694,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "adSponsored": "Sponsored",
+  "adRewardCountdown": "Test ad — your reward unlocks in {seconds} s",
+  "adSkipNoReward": "Skip (no reward)",
+  "pwDemoNoCharge": "Demo mode: no real charge.",
+  "pwDemoNothingRestore": "Nothing to restore in demo mode",
+  "widgetHelpSamsungBattery": "Settings → Apps → Duosy → Battery → Unrestricted",
+  "widgetHelpXiaomiAutostart": "Settings → Apps → Manage apps → Duosy → Autostart: On",
+  "widgetHelpXiaomiBattery": "Battery saver → No restrictions",
+  "widgetHelpOppoBattery": "Settings → Battery → Duosy → Allow background activity",
+  "widgetHelpOppoAutostart": "Settings → Apps → Duosy → Auto launch: On",
+  "widgetHelpVivoBattery": "Settings → Battery → Background power consumption → Duosy: Allow",
+  "widgetHelpVivoAutostart": "i Manager → App manager → Autostart → Duosy: On",
+  "widgetHelpPixelBattery": "Settings → Apps → Duosy → App battery usage → Unrestricted",
+  "@adRewardCountdown": {"placeholders": {"seconds": {"type": "String"}}}
 }

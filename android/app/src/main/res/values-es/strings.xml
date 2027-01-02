@@ -62,4 +62,5 @@
         <item quantity="one">día restante</item>
         <item quantity="other">días restantes</item>
     </plurals>
+    <string name="incoming_calls_channel">Llamadas entrantes</string>
 </resources>

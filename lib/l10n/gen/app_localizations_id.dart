@@ -6176,6 +6176,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get pwManage => 'Kelola langganan';
 
   @override
+  String get pwDemoTurnOff => 'Demo: nonaktifkan Plus';
+
+  @override
   String get pwSubscribe => 'Berlangganan';
 
   @override
@@ -7170,4 +7173,53 @@ class AppLocalizationsId extends AppLocalizations {
   String onDate(String date) {
     return '$date';
   }
+
+  @override
+  String get adSponsored => 'Bersponsor';
+
+  @override
+  String adRewardCountdown(String seconds) {
+    return 'Iklan uji coba — hadiahmu terbuka dalam $seconds dtk';
+  }
+
+  @override
+  String get adSkipNoReward => 'Lewati (tanpa hadiah)';
+
+  @override
+  String get pwDemoNoCharge => 'Mode demo: tidak ada tagihan sungguhan.';
+
+  @override
+  String get pwDemoNothingRestore =>
+      'Tidak ada pembelian untuk dipulihkan dalam mode demo';
+
+  @override
+  String get widgetHelpSamsungBattery =>
+      'Setelan → Aplikasi → Duosy → Baterai → Tidak dibatasi';
+
+  @override
+  String get widgetHelpXiaomiAutostart =>
+      'Setelan → Aplikasi → Kelola aplikasi → Duosy → Mulai otomatis: Aktif';
+
+  @override
+  String get widgetHelpXiaomiBattery => 'Penghemat baterai → Tanpa batasan';
+
+  @override
+  String get widgetHelpOppoBattery =>
+      'Setelan → Baterai → Duosy → Izinkan aktivitas latar belakang';
+
+  @override
+  String get widgetHelpOppoAutostart =>
+      'Setelan → Aplikasi → Duosy → Mulai otomatis: Aktif';
+
+  @override
+  String get widgetHelpVivoBattery =>
+      'Setelan → Baterai → Konsumsi daya latar belakang → Duosy: Izinkan';
+
+  @override
+  String get widgetHelpVivoAutostart =>
+      'i Manager → Pengelola aplikasi → Mulai otomatis → Duosy: Aktif';
+
+  @override
+  String get widgetHelpPixelBattery =>
+      'Setelan → Aplikasi → Duosy → Penggunaan baterai aplikasi → Tidak dibatasi';
 }

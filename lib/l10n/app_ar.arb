@@ -1479,6 +1479,7 @@
   "pwCancel": "الإلغاء في أي وقت",
   "pwHave": "أنت و{name} لديكما Duosy Plus {emoji}",
   "pwManage": "إدارة الاشتراك",
+  "pwDemoTurnOff": "العرض التجريبي: إيقاف Plus",
   "pwSubscribe": "اشتراك",
   "pwPriceYear": "{price}/سنة. يمكن الإلغاء في أي وقت من Google Play.",
   "pwPriceMonth": "{price}/شهر. يمكن الإلغاء في أي وقت من Google Play.",
@@ -1708,5 +1709,18 @@
   "ntInPerson": "وجهًا لوجه",
   "ntTime": "{kind, select, hangout{حان وقت الطلعة!} romantic{حان وقت موعدكما!} meetup{حان وقت اللقاء!} trip{حان وقت رحلتكما!} call{حان وقت مكالمتكما!} birthday{اليوم عيد ميلاد!} anniversary{إنها ذكراكما السنوية!} other{حان الوقت!}}",
   "ntToday": "{kind, select, hangout{طلعتكما اليوم!} romantic{موعدكما اليوم!} meetup{لقاؤكما اليوم!} trip{تبدأ رحلتكما اليوم!} call{مكالمتكما اليوم!} birthday{اليوم عيد ميلاد!} anniversary{إنها ذكراكما السنوية!} other{إنه اليوم!}}",
-  "onDate": "في {date}"
+  "onDate": "في {date}",
+  "adSponsored": "إعلان ممول",
+  "adRewardCountdown": "إعلان تجريبي — تُفتح مكافأتك بعد {seconds} ث",
+  "adSkipNoReward": "تخطي (دون مكافأة)",
+  "pwDemoNoCharge": "الوضع التجريبي: لا توجد رسوم فعلية.",
+  "pwDemoNothingRestore": "لا توجد مشتريات لاستعادتها في الوضع التجريبي",
+  "widgetHelpSamsungBattery": "الإعدادات → التطبيقات → Duosy → البطارية → غير مقيّد",
+  "widgetHelpXiaomiAutostart": "الإعدادات → التطبيقات → إدارة التطبيقات → Duosy → التشغيل التلقائي: مفعّل",
+  "widgetHelpXiaomiBattery": "توفير البطارية → بلا قيود",
+  "widgetHelpOppoBattery": "الإعدادات → البطارية → Duosy → السماح بالنشاط في الخلفية",
+  "widgetHelpOppoAutostart": "الإعدادات → التطبيقات → Duosy → التشغيل التلقائي: مفعّل",
+  "widgetHelpVivoBattery": "الإعدادات → البطارية → استهلاك الطاقة في الخلفية → Duosy: السماح",
+  "widgetHelpVivoAutostart": "i Manager → مدير التطبيقات → التشغيل التلقائي → Duosy: مفعّل",
+  "widgetHelpPixelBattery": "الإعدادات → التطبيقات → Duosy → استخدام بطارية التطبيق → غير مقيّد"
 }

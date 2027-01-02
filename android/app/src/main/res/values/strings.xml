@@ -62,4 +62,5 @@
         <item quantity="one">day left</item>
         <item quantity="other">days left</item>
     </plurals>
+    <string name="incoming_calls_channel">Incoming calls</string>
 </resources>

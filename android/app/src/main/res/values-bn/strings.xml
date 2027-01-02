@@ -60,4 +60,5 @@
         <item quantity="one">দিন বাকি</item>
         <item quantity="other">দিন বাকি</item>
     </plurals>
+    <string name="incoming_calls_channel">ইনকামিং কল</string>
 </resources>

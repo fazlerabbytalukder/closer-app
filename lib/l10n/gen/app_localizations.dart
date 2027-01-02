@@ -9000,6 +9000,12 @@ abstract class AppLocalizations {
   /// **'Manage subscription'**
   String get pwManage;
 
+  /// No description provided for @pwDemoTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo: turn Plus off'**
+  String get pwDemoTurnOff;
+
   /// No description provided for @pwSubscribe.
   ///
   /// In en, this message translates to:
@@ -10379,6 +10385,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{date}'**
   String onDate(String date);
+
+  /// No description provided for @adSponsored.
+  ///
+  /// In en, this message translates to:
+  /// **'Sponsored'**
+  String get adSponsored;
+
+  /// No description provided for @adRewardCountdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Test ad — your reward unlocks in {seconds} s'**
+  String adRewardCountdown(String seconds);
+
+  /// No description provided for @adSkipNoReward.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip (no reward)'**
+  String get adSkipNoReward;
+
+  /// No description provided for @pwDemoNoCharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo mode: no real charge.'**
+  String get pwDemoNoCharge;
+
+  /// No description provided for @pwDemoNothingRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to restore in demo mode'**
+  String get pwDemoNothingRestore;
+
+  /// No description provided for @widgetHelpSamsungBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings → Apps → Duosy → Battery → Unrestricted'**
+  String get widgetHelpSamsungBattery;
+
+  /// No description provided for @widgetHelpXiaomiAutostart.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings → Apps → Manage apps → Duosy → Autostart: On'**
+  String get widgetHelpXiaomiAutostart;
+
+  /// No description provided for @widgetHelpXiaomiBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saver → No restrictions'**
+  String get widgetHelpXiaomiBattery;
+
+  /// No description provided for @widgetHelpOppoBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings → Battery → Duosy → Allow background activity'**
+  String get widgetHelpOppoBattery;
+
+  /// No description provided for @widgetHelpOppoAutostart.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings → Apps → Duosy → Auto launch: On'**
+  String get widgetHelpOppoAutostart;
+
+  /// No description provided for @widgetHelpVivoBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings → Battery → Background power consumption → Duosy: Allow'**
+  String get widgetHelpVivoBattery;
+
+  /// No description provided for @widgetHelpVivoAutostart.
+  ///
+  /// In en, this message translates to:
+  /// **'i Manager → App manager → Autostart → Duosy: On'**
+  String get widgetHelpVivoAutostart;
+
+  /// No description provided for @widgetHelpPixelBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings → Apps → Duosy → App battery usage → Unrestricted'**
+  String get widgetHelpPixelBattery;
 }
 
 class _AppLocalizationsDelegate

@@ -878,8 +878,6 @@ class _WhoChip extends StatelessWidget {
           Flexible(
             child: Text(
               label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: context.tt.labelMedium?.copyWith(color: fg, fontWeight: FontWeight.w700),
             ),
           ),

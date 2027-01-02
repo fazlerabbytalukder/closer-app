@@ -313,6 +313,8 @@ class _MissYouTile extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             context.l10n.welcomeMissYou,
+            textAlign: TextAlign.center,
+            textScaler: TextScaler.noScaling,
             style: TextStyle(fontFamily: AppTheme.fontFamily, fontWeight: FontWeight.w700, fontSize: 13, color: p.text),
           ),
         ],
@@ -1328,7 +1330,6 @@ class SampleNotice extends StatelessWidget {
                 ),
                 Text(
                   text,
-                  maxLines: 1,
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontWeight: FontWeight.w600,

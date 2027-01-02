@@ -6072,6 +6072,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pwManage => '購読を管理';
 
   @override
+  String get pwDemoTurnOff => 'デモ：Plusをオフにする';
+
+  @override
   String get pwSubscribe => '購読する';
 
   @override
@@ -7053,4 +7056,45 @@ class AppLocalizationsJa extends AppLocalizations {
   String onDate(String date) {
     return '$date';
   }
+
+  @override
+  String get adSponsored => 'スポンサー';
+
+  @override
+  String adRewardCountdown(String seconds) {
+    return 'テスト広告 — あと$seconds秒で報酬を獲得';
+  }
+
+  @override
+  String get adSkipNoReward => 'スキップ（報酬なし）';
+
+  @override
+  String get pwDemoNoCharge => 'デモモード：実際の請求はありません。';
+
+  @override
+  String get pwDemoNothingRestore => 'デモモードでは復元する購入はありません';
+
+  @override
+  String get widgetHelpSamsungBattery => '設定 → アプリ → Duosy → バッテリー → 制限なし';
+
+  @override
+  String get widgetHelpXiaomiAutostart => '設定 → アプリ → アプリの管理 → Duosy → 自動起動：オン';
+
+  @override
+  String get widgetHelpXiaomiBattery => 'バッテリーセーバー → 制限なし';
+
+  @override
+  String get widgetHelpOppoBattery => '設定 → バッテリー → Duosy → バックグラウンド動作を許可';
+
+  @override
+  String get widgetHelpOppoAutostart => '設定 → アプリ → Duosy → 自動起動：オン';
+
+  @override
+  String get widgetHelpVivoBattery => '設定 → バッテリー → バックグラウンドの電力消費 → Duosy：許可';
+
+  @override
+  String get widgetHelpVivoAutostart => 'i Manager → アプリ管理 → 自動起動 → Duosy：オン';
+
+  @override
+  String get widgetHelpPixelBattery => '設定 → アプリ → Duosy → アプリのバッテリー使用量 → 制限なし';
 }

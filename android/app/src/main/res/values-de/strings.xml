@@ -62,4 +62,5 @@
         <item quantity="one">Tag noch</item>
         <item quantity="other">Tage noch</item>
     </plurals>
+    <string name="incoming_calls_channel">Eingehende Anrufe</string>
 </resources>

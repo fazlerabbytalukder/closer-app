@@ -62,4 +62,5 @@
         <item quantity="one">ngày nữa</item>
         <item quantity="other">ngày nữa</item>
     </plurals>
+    <string name="incoming_calls_channel">Cuộc gọi đến</string>
 </resources>

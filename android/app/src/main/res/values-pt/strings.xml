@@ -62,4 +62,5 @@
         <item quantity="one">dia restante</item>
         <item quantity="other">dias restantes</item>
     </plurals>
+    <string name="incoming_calls_channel">Chamadas recebidas</string>
 </resources>

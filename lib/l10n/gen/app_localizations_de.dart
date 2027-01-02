@@ -6198,6 +6198,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pwManage => 'Abo verwalten';
 
   @override
+  String get pwDemoTurnOff => 'Demo: Plus deaktivieren';
+
+  @override
   String get pwSubscribe => 'Abonnieren';
 
   @override
@@ -7192,4 +7195,54 @@ class AppLocalizationsDe extends AppLocalizations {
   String onDate(String date) {
     return 'am $date';
   }
+
+  @override
+  String get adSponsored => 'Gesponsert';
+
+  @override
+  String adRewardCountdown(String seconds) {
+    return 'Testanzeige — deine Belohnung wird in $seconds s freigeschaltet';
+  }
+
+  @override
+  String get adSkipNoReward => 'Überspringen (ohne Belohnung)';
+
+  @override
+  String get pwDemoNoCharge => 'Demomodus: keine echte Zahlung.';
+
+  @override
+  String get pwDemoNothingRestore =>
+      'Im Demomodus gibt es keine Käufe wiederherzustellen';
+
+  @override
+  String get widgetHelpSamsungBattery =>
+      'Einstellungen → Apps → Duosy → Akku → Nicht eingeschränkt';
+
+  @override
+  String get widgetHelpXiaomiAutostart =>
+      'Einstellungen → Apps → Apps verwalten → Duosy → Autostart: Ein';
+
+  @override
+  String get widgetHelpXiaomiBattery =>
+      'Energiesparmodus → Keine Einschränkungen';
+
+  @override
+  String get widgetHelpOppoBattery =>
+      'Einstellungen → Akku → Duosy → Hintergrundaktivität zulassen';
+
+  @override
+  String get widgetHelpOppoAutostart =>
+      'Einstellungen → Apps → Duosy → Automatischer Start: Ein';
+
+  @override
+  String get widgetHelpVivoBattery =>
+      'Einstellungen → Akku → Stromverbrauch im Hintergrund → Duosy: Zulassen';
+
+  @override
+  String get widgetHelpVivoAutostart =>
+      'i Manager → App-Manager → Autostart → Duosy: Ein';
+
+  @override
+  String get widgetHelpPixelBattery =>
+      'Einstellungen → Apps → Duosy → Akkunutzung der App → Nicht eingeschränkt';
 }

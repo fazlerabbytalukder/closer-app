@@ -6181,6 +6181,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get pwManage => 'Gestisci abbonamento';
 
   @override
+  String get pwDemoTurnOff => 'Demo: disattiva Plus';
+
+  @override
   String get pwSubscribe => 'Abbonati';
 
   @override
@@ -7174,4 +7177,54 @@ class AppLocalizationsIt extends AppLocalizations {
   String onDate(String date) {
     return 'il $date';
   }
+
+  @override
+  String get adSponsored => 'Sponsorizzato';
+
+  @override
+  String adRewardCountdown(String seconds) {
+    return 'Annuncio di prova — la ricompensa si sblocca tra $seconds s';
+  }
+
+  @override
+  String get adSkipNoReward => 'Salta (senza ricompensa)';
+
+  @override
+  String get pwDemoNoCharge => 'Modalità demo: nessun addebito reale.';
+
+  @override
+  String get pwDemoNothingRestore =>
+      'Nessun acquisto da ripristinare in modalità demo';
+
+  @override
+  String get widgetHelpSamsungBattery =>
+      'Impostazioni → App → Duosy → Batteria → Senza restrizioni';
+
+  @override
+  String get widgetHelpXiaomiAutostart =>
+      'Impostazioni → App → Gestisci app → Duosy → Avvio automatico: Attivo';
+
+  @override
+  String get widgetHelpXiaomiBattery =>
+      'Risparmio energetico → Nessuna restrizione';
+
+  @override
+  String get widgetHelpOppoBattery =>
+      'Impostazioni → Batteria → Duosy → Consenti attività in background';
+
+  @override
+  String get widgetHelpOppoAutostart =>
+      'Impostazioni → App → Duosy → Avvio automatico: Attivo';
+
+  @override
+  String get widgetHelpVivoBattery =>
+      'Impostazioni → Batteria → Consumo in background → Duosy: Consenti';
+
+  @override
+  String get widgetHelpVivoAutostart =>
+      'i Manager → Gestione app → Avvio automatico → Duosy: Attivo';
+
+  @override
+  String get widgetHelpPixelBattery =>
+      'Impostazioni → App → Duosy → Utilizzo batteria dell’app → Senza restrizioni';
 }

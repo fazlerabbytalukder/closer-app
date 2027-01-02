@@ -1479,6 +1479,7 @@
   "pwCancel": "Batalkan kapan saja",
   "pwHave": "Kamu dan {name} punya Duosy Plus {emoji}",
   "pwManage": "Kelola langganan",
+  "pwDemoTurnOff": "Demo: nonaktifkan Plus",
   "pwSubscribe": "Berlangganan",
   "pwPriceYear": "{price}/tahun. Batalkan kapan saja di Google Play.",
   "pwPriceMonth": "{price}/bulan. Batalkan kapan saja di Google Play.",
@@ -1708,5 +1709,18 @@
   "ntInPerson": "Langsung ketemu",
   "ntTime": "{kind, select, hangout{Waktunya nongkrong!} romantic{Waktunya kencan!} meetup{Waktunya ketemuan!} trip{Waktunya berangkat!} call{Waktunya telepon!} birthday{Ada yang ulang tahun hari ini!} anniversary{Hari ini hari jadi kalian!} other{Sudah waktunya!}}",
   "ntToday": "{kind, select, hangout{Kalian nongkrong hari ini!} romantic{Kencan kalian hari ini!} meetup{Kalian ketemuan hari ini!} trip{Perjalanan kalian dimulai hari ini!} call{Kalian teleponan hari ini!} birthday{Ada yang ulang tahun hari ini!} anniversary{Hari ini hari jadi kalian!} other{Hari ini!}}",
-  "onDate": "{date}"
+  "onDate": "{date}",
+  "adSponsored": "Bersponsor",
+  "adRewardCountdown": "Iklan uji coba — hadiahmu terbuka dalam {seconds} dtk",
+  "adSkipNoReward": "Lewati (tanpa hadiah)",
+  "pwDemoNoCharge": "Mode demo: tidak ada tagihan sungguhan.",
+  "pwDemoNothingRestore": "Tidak ada pembelian untuk dipulihkan dalam mode demo",
+  "widgetHelpSamsungBattery": "Setelan → Aplikasi → Duosy → Baterai → Tidak dibatasi",
+  "widgetHelpXiaomiAutostart": "Setelan → Aplikasi → Kelola aplikasi → Duosy → Mulai otomatis: Aktif",
+  "widgetHelpXiaomiBattery": "Penghemat baterai → Tanpa batasan",
+  "widgetHelpOppoBattery": "Setelan → Baterai → Duosy → Izinkan aktivitas latar belakang",
+  "widgetHelpOppoAutostart": "Setelan → Aplikasi → Duosy → Mulai otomatis: Aktif",
+  "widgetHelpVivoBattery": "Setelan → Baterai → Konsumsi daya latar belakang → Duosy: Izinkan",
+  "widgetHelpVivoAutostart": "i Manager → Pengelola aplikasi → Mulai otomatis → Duosy: Aktif",
+  "widgetHelpPixelBattery": "Setelan → Aplikasi → Duosy → Penggunaan baterai aplikasi → Tidak dibatasi"
 }

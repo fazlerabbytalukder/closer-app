@@ -1479,6 +1479,7 @@
   "pwCancel": "İstediğin zaman iptal et",
   "pwHave": "Sen ve {name} Duosy Plus kullanıyorsunuz {emoji}",
   "pwManage": "Aboneliği yönet",
+  "pwDemoTurnOff": "Demo: Plus’ı kapat",
   "pwSubscribe": "Abone ol",
   "pwPriceYear": "{price}/yıl. Google Play’den istediğin zaman iptal et.",
   "pwPriceMonth": "{price}/ay. Google Play’den istediğin zaman iptal et.",
@@ -1708,5 +1709,18 @@
   "ntInPerson": "Yüz yüze",
   "ntTime": "{kind, select, hangout{Takılma zamanı!} romantic{Buluşma zamanı!} meetup{Görüşme zamanı!} trip{Gezi zamanı!} call{Arama zamanı!} birthday{Bugün bir doğum günü var!} anniversary{Bugün yıl dönümünüz!} other{Zamanı geldi!}}",
   "ntToday": "{kind, select, hangout{Bugün takılıyorsunuz!} romantic{Buluşmanız bugün!} meetup{Bugün görüşüyorsunuz!} trip{Geziniz bugün başlıyor!} call{Aramanız bugün!} birthday{Bugün bir doğum günü var!} anniversary{Bugün yıl dönümünüz!} other{Bugün!}}",
-  "onDate": "{date}"
+  "onDate": "{date}",
+  "adSponsored": "Sponsorlu",
+  "adRewardCountdown": "Test reklamı — ödülün {seconds} sn sonra açılacak",
+  "adSkipNoReward": "Atla (ödül yok)",
+  "pwDemoNoCharge": "Demo modu: gerçek ücret alınmaz.",
+  "pwDemoNothingRestore": "Demo modunda geri yüklenecek satın alma yok",
+  "widgetHelpSamsungBattery": "Ayarlar → Uygulamalar → Duosy → Pil → Kısıtlanmamış",
+  "widgetHelpXiaomiAutostart": "Ayarlar → Uygulamalar → Uygulamaları yönet → Duosy → Otomatik başlatma: Açık",
+  "widgetHelpXiaomiBattery": "Pil tasarrufu → Kısıtlama yok",
+  "widgetHelpOppoBattery": "Ayarlar → Pil → Duosy → Arka plan etkinliğine izin ver",
+  "widgetHelpOppoAutostart": "Ayarlar → Uygulamalar → Duosy → Otomatik başlatma: Açık",
+  "widgetHelpVivoBattery": "Ayarlar → Pil → Arka plan güç tüketimi → Duosy: İzin ver",
+  "widgetHelpVivoAutostart": "i Manager → Uygulama yöneticisi → Otomatik başlatma → Duosy: Açık",
+  "widgetHelpPixelBattery": "Ayarlar → Uygulamalar → Duosy → Uygulama pil kullanımı → Kısıtlanmamış"
 }

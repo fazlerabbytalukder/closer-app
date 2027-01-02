@@ -62,4 +62,5 @@
         <item quantity="one">giorno al via</item>
         <item quantity="other">giorni al via</item>
     </plurals>
+    <string name="incoming_calls_channel">Chiamate in arrivo</string>
 </resources>

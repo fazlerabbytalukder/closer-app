@@ -62,4 +62,5 @@
         <item quantity="one">일 남음</item>
         <item quantity="other">일 남음</item>
     </plurals>
+    <string name="incoming_calls_channel">수신 전화</string>
 </resources>

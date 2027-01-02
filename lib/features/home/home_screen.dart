@@ -494,6 +494,7 @@ class _ProgressCard extends ConsumerWidget {
     final rituals = _ritualsFor(context, ref, me, pair, name);
     final done = rituals.where((r) => r.done).length;
     final next = rituals.where((r) => !r.done).firstOrNull;
+    final largeText = MediaQuery.sizeOf(context).width < 360 && MediaQuery.textScalerOf(context).scale(14) > 18;
     const ink = Brand.ink;
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -506,13 +507,14 @@ class _ProgressCard extends ConsumerWidget {
       ),
       child: Stack(
         children: [
-          PositionedDirectional(
-            end: -6,
-            bottom: -18,
-            child: Image.asset('assets/home/progress_mascot.png', width: 116, height: 127, matchTextDirection: true),
-          ),
+          if (!largeText)
+            PositionedDirectional(
+              end: -6,
+              bottom: -18,
+              child: Image.asset('assets/home/progress_mascot.png', width: 116, height: 127, matchTextDirection: true),
+            ),
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 104, 18),
+            padding: EdgeInsetsDirectional.fromSTEB(18, 18, largeText ? 18 : 104, 18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

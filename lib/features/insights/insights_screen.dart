@@ -887,9 +887,7 @@ class _Participation extends StatelessWidget {
               children: [
                 AppIcon(icon, size: 20, color: context.cs.onSurface),
                 const SizedBox(width: 10),
-                Expanded(
-                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
-                ),
+                Expanded(child: Text(label, style: context.tt.titleSmall)),
                 const SizedBox(width: 8),
                 Text.rich(
                   TextSpan(
@@ -1177,12 +1175,7 @@ class _Numbers extends StatelessWidget {
               child: Text(value, style: context.tt.headlineSmall?.copyWith(fontSize: 26, height: 1.1)),
             ),
             const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: context.tt.labelMedium?.copyWith(fontSize: 13, height: 1.3, color: context.cc.muted),
-            ),
+            Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, height: 1.3, color: context.cc.muted)),
           ],
         ),
       );

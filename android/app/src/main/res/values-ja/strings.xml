@@ -62,4 +62,5 @@
         <item quantity="one">日後</item>
         <item quantity="other">日後</item>
     </plurals>
+    <string name="incoming_calls_channel">着信</string>
 </resources>

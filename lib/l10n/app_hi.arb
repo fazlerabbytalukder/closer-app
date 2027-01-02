@@ -1479,6 +1479,7 @@
   "pwCancel": "कभी भी रद्द करें",
   "pwHave": "आपके और {name} के पास Duosy Plus है {emoji}",
   "pwManage": "सब्सक्रिप्शन मैनेज करें",
+  "pwDemoTurnOff": "डेमो: Plus बंद करें",
   "pwSubscribe": "सब्सक्राइब करें",
   "pwPriceYear": "{price}/साल। Google Play में कभी भी रद्द करें।",
   "pwPriceMonth": "{price}/महीना। Google Play में कभी भी रद्द करें।",
@@ -1708,5 +1709,18 @@
   "ntInPerson": "मिलकर",
   "ntTime": "{kind, select, hangout{मिलने का समय हो गया!} romantic{आपकी डेट का समय हो गया!} meetup{मुलाकात का समय हो गया!} trip{आपकी ट्रिप का समय हो गया!} call{आपकी कॉल का समय हो गया!} birthday{आज जन्मदिन है!} anniversary{आज आपकी सालगिरह है!} other{समय हो गया!}}",
   "ntToday": "{kind, select, hangout{आज आप मिल रहे हैं!} romantic{आज आपकी डेट है!} meetup{आज आपकी मुलाकात है!} trip{आज आपकी ट्रिप शुरू है!} call{आज आपकी कॉल है!} birthday{आज जन्मदिन है!} anniversary{आज आपकी सालगिरह है!} other{आज ही है!}}",
-  "onDate": "{date} को"
+  "onDate": "{date} को",
+  "adSponsored": "प्रायोजित",
+  "adRewardCountdown": "टेस्ट विज्ञापन — {seconds} सेकंड में आपका इनाम अनलॉक होगा",
+  "adSkipNoReward": "छोड़ें (बिना इनाम के)",
+  "pwDemoNoCharge": "डेमो मोड: कोई असली भुगतान नहीं।",
+  "pwDemoNothingRestore": "डेमो मोड में बहाल करने के लिए कोई खरीदारी नहीं है",
+  "widgetHelpSamsungBattery": "सेटिंग → ऐप्लिकेशन → Duosy → बैटरी → बिना पाबंदी",
+  "widgetHelpXiaomiAutostart": "सेटिंग → ऐप्लिकेशन → ऐप्लिकेशन प्रबंधन → Duosy → अपने-आप शुरू: चालू",
+  "widgetHelpXiaomiBattery": "बैटरी सेवर → कोई पाबंदी नहीं",
+  "widgetHelpOppoBattery": "सेटिंग → बैटरी → Duosy → बैकग्राउंड गतिविधि की अनुमति दें",
+  "widgetHelpOppoAutostart": "सेटिंग → ऐप्लिकेशन → Duosy → अपने-आप लॉन्च: चालू",
+  "widgetHelpVivoBattery": "सेटिंग → बैटरी → बैकग्राउंड में बिजली की खपत → Duosy: अनुमति दें",
+  "widgetHelpVivoAutostart": "i Manager → ऐप्लिकेशन प्रबंधक → अपने-आप शुरू → Duosy: चालू",
+  "widgetHelpPixelBattery": "सेटिंग → ऐप्लिकेशन → Duosy → ऐप्लिकेशन का बैटरी इस्तेमाल → बिना पाबंदी"
 }

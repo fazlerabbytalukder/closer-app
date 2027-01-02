@@ -1479,6 +1479,7 @@
   "pwCancel": "Jederzeit kündbar",
   "pwHave": "Du und {name} habt Duosy Plus {emoji}",
   "pwManage": "Abo verwalten",
+  "pwDemoTurnOff": "Demo: Plus deaktivieren",
   "pwSubscribe": "Abonnieren",
   "pwPriceYear": "{price}/Jahr. Jederzeit in Google Play kündbar.",
   "pwPriceMonth": "{price}/Monat. Jederzeit in Google Play kündbar.",
@@ -1708,5 +1709,18 @@
   "ntInPerson": "Persönlich",
   "ntTime": "{kind, select, hangout{Zeit für euer Treffen!} romantic{Zeit für euer Date!} meetup{Zeit, euch wiederzusehen!} trip{Zeit für eure Reise!} call{Zeit für euren Anruf!} birthday{Heute ist ein Geburtstag!} anniversary{Heute ist euer Jahrestag!} other{Es ist so weit!}}",
   "ntToday": "{kind, select, hangout{Euer Treffen ist heute!} romantic{Euer Date ist heute!} meetup{Ihr seht euch heute!} trip{Eure Reise beginnt heute!} call{Euer Anruf ist heute!} birthday{Heute ist ein Geburtstag!} anniversary{Heute ist euer Jahrestag!} other{Heute ist es so weit!}}",
-  "onDate": "am {date}"
+  "onDate": "am {date}",
+  "adSponsored": "Gesponsert",
+  "adRewardCountdown": "Testanzeige — deine Belohnung wird in {seconds} s freigeschaltet",
+  "adSkipNoReward": "Überspringen (ohne Belohnung)",
+  "pwDemoNoCharge": "Demomodus: keine echte Zahlung.",
+  "pwDemoNothingRestore": "Im Demomodus gibt es keine Käufe wiederherzustellen",
+  "widgetHelpSamsungBattery": "Einstellungen → Apps → Duosy → Akku → Nicht eingeschränkt",
+  "widgetHelpXiaomiAutostart": "Einstellungen → Apps → Apps verwalten → Duosy → Autostart: Ein",
+  "widgetHelpXiaomiBattery": "Energiesparmodus → Keine Einschränkungen",
+  "widgetHelpOppoBattery": "Einstellungen → Akku → Duosy → Hintergrundaktivität zulassen",
+  "widgetHelpOppoAutostart": "Einstellungen → Apps → Duosy → Automatischer Start: Ein",
+  "widgetHelpVivoBattery": "Einstellungen → Akku → Stromverbrauch im Hintergrund → Duosy: Zulassen",
+  "widgetHelpVivoAutostart": "i Manager → App-Manager → Autostart → Duosy: Ein",
+  "widgetHelpPixelBattery": "Einstellungen → Apps → Duosy → Akkunutzung der App → Nicht eingeschränkt"
 }

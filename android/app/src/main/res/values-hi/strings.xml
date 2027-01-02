@@ -62,4 +62,5 @@
         <item quantity="one">दिन बाकी</item>
         <item quantity="other">दिन बाकी</item>
     </plurals>
+    <string name="incoming_calls_channel">आने वाली कॉल</string>
 </resources>

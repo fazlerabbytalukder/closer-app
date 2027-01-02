@@ -1479,6 +1479,7 @@
   "pwCancel": "Disdici quando vuoi",
   "pwHave": "Tu e {name} avete Duosy Plus {emoji}",
   "pwManage": "Gestisci abbonamento",
+  "pwDemoTurnOff": "Demo: disattiva Plus",
   "pwSubscribe": "Abbonati",
   "pwPriceYear": "{price}/anno. Disdici quando vuoi su Google Play.",
   "pwPriceMonth": "{price}/mese. Disdici quando vuoi su Google Play.",
@@ -1708,5 +1709,18 @@
   "ntInPerson": "Di persona",
   "ntTime": "{kind, select, hangout{È ora di uscire!} romantic{È ora del vostro appuntamento!} meetup{È ora di vedervi!} trip{È ora di partire!} call{È ora della chiamata!} birthday{Oggi è un compleanno!} anniversary{È il vostro anniversario!} other{È ora!}}",
   "ntToday": "{kind, select, hangout{Oggi uscite insieme!} romantic{Il vostro appuntamento è oggi!} meetup{Oggi vi vedete!} trip{Il viaggio inizia oggi!} call{La chiamata è oggi!} birthday{Oggi è un compleanno!} anniversary{È il vostro anniversario!} other{È oggi!}}",
-  "onDate": "il {date}"
+  "onDate": "il {date}",
+  "adSponsored": "Sponsorizzato",
+  "adRewardCountdown": "Annuncio di prova — la ricompensa si sblocca tra {seconds} s",
+  "adSkipNoReward": "Salta (senza ricompensa)",
+  "pwDemoNoCharge": "Modalità demo: nessun addebito reale.",
+  "pwDemoNothingRestore": "Nessun acquisto da ripristinare in modalità demo",
+  "widgetHelpSamsungBattery": "Impostazioni → App → Duosy → Batteria → Senza restrizioni",
+  "widgetHelpXiaomiAutostart": "Impostazioni → App → Gestisci app → Duosy → Avvio automatico: Attivo",
+  "widgetHelpXiaomiBattery": "Risparmio energetico → Nessuna restrizione",
+  "widgetHelpOppoBattery": "Impostazioni → Batteria → Duosy → Consenti attività in background",
+  "widgetHelpOppoAutostart": "Impostazioni → App → Duosy → Avvio automatico: Attivo",
+  "widgetHelpVivoBattery": "Impostazioni → Batteria → Consumo in background → Duosy: Consenti",
+  "widgetHelpVivoAutostart": "i Manager → Gestione app → Avvio automatico → Duosy: Attivo",
+  "widgetHelpPixelBattery": "Impostazioni → App → Duosy → Utilizzo batteria dell’app → Senza restrizioni"
 }

@@ -494,119 +494,132 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
     return Scaffold(
       appBar: AppBar(),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(Space.l),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(switch (RelationLabel.byId(ref.watch(meProvider).value?.pendingLabel)) {
-                final l? => context.l10n.pairInviteYour(l.titleIn(context.l10n).toLowerCase()),
-                null => context.l10n.pairInvite,
-              }, style: context.tt.headlineSmall),
-              const SizedBox(height: Space.s),
-              Text(context.l10n.pairInviteHint, style: context.tt.bodyLarge?.copyWith(color: context.cc.muted)),
-              const SizedBox(height: Space.xl),
-              if (_error case final error?) ...[
-                Text(context.l10n.pairInviteFailed, style: context.tt.titleMedium?.copyWith(color: context.cs.error)),
-                const SizedBox(height: Space.xs),
-                Text(
-                  context.l10n.content(describeError(error)),
-                  style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
-                ),
-                const SizedBox(height: Space.l),
-                CloserButton(label: context.l10n.commonTryAgain, icon: AppIcons.refresh, onPressed: _load),
-              ] else if (inv == null)
-                // The code card and share button, shimmering, while the code comes.
-                const _InviteSkeleton()
-              else ...[
-                CloserCard(
-                  color: context.cc.accentTint,
-                  child: Column(
-                    children: [
-                      Text(context.l10n.pairYourCode, style: context.tt.labelMedium?.copyWith(color: context.cc.muted)),
-                      const SizedBox(height: Space.s),
-                      Semantics(
-                        label: context.l10n.pairCodeSpoken(inv.code.split('').join(' ')),
-                        child: Text(
-                          inv.code,
-                          style: context.tt.displaySmall?.copyWith(letterSpacing: 8, color: context.cc.accent),
-                        ),
+        child: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.all(Space.l),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(switch (RelationLabel.byId(ref.watch(meProvider).value?.pendingLabel)) {
+                      final l? => context.l10n.pairInviteYour(l.titleIn(context.l10n).toLowerCase()),
+                      null => context.l10n.pairInvite,
+                    }, style: context.tt.headlineSmall),
+                    const SizedBox(height: Space.s),
+                    Text(context.l10n.pairInviteHint, style: context.tt.bodyLarge?.copyWith(color: context.cc.muted)),
+                    const SizedBox(height: Space.xl),
+                    if (_error case final error?) ...[
+                      Text(
+                        context.l10n.pairInviteFailed,
+                        style: context.tt.titleMedium?.copyWith(color: context.cs.error),
                       ),
-                      const SizedBox(height: Space.s),
-                      TextButton.icon(
-                        onPressed: () {
-                          unawaited(Clipboard.setData(ClipboardData(text: inv.code)));
-                          showToast(context, context.l10n.pairCodeCopied);
-                        },
-                        icon: const AppIcon(AppIcons.copy, size: 18),
-                        label: Text(context.l10n.pairCopyCode),
+                      const SizedBox(height: Space.xs),
+                      Text(
+                        context.l10n.content(describeError(error)),
+                        style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
                       ),
-                      // A code still in use is reused, so it may have less than 48 hours left.
-                      StreamBuilder<void>(
-                        stream: Stream<void>.periodic(const Duration(seconds: 30)),
-                        builder: (context, _) {
-                          final left = inv.expiresAt.difference(DateTime.now());
-                          final text = Text(
-                            inviteTimeLeft(left, context.l10n),
-                            style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
-                          );
-                          if (left > Duration.zero) return text;
-                          // Ran out while waiting here: a new one, in place.
-                          return Column(
-                            children: [
-                              text,
-                              TextButton.icon(
-                                onPressed: _load,
-                                icon: const AppIcon(AppIcons.refresh, size: 18),
-                                label: Text(context.l10n.pairNewCode),
+                      const SizedBox(height: Space.l),
+                      CloserButton(label: context.l10n.commonTryAgain, icon: AppIcons.refresh, onPressed: _load),
+                    ] else if (inv == null)
+                      // The code card and share button, shimmering, while the code comes.
+                      const _InviteSkeleton()
+                    else ...[
+                      CloserCard(
+                        color: context.cc.accentTint,
+                        child: Column(
+                          children: [
+                            Text(
+                              context.l10n.pairYourCode,
+                              style: context.tt.labelMedium?.copyWith(color: context.cc.muted),
+                            ),
+                            const SizedBox(height: Space.s),
+                            Semantics(
+                              label: context.l10n.pairCodeSpoken(inv.code.split('').join(' ')),
+                              child: Text(
+                                inv.code,
+                                style: context.tt.displaySmall?.copyWith(letterSpacing: 8, color: context.cc.accent),
                               ),
-                            ],
-                          );
+                            ),
+                            const SizedBox(height: Space.s),
+                            TextButton.icon(
+                              onPressed: () {
+                                unawaited(Clipboard.setData(ClipboardData(text: inv.code)));
+                                showToast(context, context.l10n.pairCodeCopied);
+                              },
+                              icon: const AppIcon(AppIcons.copy, size: 18),
+                              label: Text(context.l10n.pairCopyCode),
+                            ),
+                            // A code still in use is reused, so it may have less than 48 hours left.
+                            StreamBuilder<void>(
+                              stream: Stream<void>.periodic(const Duration(seconds: 30)),
+                              builder: (context, _) {
+                                final left = inv.expiresAt.difference(DateTime.now());
+                                final text = Text(
+                                  inviteTimeLeft(left, context.l10n),
+                                  style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                                );
+                                if (left > Duration.zero) return text;
+                                // Ran out while waiting here: a new one, in place.
+                                return Column(
+                                  children: [
+                                    text,
+                                    TextButton.icon(
+                                      onPressed: _load,
+                                      icon: const AppIcon(AppIcons.refresh, size: 18),
+                                      label: Text(context.l10n.pairNewCode),
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ).animate().fadeIn().scale(begin: const Offset(0.95, 0.95)),
+                      const SizedBox(height: Space.l),
+                      CloserButton(
+                        label: context.l10n.pairShareLink,
+                        icon: AppIcons.iosShare,
+                        onPressed: () async {
+                          final l10n = context.l10n;
+                          // A code that ran out is replaced before it's sent.
+                          if (!inv.expiresAt.isAfter(DateTime.now())) await _load();
+                          final fresh = _invite ?? inv;
+                          await SharePlus.instance.share(ShareParams(text: l10n.pairShareText(fresh.link, fresh.code)));
                         },
                       ),
                     ],
-                  ),
-                ).animate().fadeIn().scale(begin: const Offset(0.95, 0.95)),
-                const SizedBox(height: Space.l),
-                CloserButton(
-                  label: context.l10n.pairShareLink,
-                  icon: AppIcons.iosShare,
-                  onPressed: () async {
-                    final l10n = context.l10n;
-                    // A code that ran out is replaced before it's sent.
-                    if (!inv.expiresAt.isAfter(DateTime.now())) await _load();
-                    final fresh = _invite ?? inv;
-                    await SharePlus.instance.share(ShareParams(text: l10n.pairShareText(fresh.link, fresh.code)));
-                  },
-                ),
-              ],
-              const Spacer(),
-              // Only once there is a code to wait on.
-              if (inv != null)
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const AppLoader.small(),
-                    const SizedBox(width: Space.s),
-                    Flexible(
-                      child: Text(
-                        context.l10n.pairWaiting,
-                        style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+                    const Spacer(),
+                    // Only once there is a code to wait on.
+                    if (inv != null)
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const AppLoader.small(),
+                          const SizedBox(width: Space.s),
+                          Flexible(
+                            child: Text(
+                              context.l10n.pairWaiting,
+                              style: context.tt.bodyMedium?.copyWith(color: context.cc.muted),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                    if (simulated) ...[
+                      const SizedBox(height: Space.s),
+                      Text(
+                        context.l10n.pairDemoJoin,
+                        textAlign: TextAlign.center,
+                        style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
+                      ),
+                    ],
+                    const SizedBox(height: Space.m),
                   ],
                 ),
-              if (simulated) ...[
-                const SizedBox(height: Space.s),
-                Text(
-                  context.l10n.pairDemoJoin,
-                  textAlign: TextAlign.center,
-                  style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
-                ),
-              ],
-              const SizedBox(height: Space.m),
-            ],
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -746,9 +759,11 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
                                 children: [
                                   const IconTile(icon: AppIcons.key, tone: SoftTone.violet, filled: true, size: 36),
                                   const SizedBox(width: 10),
-                                  Text(
-                                    context.l10n.pairInviteCode,
-                                    style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                                  Expanded(
+                                    child: Text(
+                                      context.l10n.pairInviteCode,
+                                      style: context.tt.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                                    ),
                                   ),
                                 ],
                               ),

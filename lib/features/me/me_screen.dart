@@ -30,6 +30,7 @@ class MeScreen extends ConsumerWidget {
     final me = ref.watch(meProvider).value;
     final pair = ref.watch(pairProvider).value;
     final l10n = context.l10n;
+    final language = ref.watch(appLanguageProvider);
     final name = l10n.partnerName(ref.watch(partnerNameProvider));
     final plus = ref.watch(isPlusProvider);
     final label = ref.watch(myLabelForPartnerProvider);
@@ -125,6 +126,14 @@ class MeScreen extends ConsumerWidget {
                     ],
                   ),
                   _SectionTitle(context.l10n.settingsTitle),
+                  if (AppLanguage.available.length > 1)
+                    _TintRow(
+                      icon: AppIcons.chatBubble,
+                      tone: SoftTone.mint,
+                      title: l10n.settingsLanguage,
+                      subtitle: language?.nativeName ?? l10n.settingsLanguagePhone,
+                      onTap: () => showAppLanguagePicker(context, ref),
+                    ),
                   if (pair != null)
                     _TintRow(
                       icon: AppIcons.person,
@@ -525,11 +534,12 @@ class _GroupRow extends StatelessWidget {
 /// A setting on its own tinted card (Figma: 350 × 64, radius 22, white 42
 /// tile with the icon in the card's tone), 12 apart.
 class _TintRow extends StatelessWidget {
-  const _TintRow({required this.icon, required this.tone, required this.title, required this.onTap});
+  const _TintRow({required this.icon, required this.tone, required this.title, required this.onTap, this.subtitle});
 
   final IconData icon;
   final SoftTone tone;
   final String title;
+  final String? subtitle;
   final VoidCallback onTap;
 
   @override
@@ -559,7 +569,18 @@ class _TintRow extends StatelessWidget {
                     child: AppIcon(icon, size: 21, color: dark ? Colors.white : tone.icon, twoTone: true),
                   ),
                   const SizedBox(width: 14),
-                  Expanded(child: Text(title, style: context.tt.titleSmall?.copyWith(fontSize: 15.5))),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: context.tt.titleSmall?.copyWith(fontSize: 15.5)),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 3),
+                          Text(subtitle!, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
+                        ],
+                      ],
+                    ),
+                  ),
                   AppIcon(AppIcons.chevronRight, color: context.cs.onSurface),
                 ],
               ),

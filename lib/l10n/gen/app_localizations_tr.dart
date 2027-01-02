@@ -6156,6 +6156,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pwManage => 'Aboneliği yönet';
 
   @override
+  String get pwDemoTurnOff => 'Demo: Plus’ı kapat';
+
+  @override
   String get pwSubscribe => 'Abone ol';
 
   @override
@@ -7145,4 +7148,53 @@ class AppLocalizationsTr extends AppLocalizations {
   String onDate(String date) {
     return '$date';
   }
+
+  @override
+  String get adSponsored => 'Sponsorlu';
+
+  @override
+  String adRewardCountdown(String seconds) {
+    return 'Test reklamı — ödülün $seconds sn sonra açılacak';
+  }
+
+  @override
+  String get adSkipNoReward => 'Atla (ödül yok)';
+
+  @override
+  String get pwDemoNoCharge => 'Demo modu: gerçek ücret alınmaz.';
+
+  @override
+  String get pwDemoNothingRestore =>
+      'Demo modunda geri yüklenecek satın alma yok';
+
+  @override
+  String get widgetHelpSamsungBattery =>
+      'Ayarlar → Uygulamalar → Duosy → Pil → Kısıtlanmamış';
+
+  @override
+  String get widgetHelpXiaomiAutostart =>
+      'Ayarlar → Uygulamalar → Uygulamaları yönet → Duosy → Otomatik başlatma: Açık';
+
+  @override
+  String get widgetHelpXiaomiBattery => 'Pil tasarrufu → Kısıtlama yok';
+
+  @override
+  String get widgetHelpOppoBattery =>
+      'Ayarlar → Pil → Duosy → Arka plan etkinliğine izin ver';
+
+  @override
+  String get widgetHelpOppoAutostart =>
+      'Ayarlar → Uygulamalar → Duosy → Otomatik başlatma: Açık';
+
+  @override
+  String get widgetHelpVivoBattery =>
+      'Ayarlar → Pil → Arka plan güç tüketimi → Duosy: İzin ver';
+
+  @override
+  String get widgetHelpVivoAutostart =>
+      'i Manager → Uygulama yöneticisi → Otomatik başlatma → Duosy: Açık';
+
+  @override
+  String get widgetHelpPixelBattery =>
+      'Ayarlar → Uygulamalar → Duosy → Uygulama pil kullanımı → Kısıtlanmamış';
 }

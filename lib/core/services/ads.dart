@@ -59,18 +59,18 @@ class _SimulatedRewardedAdState extends State<_SimulatedRewardedAd> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Sponsored'),
+      title: Text(context.l10n.adSponsored),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text('🎬', style: TextStyle(fontSize: 56)),
           const SizedBox(height: Space.m),
-          Text('Test ad — your reward unlocks in $_left s'),
+          Text(context.l10n.adRewardCountdown(context.l10n.digits(_left))),
           const SizedBox(height: Space.m),
           LinearProgressIndicator(value: (5 - _left) / 5),
         ],
       ),
-      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Skip (no reward)'))],
+      actions: [TextButton(onPressed: () => Navigator.pop(context, false), child: Text(context.l10n.adSkipNoReward))],
     );
   }
 }

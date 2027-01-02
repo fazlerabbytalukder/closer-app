@@ -1479,6 +1479,7 @@
   "pwCancel": "Cancela cuando quieras",
   "pwHave": "Tú y {name} tienen Duosy Plus {emoji}",
   "pwManage": "Gestionar suscripción",
+  "pwDemoTurnOff": "Demo: desactivar Plus",
   "pwSubscribe": "Suscribirme",
   "pwPriceYear": "{price}/año. Cancela cuando quieras en Google Play.",
   "pwPriceMonth": "{price}/mes. Cancela cuando quieras en Google Play.",
@@ -1708,5 +1709,18 @@
   "ntInPerson": "En persona",
   "ntTime": "{kind, select, hangout{¡Hora de salir juntos!} romantic{¡Hora de su cita!} meetup{¡Hora de encontrarse!} trip{¡Hora de su viaje!} call{¡Hora de su llamada!} birthday{¡Hoy es un cumpleaños!} anniversary{¡Es su aniversario!} other{¡Es la hora!}}",
   "ntToday": "{kind, select, hangout{¡Hoy salen juntos!} romantic{¡Hoy es su cita!} meetup{¡Hoy se encuentran!} trip{¡Hoy empieza su viaje!} call{¡Hoy es su llamada!} birthday{¡Hoy es un cumpleaños!} anniversary{¡Es su aniversario!} other{¡Es hoy!}}",
-  "onDate": "el {date}"
+  "onDate": "el {date}",
+  "adSponsored": "Patrocinado",
+  "adRewardCountdown": "Anuncio de prueba — tu recompensa se desbloquea en {seconds} s",
+  "adSkipNoReward": "Omitir (sin recompensa)",
+  "pwDemoNoCharge": "Modo demo: no hay cargos reales.",
+  "pwDemoNothingRestore": "No hay compras que restaurar en modo demo",
+  "widgetHelpSamsungBattery": "Ajustes → Aplicaciones → Duosy → Batería → Sin restricciones",
+  "widgetHelpXiaomiAutostart": "Ajustes → Aplicaciones → Administrar aplicaciones → Duosy → Inicio automático: Activado",
+  "widgetHelpXiaomiBattery": "Ahorro de batería → Sin restricciones",
+  "widgetHelpOppoBattery": "Ajustes → Batería → Duosy → Permitir actividad en segundo plano",
+  "widgetHelpOppoAutostart": "Ajustes → Aplicaciones → Duosy → Inicio automático: Activado",
+  "widgetHelpVivoBattery": "Ajustes → Batería → Consumo en segundo plano → Duosy: Permitir",
+  "widgetHelpVivoAutostart": "i Manager → Administrador de aplicaciones → Inicio automático → Duosy: Activado",
+  "widgetHelpPixelBattery": "Ajustes → Aplicaciones → Duosy → Uso de batería de la aplicación → Sin restricciones"
 }

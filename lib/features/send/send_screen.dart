@@ -1508,6 +1508,7 @@ class _NoteField extends StatelessWidget {
         onChanged: (_) => onChanged(),
         decoration: InputDecoration(
           hintText: context.l10n.sendWriteSweet,
+          hintMaxLines: 3,
           hintStyle: context.tt.bodyLarge?.copyWith(color: context.cc.muted, fontWeight: FontWeight.w700),
           counterText: '',
           filled: false,

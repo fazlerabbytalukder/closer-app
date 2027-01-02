@@ -62,4 +62,5 @@
         <item quantity="one">gün kaldı</item>
         <item quantity="other">gün kaldı</item>
     </plurals>
+    <string name="incoming_calls_channel">Gelen aramalar</string>
 </resources>

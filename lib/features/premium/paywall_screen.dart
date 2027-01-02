@@ -228,7 +228,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     ),
                     if (backend.isSimulated)
                       CloserButton(
-                        label: 'Demo: turn Plus off',
+                        label: context.l10n.pwDemoTurnOff,
                         kind: CloserButtonKind.ghost,
                         onPressed: () => runAction(context, () => backend.debugSetPremium(active: false)),
                       ),
@@ -242,14 +242,14 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '${_yearly ? context.l10n.pwPriceYear(r'$29.99') : context.l10n.pwPriceMonth(r'$4.99')}${backend.isSimulated ? ' Demo mode: no real charge.' : ''}',
+                      '${_yearly ? context.l10n.pwPriceYear(r'$29.99') : context.l10n.pwPriceMonth(r'$4.99')}${backend.isSimulated ? ' ${context.l10n.pwDemoNoCharge}' : ''}',
                       textAlign: TextAlign.center,
                       style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
                     ),
                     TextButton(
                       onPressed: () => showHint(
                         context,
-                        backend.isSimulated ? 'Nothing to restore in demo mode' : context.l10n.pwRestoring,
+                        backend.isSimulated ? context.l10n.pwDemoNothingRestore : context.l10n.pwRestoring,
                       ),
                       child: Text(context.l10n.pwRestore),
                     ),

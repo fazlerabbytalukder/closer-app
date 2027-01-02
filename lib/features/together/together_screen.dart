@@ -495,13 +495,8 @@ class _ForToday extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
-                            Text(
-                              subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.tt.bodySmall?.copyWith(color: context.cc.muted),
-                            ),
+                            Text(title, style: context.tt.titleSmall),
+                            Text(subtitle, style: context.tt.bodySmall?.copyWith(color: context.cc.muted)),
                           ],
                         ),
                       ),
@@ -810,31 +805,37 @@ class _StreakCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Image.asset('assets/together/streak_mascot.png', width: 78, height: 86)
-                  .animate(onPlay: loopUnlessStill(context, reverse: true))
-                  .moveY(begin: 0, end: -4, duration: 1600.ms, curve: Curves.easeInOut),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      hot ? context.l10n.togDayStreak(streak.count) : context.l10n.togStartStreak,
-                      style: context.tt.headlineSmall?.copyWith(fontSize: 24),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      hot
-                          ? context.l10n.togBestFreezes(streak.freezesLeft, context.l10n.digits(streak.best))
-                          : context.l10n.togBothSend,
-                      style: context.tt.bodyLarge?.copyWith(color: context.cc.muted, height: 1.35),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          LayoutBuilder(
+            builder: (context, box) {
+              final stacked = box.maxWidth < 300 && MediaQuery.textScalerOf(context).scale(14) > 18;
+              final summary = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    hot ? context.l10n.togDayStreak(streak.count) : context.l10n.togStartStreak,
+                    style: context.tt.headlineSmall?.copyWith(fontSize: 24),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    hot
+                        ? context.l10n.togBestFreezes(streak.freezesLeft, context.l10n.digits(streak.best))
+                        : context.l10n.togBothSend,
+                    style: context.tt.bodyLarge?.copyWith(color: context.cc.muted, height: 1.35),
+                  ),
+                ],
+              );
+              return Flex(
+                direction: stacked ? Axis.vertical : Axis.horizontal,
+                crossAxisAlignment: stacked ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+                children: [
+                  Image.asset('assets/together/streak_mascot.png', width: 78, height: 86)
+                      .animate(onPlay: loopUnlessStill(context, reverse: true))
+                      .moveY(begin: 0, end: -4, duration: 1600.ms, curve: Curves.easeInOut),
+                  SizedBox(width: stacked ? 0 : 14, height: stacked ? 8 : 0),
+                  if (stacked) summary else Expanded(child: summary),
+                ],
+              );
+            },
           ),
           const SizedBox(height: 16),
           Container(

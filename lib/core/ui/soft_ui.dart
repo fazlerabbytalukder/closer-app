@@ -352,7 +352,7 @@ class StatTile extends StatelessWidget {
   /// One line that shrinks to fit when the phone's text is big, rather than
   /// being cut ("of 8 g…"). Only a really long one (an event's name) is.
   /// The line stays as tall as the ones that fit, so the tiles match.
-  Widget _line(BuildContext context, String text, TextStyle? style) => Stack(
+  Widget _line(BuildContext context, String text, TextStyle? style, {bool truncate = true}) => Stack(
     alignment: Alignment.center,
     children: [
       ExcludeSemantics(
@@ -361,7 +361,7 @@ class StatTile extends StatelessWidget {
       FittedBox(
         fit: BoxFit.scaleDown,
         child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: 112 * context.textGrowth),
+          constraints: BoxConstraints(maxWidth: truncate ? 112 * context.textGrowth : double.infinity),
           child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
         ),
       ),
@@ -394,7 +394,7 @@ class StatTile extends StatelessWidget {
                   child: AppIcon(icon, size: 21, color: inkOn(context, iconColor), twoTone: true),
                 ),
                 const SizedBox(height: 8),
-                _line(context, label, context.tt.labelMedium?.copyWith(color: context.cc.muted)),
+                _line(context, label, context.tt.labelMedium?.copyWith(color: context.cc.muted), truncate: false),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(value, style: context.tt.headlineMedium?.copyWith(height: 1.15)),
@@ -513,10 +513,8 @@ class VioletPageHeader extends StatelessWidget {
                       const SizedBox(width: 12),
                     ],
                     Expanded(
-                      child: Text(
+                      child: FitText(
                         title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: context.tt.headlineSmall?.copyWith(color: Colors.white, fontSize: 26),
                       ),
                     ),
@@ -850,6 +848,7 @@ InputDecoration softFieldDecoration(
   );
   return InputDecoration(
     hintText: hint,
+    hintMaxLines: 3,
     filled: true,
     fillColor: context.cc.card,
     counterText: '',

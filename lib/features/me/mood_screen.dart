@@ -101,7 +101,7 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                       physics: const NeverScrollableScrollPhysics(),
                       mainAxisSpacing: 10,
                       crossAxisSpacing: 10,
-                      childAspectRatio: 1.05,
+                      mainAxisExtent: 40 + MediaQuery.textScalerOf(context).scale(44),
                       children: [
                         for (final m in moodOptions)
                           _MoodTile(

@@ -77,4 +77,5 @@
         <item quantity="many">يومًا متبقيًا</item>
         <item quantity="other">يوم متبقٍ</item>
     </plurals>
+    <string name="incoming_calls_channel">المكالمات الواردة</string>
 </resources>

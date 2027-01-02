@@ -1479,6 +1479,7 @@
   "pwCancel": "Annule à tout moment",
   "pwHave": "Toi et {name} avez Duosy Plus {emoji}",
   "pwManage": "Gérer l’abonnement",
+  "pwDemoTurnOff": "Démo : désactiver Plus",
   "pwSubscribe": "S’abonner",
   "pwPriceYear": "{price}/an. Annule à tout moment dans Google Play.",
   "pwPriceMonth": "{price}/mois. Annule à tout moment dans Google Play.",
@@ -1708,5 +1709,18 @@
   "ntInPerson": "En vrai",
   "ntTime": "{kind, select, hangout{C’est l’heure de votre sortie !} romantic{C’est l’heure de votre rendez-vous !} meetup{C’est l’heure de vous retrouver !} trip{C’est l’heure de partir en voyage !} call{C’est l’heure de votre appel !} birthday{C’est un anniversaire aujourd’hui !} anniversary{C’est votre anniversaire !} other{C’est l’heure !}}",
   "ntToday": "{kind, select, hangout{Votre sortie est aujourd’hui !} romantic{Votre rendez-vous est aujourd’hui !} meetup{Vous vous retrouvez aujourd’hui !} trip{Votre voyage commence aujourd’hui !} call{Votre appel est aujourd’hui !} birthday{C’est un anniversaire aujourd’hui !} anniversary{C’est votre anniversaire !} other{C’est aujourd’hui !}}",
-  "onDate": "le {date}"
+  "onDate": "le {date}",
+  "adSponsored": "Sponsorisé",
+  "adRewardCountdown": "Publicité de test — ta récompense se débloque dans {seconds} s",
+  "adSkipNoReward": "Passer (sans récompense)",
+  "pwDemoNoCharge": "Mode démo : aucun paiement réel.",
+  "pwDemoNothingRestore": "Aucun achat à restaurer en mode démo",
+  "widgetHelpSamsungBattery": "Paramètres → Applications → Duosy → Batterie → Sans restriction",
+  "widgetHelpXiaomiAutostart": "Paramètres → Applications → Gérer les applications → Duosy → Démarrage automatique : Activé",
+  "widgetHelpXiaomiBattery": "Économiseur de batterie → Aucune restriction",
+  "widgetHelpOppoBattery": "Paramètres → Batterie → Duosy → Autoriser l’activité en arrière-plan",
+  "widgetHelpOppoAutostart": "Paramètres → Applications → Duosy → Lancement automatique : Activé",
+  "widgetHelpVivoBattery": "Paramètres → Batterie → Consommation en arrière-plan → Duosy : Autoriser",
+  "widgetHelpVivoAutostart": "i Manager → Gestionnaire d’applications → Démarrage automatique → Duosy : Activé",
+  "widgetHelpPixelBattery": "Paramètres → Applications → Duosy → Utilisation de la batterie → Sans restriction"
 }

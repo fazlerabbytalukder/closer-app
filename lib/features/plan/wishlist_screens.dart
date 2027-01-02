@@ -488,14 +488,7 @@ class _SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.only(top: 24, bottom: 12),
       child: Row(
         children: [
-          Flexible(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: context.tt.titleMedium?.copyWith(fontSize: 18),
-            ),
-          ),
+          Flexible(child: Text(title, style: context.tt.titleMedium?.copyWith(fontSize: 18))),
           if (count > 0) ...[
             const SizedBox(width: 8),
             Container(
@@ -1308,16 +1301,21 @@ class _KindChip extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: SizedBox(
-            height: 42,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 42),
             child: Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(14, 0, 15, 0),
+              padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 15, 8),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(emoji, style: const TextStyle(fontSize: 15, height: 1)),
                   const SizedBox(width: 6),
-                  Text(label, style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cs.onSurface)),
+                  Flexible(
+                    child: Text(
+                      label,
+                      style: context.tt.labelMedium?.copyWith(fontSize: 13, color: context.cs.onSurface),
+                    ),
+                  ),
                   if (selected) ...[
                     const SizedBox(width: 6),
                     AppIcon(AppIcons.checkCircleFilled, size: 16, color: tone.ink(context)),
@@ -1383,6 +1381,7 @@ class _SoftField extends StatelessWidget {
             style: context.tt.bodyLarge?.copyWith(fontSize: 15),
             decoration: InputDecoration(
               hintText: hint,
+              hintMaxLines: 3,
               hintStyle: context.tt.bodyLarge?.copyWith(fontSize: 15, color: muted),
               prefixIcon: icon == null
                   ? null

@@ -62,4 +62,5 @@
         <item quantity="one">jour restant</item>
         <item quantity="other">jours restants</item>
     </plurals>
+    <string name="incoming_calls_channel">Appels entrants</string>
 </resources>

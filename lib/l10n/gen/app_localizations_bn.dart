@@ -6103,6 +6103,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get pwManage => 'সাবস্ক্রিপশন সামলান';
 
   @override
+  String get pwDemoTurnOff => 'ডেমো: Plus বন্ধ করুন';
+
+  @override
   String get pwSubscribe => 'সাবস্ক্রাইব করুন';
 
   @override
@@ -7082,4 +7085,53 @@ class AppLocalizationsBn extends AppLocalizations {
   String onDate(String date) {
     return '$date';
   }
+
+  @override
+  String get adSponsored => 'স্পনসর করা';
+
+  @override
+  String adRewardCountdown(String seconds) {
+    return 'পরীক্ষামূলক বিজ্ঞাপন — $seconds সেকেন্ড পর পুরস্কার পাবেন';
+  }
+
+  @override
+  String get adSkipNoReward => 'এড়িয়ে যান (পুরস্কার ছাড়া)';
+
+  @override
+  String get pwDemoNoCharge => 'ডেমো মোড: কোনো টাকা কাটা হবে না।';
+
+  @override
+  String get pwDemoNothingRestore =>
+      'ডেমো মোডে ফিরিয়ে আনার মতো কোনো কেনাকাটা নেই';
+
+  @override
+  String get widgetHelpSamsungBattery =>
+      'সেটিংস → অ্যাপস → Duosy → ব্যাটারি → সীমাহীন';
+
+  @override
+  String get widgetHelpXiaomiAutostart =>
+      'সেটিংস → অ্যাপস → অ্যাপ পরিচালনা → Duosy → অটোস্টার্ট: চালু';
+
+  @override
+  String get widgetHelpXiaomiBattery => 'ব্যাটারি সেভার → কোনো সীমাবদ্ধতা নেই';
+
+  @override
+  String get widgetHelpOppoBattery =>
+      'সেটিংস → ব্যাটারি → Duosy → ব্যাকগ্রাউন্ডে চলতে দিন';
+
+  @override
+  String get widgetHelpOppoAutostart =>
+      'সেটিংস → অ্যাপস → Duosy → স্বয়ংক্রিয় চালু: চালু';
+
+  @override
+  String get widgetHelpVivoBattery =>
+      'সেটিংস → ব্যাটারি → ব্যাকগ্রাউন্ডে ব্যাটারি ব্যবহার → Duosy: অনুমতি দিন';
+
+  @override
+  String get widgetHelpVivoAutostart =>
+      'i Manager → অ্যাপ ম্যানেজার → অটোস্টার্ট → Duosy: চালু';
+
+  @override
+  String get widgetHelpPixelBattery =>
+      'সেটিংস → অ্যাপস → Duosy → অ্যাপের ব্যাটারি ব্যবহার → সীমাহীন';
 }

@@ -1479,6 +1479,7 @@
   "pwCancel": "ยกเลิกได้ทุกเมื่อ",
   "pwHave": "คุณกับ {name} มี Duosy Plus แล้ว {emoji}",
   "pwManage": "จัดการแพ็กเกจ",
+  "pwDemoTurnOff": "เดโม: ปิด Plus",
   "pwSubscribe": "สมัคร",
   "pwPriceYear": "{price}/ปี ยกเลิกได้ทุกเมื่อใน Google Play",
   "pwPriceMonth": "{price}/เดือน ยกเลิกได้ทุกเมื่อใน Google Play",
@@ -1708,5 +1709,18 @@
   "ntInPerson": "เจอตัว",
   "ntTime": "{kind, select, hangout{ได้เวลาไปเที่ยวแล้ว!} romantic{ได้เวลาเดตแล้ว!} meetup{ได้เวลาเจอกันแล้ว!} trip{ได้เวลาออกทริปแล้ว!} call{ได้เวลาโทรแล้ว!} birthday{วันนี้วันเกิด!} anniversary{วันนี้วันครบรอบของคุณ!} other{ได้เวลาแล้ว!}}",
   "ntToday": "{kind, select, hangout{วันนี้คุณไปเที่ยวด้วยกัน!} romantic{เดตของคุณคือวันนี้!} meetup{วันนี้คุณจะเจอกัน!} trip{ทริปของคุณเริ่มวันนี้!} call{วันนี้คุณจะโทรคุยกัน!} birthday{วันนี้วันเกิด!} anniversary{วันนี้วันครบรอบของคุณ!} other{วันนี้แล้ว!}}",
-  "onDate": "วันที่ {date}"
+  "onDate": "วันที่ {date}",
+  "adSponsored": "สนับสนุนโดยผู้ลงโฆษณา",
+  "adRewardCountdown": "โฆษณาทดสอบ — รับรางวัลได้ในอีก {seconds} วินาที",
+  "adSkipNoReward": "ข้าม (ไม่ได้รับรางวัล)",
+  "pwDemoNoCharge": "โหมดเดโม: ไม่มีการเรียกเก็บเงินจริง",
+  "pwDemoNothingRestore": "ไม่มีรายการซื้อให้กู้คืนในโหมดเดโม",
+  "widgetHelpSamsungBattery": "การตั้งค่า → แอป → Duosy → แบตเตอรี่ → ไม่จำกัด",
+  "widgetHelpXiaomiAutostart": "การตั้งค่า → แอป → จัดการแอป → Duosy → เริ่มอัตโนมัติ: เปิด",
+  "widgetHelpXiaomiBattery": "ประหยัดแบตเตอรี่ → ไม่มีข้อจำกัด",
+  "widgetHelpOppoBattery": "การตั้งค่า → แบตเตอรี่ → Duosy → อนุญาตให้ทำงานเบื้องหลัง",
+  "widgetHelpOppoAutostart": "การตั้งค่า → แอป → Duosy → เปิดใช้อัตโนมัติ: เปิด",
+  "widgetHelpVivoBattery": "การตั้งค่า → แบตเตอรี่ → การใช้พลังงานเบื้องหลัง → Duosy: อนุญาต",
+  "widgetHelpVivoAutostart": "i Manager → ตัวจัดการแอป → เริ่มอัตโนมัติ → Duosy: เปิด",
+  "widgetHelpPixelBattery": "การตั้งค่า → แอป → Duosy → การใช้แบตเตอรี่ของแอป → ไม่จำกัด"
 }

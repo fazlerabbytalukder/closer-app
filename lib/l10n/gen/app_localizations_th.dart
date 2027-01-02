@@ -6128,6 +6128,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get pwManage => 'จัดการแพ็กเกจ';
 
   @override
+  String get pwDemoTurnOff => 'เดโม: ปิด Plus';
+
+  @override
   String get pwSubscribe => 'สมัคร';
 
   @override
@@ -7114,4 +7117,52 @@ class AppLocalizationsTh extends AppLocalizations {
   String onDate(String date) {
     return 'วันที่ $date';
   }
+
+  @override
+  String get adSponsored => 'สนับสนุนโดยผู้ลงโฆษณา';
+
+  @override
+  String adRewardCountdown(String seconds) {
+    return 'โฆษณาทดสอบ — รับรางวัลได้ในอีก $seconds วินาที';
+  }
+
+  @override
+  String get adSkipNoReward => 'ข้าม (ไม่ได้รับรางวัล)';
+
+  @override
+  String get pwDemoNoCharge => 'โหมดเดโม: ไม่มีการเรียกเก็บเงินจริง';
+
+  @override
+  String get pwDemoNothingRestore => 'ไม่มีรายการซื้อให้กู้คืนในโหมดเดโม';
+
+  @override
+  String get widgetHelpSamsungBattery =>
+      'การตั้งค่า → แอป → Duosy → แบตเตอรี่ → ไม่จำกัด';
+
+  @override
+  String get widgetHelpXiaomiAutostart =>
+      'การตั้งค่า → แอป → จัดการแอป → Duosy → เริ่มอัตโนมัติ: เปิด';
+
+  @override
+  String get widgetHelpXiaomiBattery => 'ประหยัดแบตเตอรี่ → ไม่มีข้อจำกัด';
+
+  @override
+  String get widgetHelpOppoBattery =>
+      'การตั้งค่า → แบตเตอรี่ → Duosy → อนุญาตให้ทำงานเบื้องหลัง';
+
+  @override
+  String get widgetHelpOppoAutostart =>
+      'การตั้งค่า → แอป → Duosy → เปิดใช้อัตโนมัติ: เปิด';
+
+  @override
+  String get widgetHelpVivoBattery =>
+      'การตั้งค่า → แบตเตอรี่ → การใช้พลังงานเบื้องหลัง → Duosy: อนุญาต';
+
+  @override
+  String get widgetHelpVivoAutostart =>
+      'i Manager → ตัวจัดการแอป → เริ่มอัตโนมัติ → Duosy: เปิด';
+
+  @override
+  String get widgetHelpPixelBattery =>
+      'การตั้งค่า → แอป → Duosy → การใช้แบตเตอรี่ของแอป → ไม่จำกัด';
 }

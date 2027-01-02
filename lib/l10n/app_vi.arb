@@ -1479,6 +1479,7 @@
   "pwCancel": "Hủy bất cứ lúc nào",
   "pwHave": "Bạn và {name} có Duosy Plus {emoji}",
   "pwManage": "Quản lý gói",
+  "pwDemoTurnOff": "Bản demo: tắt Plus",
   "pwSubscribe": "Đăng ký",
   "pwPriceYear": "{price}/năm. Hủy bất cứ lúc nào trong Google Play.",
   "pwPriceMonth": "{price}/tháng. Hủy bất cứ lúc nào trong Google Play.",
@@ -1708,5 +1709,18 @@
   "ntInPerson": "Gặp trực tiếp",
   "ntTime": "{kind, select, hangout{Đến giờ đi chơi rồi!} romantic{Đến giờ hẹn hò rồi!} meetup{Đến giờ gặp nhau rồi!} trip{Đến giờ lên đường rồi!} call{Đến giờ gọi điện rồi!} birthday{Hôm nay là sinh nhật!} anniversary{Hôm nay là ngày kỷ niệm!} other{Đến giờ rồi!}}",
   "ntToday": "{kind, select, hangout{Hôm nay hai bạn đi chơi!} romantic{Hôm nay hai bạn hẹn hò!} meetup{Hôm nay hai bạn gặp nhau!} trip{Chuyến đi bắt đầu hôm nay!} call{Hôm nay hai bạn gọi điện!} birthday{Hôm nay là sinh nhật!} anniversary{Hôm nay là ngày kỷ niệm!} other{Là hôm nay!}}",
-  "onDate": "ngày {date}"
+  "onDate": "ngày {date}",
+  "adSponsored": "Được tài trợ",
+  "adRewardCountdown": "Quảng cáo thử nghiệm — phần thưởng mở sau {seconds} giây",
+  "adSkipNoReward": "Bỏ qua (không nhận thưởng)",
+  "pwDemoNoCharge": "Chế độ demo: không thu tiền thật.",
+  "pwDemoNothingRestore": "Không có giao dịch để khôi phục trong chế độ demo",
+  "widgetHelpSamsungBattery": "Cài đặt → Ứng dụng → Duosy → Pin → Không hạn chế",
+  "widgetHelpXiaomiAutostart": "Cài đặt → Ứng dụng → Quản lý ứng dụng → Duosy → Tự khởi động: Bật",
+  "widgetHelpXiaomiBattery": "Tiết kiệm pin → Không hạn chế",
+  "widgetHelpOppoBattery": "Cài đặt → Pin → Duosy → Cho phép hoạt động nền",
+  "widgetHelpOppoAutostart": "Cài đặt → Ứng dụng → Duosy → Tự khởi chạy: Bật",
+  "widgetHelpVivoBattery": "Cài đặt → Pin → Tiêu thụ điện năng nền → Duosy: Cho phép",
+  "widgetHelpVivoAutostart": "i Manager → Quản lý ứng dụng → Tự khởi động → Duosy: Bật",
+  "widgetHelpPixelBattery": "Cài đặt → Ứng dụng → Duosy → Mức sử dụng pin của ứng dụng → Không hạn chế"
 }

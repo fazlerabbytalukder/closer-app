@@ -182,6 +182,7 @@ class _EmailSignInScreenState extends ConsumerState<EmailSignInScreen> {
                                     ],
                                     decoration: InputDecoration(
                                       labelText: context.l10n.emailPassword,
+                                      floatingLabelBehavior: FloatingLabelBehavior.always,
                                       helperText: _creating ? context.l10n.emailAtLeast(_shortest) : null,
                                       fillColor: fill,
                                       disabledBorder: border,

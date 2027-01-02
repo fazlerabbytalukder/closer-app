@@ -78,7 +78,7 @@ class MainActivity : FlutterActivity() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CALL_CHANNEL) != null) return
         nm.createNotificationChannel(
-            NotificationChannel(CALL_CHANNEL, "Incoming calls", NotificationManager.IMPORTANCE_HIGH).apply {
+            NotificationChannel(CALL_CHANNEL, getString(R.string.incoming_calls_channel), NotificationManager.IMPORTANCE_HIGH).apply {
                 description = ""
                 vibrationPattern = longArrayOf(0, 1000, 500, 1000, 500)
                 enableVibration(true)

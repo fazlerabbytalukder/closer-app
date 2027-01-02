@@ -6268,6 +6268,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get pwManage => 'إدارة الاشتراك';
 
   @override
+  String get pwDemoTurnOff => 'العرض التجريبي: إيقاف Plus';
+
+  @override
   String get pwSubscribe => 'اشتراك';
 
   @override
@@ -7283,4 +7286,53 @@ class AppLocalizationsAr extends AppLocalizations {
   String onDate(String date) {
     return 'في $date';
   }
+
+  @override
+  String get adSponsored => 'إعلان ممول';
+
+  @override
+  String adRewardCountdown(String seconds) {
+    return 'إعلان تجريبي — تُفتح مكافأتك بعد $seconds ث';
+  }
+
+  @override
+  String get adSkipNoReward => 'تخطي (دون مكافأة)';
+
+  @override
+  String get pwDemoNoCharge => 'الوضع التجريبي: لا توجد رسوم فعلية.';
+
+  @override
+  String get pwDemoNothingRestore =>
+      'لا توجد مشتريات لاستعادتها في الوضع التجريبي';
+
+  @override
+  String get widgetHelpSamsungBattery =>
+      'الإعدادات → التطبيقات → Duosy → البطارية → غير مقيّد';
+
+  @override
+  String get widgetHelpXiaomiAutostart =>
+      'الإعدادات → التطبيقات → إدارة التطبيقات → Duosy → التشغيل التلقائي: مفعّل';
+
+  @override
+  String get widgetHelpXiaomiBattery => 'توفير البطارية → بلا قيود';
+
+  @override
+  String get widgetHelpOppoBattery =>
+      'الإعدادات → البطارية → Duosy → السماح بالنشاط في الخلفية';
+
+  @override
+  String get widgetHelpOppoAutostart =>
+      'الإعدادات → التطبيقات → Duosy → التشغيل التلقائي: مفعّل';
+
+  @override
+  String get widgetHelpVivoBattery =>
+      'الإعدادات → البطارية → استهلاك الطاقة في الخلفية → Duosy: السماح';
+
+  @override
+  String get widgetHelpVivoAutostart =>
+      'i Manager → مدير التطبيقات → التشغيل التلقائي → Duosy: مفعّل';
+
+  @override
+  String get widgetHelpPixelBattery =>
+      'الإعدادات → التطبيقات → Duosy → استخدام بطارية التطبيق → غير مقيّد';
 }
