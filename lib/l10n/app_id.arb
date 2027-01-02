@@ -1746,5 +1746,8 @@
   "diagRefresh": "Periksa lagi",
   "diagChecking": "Memeriksa…",
   "diagSettingsFailed": "Tidak dapat membuka pengaturan. Lihat bantuan khusus ponsel.",
-  "diagPendingCount": "{pending} menunggu · {failed} gagal"
+  "diagPendingCount": "{pending} menunggu · {failed} gagal",
+  "metricsTitle": "Penggunaan & performa",
+  "metricsBody": "Pengukuran Firebase opsional untuk pemasangan pasangan, widget, dan kecepatan. Menggunakan ID instans aplikasi, bukan pesan, foto, nama, atau kode undanganmu. Nonaktif secara bawaan; ubah kapan saja.",
+  "metricsSaveFailed": "Pilihanmu tidak dapat disimpan. Coba lagi."
 }

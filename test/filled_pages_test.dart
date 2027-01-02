@@ -30,6 +30,7 @@ import 'package:closer_app/features/me/mood_screen.dart';
 import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:closer_app/features/me/relationship_screen.dart';
 import 'package:closer_app/features/me/settings_screens.dart';
+import 'package:closer_app/features/me/usage_metrics_setting.dart';
 import 'package:closer_app/features/me/widget_diagnostics_screen.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:closer_app/features/me/widgets_screen.dart';
@@ -699,6 +700,12 @@ void main() {
 
   final layoutPages = [
     ...pages,
+    (
+      'usage_consent',
+      const Scaffold(
+        body: SafeArea(child: SingleChildScrollView(child: UsageMetricsSetting(pairing: true))),
+      ),
+    ),
     ('widget_status', const WidgetDiagnosticsScreen()),
     ('startup_error', StartupErrorScreen(timedOut: false, onRetry: () {})),
     ('startup_timeout', StartupErrorScreen(timedOut: true, onRetry: () {})),
@@ -880,6 +887,12 @@ void main() {
         ('packs', const QuestionScreen(choosePack: true)),
         ('update', const UpdatePage(url: '')),
         ('widget_status', const WidgetDiagnosticsScreen()),
+        (
+          'usage_consent',
+          const Scaffold(
+            body: SafeArea(child: SingleChildScrollView(child: UsageMetricsSetting(pairing: true))),
+          ),
+        ),
       ]) {
         testWidgets('$name (${language.name}, ${mode.name})', (tester) async {
           await open(

@@ -11,6 +11,7 @@ import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/live_sync.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/push_types.dart';
+import 'package:closer_app/core/services/usage_metrics.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -52,6 +53,10 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     WidgetsBinding.instance.addObserver(this);
     unawaited(_registerIfJustAllowed());
     unawaited(_wireLinks());
+    unawaited(WidgetBridge.installedCount());
+    ref.listenManual(pairProvider, (_, next) {
+      if (next.value != null) unawaited(UsageMetrics.instance.milestone(UsageMilestone.pairingCompleted));
+    }, fireImmediately: true);
     // Re-register the push token on every launch and sign-in, so a new phone,
     // a reinstall or a rotated token keeps receiving notifications. Waits for
     // the user doc (meProvider) so the timezone write never creates it early.
@@ -290,6 +295,8 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Plan 5.4: on app open / resume, refresh all widgets.
     if (state == AppLifecycleState.resumed) {
+      unawaited(UsageMetrics.instance.startSession());
+      unawaited(WidgetBridge.installedCount());
       ref.read(liveSyncProvider).onChange();
       unawaited(_registerIfJustAllowed());
     }

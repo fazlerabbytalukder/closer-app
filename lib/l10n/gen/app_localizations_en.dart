@@ -7284,4 +7284,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String diagPendingCount(String pending, String failed) {
     return '$pending waiting · $failed failed';
   }
+
+  @override
+  String get metricsTitle => 'Usage & performance';
+
+  @override
+  String get metricsBody =>
+      'Optional Firebase measurement of pairing, widget setup and speed. Uses an app-instance ID, never your messages, photos, name or invite code. Off by default; change this anytime.';
+
+  @override
+  String get metricsSaveFailed =>
+      'Couldn’t save your choice. Please try again.';
 }

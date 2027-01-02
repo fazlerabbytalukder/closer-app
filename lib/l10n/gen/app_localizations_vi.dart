@@ -7268,4 +7268,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String diagPendingCount(String pending, String failed) {
     return '$pending đang chờ · $failed thất bại';
   }
+
+  @override
+  String get metricsTitle => 'Sử dụng và hiệu năng';
+
+  @override
+  String get metricsBody =>
+      'Đo lường Firebase tùy chọn về ghép đôi, cài tiện ích và tốc độ. Dùng mã phiên bản cài đặt ứng dụng, không dùng tin nhắn, ảnh, tên hay mã mời của bạn. Mặc định tắt; có thể đổi bất cứ lúc nào.';
+
+  @override
+  String get metricsSaveFailed => 'Không lưu được lựa chọn. Vui lòng thử lại.';
 }

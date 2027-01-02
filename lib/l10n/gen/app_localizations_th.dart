@@ -7245,4 +7245,14 @@ class AppLocalizationsTh extends AppLocalizations {
   String diagPendingCount(String pending, String failed) {
     return 'รอ $pending รายการ · ล้มเหลว $failed รายการ';
   }
+
+  @override
+  String get metricsTitle => 'การใช้งานและประสิทธิภาพ';
+
+  @override
+  String get metricsBody =>
+      'การวัดการจับคู่ การตั้งค่าวิดเจ็ต และความเร็วด้วย Firebase เป็นทางเลือก ใช้รหัสอินสแตนซ์แอป ไม่ใช้ข้อความ รูป ชื่อ หรือรหัสเชิญ ปิดไว้เป็นค่าเริ่มต้นและเปลี่ยนได้ทุกเมื่อ';
+
+  @override
+  String get metricsSaveFailed => 'บันทึกตัวเลือกไม่ได้ โปรดลองอีกครั้ง';
 }

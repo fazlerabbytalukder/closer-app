@@ -7289,4 +7289,14 @@ class AppLocalizationsHi extends AppLocalizations {
   String diagPendingCount(String pending, String failed) {
     return '$pending प्रतीक्षा में · $failed असफल';
   }
+
+  @override
+  String get metricsTitle => 'इस्तेमाल और परफ़ॉर्मेंस';
+
+  @override
+  String get metricsBody =>
+      'पेयरिंग, विजेट सेटअप और गति का वैकल्पिक Firebase मापन। इसमें ऐप इंस्टेंस आईडी इस्तेमाल होती है, आपके संदेश, फ़ोटो, नाम या आमंत्रण कोड नहीं। शुरुआत में बंद है; कभी भी बदलें।';
+
+  @override
+  String get metricsSaveFailed => 'आपकी पसंद सेव नहीं हो सकी। फिर कोशिश करें।';
 }

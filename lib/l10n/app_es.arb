@@ -1746,5 +1746,8 @@
   "diagRefresh": "Comprobar de nuevo",
   "diagChecking": "Comprobando…",
   "diagSettingsFailed": "No se pudieron abrir los ajustes. Consulta la ayuda para tu teléfono.",
-  "diagPendingCount": "{pending} en espera · {failed} fallidos"
+  "diagPendingCount": "{pending} en espera · {failed} fallidos",
+  "metricsTitle": "Uso y rendimiento",
+  "metricsBody": "Medición opcional con Firebase de la vinculación, los widgets y la velocidad. Usa un ID de instancia de la app, nunca tus mensajes, fotos, nombre ni código de invitación. Desactivada por defecto; puedes cambiarla cuando quieras.",
+  "metricsSaveFailed": "No se pudo guardar tu elección. Inténtalo de nuevo."
 }

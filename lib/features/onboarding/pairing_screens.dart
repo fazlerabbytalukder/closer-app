@@ -4,6 +4,7 @@ import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/app/router.dart';
 import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/usage_metrics.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/actions.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
@@ -14,6 +15,7 @@ import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
 import 'package:closer_app/features/me/settings_screens.dart'
     show confirmDeleteAccount, confirmSignOut, exportAndShareMemories;
+import 'package:closer_app/features/me/usage_metrics_setting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,6 +48,7 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
   void initState() {
     super.initState();
     final me = ref.read(meProvider).value;
+    unawaited(UsageMetrics.instance.milestone(UsageMilestone.pairingStarted));
     _mode = me?.pendingMode ?? PairMode.couple;
     _label = RelationLabel.validFor(me?.pendingLabel, _mode);
   }
@@ -248,6 +251,17 @@ class _ModeScreenState extends ConsumerState<ModeScreen> {
                                 label: context.l10n.pairInvite,
                                 icon: AppIcons.sendFilled,
                                 onPressed: () => _next('/invite'),
+                              ),
+                              TextButton(
+                                style: TextButton.styleFrom(textStyle: context.tt.labelLarge),
+                                onPressed: () => showModalBottomSheet<void>(
+                                  context: context,
+                                  isScrollControlled: true,
+                                  builder: (_) => const SafeArea(
+                                    child: SingleChildScrollView(child: UsageMetricsSetting(pairing: true)),
+                                  ),
+                                ),
+                                child: Text(context.l10n.metricsTitle),
                               ),
                               const SizedBox(height: 10),
                               PillButton(
@@ -472,6 +486,7 @@ class _InviteScreenState extends ConsumerState<InviteScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(UsageMetrics.instance.milestone(UsageMilestone.pairingStarted));
     unawaited(_load());
   }
 
@@ -642,6 +657,7 @@ class _CodeScreenState extends ConsumerState<CodeScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(UsageMetrics.instance.milestone(UsageMilestone.pairingStarted));
     final pending = ref.read(pendingInviteProvider);
     if (pending != null) {
       _ctrl.text = pending.toUpperCase();

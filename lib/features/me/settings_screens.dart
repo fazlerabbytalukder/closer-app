@@ -19,6 +19,7 @@ import 'package:closer_app/core/ui/motion.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/call/call_alerts_help.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
+import 'package:closer_app/features/me/usage_metrics_setting.dart';
 import 'package:closer_bubbles/closer_bubbles.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -491,6 +492,7 @@ class PrivacyScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
               children: [
                 _PrivacyPromise(partner: name),
+                const _SettingsGroup(children: [UsageMetricsSetting()]),
                 _SettingsTitle(context.l10n.privacyOnPhone),
                 _SettingsGroup(
                   children: [

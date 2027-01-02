@@ -1746,5 +1746,8 @@
   "diagRefresh": "もう一度確認",
   "diagChecking": "確認中…",
   "diagSettingsFailed": "設定を開けませんでした。端末別のヘルプをご覧ください。",
-  "diagPendingCount": "{pending}件待機中 · {failed}件失敗"
+  "diagPendingCount": "{pending}件待機中 · {failed}件失敗",
+  "metricsTitle": "利用状況とパフォーマンス",
+  "metricsBody": "ペアリング、ウィジェット設定、速度をFirebaseで任意に測定します。アプリインスタンスIDを使用し、メッセージ、写真、名前、招待コードは送信しません。初期設定はオフで、いつでも変更できます。",
+  "metricsSaveFailed": "設定を保存できませんでした。もう一度お試しください。"
 }

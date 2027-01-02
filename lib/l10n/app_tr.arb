@@ -1746,5 +1746,8 @@
   "diagRefresh": "Tekrar kontrol et",
   "diagChecking": "Kontrol ediliyor…",
   "diagSettingsFailed": "Ayarlar açılamadı. Telefonuna özel yardıma bak.",
-  "diagPendingCount": "{pending} bekliyor · {failed} başarısız"
+  "diagPendingCount": "{pending} bekliyor · {failed} başarısız",
+  "metricsTitle": "Kullanım ve performans",
+  "metricsBody": "Eşleşme, widget kurulumu ve hız için isteğe bağlı Firebase ölçümü. Uygulama örneği kimliği kullanılır; mesajların, fotoğrafların, adın veya davet kodun gönderilmez. Başlangıçta kapalıdır; istediğin zaman değiştir.",
+  "metricsSaveFailed": "Tercihin kaydedilemedi. Tekrar dene."
 }

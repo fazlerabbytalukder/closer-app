@@ -7277,4 +7277,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String diagPendingCount(String pending, String failed) {
     return '$pending bekliyor · $failed başarısız';
   }
+
+  @override
+  String get metricsTitle => 'Kullanım ve performans';
+
+  @override
+  String get metricsBody =>
+      'Eşleşme, widget kurulumu ve hız için isteğe bağlı Firebase ölçümü. Uygulama örneği kimliği kullanılır; mesajların, fotoğrafların, adın veya davet kodun gönderilmez. Başlangıçta kapalıdır; istediğin zaman değiştir.';
+
+  @override
+  String get metricsSaveFailed => 'Tercihin kaydedilemedi. Tekrar dene.';
 }

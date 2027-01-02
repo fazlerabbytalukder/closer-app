@@ -7171,4 +7171,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String diagPendingCount(String pending, String failed) {
     return '$pending件待機中 · $failed件失敗';
   }
+
+  @override
+  String get metricsTitle => '利用状況とパフォーマンス';
+
+  @override
+  String get metricsBody =>
+      'ペアリング、ウィジェット設定、速度をFirebaseで任意に測定します。アプリインスタンスIDを使用し、メッセージ、写真、名前、招待コードは送信しません。初期設定はオフで、いつでも変更できます。';
+
+  @override
+  String get metricsSaveFailed => '設定を保存できませんでした。もう一度お試しください。';
 }

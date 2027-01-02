@@ -7307,4 +7307,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String diagPendingCount(String pending, String failed) {
     return '$pending in attesa · $failed non riusciti';
   }
+
+  @override
+  String get metricsTitle => 'Utilizzo e prestazioni';
+
+  @override
+  String get metricsBody =>
+      'Misurazione Firebase facoltativa di abbinamento, widget e velocità. Usa un ID dell’istanza dell’app, mai messaggi, foto, nome o codice d’invito. Disattivata per impostazione iniziale; modificabile in ogni momento.';
+
+  @override
+  String get metricsSaveFailed => 'Impossibile salvare la scelta. Riprova.';
 }

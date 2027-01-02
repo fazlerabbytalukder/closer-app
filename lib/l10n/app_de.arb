@@ -1746,5 +1746,8 @@
   "diagRefresh": "Erneut prüfen",
   "diagChecking": "Wird geprüft…",
   "diagSettingsFailed": "Einstellungen konnten nicht geöffnet werden. Sieh in der Hilfe für dein Handy nach.",
-  "diagPendingCount": "{pending} wartend · {failed} fehlgeschlagen"
+  "diagPendingCount": "{pending} wartend · {failed} fehlgeschlagen",
+  "metricsTitle": "Nutzung und Leistung",
+  "metricsBody": "Freiwillige Firebase-Messung von Kopplung, Widgets und Geschwindigkeit. Verwendet eine App-Instanz-ID, niemals Nachrichten, Fotos, Namen oder Einladungscodes. Standardmäßig aus; jederzeit änderbar.",
+  "metricsSaveFailed": "Deine Auswahl konnte nicht gespeichert werden. Versuche es erneut."
 }

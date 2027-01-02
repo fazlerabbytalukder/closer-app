@@ -7,6 +7,7 @@ import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/app_startup.dart';
 import 'package:closer_app/core/services/crash_reporting.dart';
+import 'package:closer_app/core/services/usage_metrics.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -43,6 +44,7 @@ class _StartupAppState extends State<StartupApp> {
   bool _timedOut = false;
   Timer? _deadline;
   int _attempt = 0;
+  Stopwatch _startupWatch = Stopwatch();
 
   @override
   void initState() {
@@ -56,6 +58,7 @@ class _StartupAppState extends State<StartupApp> {
   Future<void> _retry() async {
     if (_loading) return;
     final attempt = ++_attempt;
+    _startupWatch = Stopwatch()..start();
     setState(() {
       _loading = true;
       _timedOut = false;
@@ -71,6 +74,7 @@ class _StartupAppState extends State<StartupApp> {
       final data = await _initializer.load();
       if (!mounted || attempt != _attempt) return;
       _deadline?.cancel();
+      _measureStartup(WorkOutcome.success);
       setState(() {
         _data = data;
         _loading = false;
@@ -83,6 +87,7 @@ class _StartupAppState extends State<StartupApp> {
   }
 
   void _failed(Object error, StackTrace stack) {
+    _measureStartup(error is TimeoutException ? WorkOutcome.timeout : WorkOutcome.error);
     // Internal exception details belong in diagnostics, never in this UI.
     debugPrint('Startup failed (${error.runtimeType})');
     unawaited(reportStartupFailure(error, stack));
@@ -90,6 +95,16 @@ class _StartupAppState extends State<StartupApp> {
       _loading = false;
       _timedOut = error is TimeoutException;
     });
+  }
+
+  void _measureStartup(WorkOutcome outcome) {
+    if (widget.bubble) return;
+    final elapsed = _startupWatch.elapsed;
+    unawaited(
+      UsageMetrics.instance.startSession().then(
+        (_) => UsageMetrics.instance.timing(MeasuredWork.startup, outcome, elapsed),
+      ),
+    );
   }
 
   @override

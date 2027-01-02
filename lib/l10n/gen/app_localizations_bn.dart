@@ -7213,4 +7213,15 @@ class AppLocalizationsBn extends AppLocalizations {
   String diagPendingCount(String pending, String failed) {
     return '$pendingটি অপেক্ষমাণ · $failedটি ব্যর্থ';
   }
+
+  @override
+  String get metricsTitle => 'ব্যবহার ও পারফরম্যান্স';
+
+  @override
+  String get metricsBody =>
+      'চাইলে Firebase দিয়ে পেয়ারিং, উইজেট সেটআপ ও গতি মাপতে দিন। অ্যাপ ইনস্ট্যান্সের আইডি ব্যবহার হয়, আপনার বার্তা, ছবি, নাম বা ইনভাইট কোড নয়। শুরুতে বন্ধ থাকে; যেকোনো সময় বদলাতে পারবেন।';
+
+  @override
+  String get metricsSaveFailed =>
+      'আপনার পছন্দ সেভ করা যায়নি। আবার চেষ্টা করুন।';
 }

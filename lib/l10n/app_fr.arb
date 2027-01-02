@@ -1746,5 +1746,8 @@
   "diagRefresh": "Vérifier à nouveau",
   "diagChecking": "Vérification…",
   "diagSettingsFailed": "Impossible d’ouvrir les réglages. Consultez l’aide pour votre téléphone.",
-  "diagPendingCount": "{pending} en attente · {failed} en échec"
+  "diagPendingCount": "{pending} en attente · {failed} en échec",
+  "metricsTitle": "Utilisation et performances",
+  "metricsBody": "Mesure Firebase facultative de l’association, des widgets et de la vitesse. Utilise un identifiant d’instance de l’appli, jamais vos messages, photos, nom ou code d’invitation. Désactivée par défaut ; modifiable à tout moment.",
+  "metricsSaveFailed": "Impossible d’enregistrer votre choix. Réessayez."
 }

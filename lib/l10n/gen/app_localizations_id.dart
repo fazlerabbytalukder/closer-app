@@ -7303,4 +7303,14 @@ class AppLocalizationsId extends AppLocalizations {
   String diagPendingCount(String pending, String failed) {
     return '$pending menunggu · $failed gagal';
   }
+
+  @override
+  String get metricsTitle => 'Penggunaan & performa';
+
+  @override
+  String get metricsBody =>
+      'Pengukuran Firebase opsional untuk pemasangan pasangan, widget, dan kecepatan. Menggunakan ID instans aplikasi, bukan pesan, foto, nama, atau kode undanganmu. Nonaktif secara bawaan; ubah kapan saja.';
+
+  @override
+  String get metricsSaveFailed => 'Pilihanmu tidak dapat disimpan. Coba lagi.';
 }

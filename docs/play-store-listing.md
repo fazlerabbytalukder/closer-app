@@ -152,6 +152,14 @@ If you unpair or delete the account, sign out and in again: the demo is back.
 
 যা **টিক দেবেন না**: Contacts, Calendar (ফোনের ক্যালেন্ডার নয়, অ্যাপের নিজের), Health, Web browsing, Installed apps, Search history, Advertising ID।
 
+### Usage & performance চালু করা build-এর জন্য
+
+ঐচ্ছিক Firebase Analytics যুক্ত হয়েছে। Release প্রকাশের আগে Play Console-এর Data safety-তে
+**App activity → App interactions** ও performance/diagnostics-এর **Analytics** উদ্দেশ্য যোগ করুন।
+Analytics-এর app-instance/device identifier-ও disclosure-তে ধরুন; সেটি advertising ID নয়।
+বিদ্যমান crash reporting ও app functionality-এর required সংগ্রহ এবং এই optional analytics আলাদাভাবে ব্যাখ্যা করুন।
+Privacy policy-এর নতুন সংস্করণও প্রকাশ করতে হবে। Events, সীমা ও dashboard setup: [usage-metrics.md](usage-metrics.md)।
+
 ### আরো যা জিজ্ঞেস করতে পারে
 - **Government app:** No
 - **Financial features:** None

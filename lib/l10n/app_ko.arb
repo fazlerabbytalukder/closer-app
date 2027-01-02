@@ -1746,5 +1746,8 @@
   "diagRefresh": "다시 확인",
   "diagChecking": "확인 중…",
   "diagSettingsFailed": "설정을 열 수 없어요. 휴대폰별 도움말을 확인하세요.",
-  "diagPendingCount": "{pending}개 대기 · {failed}개 실패"
+  "diagPendingCount": "{pending}개 대기 · {failed}개 실패",
+  "metricsTitle": "사용 현황 및 성능",
+  "metricsBody": "페어링, 위젯 설정, 속도를 Firebase로 선택적으로 측정해요. 앱 인스턴스 ID를 사용하며 메시지, 사진, 이름, 초대 코드는 보내지 않아요. 기본값은 꺼짐이며 언제든 바꿀 수 있어요.",
+  "metricsSaveFailed": "선택을 저장할 수 없어요. 다시 시도하세요."
 }

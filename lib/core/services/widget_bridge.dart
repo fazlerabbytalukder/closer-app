@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/usage_metrics.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
@@ -164,6 +166,7 @@ abstract final class WidgetBridge {
     ].join('|');
     if (fingerprint == _lastFingerprint) return;
     _lastFingerprint = fingerprint;
+    final elapsed = Stopwatch()..start();
 
     // A photo that couldn't be fetched (offline) is tried again on the next
     // sync, even when nothing else changed.
@@ -223,9 +226,20 @@ abstract final class WidgetBridge {
         await HomeWidget.saveWidgetData<String>(e.key, e.value as String);
       }
       await recordDataUpdate();
-      await updateAll();
+      final refreshed = await updateAll();
+      if (s.paired && s.latestType == ItemType.photo && latestPath.isNotEmpty) {
+        unawaited(UsageMetrics.instance.photoReady(s.latestSentAt));
+      }
+      unawaited(
+        UsageMetrics.instance.timing(
+          MeasuredWork.widgetUpdate,
+          retry || !refreshed ? WorkOutcome.partial : WorkOutcome.success,
+          elapsed.elapsed,
+        ),
+      );
       if (retry) _lastFingerprint = null;
     } on Object catch (e) {
+      unawaited(UsageMetrics.instance.timing(MeasuredWork.widgetUpdate, WorkOutcome.error, elapsed.elapsed));
       _lastFingerprint = null;
       debugPrint('Widget sync failed: $e');
     }
@@ -244,14 +258,17 @@ abstract final class WidgetBridge {
     }
   }
 
-  static Future<void> updateAll() async {
+  static Future<bool> updateAll() async {
+    var success = true;
     for (final r in WidgetReceivers.all) {
       try {
-        await HomeWidget.updateWidget(qualifiedAndroidName: r);
+        if (await HomeWidget.updateWidget(qualifiedAndroidName: r) == false) success = false;
       } on Object catch (e) {
+        success = false;
         debugPrint('updateWidget($r) failed: $e');
       }
     }
+    return success;
   }
 
   /// Clears widget data on sign-out / unpair (plan section 12).
@@ -281,7 +298,9 @@ abstract final class WidgetBridge {
   static Future<int> installedCount() async {
     if (!Platform.isAndroid) return 0;
     try {
-      return (await HomeWidget.getInstalledWidgets()).length;
+      final count = (await HomeWidget.getInstalledWidgets()).length;
+      if (count > 0) unawaited(UsageMetrics.instance.milestone(UsageMilestone.widgetInstalled));
+      return count;
     } on Object {
       return 0;
     }
@@ -292,11 +311,13 @@ abstract final class WidgetBridge {
     if (!Platform.isAndroid) return const {};
     try {
       final names = [for (final w in await HomeWidget.getInstalledWidgets()) w.androidClassName ?? ''];
-      return {
+      final installed = {
         for (final r in WidgetReceivers.all)
           // Android names it without the package: ".widgets.PlantWidgetReceiver".
           if (names.any((n) => n.endsWith(r.substring(r.lastIndexOf('.'))))) r,
       };
+      if (installed.isNotEmpty) unawaited(UsageMetrics.instance.milestone(UsageMilestone.widgetInstalled));
+      return installed;
     } on Object {
       return const {};
     }

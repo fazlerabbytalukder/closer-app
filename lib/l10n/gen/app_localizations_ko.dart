@@ -7178,4 +7178,14 @@ class AppLocalizationsKo extends AppLocalizations {
   String diagPendingCount(String pending, String failed) {
     return '$pending개 대기 · $failed개 실패';
   }
+
+  @override
+  String get metricsTitle => '사용 현황 및 성능';
+
+  @override
+  String get metricsBody =>
+      '페어링, 위젯 설정, 속도를 Firebase로 선택적으로 측정해요. 앱 인스턴스 ID를 사용하며 메시지, 사진, 이름, 초대 코드는 보내지 않아요. 기본값은 꺼짐이며 언제든 바꿀 수 있어요.';
+
+  @override
+  String get metricsSaveFailed => '선택을 저장할 수 없어요. 다시 시도하세요.';
 }

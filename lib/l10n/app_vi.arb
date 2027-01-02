@@ -1746,5 +1746,8 @@
   "diagRefresh": "Kiểm tra lại",
   "diagChecking": "Đang kiểm tra…",
   "diagSettingsFailed": "Không thể mở cài đặt. Xem trợ giúp dành cho điện thoại của bạn.",
-  "diagPendingCount": "{pending} đang chờ · {failed} thất bại"
+  "diagPendingCount": "{pending} đang chờ · {failed} thất bại",
+  "metricsTitle": "Sử dụng và hiệu năng",
+  "metricsBody": "Đo lường Firebase tùy chọn về ghép đôi, cài tiện ích và tốc độ. Dùng mã phiên bản cài đặt ứng dụng, không dùng tin nhắn, ảnh, tên hay mã mời của bạn. Mặc định tắt; có thể đổi bất cứ lúc nào.",
+  "metricsSaveFailed": "Không lưu được lựa chọn. Vui lòng thử lại."
 }

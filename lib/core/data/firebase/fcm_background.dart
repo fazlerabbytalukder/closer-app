@@ -29,6 +29,7 @@ import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/emoji_support.dart';
 import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:closer_app/core/services/push_types.dart';
+import 'package:closer_app/core/services/usage_metrics.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
@@ -288,6 +289,10 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
     await HomeWidget.saveWidgetData<bool>(WidgetKeys.paired, true);
     await WidgetBridge.recordDataUpdate();
     await HomeWidget.updateWidget(qualifiedAndroidName: WidgetReceivers.partnerPhoto);
+    if (itemType == 'photo') {
+      final sent = int.tryParse(sentAt);
+      unawaited(UsageMetrics.instance.photoReady(sent == null ? null : DateTime.fromMillisecondsSinceEpoch(sent)));
+    }
     if (previousPath != null && previousPath.isNotEmpty && previousPath != file.path) {
       try {
         final old = File(previousPath);

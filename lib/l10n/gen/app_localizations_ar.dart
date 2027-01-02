@@ -7414,4 +7414,14 @@ class AppLocalizationsAr extends AppLocalizations {
   String diagPendingCount(String pending, String failed) {
     return '$pending قيد الانتظار · $failed فشل';
   }
+
+  @override
+  String get metricsTitle => 'الاستخدام والأداء';
+
+  @override
+  String get metricsBody =>
+      'قياس اختياري عبر Firebase للاقتران وإعداد الأدوات والسرعة. يستخدم معرّف نسخة التطبيق، ولا يستخدم رسائلك أو صورك أو اسمك أو رمز الدعوة. متوقف افتراضيًا ويمكن تغييره في أي وقت.';
+
+  @override
+  String get metricsSaveFailed => 'تعذّر حفظ اختيارك. حاول مجددًا.';
 }

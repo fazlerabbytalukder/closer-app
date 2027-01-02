@@ -10607,6 +10607,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{pending} waiting · {failed} failed'**
   String diagPendingCount(String pending, String failed);
+
+  /// No description provided for @metricsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage & performance'**
+  String get metricsTitle;
+
+  /// No description provided for @metricsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional Firebase measurement of pairing, widget setup and speed. Uses an app-instance ID, never your messages, photos, name or invite code. Off by default; change this anytime.'**
+  String get metricsBody;
+
+  /// No description provided for @metricsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save your choice. Please try again.'**
+  String get metricsSaveFailed;
 }
 
 class _AppLocalizationsDelegate
