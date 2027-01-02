@@ -7175,4 +7175,74 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'Duosy ใช้เวลาเริ่มต้นนานกว่าปกติ โปรดลองอีกครั้ง';
+
+  @override
+  String get diagTitle => 'สถานะวิดเจ็ต';
+
+  @override
+  String get diagIntro =>
+      'ตรวจสอบสิ่งที่อาจทำให้วิดเจ็ตบนหน้าจอหลักอัปเดตล่าช้า';
+
+  @override
+  String get diagLastUpdate => 'อัปเดตข้อมูลวิดเจ็ตล่าสุด';
+
+  @override
+  String get diagNever => 'ยังไม่มีบันทึกการอัปเดต';
+
+  @override
+  String get diagSyncHint =>
+      'บันทึกบนโทรศัพท์นี้แล้ว หน้าจอหลักอาจอัปเดตภายหลัง';
+
+  @override
+  String get diagPending => 'รายการรอส่ง';
+
+  @override
+  String get diagQueueHint =>
+      'รายการที่บันทึกไว้กำลังรออินเทอร์เน็ต ลองส่งข้อความที่ล้มเหลวอีกครั้งในแชท';
+
+  @override
+  String get diagNotifications => 'สิทธิ์การแจ้งเตือน';
+
+  @override
+  String get diagAllowed => 'อนุญาต';
+
+  @override
+  String get diagBlocked => 'ถูกบล็อก';
+
+  @override
+  String get diagUnknown => 'ตรวจสอบไม่ได้';
+
+  @override
+  String get diagBattery => 'การทำงานเบื้องหลัง';
+
+  @override
+  String get diagBatteryRestricted => 'จำกัดการใช้งานเบื้องหลัง';
+
+  @override
+  String get diagBatterySaver => 'เปิดโหมดประหยัดแบตเตอรี่';
+
+  @override
+  String get diagBatteryExempt => 'ยกเว้นการเพิ่มประสิทธิภาพแบตเตอรี่';
+
+  @override
+  String get diagBatteryOptimized => 'เปิดการเพิ่มประสิทธิภาพแบตเตอรี่';
+
+  @override
+  String get diagBatteryHint =>
+      'การตั้งค่าแบตเตอรี่หรือเริ่มอัตโนมัติเฉพาะโทรศัพท์อาจยังทำให้อัปเดตล่าช้า';
+
+  @override
+  String get diagRefresh => 'ตรวจสอบอีกครั้ง';
+
+  @override
+  String get diagChecking => 'กำลังตรวจสอบ…';
+
+  @override
+  String get diagSettingsFailed =>
+      'เปิดการตั้งค่าไม่ได้ โปรดดูความช่วยเหลือเฉพาะโทรศัพท์';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return 'รอ $pending รายการ · ล้มเหลว $failed รายการ';
+  }
 }

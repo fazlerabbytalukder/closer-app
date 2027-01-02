@@ -10481,6 +10481,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Duosy is taking longer than expected to start. Please try again.'**
   String get startupTimeoutBody;
+
+  /// No description provided for @diagTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Widget status'**
+  String get diagTitle;
+
+  /// No description provided for @diagIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Check what may delay your home-screen widgets.'**
+  String get diagIntro;
+
+  /// No description provided for @diagLastUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Last widget data update'**
+  String get diagLastUpdate;
+
+  /// No description provided for @diagNever.
+  ///
+  /// In en, this message translates to:
+  /// **'No update recorded yet'**
+  String get diagNever;
+
+  /// No description provided for @diagSyncHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved on this phone; the home screen may refresh later.'**
+  String get diagSyncHint;
+
+  /// No description provided for @diagPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending sends'**
+  String get diagPending;
+
+  /// No description provided for @diagQueueHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved sends wait for internet. Retry failed chat messages in Chat.'**
+  String get diagQueueHint;
+
+  /// No description provided for @diagNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification permission'**
+  String get diagNotifications;
+
+  /// No description provided for @diagAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get diagAllowed;
+
+  /// No description provided for @diagBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get diagBlocked;
+
+  /// No description provided for @diagUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t check'**
+  String get diagUnknown;
+
+  /// No description provided for @diagBattery.
+  ///
+  /// In en, this message translates to:
+  /// **'Background activity'**
+  String get diagBattery;
+
+  /// No description provided for @diagBatteryRestricted.
+  ///
+  /// In en, this message translates to:
+  /// **'Background use restricted'**
+  String get diagBatteryRestricted;
+
+  /// No description provided for @diagBatterySaver.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saver is on'**
+  String get diagBatterySaver;
+
+  /// No description provided for @diagBatteryExempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery optimization excluded'**
+  String get diagBatteryExempt;
+
+  /// No description provided for @diagBatteryOptimized.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery optimization active'**
+  String get diagBatteryOptimized;
+
+  /// No description provided for @diagBatteryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone-specific battery or autostart settings may still delay updates.'**
+  String get diagBatteryHint;
+
+  /// No description provided for @diagRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get diagRefresh;
+
+  /// No description provided for @diagChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get diagChecking;
+
+  /// No description provided for @diagSettingsFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open settings. Try the phone-specific help.'**
+  String get diagSettingsFailed;
+
+  /// Saved sends awaiting connectivity, and retained failed sends; counts are localized separately.
+  ///
+  /// In en, this message translates to:
+  /// **'{pending} waiting · {failed} failed'**
+  String diagPendingCount(String pending, String failed);
 }
 
 class _AppLocalizationsDelegate

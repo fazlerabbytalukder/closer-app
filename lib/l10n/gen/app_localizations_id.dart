@@ -7233,4 +7233,74 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'Duosy membutuhkan waktu lebih lama untuk dibuka. Silakan coba lagi.';
+
+  @override
+  String get diagTitle => 'Status widget';
+
+  @override
+  String get diagIntro =>
+      'Periksa penyebab widget layar utama terlambat diperbarui.';
+
+  @override
+  String get diagLastUpdate => 'Pembaruan data widget terakhir';
+
+  @override
+  String get diagNever => 'Belum ada pembaruan tercatat';
+
+  @override
+  String get diagSyncHint =>
+      'Disimpan di ponsel ini; layar utama mungkin diperbarui nanti.';
+
+  @override
+  String get diagPending => 'Kiriman tertunda';
+
+  @override
+  String get diagQueueHint =>
+      'Kiriman tersimpan menunggu internet. Coba ulang pesan yang gagal di Chat.';
+
+  @override
+  String get diagNotifications => 'Izin notifikasi';
+
+  @override
+  String get diagAllowed => 'Diizinkan';
+
+  @override
+  String get diagBlocked => 'Diblokir';
+
+  @override
+  String get diagUnknown => 'Tidak dapat memeriksa';
+
+  @override
+  String get diagBattery => 'Aktivitas latar belakang';
+
+  @override
+  String get diagBatteryRestricted => 'Penggunaan latar belakang dibatasi';
+
+  @override
+  String get diagBatterySaver => 'Penghemat baterai aktif';
+
+  @override
+  String get diagBatteryExempt => 'Dikecualikan dari optimasi baterai';
+
+  @override
+  String get diagBatteryOptimized => 'Optimasi baterai aktif';
+
+  @override
+  String get diagBatteryHint =>
+      'Pengaturan baterai atau mulai otomatis khusus ponsel masih dapat menunda pembaruan.';
+
+  @override
+  String get diagRefresh => 'Periksa lagi';
+
+  @override
+  String get diagChecking => 'Memeriksa…';
+
+  @override
+  String get diagSettingsFailed =>
+      'Tidak dapat membuka pengaturan. Lihat bantuan khusus ponsel.';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending menunggu · $failed gagal';
+  }
 }

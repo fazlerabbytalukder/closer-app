@@ -7232,4 +7232,73 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'O Duosy está demorando mais que o esperado para iniciar. Tente novamente.';
+
+  @override
+  String get diagTitle => 'Estado dos widgets';
+
+  @override
+  String get diagIntro => 'Veja o que pode atrasar os widgets da tela inicial.';
+
+  @override
+  String get diagLastUpdate => 'Última atualização dos dados';
+
+  @override
+  String get diagNever => 'Nenhuma atualização registrada ainda';
+
+  @override
+  String get diagSyncHint =>
+      'Salvos neste celular; a tela inicial pode atualizar depois.';
+
+  @override
+  String get diagPending => 'Envios pendentes';
+
+  @override
+  String get diagQueueHint =>
+      'Os envios salvos aguardam internet. Tente reenviar as mensagens com falha no Chat.';
+
+  @override
+  String get diagNotifications => 'Permissão de notificações';
+
+  @override
+  String get diagAllowed => 'Permitidas';
+
+  @override
+  String get diagBlocked => 'Bloqueadas';
+
+  @override
+  String get diagUnknown => 'Não foi possível verificar';
+
+  @override
+  String get diagBattery => 'Atividade em segundo plano';
+
+  @override
+  String get diagBatteryRestricted => 'Uso em segundo plano restrito';
+
+  @override
+  String get diagBatterySaver => 'Economia de bateria ativada';
+
+  @override
+  String get diagBatteryExempt => 'Sem otimização de bateria';
+
+  @override
+  String get diagBatteryOptimized => 'Otimização de bateria ativa';
+
+  @override
+  String get diagBatteryHint =>
+      'As configurações de bateria ou início automático do celular ainda podem atrasar as atualizações.';
+
+  @override
+  String get diagRefresh => 'Verificar novamente';
+
+  @override
+  String get diagChecking => 'Verificando…';
+
+  @override
+  String get diagSettingsFailed =>
+      'Não foi possível abrir as configurações. Veja a ajuda para seu celular.';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending aguardando · $failed com falha';
+  }
 }

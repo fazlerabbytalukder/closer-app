@@ -7215,4 +7215,73 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'Duosy is taking longer than expected to start. Please try again.';
+
+  @override
+  String get diagTitle => 'Widget status';
+
+  @override
+  String get diagIntro => 'Check what may delay your home-screen widgets.';
+
+  @override
+  String get diagLastUpdate => 'Last widget data update';
+
+  @override
+  String get diagNever => 'No update recorded yet';
+
+  @override
+  String get diagSyncHint =>
+      'Saved on this phone; the home screen may refresh later.';
+
+  @override
+  String get diagPending => 'Pending sends';
+
+  @override
+  String get diagQueueHint =>
+      'Saved sends wait for internet. Retry failed chat messages in Chat.';
+
+  @override
+  String get diagNotifications => 'Notification permission';
+
+  @override
+  String get diagAllowed => 'Allowed';
+
+  @override
+  String get diagBlocked => 'Blocked';
+
+  @override
+  String get diagUnknown => 'Couldn’t check';
+
+  @override
+  String get diagBattery => 'Background activity';
+
+  @override
+  String get diagBatteryRestricted => 'Background use restricted';
+
+  @override
+  String get diagBatterySaver => 'Battery saver is on';
+
+  @override
+  String get diagBatteryExempt => 'Battery optimization excluded';
+
+  @override
+  String get diagBatteryOptimized => 'Battery optimization active';
+
+  @override
+  String get diagBatteryHint =>
+      'Phone-specific battery or autostart settings may still delay updates.';
+
+  @override
+  String get diagRefresh => 'Check again';
+
+  @override
+  String get diagChecking => 'Checking…';
+
+  @override
+  String get diagSettingsFailed =>
+      'Couldn’t open settings. Try the phone-specific help.';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending waiting · $failed failed';
+  }
 }

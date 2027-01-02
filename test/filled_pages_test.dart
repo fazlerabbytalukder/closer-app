@@ -10,6 +10,7 @@ import 'package:closer_app/core/data/closer_backend.dart';
 import 'package:closer_app/core/l10n/content_bn.dart';
 import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/widget_diagnostics.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
 import 'package:closer_app/core/ui/status_bar.dart';
@@ -29,6 +30,7 @@ import 'package:closer_app/features/me/mood_screen.dart';
 import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:closer_app/features/me/relationship_screen.dart';
 import 'package:closer_app/features/me/settings_screens.dart';
+import 'package:closer_app/features/me/widget_diagnostics_screen.dart';
 import 'package:closer_app/features/me/widget_previews.dart';
 import 'package:closer_app/features/me/widgets_screen.dart';
 import 'package:closer_app/features/memories/memories_screen.dart';
@@ -551,6 +553,16 @@ void main() {
       ProviderScope(
         retry: (_, _) => null,
         overrides: [
+          widgetDeviceStatusProvider.overrideWith(
+            (_) async => const WidgetDeviceStatus(
+              notifications: false,
+              batteryExempt: false,
+              backgroundRestricted: true,
+              powerSave: true,
+            ),
+          ),
+          widgetLastUpdateProvider.overrideWith((_) async => DateTime(2026, 12, 31, 23, 59)),
+          savedSendStatusProvider.overrideWith((_) => const AsyncData((waiting: 123, failed: 12))),
           backendProvider.overrideWithValue(_Backend()),
           prefsProvider.overrideWithValue(prefs),
           authUidProvider.overrideWith((_) => Stream.value('me')),
@@ -687,6 +699,7 @@ void main() {
 
   final layoutPages = [
     ...pages,
+    ('widget_status', const WidgetDiagnosticsScreen()),
     ('startup_error', StartupErrorScreen(timedOut: false, onRetry: () {})),
     ('startup_timeout', StartupErrorScreen(timedOut: true, onRetry: () {})),
     ('settings', const SettingsScreen()),
@@ -816,7 +829,15 @@ void main() {
             tester,
             language,
             screenshot,
-            capture: const {'home', 'me', 'settings', 'together', 'calendar', 'widgets'}.contains(name),
+            capture: const {
+              'home',
+              'me',
+              'settings',
+              'together',
+              'calendar',
+              'widgets',
+              'widget_status',
+            }.contains(name),
           );
           // On to the end: lists build what comes into view.
           final list = tester
@@ -858,6 +879,7 @@ void main() {
         ('timeline_new', const TimelineEditScreen()),
         ('packs', const QuestionScreen(choosePack: true)),
         ('update', const UpdatePage(url: '')),
+        ('widget_status', const WidgetDiagnosticsScreen()),
       ]) {
         testWidgets('$name (${language.name}, ${mode.name})', (tester) async {
           await open(

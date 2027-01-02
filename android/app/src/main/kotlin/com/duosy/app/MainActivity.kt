@@ -90,6 +90,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        WidgetDiagnosticsChannel.register(this, flutterEngine.dartExecutor.binaryMessenger)
         // Which of the given emoji the system font can't draw (an empty box).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.closer/emoji")
             .setMethodCallHandler { call, result ->

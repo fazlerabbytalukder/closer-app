@@ -7106,4 +7106,69 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get startupTimeoutBody => 'Duosyの起動に通常より時間がかかっています。もう一度お試しください。';
+
+  @override
+  String get diagTitle => 'ウィジェットの状態';
+
+  @override
+  String get diagIntro => 'ホーム画面のウィジェットの更新が遅れる原因を確認します。';
+
+  @override
+  String get diagLastUpdate => 'ウィジェットデータの最終更新';
+
+  @override
+  String get diagNever => '更新の記録はまだありません';
+
+  @override
+  String get diagSyncHint => 'この端末に保存された時刻です。ホーム画面への反映には時間がかかる場合があります。';
+
+  @override
+  String get diagPending => '送信待ち';
+
+  @override
+  String get diagQueueHint => '保存済みの送信はネット接続を待ちます。失敗したチャットメッセージはチャットから再送できます。';
+
+  @override
+  String get diagNotifications => '通知の許可';
+
+  @override
+  String get diagAllowed => '許可';
+
+  @override
+  String get diagBlocked => 'ブロック';
+
+  @override
+  String get diagUnknown => '確認できませんでした';
+
+  @override
+  String get diagBattery => 'バックグラウンド動作';
+
+  @override
+  String get diagBatteryRestricted => 'バックグラウンド使用が制限されています';
+
+  @override
+  String get diagBatterySaver => 'バッテリーセーバーがオン';
+
+  @override
+  String get diagBatteryExempt => '電池の最適化の対象外';
+
+  @override
+  String get diagBatteryOptimized => '電池の最適化が有効';
+
+  @override
+  String get diagBatteryHint => '端末独自のバッテリー設定や自動起動設定でも更新が遅れる場合があります。';
+
+  @override
+  String get diagRefresh => 'もう一度確認';
+
+  @override
+  String get diagChecking => '確認中…';
+
+  @override
+  String get diagSettingsFailed => '設定を開けませんでした。端末別のヘルプをご覧ください。';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending件待機中 · $failed件失敗';
+  }
 }

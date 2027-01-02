@@ -10,6 +10,7 @@ import android.content.SharedPreferences
  * [PAIRED] (Boolean). Timestamps are epoch millis stored as String.
  */
 object WidgetKeys {
+    const val LAST_DATA_UPDATE_AT = "last_data_update_at"
     const val PAIRED = "paired"
     const val PARTNER_NAME = "partner_name"
     const val MODE = "mode"

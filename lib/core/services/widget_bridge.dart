@@ -222,11 +222,25 @@ abstract final class WidgetBridge {
       for (final e in data.entries) {
         await HomeWidget.saveWidgetData<String>(e.key, e.value as String);
       }
+      await recordDataUpdate();
       await updateAll();
       if (retry) _lastFingerprint = null;
     } on Object catch (e) {
       _lastFingerprint = null;
       debugPrint('Widget sync failed: $e');
+    }
+  }
+
+  /// Record data writes only: a redraw of cached data isn't a fresh sync.
+  static Future<void> recordDataUpdate() async {
+    try {
+      await HomeWidget.saveWidgetData<String>(
+        WidgetKeys.lastDataUpdateAt,
+        DateTime.now().millisecondsSinceEpoch.toString(),
+      );
+    } on Object catch (error) {
+      // Diagnostics must not stop widget redraws or a push notification.
+      debugPrint('Widget update timestamp unavailable (${error.runtimeType})');
     }
   }
 

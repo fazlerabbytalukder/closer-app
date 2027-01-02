@@ -7198,4 +7198,74 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'Duosy đang khởi động lâu hơn dự kiến. Vui lòng thử lại.';
+
+  @override
+  String get diagTitle => 'Trạng thái tiện ích';
+
+  @override
+  String get diagIntro =>
+      'Kiểm tra điều gì có thể làm chậm tiện ích trên màn hình chính.';
+
+  @override
+  String get diagLastUpdate => 'Lần cập nhật dữ liệu gần nhất';
+
+  @override
+  String get diagNever => 'Chưa ghi nhận cập nhật nào';
+
+  @override
+  String get diagSyncHint =>
+      'Đã lưu trên điện thoại này; màn hình chính có thể cập nhật sau.';
+
+  @override
+  String get diagPending => 'Đang chờ gửi';
+
+  @override
+  String get diagQueueHint =>
+      'Nội dung đã lưu đang chờ mạng. Thử gửi lại tin nhắn lỗi trong Trò chuyện.';
+
+  @override
+  String get diagNotifications => 'Quyền thông báo';
+
+  @override
+  String get diagAllowed => 'Được phép';
+
+  @override
+  String get diagBlocked => 'Bị chặn';
+
+  @override
+  String get diagUnknown => 'Không thể kiểm tra';
+
+  @override
+  String get diagBattery => 'Hoạt động nền';
+
+  @override
+  String get diagBatteryRestricted => 'Sử dụng nền bị hạn chế';
+
+  @override
+  String get diagBatterySaver => 'Đang bật tiết kiệm pin';
+
+  @override
+  String get diagBatteryExempt => 'Được miễn tối ưu hóa pin';
+
+  @override
+  String get diagBatteryOptimized => 'Đang tối ưu hóa pin';
+
+  @override
+  String get diagBatteryHint =>
+      'Cài đặt pin hoặc tự khởi động riêng của điện thoại vẫn có thể làm chậm cập nhật.';
+
+  @override
+  String get diagRefresh => 'Kiểm tra lại';
+
+  @override
+  String get diagChecking => 'Đang kiểm tra…';
+
+  @override
+  String get diagSettingsFailed =>
+      'Không thể mở cài đặt. Xem trợ giúp dành cho điện thoại của bạn.';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending đang chờ · $failed thất bại';
+  }
 }

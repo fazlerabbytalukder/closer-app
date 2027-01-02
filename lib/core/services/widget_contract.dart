@@ -8,6 +8,9 @@
 /// All values are stored as **String** (or Boolean where noted) so Kotlin
 /// never has to guess between Int and Long. Timestamps are millis as String.
 abstract final class WidgetKeys {
+  /// Last completed write of widget data on this phone, not a server receipt.
+  static const lastDataUpdateAt = 'last_data_update_at';
+
   /// Boolean. False → widgets show "Open Duosy to connect".
   static const paired = 'paired';
   static const partnerName = 'partner_name';

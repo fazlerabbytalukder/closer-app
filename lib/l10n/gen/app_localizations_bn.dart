@@ -7144,4 +7144,73 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'Duosy চালু হতে স্বাভাবিকের চেয়ে বেশি সময় লাগছে। আবার চেষ্টা করুন।';
+
+  @override
+  String get diagTitle => 'উইজেটের অবস্থা';
+
+  @override
+  String get diagIntro => 'হোম স্ক্রিনের উইজেট আপডেটে কী বাধা দিচ্ছে দেখুন।';
+
+  @override
+  String get diagLastUpdate => 'উইজেটের তথ্য সর্বশেষ আপডেট';
+
+  @override
+  String get diagNever => 'এখনও কোনো আপডেটের রেকর্ড নেই';
+
+  @override
+  String get diagSyncHint =>
+      'এই ফোনে তথ্য সেভ হওয়ার সময়। হোম স্ক্রিনে দেখাতে কিছুটা সময় লাগতে পারে।';
+
+  @override
+  String get diagPending => 'অপেক্ষমাণ পাঠানো';
+
+  @override
+  String get diagQueueHint =>
+      'সেভ করা বার্তা ইন্টারনেটের জন্য অপেক্ষা করে। ব্যর্থ চ্যাট বার্তা আবার পাঠাতে চ্যাট খুলুন।';
+
+  @override
+  String get diagNotifications => 'নোটিফিকেশনের অনুমতি';
+
+  @override
+  String get diagAllowed => 'অনুমতি আছে';
+
+  @override
+  String get diagBlocked => 'বন্ধ আছে';
+
+  @override
+  String get diagUnknown => 'যাচাই করা যায়নি';
+
+  @override
+  String get diagBattery => 'ব্যাকগ্রাউন্ডে কাজ';
+
+  @override
+  String get diagBatteryRestricted => 'ব্যাকগ্রাউন্ডে কাজ সীমিত';
+
+  @override
+  String get diagBatterySaver => 'ব্যাটারি সেভার চালু';
+
+  @override
+  String get diagBatteryExempt => 'ব্যাটারি অপ্টিমাইজেশন থেকে বাদ';
+
+  @override
+  String get diagBatteryOptimized => 'ব্যাটারি অপ্টিমাইজেশন চালু';
+
+  @override
+  String get diagBatteryHint =>
+      'ফোনের নিজস্ব ব্যাটারি বা অটোস্টার্ট সেটিংয়ের কারণেও আপডেট দেরি হতে পারে।';
+
+  @override
+  String get diagRefresh => 'আবার যাচাই করুন';
+
+  @override
+  String get diagChecking => 'যাচাই হচ্ছে…';
+
+  @override
+  String get diagSettingsFailed =>
+      'সেটিংস খোলা যায়নি। আপনার ফোনের জন্য দেওয়া সহায়তা দেখুন।';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pendingটি অপেক্ষমাণ · $failedটি ব্যর্থ';
+  }
 }

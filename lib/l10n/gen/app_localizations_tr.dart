@@ -7207,4 +7207,74 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'Duosy’nin başlaması beklenenden uzun sürüyor. Lütfen tekrar dene.';
+
+  @override
+  String get diagTitle => 'Widget durumu';
+
+  @override
+  String get diagIntro =>
+      'Ana ekran widget’larını nelerin geciktirebileceğini kontrol et.';
+
+  @override
+  String get diagLastUpdate => 'Son widget verisi güncellemesi';
+
+  @override
+  String get diagNever => 'Henüz kaydedilmiş güncelleme yok';
+
+  @override
+  String get diagSyncHint =>
+      'Bu telefona kaydedildi; ana ekran daha sonra yenilenebilir.';
+
+  @override
+  String get diagPending => 'Bekleyen gönderimler';
+
+  @override
+  String get diagQueueHint =>
+      'Kayıtlı gönderimler interneti bekler. Başarısız sohbet mesajlarını Sohbet’ten yeniden dene.';
+
+  @override
+  String get diagNotifications => 'Bildirim izni';
+
+  @override
+  String get diagAllowed => 'İzin verildi';
+
+  @override
+  String get diagBlocked => 'Engellendi';
+
+  @override
+  String get diagUnknown => 'Kontrol edilemedi';
+
+  @override
+  String get diagBattery => 'Arka plan etkinliği';
+
+  @override
+  String get diagBatteryRestricted => 'Arka plan kullanımı kısıtlı';
+
+  @override
+  String get diagBatterySaver => 'Pil tasarrufu açık';
+
+  @override
+  String get diagBatteryExempt => 'Pil optimizasyonundan muaf';
+
+  @override
+  String get diagBatteryOptimized => 'Pil optimizasyonu etkin';
+
+  @override
+  String get diagBatteryHint =>
+      'Telefona özgü pil veya otomatik başlatma ayarları güncellemeleri yine de geciktirebilir.';
+
+  @override
+  String get diagRefresh => 'Tekrar kontrol et';
+
+  @override
+  String get diagChecking => 'Kontrol ediliyor…';
+
+  @override
+  String get diagSettingsFailed =>
+      'Ayarlar açılamadı. Telefonuna özel yardıma bak.';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending bekliyor · $failed başarısız';
+  }
 }

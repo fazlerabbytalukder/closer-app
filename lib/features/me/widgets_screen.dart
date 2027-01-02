@@ -165,6 +165,12 @@ class _WidgetsScreenState extends ConsumerState<WidgetsScreen> {
                   children: [
                     _Gallery(view: view),
                     const SizedBox(height: Space.s),
+                    PillButton(
+                      label: context.l10n.diagTitle,
+                      icon: AppIcons.info,
+                      onPressed: () => context.push('/widget-status'),
+                    ),
+                    const SizedBox(height: Space.s),
                     const AdBanner(),
                   ],
                 ),

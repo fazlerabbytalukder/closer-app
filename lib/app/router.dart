@@ -21,6 +21,7 @@ import 'package:closer_app/features/me/mood_screen.dart';
 import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:closer_app/features/me/relationship_screen.dart';
 import 'package:closer_app/features/me/settings_screens.dart';
+import 'package:closer_app/features/me/widget_diagnostics_screen.dart';
 import 'package:closer_app/features/me/widgets_screen.dart';
 import 'package:closer_app/features/memories/memories_screen.dart';
 import 'package:closer_app/features/onboarding/email_sign_in_screen.dart';
@@ -335,6 +336,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/mood', parentNavigatorKey: _rootKey, builder: (_, _) => const MoodScreen()),
       GoRoute(path: '/widgets', parentNavigatorKey: _rootKey, builder: (_, _) => const WidgetsScreen()),
       GoRoute(path: '/widget-help', parentNavigatorKey: _rootKey, builder: (_, _) => const WidgetHelpScreen()),
+      GoRoute(path: '/widget-status', parentNavigatorKey: _rootKey, builder: (_, _) => const WidgetDiagnosticsScreen()),
       GoRoute(path: '/settings', parentNavigatorKey: _rootKey, builder: (_, _) => const SettingsScreen()),
       GoRoute(path: '/relationship', parentNavigatorKey: _rootKey, builder: (_, _) => const RelationshipScreen()),
       GoRoute(path: '/partner', parentNavigatorKey: _rootKey, builder: (_, _) => const PartnerProfileScreen()),

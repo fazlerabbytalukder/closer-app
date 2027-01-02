@@ -934,6 +934,12 @@ class WidgetHelpScreen extends StatelessWidget {
                 const _WidgetHelpNote().animate().fadeIn(duration: 400.ms).slideY(begin: 0.06, end: 0),
                 const SizedBox(height: 12),
                 PillButton(
+                  label: context.l10n.diagTitle,
+                  icon: AppIcons.info,
+                  onPressed: () => context.push('/widget-status'),
+                ),
+                const SizedBox(height: 12),
+                PillButton(
                   label: context.l10n.widgetHelpRefresh,
                   icon: AppIcons.refresh,
                   height: 54,

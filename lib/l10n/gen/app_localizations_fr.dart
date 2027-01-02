@@ -7252,4 +7252,74 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'Duosy met plus de temps que prévu à démarrer. Réessaie.';
+
+  @override
+  String get diagTitle => 'État des widgets';
+
+  @override
+  String get diagIntro =>
+      'Vérifiez ce qui peut retarder les widgets de votre écran d’accueil.';
+
+  @override
+  String get diagLastUpdate => 'Dernière mise à jour des données';
+
+  @override
+  String get diagNever => 'Aucune mise à jour enregistrée';
+
+  @override
+  String get diagSyncHint =>
+      'Enregistrées sur ce téléphone ; l’écran d’accueil peut s’actualiser plus tard.';
+
+  @override
+  String get diagPending => 'Envois en attente';
+
+  @override
+  String get diagQueueHint =>
+      'Les envois enregistrés attendent Internet. Réessayez les messages en échec dans Chat.';
+
+  @override
+  String get diagNotifications => 'Autorisation des notifications';
+
+  @override
+  String get diagAllowed => 'Autorisées';
+
+  @override
+  String get diagBlocked => 'Bloquées';
+
+  @override
+  String get diagUnknown => 'Vérification impossible';
+
+  @override
+  String get diagBattery => 'Activité en arrière-plan';
+
+  @override
+  String get diagBatteryRestricted => 'Utilisation en arrière-plan restreinte';
+
+  @override
+  String get diagBatterySaver => 'Économie de batterie activée';
+
+  @override
+  String get diagBatteryExempt => 'Optimisation de batterie exclue';
+
+  @override
+  String get diagBatteryOptimized => 'Optimisation de batterie active';
+
+  @override
+  String get diagBatteryHint =>
+      'Les réglages de batterie ou de démarrage automatique du téléphone peuvent encore retarder les mises à jour.';
+
+  @override
+  String get diagRefresh => 'Vérifier à nouveau';
+
+  @override
+  String get diagChecking => 'Vérification…';
+
+  @override
+  String get diagSettingsFailed =>
+      'Impossible d’ouvrir les réglages. Consultez l’aide pour votre téléphone.';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending en attente · $failed en échec';
+  }
 }

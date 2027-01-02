@@ -7256,4 +7256,74 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'Duosy braucht länger als erwartet zum Starten. Bitte versuche es erneut.';
+
+  @override
+  String get diagTitle => 'Widget-Status';
+
+  @override
+  String get diagIntro =>
+      'Prüfe, was die Widgets auf deinem Startbildschirm verzögern kann.';
+
+  @override
+  String get diagLastUpdate => 'Letzte Datenaktualisierung';
+
+  @override
+  String get diagNever => 'Noch keine Aktualisierung erfasst';
+
+  @override
+  String get diagSyncHint =>
+      'Auf diesem Handy gespeichert; der Startbildschirm wird eventuell später aktualisiert.';
+
+  @override
+  String get diagPending => 'Ausstehende Sendungen';
+
+  @override
+  String get diagQueueHint =>
+      'Gespeicherte Sendungen warten auf Internet. Versuche fehlgeschlagene Chat-Nachrichten im Chat erneut.';
+
+  @override
+  String get diagNotifications => 'Benachrichtigungen';
+
+  @override
+  String get diagAllowed => 'Erlaubt';
+
+  @override
+  String get diagBlocked => 'Blockiert';
+
+  @override
+  String get diagUnknown => 'Prüfung nicht möglich';
+
+  @override
+  String get diagBattery => 'Hintergrundaktivität';
+
+  @override
+  String get diagBatteryRestricted => 'Hintergrundnutzung eingeschränkt';
+
+  @override
+  String get diagBatterySaver => 'Energiesparmodus aktiv';
+
+  @override
+  String get diagBatteryExempt => 'Von Akkuoptimierung ausgenommen';
+
+  @override
+  String get diagBatteryOptimized => 'Akkuoptimierung aktiv';
+
+  @override
+  String get diagBatteryHint =>
+      'Gerätespezifische Akku- oder Autostart-Einstellungen können Aktualisierungen weiterhin verzögern.';
+
+  @override
+  String get diagRefresh => 'Erneut prüfen';
+
+  @override
+  String get diagChecking => 'Wird geprüft…';
+
+  @override
+  String get diagSettingsFailed =>
+      'Einstellungen konnten nicht geöffnet werden. Sieh in der Hilfe für dein Handy nach.';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending wartend · $failed fehlgeschlagen';
+  }
 }

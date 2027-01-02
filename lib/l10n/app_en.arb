@@ -5714,5 +5714,37 @@
   "startupTimeoutBody": "Duosy is taking longer than expected to start. Please try again.",
   "@startupTitle": {"description": "Title of the recoverable app initialization error screen."},
   "@startupErrorBody": {"description": "Startup failed; no internal exception details are shown."},
-  "@startupTimeoutBody": {"description": "Startup deadline elapsed; the user can retry without restarting services."}
+  "@startupTimeoutBody": {"description": "Startup deadline elapsed; the user can retry without restarting services."},
+  "diagTitle": "Widget status",
+  "diagIntro": "Check what may delay your home-screen widgets.",
+  "diagLastUpdate": "Last widget data update",
+  "diagNever": "No update recorded yet",
+  "diagSyncHint": "Saved on this phone; the home screen may refresh later.",
+  "diagPending": "Pending sends",
+  "diagQueueHint": "Saved sends wait for internet. Retry failed chat messages in Chat.",
+  "diagNotifications": "Notification permission",
+  "diagAllowed": "Allowed",
+  "diagBlocked": "Blocked",
+  "diagUnknown": "Couldn’t check",
+  "diagBattery": "Background activity",
+  "diagBatteryRestricted": "Background use restricted",
+  "diagBatterySaver": "Battery saver is on",
+  "diagBatteryExempt": "Battery optimization excluded",
+  "diagBatteryOptimized": "Battery optimization active",
+  "diagBatteryHint": "Phone-specific battery or autostart settings may still delay updates.",
+  "diagRefresh": "Check again",
+  "diagChecking": "Checking…",
+  "diagSettingsFailed": "Couldn’t open settings. Try the phone-specific help.",
+  "diagPendingCount": "{pending} waiting · {failed} failed",
+  "@diagPendingCount": {
+    "description": "Saved sends awaiting connectivity, and retained failed sends; counts are localized separately.",
+    "placeholders": {
+      "pending": {
+        "type": "String"
+      },
+      "failed": {
+        "type": "String"
+      }
+    }
+  }
 }

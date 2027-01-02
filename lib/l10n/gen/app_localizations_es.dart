@@ -7226,4 +7226,74 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'Duosy está tardando más de lo esperado en iniciarse. Inténtalo de nuevo.';
+
+  @override
+  String get diagTitle => 'Estado de los widgets';
+
+  @override
+  String get diagIntro =>
+      'Comprueba qué puede retrasar los widgets de tu pantalla de inicio.';
+
+  @override
+  String get diagLastUpdate => 'Última actualización de datos';
+
+  @override
+  String get diagNever => 'Aún no hay actualizaciones registradas';
+
+  @override
+  String get diagSyncHint =>
+      'Guardados en este teléfono; la pantalla de inicio puede actualizarse después.';
+
+  @override
+  String get diagPending => 'Envíos pendientes';
+
+  @override
+  String get diagQueueHint =>
+      'Los envíos guardados esperan conexión. Reintenta los mensajes fallidos en Chat.';
+
+  @override
+  String get diagNotifications => 'Permiso de notificaciones';
+
+  @override
+  String get diagAllowed => 'Permitidas';
+
+  @override
+  String get diagBlocked => 'Bloqueadas';
+
+  @override
+  String get diagUnknown => 'No se pudo comprobar';
+
+  @override
+  String get diagBattery => 'Actividad en segundo plano';
+
+  @override
+  String get diagBatteryRestricted => 'Uso en segundo plano restringido';
+
+  @override
+  String get diagBatterySaver => 'Ahorro de batería activado';
+
+  @override
+  String get diagBatteryExempt => 'Sin optimización de batería';
+
+  @override
+  String get diagBatteryOptimized => 'Optimización de batería activa';
+
+  @override
+  String get diagBatteryHint =>
+      'Los ajustes de batería o inicio automático del teléfono aún pueden retrasar las actualizaciones.';
+
+  @override
+  String get diagRefresh => 'Comprobar de nuevo';
+
+  @override
+  String get diagChecking => 'Comprobando…';
+
+  @override
+  String get diagSettingsFailed =>
+      'No se pudieron abrir los ajustes. Consulta la ayuda para tu teléfono.';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending en espera · $failed fallidos';
+  }
 }

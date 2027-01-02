@@ -7345,4 +7345,73 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'يستغرق بدء Duosy وقتًا أطول من المتوقع. يُرجى المحاولة مرة أخرى.';
+
+  @override
+  String get diagTitle => 'حالة الأدوات';
+
+  @override
+  String get diagIntro => 'تحقّق مما قد يؤخر أدوات الشاشة الرئيسية.';
+
+  @override
+  String get diagLastUpdate => 'آخر تحديث لبيانات الأداة';
+
+  @override
+  String get diagNever => 'لم يُسجَّل أي تحديث بعد';
+
+  @override
+  String get diagSyncHint =>
+      'حُفظت على هذا الهاتف؛ قد تتحدّث الشاشة الرئيسية لاحقًا.';
+
+  @override
+  String get diagPending => 'الإرسالات المعلّقة';
+
+  @override
+  String get diagQueueHint =>
+      'تنتظر الإرسالات المحفوظة اتصال الإنترنت. أعد محاولة رسائل الدردشة الفاشلة من الدردشة.';
+
+  @override
+  String get diagNotifications => 'إذن الإشعارات';
+
+  @override
+  String get diagAllowed => 'مسموح';
+
+  @override
+  String get diagBlocked => 'محظور';
+
+  @override
+  String get diagUnknown => 'تعذّر التحقّق';
+
+  @override
+  String get diagBattery => 'النشاط في الخلفية';
+
+  @override
+  String get diagBatteryRestricted => 'استخدام الخلفية مقيّد';
+
+  @override
+  String get diagBatterySaver => 'توفير البطارية مفعّل';
+
+  @override
+  String get diagBatteryExempt => 'مستثنى من تحسين البطارية';
+
+  @override
+  String get diagBatteryOptimized => 'تحسين البطارية مفعّل';
+
+  @override
+  String get diagBatteryHint =>
+      'قد تؤخر إعدادات البطارية أو التشغيل التلقائي الخاصة بالهاتف التحديثات أيضًا.';
+
+  @override
+  String get diagRefresh => 'تحقّق مجددًا';
+
+  @override
+  String get diagChecking => 'جارٍ التحقّق…';
+
+  @override
+  String get diagSettingsFailed =>
+      'تعذّر فتح الإعدادات. راجع المساعدة الخاصة بهاتفك.';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending قيد الانتظار · $failed فشل';
+  }
 }

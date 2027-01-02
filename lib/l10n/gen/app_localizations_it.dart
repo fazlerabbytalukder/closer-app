@@ -7237,4 +7237,74 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get startupTimeoutBody =>
       'Duosy sta impiegando più tempo del previsto per avviarsi. Riprova.';
+
+  @override
+  String get diagTitle => 'Stato dei widget';
+
+  @override
+  String get diagIntro =>
+      'Controlla cosa può ritardare i widget della schermata iniziale.';
+
+  @override
+  String get diagLastUpdate => 'Ultimo aggiornamento dei dati';
+
+  @override
+  String get diagNever => 'Nessun aggiornamento registrato';
+
+  @override
+  String get diagSyncHint =>
+      'Salvati su questo telefono; la schermata iniziale potrebbe aggiornarsi dopo.';
+
+  @override
+  String get diagPending => 'Invii in attesa';
+
+  @override
+  String get diagQueueHint =>
+      'Gli invii salvati attendono Internet. Riprova i messaggi non inviati in Chat.';
+
+  @override
+  String get diagNotifications => 'Permesso per le notifiche';
+
+  @override
+  String get diagAllowed => 'Consentite';
+
+  @override
+  String get diagBlocked => 'Bloccate';
+
+  @override
+  String get diagUnknown => 'Impossibile verificare';
+
+  @override
+  String get diagBattery => 'Attività in background';
+
+  @override
+  String get diagBatteryRestricted => 'Uso in background limitato';
+
+  @override
+  String get diagBatterySaver => 'Risparmio energetico attivo';
+
+  @override
+  String get diagBatteryExempt => 'Esclusa dall’ottimizzazione batteria';
+
+  @override
+  String get diagBatteryOptimized => 'Ottimizzazione batteria attiva';
+
+  @override
+  String get diagBatteryHint =>
+      'Le impostazioni di batteria o avvio automatico del telefono possono ancora ritardare gli aggiornamenti.';
+
+  @override
+  String get diagRefresh => 'Verifica di nuovo';
+
+  @override
+  String get diagChecking => 'Verifica in corso…';
+
+  @override
+  String get diagSettingsFailed =>
+      'Impossibile aprire le impostazioni. Consulta l’aiuto per il tuo telefono.';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending in attesa · $failed non riusciti';
+  }
 }

@@ -29,6 +29,7 @@ import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/emoji_support.dart';
 import 'package:closer_app/core/services/event_alarms.dart';
 import 'package:closer_app/core/services/push_types.dart';
+import 'package:closer_app/core/services/widget_bridge.dart';
 import 'package:closer_app/core/services/widget_contract.dart';
 import 'package:closer_app/features/chat/chat_heads.dart';
 import 'package:closer_bubbles/closer_bubbles.dart';
@@ -285,6 +286,7 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
       if (name.isNotEmpty) await HomeWidget.saveWidgetData<String>(WidgetKeys.partnerName, name);
     }
     await HomeWidget.saveWidgetData<bool>(WidgetKeys.paired, true);
+    await WidgetBridge.recordDataUpdate();
     await HomeWidget.updateWidget(qualifiedAndroidName: WidgetReceivers.partnerPhoto);
     if (previousPath != null && previousPath.isNotEmpty && previousPath != file.path) {
       try {
@@ -318,6 +320,7 @@ Future<void> _handleItemRemoved(String itemId) async {
   await HomeWidget.saveWidgetData<String>(WidgetKeys.latestPath, '');
   await HomeWidget.saveWidgetData<String>(WidgetKeys.latestCaption, '');
   await HomeWidget.saveWidgetData<String>(WidgetKeys.latestSentAt, '');
+  await WidgetBridge.recordDataUpdate();
   await HomeWidget.updateWidget(qualifiedAndroidName: WidgetReceivers.partnerPhoto);
   try {
     final old = File(path);
@@ -362,6 +365,7 @@ Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async
     WidgetKeys.alwaysMessageUntil,
     '${sentAt + AlwaysWithMe.tapShownFor.inMilliseconds}',
   );
+  await WidgetBridge.recordDataUpdate();
   await HomeWidget.updateWidget(qualifiedAndroidName: WidgetReceivers.alwaysWithMe);
   if (notify && await claimNotice(notifiedTapKey, '${data['tapId'] ?? ''}')) {
     final name = senderName.isEmpty ? l10n.ntPerson : senderName;
@@ -557,6 +561,7 @@ Future<void> _handleUnpaired() async {
   ]) {
     await HomeWidget.saveWidgetData<String>(key, '');
   }
+  await WidgetBridge.recordDataUpdate();
   for (final receiver in WidgetReceivers.all) {
     await HomeWidget.updateWidget(qualifiedAndroidName: receiver);
   }

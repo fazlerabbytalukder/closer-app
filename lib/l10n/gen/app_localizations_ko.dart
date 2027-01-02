@@ -7113,4 +7113,69 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get startupTimeoutBody => 'Duosy를 시작하는 데 평소보다 오래 걸리고 있어요. 다시 시도해 주세요.';
+
+  @override
+  String get diagTitle => '위젯 상태';
+
+  @override
+  String get diagIntro => '홈 화면 위젯의 업데이트가 지연되는 원인을 확인하세요.';
+
+  @override
+  String get diagLastUpdate => '마지막 위젯 데이터 업데이트';
+
+  @override
+  String get diagNever => '아직 업데이트 기록이 없어요';
+
+  @override
+  String get diagSyncHint => '이 휴대폰에 저장된 시간이에요. 홈 화면에는 나중에 반영될 수 있어요.';
+
+  @override
+  String get diagPending => '전송 대기';
+
+  @override
+  String get diagQueueHint => '저장된 항목은 인터넷 연결을 기다려요. 실패한 채팅 메시지는 채팅에서 다시 보내세요.';
+
+  @override
+  String get diagNotifications => '알림 권한';
+
+  @override
+  String get diagAllowed => '허용됨';
+
+  @override
+  String get diagBlocked => '차단됨';
+
+  @override
+  String get diagUnknown => '확인할 수 없어요';
+
+  @override
+  String get diagBattery => '백그라운드 활동';
+
+  @override
+  String get diagBatteryRestricted => '백그라운드 사용이 제한됨';
+
+  @override
+  String get diagBatterySaver => '절전 모드가 켜져 있음';
+
+  @override
+  String get diagBatteryExempt => '배터리 최적화에서 제외됨';
+
+  @override
+  String get diagBatteryOptimized => '배터리 최적화가 활성화됨';
+
+  @override
+  String get diagBatteryHint => '휴대폰별 배터리 또는 자동 시작 설정으로 업데이트가 지연될 수 있어요.';
+
+  @override
+  String get diagRefresh => '다시 확인';
+
+  @override
+  String get diagChecking => '확인 중…';
+
+  @override
+  String get diagSettingsFailed => '설정을 열 수 없어요. 휴대폰별 도움말을 확인하세요.';
+
+  @override
+  String diagPendingCount(String pending, String failed) {
+    return '$pending개 대기 · $failed개 실패';
+  }
 }
