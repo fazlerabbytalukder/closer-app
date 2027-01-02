@@ -12,9 +12,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+final _pairsProvider = StreamProvider<String?>((ref) => Stream.value('pair'));
+
 class _Backend extends Fake implements CloserBackend {
   final pages = <StreamController<ChatHistoryPage>>[];
   bool holdOlder = false;
+  Error? starFailure;
   final stars = StreamController<Set<String>>.broadcast();
   final details = StreamController<List<ChatMessage>>.broadcast();
   final writes = <(String, bool)>[];
@@ -71,12 +74,19 @@ class _Backend extends Fake implements CloserBackend {
 
   @override
   Future<void> setMessageStarred(String pairId, String id, {required bool starred}) async {
+    if (starFailure case final failure?) throw failure;
     writes.add((id, starred));
     stars.add(starred ? {id} : {});
   }
 }
 
-Future<_Backend> _open(WidgetTester tester, {double keyboard = 0, double scale = 1, Stream<String?>? auth}) async {
+Future<_Backend> _open(
+  WidgetTester tester, {
+  double keyboard = 0,
+  double scale = 1,
+  Stream<String?>? auth,
+  Stream<String?>? pairs,
+}) async {
   tester.view.devicePixelRatio = 1;
   tester.view.physicalSize = const Size(360, 850);
   tester.view.viewInsets = FakeViewPadding(bottom: keyboard);
@@ -90,7 +100,8 @@ Future<_Backend> _open(WidgetTester tester, {double keyboard = 0, double scale =
         backendProvider.overrideWithValue(backend),
         prefsProvider.overrideWithValue(prefs),
         authUidProvider.overrideWith((_) => auth ?? Stream.value('me')),
-        pairIdProvider.overrideWithValue('pair'),
+        if (pairs != null) _pairsProvider.overrideWith((ref) => pairs),
+        pairIdProvider.overrideWith((ref) => pairs == null ? 'pair' : ref.watch(_pairsProvider).value),
         chatStateProvider.overrideWith((_) => Stream.value({})),
       ],
       child: MaterialApp(
@@ -215,6 +226,104 @@ void main() {
     await tester.pump();
     expect(backend.pages, hasLength(2));
     expect(find.text('Searching older messages…'), findsNothing);
+  });
+  testWidgets('photo and voice filters apply while searching older captions', (tester) async {
+    final backend = await _open(tester);
+    await tester.tap(find.text('Photos'));
+    await tester.pump();
+    expect(find.text('Our picnic'), findsNothing);
+    await tester.ensureVisible(find.text('Search older messages'));
+    await tester.tap(find.text('Search older messages'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Old picnic photo'), findsOneWidget);
+    expect(backend.pages, hasLength(2));
+    await tester.ensureVisible(find.text('Voice'));
+    await tester.tap(find.text('Voice'));
+    await tester.pump();
+    expect(find.text('Old picnic photo'), findsNothing);
+    await tester.tap(find.text('Photos'));
+    await tester.pump();
+    expect(find.text('Old picnic photo'), findsOneWidget);
+  });
+  testWidgets('starred search filters captions and hides an expired source update', (tester) async {
+    final backend = await _open(tester);
+    await tester.tap(find.byTooltip('Star privately'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.text('Starred'));
+    await tester.pump();
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'unmatched');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Our picnic'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'PICNIC');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Our picnic'), findsOneWidget);
+    backend.details.add([
+      ChatMessage(
+        id: 'first',
+        senderId: 'partner',
+        createdAt: DateTime.now().subtract(const Duration(days: 8)),
+        ttl: ChatTtl.week,
+        text: 'Our picnic',
+      ),
+    ]);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Our picnic'), findsNothing);
+    expect(find.text('No available starred messages.'), findsOneWidget);
+  });
+  testWidgets('a message hidden for this viewer disappears from live search results', (tester) async {
+    final backend = await _open(tester);
+    backend.pages.first.add(
+      ChatHistoryPage(
+        messages: [
+          ChatMessage(
+            id: 'first',
+            senderId: 'partner',
+            createdAt: DateTime.now(),
+            text: 'Our picnic',
+            hiddenFor: const {'me'},
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Our picnic'), findsNothing);
+    expect(find.text('No matching messages in loaded history.'), findsOneWidget);
+  });
+  testWidgets('failed star writes show a safe error and do not mark the message', (tester) async {
+    final backend = await _open(tester);
+    backend.starFailure = StateError('private internal detail');
+    await tester.tap(find.byTooltip('Star privately'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could not update star. Please try again.'), findsOneWidget);
+    expect(find.textContaining('private internal detail'), findsNothing);
+    expect(find.byTooltip('Remove star'), findsNothing);
+    expect(backend.writes, isEmpty);
+  });
+  testWidgets('changing pair clears the query and leaving hides the library', (tester) async {
+    final pairs = StreamController<String?>();
+    await _open(tester, pairs: pairs.stream);
+    pairs.add('pair');
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), 'old relationship query');
+    await tester.pump(const Duration(milliseconds: 300));
+    pairs.add('another-pair');
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+    pairs.add(null);
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('This message or chat is no longer available.'), findsOneWidget);
+    await pairs.close();
   });
   testWidgets('small screen with keyboard and large text scrolls without overflow', (tester) async {
     await _open(tester, keyboard: 310, scale: 1.5);

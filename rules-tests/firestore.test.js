@@ -1,5 +1,6 @@
 // Firestore security rules (../firestore.rules), against the emulator.
 // Run from the repo root: tool/test_rules.sh
+import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {after, before, beforeEach, describe, test} from "node:test";
 import {assertFails, assertSucceeds, initializeTestEnvironment} from "@firebase/rules-unit-testing";
@@ -547,6 +548,21 @@ describe("private chat stars", () => {
     }
     await assertSucceeds(updateDoc(doc(alice(), path), {starredAt: serverTimestamp()}));
     await assertSucceeds(deleteDoc(doc(alice(), path)));
+  });
+  test("same-account clients share stars while the partner keeps an independent set", async () => {
+    const writer = alice();
+    const secondClient = alice();
+    const source = doc(writer, `pairs/${PAIR}/messages/m1`);
+    const before = (await getDoc(source)).data();
+    await assertSucceeds(setDoc(doc(writer, path), {starredAt: serverTimestamp()}));
+    const synced = await assertSucceeds(getDoc(doc(secondClient, path)));
+    assert.deepEqual(Object.keys(synced.data()), ['starredAt']);
+    const partnerPath = `users/bob/chatStars/${PAIR}/messages/m1`;
+    await assertSucceeds(setDoc(doc(bob(), partnerPath), {starredAt: serverTimestamp()}));
+    await assertSucceeds(deleteDoc(doc(secondClient, path)));
+    assert.equal((await getDoc(doc(writer, path))).exists(), false);
+    assert.equal((await assertSucceeds(getDoc(doc(bob(), partnerPath)))).exists(), true);
+    assert.deepEqual((await getDoc(source)).data(), before);
   });
   test("a star cannot copy content or change its timestamp arbitrarily", async () => {
     for (const extra of [{text: 'secret'}, {mediaPath: 'secret.jpg'}, {ttl: 'never'}]) {

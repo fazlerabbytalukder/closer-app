@@ -153,6 +153,34 @@ void main() {
     await start;
     expect(backend.pages, isEmpty);
   });
+  test('refresh ignores an earlier anchor and completes pending page requests', () async {
+    final backend = _Backend()..pendingAnchor = Completer();
+    final browser = ChatHistoryBrowser(backend, 'pair');
+    final oldAnchor = backend.pendingAnchor!;
+    final oldStart = browser.start();
+    backend.pendingAnchor = Completer();
+    final freshStart = browser.start();
+    oldAnchor.complete(const ChatHistoryCursor('z', 10, 123));
+    await oldStart;
+    expect(backend.pages, isEmpty);
+    backend.pendingAnchor!.complete(const ChatHistoryCursor('z', 10, 123));
+    await Future<void>.delayed(Duration.zero);
+    backend.pages.single.add(
+      ChatHistoryPage(messages: [message('fresh', {})], hasMore: true, last: const ChatHistoryCursor('fresh', 10, 1)),
+    );
+    await freshStart;
+    final pendingOlder = browser.older();
+    final refresh = browser.start();
+    await Future<void>.delayed(Duration.zero);
+    backend.pages.last.add(ChatHistoryPage(messages: [message('refreshed', {})]));
+    await Future.wait([pendingOlder, refresh]);
+    expect(browser.messages.single.id, 'refreshed');
+    expect(browser.failed, isFalse);
+    browser.dispose();
+    for (final page in backend.pages) {
+      await page.close();
+    }
+  });
   test('an unresponsive page times out and refresh can recover', () {
     fakeAsync((clock) {
       final backend = _Backend();
