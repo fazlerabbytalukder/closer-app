@@ -3,6 +3,7 @@ import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/services/widget_diagnostics.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
 import 'package:closer_app/features/chat/chat_outbox.dart';
@@ -113,7 +114,7 @@ class _WidgetDiagnosticsScreenState extends ConsumerState<WidgetDiagnosticsScree
                     lastUpdate,
                     lastUpdate.value == null
                         ? l10n.diagNever
-                        : l10n.date('d MMM yyyy, HH:mm').format(lastUpdate.value!.toLocal()),
+                        : dateAndTime('d MMM yyyy', lastUpdate.value!.toLocal(), l10n: l10n),
                   ),
                   hint: l10n.diagSyncHint,
                 ),

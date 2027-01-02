@@ -6,6 +6,7 @@ import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/app_icon.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/core/ui/components.dart';
 import 'package:closer_app/core/ui/loader.dart';
 import 'package:closer_app/core/ui/soft_ui.dart';
@@ -204,7 +205,7 @@ class _LibraryBodyState extends ConsumerState<_LibraryBody> {
                             runSpacing: 6,
                             children: [
                               ChoiceChip(
-                                label: Text(context.l10n.libraryAll, style: context.tt.labelLarge),
+                                label: _ChipLabel(context.l10n.libraryAll, selected: !_starred),
                                 selected: !_starred,
                                 onSelected: (_) => setState(() {
                                   _starred = false;
@@ -213,7 +214,7 @@ class _LibraryBodyState extends ConsumerState<_LibraryBody> {
                                 }),
                               ),
                               ChoiceChip(
-                                label: Text(context.l10n.libraryStarred, style: context.tt.labelLarge),
+                                label: _ChipLabel(context.l10n.libraryStarred, selected: _starred),
                                 selected: _starred,
                                 onSelected: (_) => setState(() {
                                   _starred = true;
@@ -227,7 +228,7 @@ class _LibraryBodyState extends ConsumerState<_LibraryBody> {
                                 (MessageType.voice, context.l10n.libraryVoice),
                               ])
                                 FilterChip(
-                                  label: Text(label, style: context.tt.labelLarge),
+                                  label: _ChipLabel(label, selected: _type == type),
                                   selected: _type == type,
                                   onSelected: (on) => setState(() {
                                     _type = on ? type : null;
@@ -281,6 +282,17 @@ class _LibraryBodyState extends ConsumerState<_LibraryBody> {
   }
 }
 
+/// White on the chosen pill's violet; the text style's own dark colour otherwise.
+class _ChipLabel extends StatelessWidget {
+  const _ChipLabel(this.text, {required this.selected});
+  final String text;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: context.tt.labelLarge?.copyWith(color: selected ? Colors.white : null));
+}
+
 class _LibraryResult extends ConsumerWidget {
   const _LibraryResult({required this.message, required this.pairId, required this.uid, required this.starred});
   final ChatMessage message;
@@ -314,7 +326,7 @@ class _LibraryResult extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  context.l10n.date('d MMM yyyy, HH:mm').format(message.createdAt.toLocal()),
+                  dateAndTime('d MMM yyyy', message.createdAt.toLocal(), l10n: context.l10n),
                   style: context.tt.labelSmall,
                 ),
               ),

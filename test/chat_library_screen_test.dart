@@ -6,6 +6,7 @@ import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/chat_library.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
+import 'package:closer_app/core/ui/clock.dart';
 import 'package:closer_app/features/chat/chat_library_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,6 +132,32 @@ Future<_Backend> _open(
 }
 
 void main() {
+  testWidgets('a chosen filter has a light label on its violet pill', (tester) async {
+    await _open(tester);
+    Color? labelColor(String text) => tester
+        .widget<RichText>(
+          find.descendant(of: find.widgetWithText(RawChip, text), matching: find.byType(RichText)).first,
+        )
+        .text
+        .style
+        ?.color;
+    for (final name in ['Starred', 'Photos']) {
+      expect(labelColor(name), isNot(Colors.white));
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+      expect(labelColor(name), Colors.white);
+    }
+  });
+  testWidgets('result times follow the phone’s clock setting', (tester) async {
+    addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
+    for (final h24 in [false, true]) {
+      tester.platformDispatcher.alwaysUse24HourFormatTestValue = h24;
+      final backend = await _open(tester);
+      expect(find.text(dateAndTime('d MMM yyyy', backend.source.createdAt)), findsOneWidget);
+      expect(find.textContaining(RegExp(r'\d\s[AP]M$')), h24 ? findsNothing : findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
   testWidgets('searches loaded and older history, then stars privately', (tester) async {
     final backend = await _open(tester);
     expect(find.text('Our picnic'), findsOneWidget);

@@ -185,8 +185,15 @@ void main() {
   }
 
   testWidgets('shows the last saved data time, pending count and notification state', (tester) async {
+    // The time goes by the phone’s clock setting, as everywhere in the app.
+    addTearDown(tester.platformDispatcher.clearAlwaysUse24HourTestValue);
+    tester.platformDispatcher.alwaysUse24HourFormatTestValue = true;
     await open(tester);
     expect(find.text('31 Dec 2026, 23:59'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    tester.platformDispatcher.alwaysUse24HourFormatTestValue = false;
+    await open(tester);
+    expect(find.textContaining(RegExp(r'31 Dec 2026, 11:59\sPM')), findsOneWidget);
     expect(find.text(englishL10n.diagPendingCount('2', '1')), findsOneWidget);
     await tester.scrollUntilVisible(find.text(englishL10n.diagAllowed), 200);
     expect(find.text(englishL10n.diagAllowed), findsOneWidget);
