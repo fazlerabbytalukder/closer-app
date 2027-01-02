@@ -1749,5 +1749,16 @@
   "diagPendingCount": "{pending}件待機中 · {failed}件失敗",
   "metricsTitle": "利用状況とパフォーマンス",
   "metricsBody": "ペアリング、ウィジェット設定、速度をFirebaseで任意に測定します。アプリインスタンスIDを使用し、メッセージ、写真、名前、招待コードは送信しません。初期設定はオフで、いつでも変更できます。",
-  "metricsSaveFailed": "設定を保存できませんでした。もう一度お試しください。"
+  "metricsSaveFailed": "設定を保存できませんでした。もう一度お試しください。",
+  "previewTitle": "通知のプレビュー",
+  "previewHint": "この端末のロック中・解除中の両方に適用されます。プライベートモードでは写真とチャットバブルを非表示にします。Androidがさらに制限する場合もあります。ウィジェットとアラーム画面は別設定です。",
+  "previewFull": "すべて表示",
+  "previewFullHint": "送信者、本文、写真を表示します。",
+  "previewName": "名前のみ",
+  "previewNameHint": "名前と共通メッセージを表示します。送信者が不明な場合はDuosyと表示します。",
+  "previewGeneric": "共通メッセージ",
+  "previewGenericHint": "名前、個人的な本文、写真を隠し、Duosyと共通メッセージのみ表示します。",
+  "previewSaving": "保存中…",
+  "previewSaveFailed": "保存できませんでした。インターネットに接続して再試行してください。",
+  "ntPrivatePreview": "Duosyを開いて通知を確認してください。"
 }

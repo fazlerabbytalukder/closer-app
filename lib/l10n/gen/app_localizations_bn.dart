@@ -7224,4 +7224,41 @@ class AppLocalizationsBn extends AppLocalizations {
   @override
   String get metricsSaveFailed =>
       'আপনার পছন্দ সেভ করা যায়নি। আবার চেষ্টা করুন।';
+
+  @override
+  String get previewTitle => 'নোটিফিকেশনের প্রিভিউ';
+
+  @override
+  String get previewHint =>
+      'এই ফোনে লক স্ক্রিন ও আনলক—দুই অবস্থাতেই প্রযোজ্য। গোপন মোডে ছবি ও চ্যাট হেড দেখাবে না। Android আরও তথ্য লুকাতে পারে। উইজেট ও অ্যালার্ম স্ক্রিন আলাদা।';
+
+  @override
+  String get previewFull => 'পুরো তথ্য';
+
+  @override
+  String get previewFullHint => 'প্রেরকের নাম, বার্তার লেখা ও ছবি দেখান।';
+
+  @override
+  String get previewName => 'শুধু নাম';
+
+  @override
+  String get previewNameHint =>
+      'নামের সঙ্গে সাধারণ বার্তা দেখান। প্রেরক জানা না থাকলে Duosy দেখাবে।';
+
+  @override
+  String get previewGeneric => 'সাধারণ বার্তা';
+
+  @override
+  String get previewGenericHint =>
+      'নাম, ব্যক্তিগত লেখা বা ছবি ছাড়া Duosy ও সাধারণ বার্তা দেখান।';
+
+  @override
+  String get previewSaving => 'সেভ হচ্ছে…';
+
+  @override
+  String get previewSaveFailed =>
+      'সেভ করা যায়নি। ইন্টারনেটে যুক্ত হয়ে আবার চেষ্টা করুন।';
+
+  @override
+  String get ntPrivatePreview => 'নোটিফিকেশন দেখতে Duosy খুলুন।';
 }

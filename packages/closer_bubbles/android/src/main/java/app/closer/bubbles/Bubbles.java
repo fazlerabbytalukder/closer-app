@@ -119,6 +119,8 @@ final class Bubbles {
     static boolean show(Context c, String name, @Nullable String avatarPath, @Nullable String message,
                         @Nullable String messageId, boolean expand, boolean silent,
                         Map<String, String> words) {
+        if (!"full".equals(c.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                .getString("flutter.notification_preview_v1", "full"))) return false;
         SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         if (messageId != null && messageId.equals(prefs.getString(LAST_ID, null))) return false;
         if (messageId != null) prefs.edit().putString(LAST_ID, messageId).apply();
@@ -186,6 +188,8 @@ final class Bubbles {
                                 NotificationCompat.MessagingStyle style, String text,
                                 NotificationCompat.BubbleMetadata meta, PendingIntent contentIntent,
                                 boolean silent, boolean onlyOnce) {
+        if (!"full".equals(c.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                .getString("flutter.notification_preview_v1", "full"))) return false;
         LocusIdCompat locus = new LocusIdCompat(SHORTCUT);
         NotificationCompat.Builder b = new NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(smallIcon(c))

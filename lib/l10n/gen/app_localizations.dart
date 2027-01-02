@@ -10625,6 +10625,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn’t save your choice. Please try again.'**
   String get metricsSaveFailed;
+
+  /// No description provided for @previewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notification previews'**
+  String get previewTitle;
+
+  /// No description provided for @previewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For this phone, on the lock screen and when unlocked. Private modes hide photos and chat heads. Android may hide more. Widgets and alarm screens are separate.'**
+  String get previewHint;
+
+  /// No description provided for @previewFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Full content'**
+  String get previewFull;
+
+  /// No description provided for @previewFullHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the sender, message text and photos.'**
+  String get previewFullHint;
+
+  /// No description provided for @previewName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name only'**
+  String get previewName;
+
+  /// No description provided for @previewNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the sender’s name with a generic message. If no sender is known, show Duosy.'**
+  String get previewNameHint;
+
+  /// No description provided for @previewGeneric.
+  ///
+  /// In en, this message translates to:
+  /// **'Generic message'**
+  String get previewGeneric;
+
+  /// No description provided for @previewGenericHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Duosy and a generic message, without a name, private text or photo.'**
+  String get previewGenericHint;
+
+  /// No description provided for @previewSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get previewSaving;
+
+  /// No description provided for @previewSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save. Connect to the internet and try again.'**
+  String get previewSaveFailed;
+
+  /// No description provided for @ntPrivatePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Duosy to see your notification.'**
+  String get ntPrivatePreview;
 }
 
 class _AppLocalizationsDelegate

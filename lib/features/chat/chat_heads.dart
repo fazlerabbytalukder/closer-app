@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:closer_app/app/providers.dart';
 import 'package:closer_app/core/l10n/l10n.dart';
+import 'package:closer_app/core/services/notification_preview.dart';
 import 'package:closer_app/core/theme/app_theme.dart';
 import 'package:closer_app/core/ui/offline_bar.dart';
 import 'package:closer_app/core/ui/skeleton.dart';
@@ -36,9 +37,10 @@ abstract final class ChatHeads {
     bool expand = false,
   }) async {
     if (kIsWeb || !Platform.isAndroid || !enabled(prefs)) return false;
+    if (await NotificationPreviews.load() != NotificationPreview.full) return false;
     if (!await ChatBubbles.isSupported()) return false;
     final l10n = backgroundL10n(prefs);
-    await ChatBubbles.show(
+    return await ChatBubbles.show(
       name: name,
       avatarPath: await _avatarFile(photo),
       message: message,
@@ -48,7 +50,6 @@ abstract final class ChatHeads {
       tapToChat: l10n.content('Tap to chat 💬'),
       channelName: l10n.content('Chat & goodnights'),
     );
-    return true;
   }
 
   /// A local copy of the partner's photo for the bubble icon.

@@ -4,6 +4,7 @@ import type {Language} from "../language";
 export const JA: Language = {
   locale: "ja",
   rows: [
+    ["Open Duosy to see your notification.", "Duosyを開いて通知を確認してください。"],
     ["{name} deleted their account. Your memories are kept for 7 days: export them from Duosy.",
       "{name}がアカウントを削除しました。思い出は7日間残ります。Duosy から書き出してください。"],
     ["{name} disconnected. Your memories are kept for 7 days: export them, or pair again with each other to keep everything.",

@@ -7424,4 +7424,40 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get metricsSaveFailed => 'تعذّر حفظ اختيارك. حاول مجددًا.';
+
+  @override
+  String get previewTitle => 'معاينة الإشعارات';
+
+  @override
+  String get previewHint =>
+      'لهذا الهاتف، مقفلاً أو مفتوحًا. تخفي الأوضاع الخاصة الصور وفقاعات الدردشة. قد يخفي Android المزيد. الأدوات وشاشات المنبّه منفصلة.';
+
+  @override
+  String get previewFull => 'المحتوى الكامل';
+
+  @override
+  String get previewFullHint => 'عرض المرسل ونص الرسالة والصور.';
+
+  @override
+  String get previewName => 'الاسم فقط';
+
+  @override
+  String get previewNameHint =>
+      'عرض الاسم مع رسالة عامة. إذا كان المرسل مجهولًا، يظهر Duosy.';
+
+  @override
+  String get previewGeneric => 'رسالة عامة';
+
+  @override
+  String get previewGenericHint =>
+      'عرض Duosy ورسالة عامة دون اسم أو نص خاص أو صورة.';
+
+  @override
+  String get previewSaving => 'جارٍ الحفظ…';
+
+  @override
+  String get previewSaveFailed => 'تعذّر الحفظ. اتصل بالإنترنت وحاول مجددًا.';
+
+  @override
+  String get ntPrivatePreview => 'افتح Duosy لرؤية إشعارك.';
 }

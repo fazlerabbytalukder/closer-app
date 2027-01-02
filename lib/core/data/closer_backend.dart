@@ -1,4 +1,5 @@
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/notification_preview.dart';
 
 /// The Play reviewers' account (DEMO_EMAIL in functions/src/demo.ts).
 const demoEmail = 'demo@duosy.test';
@@ -67,6 +68,7 @@ abstract class CloserBackend {
   Future<void> updateStatus(StatusText status);
   Future<void> setAgeConfirmed({required bool confirmed});
   Future<void> updateNotificationPrefs(NotificationPrefs prefs);
+  Future<void> updateNotificationPreview(NotificationPreview preview);
 
   // ------------------------------------------------------------- pairing
   Future<Invite> createInvite(PairMode mode);
@@ -187,6 +189,7 @@ abstract class CloserBackend {
   // ----------------------------------------------------- daily question
   Stream<DailyQuestion?> watchTodayQuestion(String pairId);
   Stream<List<DailyQuestion>> watchPastQuestions(String pairId, {int limit = 120});
+
   /// Answers [question] (the one on screen). If today's question changed
   /// meanwhile (a pack switch, the morning's new one), it's refused rather
   /// than filed under a question that wasn't the one answered.
@@ -344,6 +347,7 @@ abstract class CloserBackend {
 
   /// uid → read / typing state.
   Stream<Map<String, ChatState>> watchChatState(String pairId);
+
   /// Read up to [upTo]: the newest of the partner's messages that was on
   /// screen (its own time, not now: a write that waits offline mustn't
   /// count messages that came in meanwhile as seen).

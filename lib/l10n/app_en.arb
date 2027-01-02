@@ -5749,5 +5749,16 @@
   },
   "metricsTitle": "Usage & performance",
   "metricsBody": "Optional Firebase measurement of pairing, widget setup and speed. Uses an app-instance ID, never your messages, photos, name or invite code. Off by default; change this anytime.",
-  "metricsSaveFailed": "Couldn’t save your choice. Please try again."
+  "metricsSaveFailed": "Couldn’t save your choice. Please try again.",
+  "previewTitle": "Notification previews",
+  "previewHint": "For this phone, on the lock screen and when unlocked. Private modes hide photos and chat heads. Android may hide more. Widgets and alarm screens are separate.",
+  "previewFull": "Full content",
+  "previewFullHint": "Show the sender, message text and photos.",
+  "previewName": "Name only",
+  "previewNameHint": "Show the sender’s name with a generic message. If no sender is known, show Duosy.",
+  "previewGeneric": "Generic message",
+  "previewGenericHint": "Show Duosy and a generic message, without a name, private text or photo.",
+  "previewSaving": "Saving…",
+  "previewSaveFailed": "Couldn’t save. Connect to the internet and try again.",
+  "ntPrivatePreview": "Open Duosy to see your notification."
 }

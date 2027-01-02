@@ -53,6 +53,7 @@ const kindOf = (name: string) => name.replace(/\d+$/, "");
 const BN: Language = {
   locale: "bn",
   rows: [
+    ["Open Duosy to see your notification.", "নোটিফিকেশন দেখতে Duosy খুলুন।"],
     ["{name} deleted their account. Your memories are kept for 7 days: export them from Duosy.",
       "{name} অ্যাকাউন্ট মুছে ফেলেছে। আপনাদের স্মৃতি ৭ দিন থাকবে: Duosy থেকে এক্সপোর্ট করে নিন।"],
     ["{name} disconnected. Your memories are kept for 7 days: export them, or pair again with each other to keep everything.",

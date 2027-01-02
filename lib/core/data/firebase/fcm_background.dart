@@ -28,6 +28,7 @@ import 'package:closer_app/core/services/always_with_me.dart';
 import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/emoji_support.dart';
 import 'package:closer_app/core/services/event_alarms.dart';
+import 'package:closer_app/core/services/notification_preview.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/usage_metrics.dart';
 import 'package:closer_app/core/services/widget_bridge.dart';
@@ -78,7 +79,7 @@ StreamSubscription<RemoteMessage>? _foregroundSub;
 /// A server notification that arrived while the app was open. Android shows
 /// nothing for it then, so the app shows it as an in-app banner instead.
 class ForegroundNotice {
-  const ForegroundNotice({required this.title, this.body, this.route, this.action});
+  const ForegroundNotice({required this.title, this.body, this.route, this.action, this.senderName});
 
   final String title;
   final String? body;
@@ -88,6 +89,7 @@ class ForegroundNotice {
 
   /// The button's label instead of "Open" ("Call back").
   final String? action;
+  final String? senderName;
 }
 
 final _foregroundNotices = StreamController<ForegroundNotice>.broadcast();
@@ -309,6 +311,8 @@ Future<void> _handleItem(Map<String, dynamic> data, {required bool notify}) asyn
       channelId: CloserChannels.partnerItems,
       title: data['secret'] == '1' ? l10n.ntAdmirerSent(itemType) : l10n.ntSent(itemType, name),
       body: caption.isNotEmpty ? caption : '${l10n.ntOnHome} ${(await _mode()).emoji}',
+      senderName: data['secret'] == '1' ? l10n.ntAdmirer : name,
+      remotePreview: NotificationPreview.parse(data['notificationPreview']),
       bigPicturePath: file.existsSync() ? file.path : null,
       // Soft: default importance, no vibration.
       vibrate: false,
@@ -379,6 +383,8 @@ Future<void> _handleTap(Map<String, dynamic> data, {required bool notify}) async
       channelId: CloserChannels.taps,
       title: kind.saidBy(name, l10n, mode),
       body: l10n.ntTapBack,
+      senderName: name,
+      remotePreview: NotificationPreview.parse(data['notificationPreview']),
       importance: Importance.high,
       vibrationPattern: Int64List.fromList([0, 80, 120, 80]),
       playSound: false,
@@ -421,12 +427,14 @@ const callBackAction = 'call_back';
 /// A missed call: a plain notification with "Call back", never a chat head.
 /// Push handler (background isolate) only: the running app uses
 /// NotificationService.showMissedCall.
-Future<void> showMissedCallNotification(String name) async {
+Future<void> showMissedCallNotification(String name, {NotificationPreview? remotePreview}) async {
   final l10n = await _l10n();
   await _show(
     id: missedCallNoticeId, // its own slot: a later chat line mustn't replace it
     channelId: CloserChannels.chat,
     title: name,
+    senderName: name,
+    remotePreview: remotePreview,
     body: l10n.ntMissedCall,
     importance: Importance.high,
     payload: '/chat',
@@ -480,6 +488,10 @@ Future<bool> claimNotice(String key, String id) async {
 /// returns them. Shared by the push handler and the running app.
 Future<List<String>> addPlainChatLine(SharedPreferences prefs, String id, String text) async {
   await prefs.reload();
+  if (NotificationPreviews.read(prefs) != NotificationPreview.full) {
+    await clearPlainChatLines(prefs);
+    return const [];
+  }
   final lines = [...?prefs.getStringList(plainChatLinesKey), '$id\t$text'];
   final kept = lines.length > 6 ? lines.sublist(lines.length - 6) : lines;
   await prefs.setStringList(plainChatLinesKey, kept);
@@ -511,16 +523,22 @@ Future<void> _handleChat(Map<String, dynamic> data) async {
   if (!await claimChatNotice('${data['messageId'] ?? ''}')) return;
   if (data['callBack'] == '1') {
     await cancelCallNudge();
-    return await showMissedCallNotification(title);
+    return await showMissedCallNotification(
+      title,
+      remotePreview: NotificationPreview.parse(data['notificationPreview']),
+    );
   }
   final prefs = await SharedPreferences.getInstance();
-  final bubbled = await ChatHeads.notify(
-    prefs,
-    name: title,
-    photo: '${data['senderPhoto'] ?? ''}',
-    message: body,
-    messageId: '${data['messageId'] ?? ''}',
-  );
+  final remotePreview = NotificationPreview.parse(data['notificationPreview']);
+  final bubbled =
+      remotePreview == NotificationPreview.full &&
+      await ChatHeads.notify(
+        prefs,
+        name: title,
+        photo: '${data['senderPhoto'] ?? ''}',
+        message: body,
+        messageId: '${data['messageId'] ?? ''}',
+      );
   if (bubbled) return;
   await rememberPlainChatNotice(prefs, '${data['messageId'] ?? ''}');
   await _show(
@@ -528,6 +546,8 @@ Future<void> _handleChat(Map<String, dynamic> data) async {
     channelId: CloserChannels.chat,
     title: title,
     body: body,
+    senderName: title,
+    remotePreview: remotePreview,
     importance: Importance.high,
     payload: '/chat',
     lines: await addPlainChatLine(prefs, '${data['messageId'] ?? ''}', body),
@@ -662,10 +682,14 @@ Future<void> _show({
   String payload = _replyPayload,
   List<AndroidNotificationAction>? actions,
   List<String>? lines,
+  String? senderName,
+  NotificationPreview? remotePreview,
 }) async {
   try {
     await _ensurePlugin();
     final l10n = await _l10n();
+    final mode = NotificationPreviews.stricter(await NotificationPreviews.load(), remotePreview);
+    final shown = NotificationPreviews.text(mode: mode, title: title, body: body, senderName: senderName, l10n: l10n);
     final details = AndroidNotificationDetails(
       channelId,
       l10n.content(CloserChannels.names[channelId] ?? channelId),
@@ -676,8 +700,11 @@ Future<void> _show({
       vibrationPattern: vibrationPattern,
       playSound: playSound,
       category: AndroidNotificationCategory.social,
-      actions: actions,
-      styleInformation: bigPicturePath != null
+      actions: mode == NotificationPreview.full ? actions : null,
+      visibility: NotificationVisibility.private,
+      styleInformation: mode != NotificationPreview.full
+          ? null
+          : bigPicturePath != null
           ? BigPictureStyleInformation(FilePathAndroidBitmap(bigPicturePath), hideExpandedLargeIcon: true)
           : lines != null && lines.length > 1
           ? InboxStyleInformation([
@@ -687,8 +714,8 @@ Future<void> _show({
     );
     await _plugin.show(
       id: id,
-      title: drawableEmoji(title),
-      body: drawableEmoji(body),
+      title: drawableEmoji(shown.title),
+      body: drawableEmoji(shown.body),
       notificationDetails: NotificationDetails(android: details),
       payload: payload,
     );

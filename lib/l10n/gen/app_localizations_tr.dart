@@ -7287,4 +7287,42 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get metricsSaveFailed => 'Tercihin kaydedilemedi. Tekrar dene.';
+
+  @override
+  String get previewTitle => 'Bildirim önizlemeleri';
+
+  @override
+  String get previewHint =>
+      'Bu telefonda, kilitliyken ve kilit açıkken geçerlidir. Özel modlar fotoğrafları ve sohbet baloncuklarını gizler. Android daha fazlasını gizleyebilir. Widget’lar ve alarm ekranları ayrıdır.';
+
+  @override
+  String get previewFull => 'Tüm içerik';
+
+  @override
+  String get previewFullHint =>
+      'Göndereni, mesaj metnini ve fotoğrafları göster.';
+
+  @override
+  String get previewName => 'Yalnızca ad';
+
+  @override
+  String get previewNameHint =>
+      'Adı ve genel bir mesajı göster. Gönderen bilinmiyorsa Duosy görünür.';
+
+  @override
+  String get previewGeneric => 'Genel mesaj';
+
+  @override
+  String get previewGenericHint =>
+      'Ad, özel metin veya fotoğraf olmadan Duosy ve genel bir mesaj göster.';
+
+  @override
+  String get previewSaving => 'Kaydediliyor…';
+
+  @override
+  String get previewSaveFailed =>
+      'Kaydedilemedi. İnternete bağlanıp tekrar dene.';
+
+  @override
+  String get ntPrivatePreview => 'Bildirimini görmek için Duosy’yi aç.';
 }

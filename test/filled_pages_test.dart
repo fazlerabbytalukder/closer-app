@@ -27,6 +27,7 @@ import 'package:closer_app/features/love/timeline_screens.dart';
 import 'package:closer_app/features/me/always_with_me_screen.dart';
 import 'package:closer_app/features/me/me_screen.dart';
 import 'package:closer_app/features/me/mood_screen.dart';
+import 'package:closer_app/features/me/notification_preview_screen.dart';
 import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:closer_app/features/me/relationship_screen.dart';
 import 'package:closer_app/features/me/settings_screens.dart';
@@ -700,6 +701,7 @@ void main() {
 
   final layoutPages = [
     ...pages,
+    ('notification_preview', const NotificationPreviewScreen()),
     (
       'usage_consent',
       const Scaffold(
@@ -844,6 +846,7 @@ void main() {
               'calendar',
               'widgets',
               'widget_status',
+              'notification_preview',
             }.contains(name),
           );
           // On to the end: lists build what comes into view.
@@ -887,6 +890,7 @@ void main() {
         ('packs', const QuestionScreen(choosePack: true)),
         ('update', const UpdatePage(url: '')),
         ('widget_status', const WidgetDiagnosticsScreen()),
+        ('notification_preview', const NotificationPreviewScreen()),
         (
           'usage_consent',
           const Scaffold(

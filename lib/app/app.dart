@@ -9,6 +9,7 @@ import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/calls.dart';
 import 'package:closer_app/core/services/live_sync.dart';
+import 'package:closer_app/core/services/notification_preview.dart';
 import 'package:closer_app/core/services/notifications.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:closer_app/core/services/usage_metrics.dart';
@@ -86,10 +87,17 @@ class _CloserAppState extends ConsumerState<CloserApp> with WidgetsBindingObserv
     // The chat is usually pushed on top, so the path above doesn't show it:
     // never banner a chat message over the chat itself.
     if (route == '/chat' && ChatScreen.isOpen) return;
+    final shown = NotificationPreviews.text(
+      mode: NotificationPreviews.read(ref.read(prefsProvider)),
+      title: n.title,
+      body: n.body ?? '',
+      senderName: n.senderName,
+      l10n: context.l10n,
+    );
     showToastCard(
       messenger,
-      title: n.title,
-      message: n.body ?? '',
+      title: shown.title,
+      message: shown.body,
       icon: AppIcons.notificationsActiveFilled,
       tone: SoftTone.pink,
       duration: const Duration(seconds: 5),

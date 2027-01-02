@@ -206,10 +206,10 @@ final class Moments {
         nm.notify(NOTICE_ID, b
                 .setSmallIcon(icon(context))
                 .setColor(0xFF6A3DF0)
-                .setContentTitle(m.text("emoji") + " " + m.text("title"))
-                .setContentText(m.text("headline") + " · " + m.text("detail"))
+                .setContentTitle(NotificationPrivacy.hidden(context) ? "Duosy" : m.text("emoji") + " " + m.text("title"))
+                .setContentText(NotificationPrivacy.hidden(context) ? NotificationPrivacy.body(context) : m.text("headline") + " · " + m.text("detail"))
                 .setCategory(Notification.CATEGORY_EVENT)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setOnlyAlertOnce(true)
                 .setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(

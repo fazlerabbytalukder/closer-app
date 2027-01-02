@@ -7312,4 +7312,41 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get metricsSaveFailed =>
       'Não foi possível salvar sua escolha. Tente novamente.';
+
+  @override
+  String get previewTitle => 'Prévia das notificações';
+
+  @override
+  String get previewHint =>
+      'Neste celular, bloqueado ou desbloqueado. Os modos privados ocultam fotos e bolhas de chat. O Android pode ocultar mais. Widgets e telas de alarme são separados.';
+
+  @override
+  String get previewFull => 'Conteúdo completo';
+
+  @override
+  String get previewFullHint => 'Mostra o remetente, o texto e as fotos.';
+
+  @override
+  String get previewName => 'Só o nome';
+
+  @override
+  String get previewNameHint =>
+      'Mostra o nome com uma mensagem genérica. Sem remetente conhecido, mostra Duosy.';
+
+  @override
+  String get previewGeneric => 'Mensagem genérica';
+
+  @override
+  String get previewGenericHint =>
+      'Mostra Duosy e uma mensagem genérica, sem nome, texto privado ou foto.';
+
+  @override
+  String get previewSaving => 'Salvando…';
+
+  @override
+  String get previewSaveFailed =>
+      'Não foi possível salvar. Conecte-se à internet e tente novamente.';
+
+  @override
+  String get ntPrivatePreview => 'Abra o Duosy para ver sua notificação.';
 }

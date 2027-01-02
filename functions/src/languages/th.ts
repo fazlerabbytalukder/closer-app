@@ -4,6 +4,7 @@ import type {Language} from "../language";
 export const TH: Language = {
   locale: "th",
   rows: [
+    ["Open Duosy to see your notification.", "เปิด Duosy เพื่อดูการแจ้งเตือน"],
     ["{name} deleted their account. Your memories are kept for 7 days: export them from Duosy.",
       "{name} ลบบัญชีแล้ว ความทรงจำของคุณจะเก็บไว้ 7 วัน: ส่งออกได้จาก Duosy"],
     ["{name} disconnected. Your memories are kept for 7 days: export them, or pair again with each other to keep everything.",

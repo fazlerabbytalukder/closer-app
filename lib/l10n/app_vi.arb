@@ -1749,5 +1749,16 @@
   "diagPendingCount": "{pending} đang chờ · {failed} thất bại",
   "metricsTitle": "Sử dụng và hiệu năng",
   "metricsBody": "Đo lường Firebase tùy chọn về ghép đôi, cài tiện ích và tốc độ. Dùng mã phiên bản cài đặt ứng dụng, không dùng tin nhắn, ảnh, tên hay mã mời của bạn. Mặc định tắt; có thể đổi bất cứ lúc nào.",
-  "metricsSaveFailed": "Không lưu được lựa chọn. Vui lòng thử lại."
+  "metricsSaveFailed": "Không lưu được lựa chọn. Vui lòng thử lại.",
+  "previewTitle": "Xem trước thông báo",
+  "previewHint": "Cho điện thoại này, cả khi khóa và mở khóa. Chế độ riêng tư ẩn ảnh và bong bóng chat. Android có thể ẩn thêm. Tiện ích và màn hình báo thức là riêng biệt.",
+  "previewFull": "Toàn bộ nội dung",
+  "previewFullHint": "Hiện người gửi, nội dung tin nhắn và ảnh.",
+  "previewName": "Chỉ tên",
+  "previewNameHint": "Hiện tên cùng thông báo chung. Nếu không rõ người gửi, hiện Duosy.",
+  "previewGeneric": "Thông báo chung",
+  "previewGenericHint": "Hiện Duosy và thông báo chung, không có tên, nội dung riêng tư hay ảnh.",
+  "previewSaving": "Đang lưu…",
+  "previewSaveFailed": "Không thể lưu. Hãy kết nối Internet rồi thử lại.",
+  "ntPrivatePreview": "Mở Duosy để xem thông báo."
 }

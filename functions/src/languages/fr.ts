@@ -4,6 +4,7 @@ import type {Language} from "../language";
 export const FR: Language = {
   locale: "fr",
   rows: [
+    ["Open Duosy to see your notification.", "Ouvrez Duosy pour voir votre notification."],
     ["{name} deleted their account. Your memories are kept for 7 days: export them from Duosy.",
       "{name} a supprimé son compte. Tes souvenirs sont gardés 7 jours : exporte-les depuis Duosy."],
     ["{name} disconnected. Your memories are kept for 7 days: export them, or pair again with each other to keep everything.",

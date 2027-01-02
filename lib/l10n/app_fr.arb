@@ -1749,5 +1749,16 @@
   "diagPendingCount": "{pending} en attente · {failed} en échec",
   "metricsTitle": "Utilisation et performances",
   "metricsBody": "Mesure Firebase facultative de l’association, des widgets et de la vitesse. Utilise un identifiant d’instance de l’appli, jamais vos messages, photos, nom ou code d’invitation. Désactivée par défaut ; modifiable à tout moment.",
-  "metricsSaveFailed": "Impossible d’enregistrer votre choix. Réessayez."
+  "metricsSaveFailed": "Impossible d’enregistrer votre choix. Réessayez.",
+  "previewTitle": "Aperçu des notifications",
+  "previewHint": "Sur ce téléphone, verrouillé ou non. Les modes privés masquent photos et bulles de chat. Android peut en masquer davantage. Les widgets et écrans d’alarme sont indépendants.",
+  "previewFull": "Contenu complet",
+  "previewFullHint": "Affiche l’expéditeur, le texte et les photos.",
+  "previewName": "Nom uniquement",
+  "previewNameHint": "Affiche le nom avec un message générique. Si l’expéditeur est inconnu, affiche Duosy.",
+  "previewGeneric": "Message générique",
+  "previewGenericHint": "Affiche Duosy et un message générique, sans nom, texte privé ni photo.",
+  "previewSaving": "Enregistrement…",
+  "previewSaveFailed": "Impossible d’enregistrer. Connectez-vous à Internet et réessayez.",
+  "ntPrivatePreview": "Ouvrez Duosy pour voir votre notification."
 }

@@ -7313,4 +7313,41 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get metricsSaveFailed => 'Pilihanmu tidak dapat disimpan. Coba lagi.';
+
+  @override
+  String get previewTitle => 'Pratinjau notifikasi';
+
+  @override
+  String get previewHint =>
+      'Untuk ponsel ini, saat terkunci maupun terbuka. Mode privat menyembunyikan foto dan gelembung chat. Android dapat menyembunyikan lebih banyak. Widget dan layar alarm terpisah.';
+
+  @override
+  String get previewFull => 'Konten lengkap';
+
+  @override
+  String get previewFullHint => 'Tampilkan pengirim, teks pesan, dan foto.';
+
+  @override
+  String get previewName => 'Nama saja';
+
+  @override
+  String get previewNameHint =>
+      'Tampilkan nama dengan pesan umum. Jika pengirim tidak diketahui, tampilkan Duosy.';
+
+  @override
+  String get previewGeneric => 'Pesan umum';
+
+  @override
+  String get previewGenericHint =>
+      'Tampilkan Duosy dan pesan umum, tanpa nama, teks pribadi, atau foto.';
+
+  @override
+  String get previewSaving => 'Menyimpan…';
+
+  @override
+  String get previewSaveFailed =>
+      'Tidak dapat menyimpan. Hubungkan ke internet dan coba lagi.';
+
+  @override
+  String get ntPrivatePreview => 'Buka Duosy untuk melihat notifikasimu.';
 }

@@ -937,6 +937,25 @@ describe("deleteAccount", () => {
 });
 
 describe("emoji older phones can't draw", () => {
+  test("notification preview choices stay with each token and legacy refresh does not weaken them", async () => {
+    const a = await signUp("preview");
+    const ack = await call(a, "registerFcmToken", {token: "preview-a", notificationPreview: "generic"});
+    assert.equal(ack.notificationPreview, "generic");
+    await call(a, "registerFcmToken", {token: "preview-b", notificationPreview: "name"});
+    await call(a, "registerFcmToken", {token: "preview-a"});
+    let device = (await db.doc(`devices/${a.uid}`).get()).data();
+    assert.deepEqual(Object.fromEntries(device.notificationPreviews.map((p) => [p.token, p.mode])), {"preview-a": "generic", "preview-b": "name"});
+    await call(a, "registerFcmToken", {token: "preview-a", notificationPreview: "full"});
+    device = (await db.doc(`devices/${a.uid}`).get()).data();
+    assert.equal(device.notificationPreviews.find((p) => p.token === "preview-a").mode, "full");
+    await call(a, "registerFcmToken", {token: "preview-a", remove: true});
+    device = (await db.doc(`devices/${a.uid}`).get()).data();
+    assert.deepEqual(device.notificationPreviews, [{token: "preview-b", mode: "name"}]);
+    await assert.rejects(call(a, "registerFcmToken", {token: "preview-b", notificationPreview: "bad"}));
+    const b = await signUp("preview-other");
+    await call(b, "registerFcmToken", {token: "preview-b", notificationPreview: "full"});
+    assert.deepEqual((await db.doc(`devices/${a.uid}`).get()).get("notificationPreviews"), []);
+  });
   test("a phone says which it lacks; its notifications swap only those", async () => {
     const {forPhone} = require("../lib/common.js");
     const a = await signUp("emoji");

@@ -4,6 +4,7 @@ import 'dart:ui' show Color;
 
 import 'package:closer_app/core/l10n/l10n.dart';
 import 'package:closer_app/core/models/models.dart';
+import 'package:closer_app/core/services/notification_preview.dart';
 import 'package:closer_app/core/services/push_types.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -148,6 +149,7 @@ class NotificationService {
   Future<void> showMissedCall(String name) => show(
     channel: Channels.chat,
     title: name,
+    senderName: name,
     body: _l10n.ntMissedCall,
     route: '/chat',
     // Its own slot: a chat message after it mustn't take "Call back" away.
@@ -211,9 +213,14 @@ class NotificationService {
 
     /// Several messages at once: listed, newest last.
     List<String>? lines,
+    String? senderName,
   }) async {
     if (!_ready) return;
-    final StyleInformation? style = imagePath != null && File(imagePath).existsSync()
+    final mode = await NotificationPreviews.load();
+    final shown = NotificationPreviews.text(mode: mode, title: title, body: body, senderName: senderName, l10n: _l10n);
+    final StyleInformation? style = mode != NotificationPreview.full
+        ? null
+        : imagePath != null && File(imagePath).existsSync()
         ? BigPictureStyleInformation(
             FilePathAndroidBitmap(imagePath),
             largeIcon: FilePathAndroidBitmap(imagePath),
@@ -230,8 +237,8 @@ class NotificationService {
         // (Android shows it as id 0 + its type as tag), so one replaces the
         // other instead of both showing.
         id: tag != null ? 0 : id ?? DateTime.now().millisecondsSinceEpoch.remainder(1 << 30),
-        title: drawableEmoji(title),
-        body: drawableEmoji(body),
+        title: drawableEmoji(shown.title),
+        body: drawableEmoji(shown.body),
         payload: route,
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
@@ -244,7 +251,8 @@ class NotificationService {
             vibrationPattern: channel.vibrationPattern,
             styleInformation: style,
             color: const Color(0xFFFF6B8A),
-            actions: actions,
+            actions: mode == NotificationPreview.full ? actions : null,
+            visibility: NotificationVisibility.private,
             tag: tag,
           ),
         ),

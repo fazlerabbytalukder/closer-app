@@ -295,6 +295,7 @@ class LiveSync {
       if (!quiet) {
         await notif.show(
           channel: Channels.partnerItems,
+          senderName: latest.secret ? l10n.ntAdmirer : name,
           title: latest.secret
               ? l10n.ntAdmirerSent(latest.type.name)
               : '${l10n.ntSent(latest.type.name, name)} ${pair.mode.post}',
@@ -311,6 +312,7 @@ class LiveSync {
       if (prefsN.taps && !quiet) {
         await notif.show(
           channel: Channels.taps,
+          senderName: name,
           title: partnerTap.info.saidBy(name, l10n, pair.mode),
           body: l10n.ntTapOneBack,
           // Where one is sent back, as from the push (fcm_background).
@@ -432,8 +434,14 @@ class LiveSync {
           // head on top of it (the push stays quiet then, see fcm_background).
           showForegroundNotice(
             lastFromPartner.isMissedCall
-                ? ForegroundNotice(title: name, body: l10n.ntMissedCall, route: '/call', action: l10n.ntCallBack)
-                : ForegroundNotice(title: name, body: notice, route: '/chat'),
+                ? ForegroundNotice(
+                    title: name,
+                    senderName: name,
+                    body: l10n.ntMissedCall,
+                    route: '/call',
+                    action: l10n.ntCallBack,
+                  )
+                : ForegroundNotice(title: name, senderName: name, body: notice, route: '/chat'),
           );
         } else if (!await claimChatNotice(lastFromPartner.id)) {
           // The push handler announced it already (app in the background).
@@ -457,6 +465,7 @@ class LiveSync {
             await notif.show(
               channel: Channels.chat,
               title: name,
+              senderName: name,
               body: notice,
               route: '/chat',
               id: 1007,
@@ -475,6 +484,7 @@ class LiveSync {
         await notif.show(
           channel: Channels.chat,
           title: l10n.ntGoodnight(name),
+          senderName: name,
           body: tonight.doneBy(me) ? l10n.ntSweet : l10n.ntSayBack,
           route: '/goodnight',
           tag: PushTypes.goodnight,

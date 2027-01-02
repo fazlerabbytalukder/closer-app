@@ -4,6 +4,7 @@ import type {Language} from "../language";
 export const VI: Language = {
   locale: "vi",
   rows: [
+    ["Open Duosy to see your notification.", "Mở Duosy để xem thông báo."],
     ["{name} deleted their account. Your memories are kept for 7 days: export them from Duosy.",
       "{name} đã xóa tài khoản. Kỷ niệm của bạn được giữ 7 ngày: hãy xuất chúng từ Duosy."],
     ["{name} disconnected. Your memories are kept for 7 days: export them, or pair again with each other to keep everything.",

@@ -1749,5 +1749,16 @@
   "diagPendingCount": "{pending} bekliyor · {failed} başarısız",
   "metricsTitle": "Kullanım ve performans",
   "metricsBody": "Eşleşme, widget kurulumu ve hız için isteğe bağlı Firebase ölçümü. Uygulama örneği kimliği kullanılır; mesajların, fotoğrafların, adın veya davet kodun gönderilmez. Başlangıçta kapalıdır; istediğin zaman değiştir.",
-  "metricsSaveFailed": "Tercihin kaydedilemedi. Tekrar dene."
+  "metricsSaveFailed": "Tercihin kaydedilemedi. Tekrar dene.",
+  "previewTitle": "Bildirim önizlemeleri",
+  "previewHint": "Bu telefonda, kilitliyken ve kilit açıkken geçerlidir. Özel modlar fotoğrafları ve sohbet baloncuklarını gizler. Android daha fazlasını gizleyebilir. Widget’lar ve alarm ekranları ayrıdır.",
+  "previewFull": "Tüm içerik",
+  "previewFullHint": "Göndereni, mesaj metnini ve fotoğrafları göster.",
+  "previewName": "Yalnızca ad",
+  "previewNameHint": "Adı ve genel bir mesajı göster. Gönderen bilinmiyorsa Duosy görünür.",
+  "previewGeneric": "Genel mesaj",
+  "previewGenericHint": "Ad, özel metin veya fotoğraf olmadan Duosy ve genel bir mesaj göster.",
+  "previewSaving": "Kaydediliyor…",
+  "previewSaveFailed": "Kaydedilemedi. İnternete bağlanıp tekrar dene.",
+  "ntPrivatePreview": "Bildirimini görmek için Duosy’yi aç."
 }

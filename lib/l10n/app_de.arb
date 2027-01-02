@@ -1749,5 +1749,16 @@
   "diagPendingCount": "{pending} wartend · {failed} fehlgeschlagen",
   "metricsTitle": "Nutzung und Leistung",
   "metricsBody": "Freiwillige Firebase-Messung von Kopplung, Widgets und Geschwindigkeit. Verwendet eine App-Instanz-ID, niemals Nachrichten, Fotos, Namen oder Einladungscodes. Standardmäßig aus; jederzeit änderbar.",
-  "metricsSaveFailed": "Deine Auswahl konnte nicht gespeichert werden. Versuche es erneut."
+  "metricsSaveFailed": "Deine Auswahl konnte nicht gespeichert werden. Versuche es erneut.",
+  "previewTitle": "Benachrichtigungsvorschau",
+  "previewHint": "Für dieses Handy, gesperrt und entsperrt. Private Modi verbergen Fotos und Chatblasen. Android kann mehr ausblenden. Widgets und Alarmbildschirme sind separat.",
+  "previewFull": "Vollständiger Inhalt",
+  "previewFullHint": "Zeigt Absender, Nachrichtentext und Fotos.",
+  "previewName": "Nur Name",
+  "previewNameHint": "Zeigt den Namen mit einer allgemeinen Nachricht. Ist der Absender unbekannt, erscheint Duosy.",
+  "previewGeneric": "Allgemeine Nachricht",
+  "previewGenericHint": "Zeigt Duosy und eine allgemeine Nachricht ohne Namen, privaten Text oder Foto.",
+  "previewSaving": "Wird gespeichert…",
+  "previewSaveFailed": "Speichern fehlgeschlagen. Verbinde dich mit dem Internet und versuche es erneut.",
+  "ntPrivatePreview": "Öffne Duosy, um deine Benachrichtigung zu sehen."
 }

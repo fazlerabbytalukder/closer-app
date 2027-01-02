@@ -18,6 +18,7 @@ import 'package:closer_app/features/love/timeline_screens.dart';
 import 'package:closer_app/features/me/always_with_me_screen.dart';
 import 'package:closer_app/features/me/me_screen.dart';
 import 'package:closer_app/features/me/mood_screen.dart';
+import 'package:closer_app/features/me/notification_preview_screen.dart';
 import 'package:closer_app/features/me/partner_profile_screen.dart';
 import 'package:closer_app/features/me/relationship_screen.dart';
 import 'package:closer_app/features/me/settings_screens.dart';
@@ -342,6 +343,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/partner', parentNavigatorKey: _rootKey, builder: (_, _) => const PartnerProfileScreen()),
       GoRoute(path: '/app-lock', parentNavigatorKey: _rootKey, builder: (_, _) => const AppLockScreen()),
       GoRoute(path: '/privacy', parentNavigatorKey: _rootKey, builder: (_, _) => const PrivacyScreen()),
+      GoRoute(
+        path: '/notification-preview',
+        parentNavigatorKey: _rootKey,
+        builder: (_, _) => const NotificationPreviewScreen(),
+      ),
       GoRoute(path: '/help', parentNavigatorKey: _rootKey, builder: (_, _) => const HelpScreen()),
     ],
   );

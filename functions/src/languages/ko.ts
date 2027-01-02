@@ -4,6 +4,7 @@ import type {Language} from "../language";
 export const KO: Language = {
   locale: "ko",
   rows: [
+    ["Open Duosy to see your notification.", "Duosy를 열어 알림을 확인하세요."],
     ["{name} deleted their account. Your memories are kept for 7 days: export them from Duosy.",
       "{name}님이 계정을 삭제했어요. 추억은 7일 동안 보관돼요. Duosy에서 내보내세요."],
     ["{name} disconnected. Your memories are kept for 7 days: export them, or pair again with each other to keep everything.",

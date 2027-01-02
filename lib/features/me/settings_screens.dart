@@ -87,6 +87,13 @@ class SettingsScreen extends ConsumerWidget {
                 _SettingsGroup(
                   children: [
                     _SettingsRow(
+                      icon: AppIcons.notifications,
+                      tone: SoftTone.violet,
+                      title: context.l10n.previewTitle,
+                      trailing: const _Chevron(),
+                      onTap: () => context.push('/notification-preview'),
+                    ),
+                    _SettingsRow(
                       icon: AppIcons.touchApp,
                       tone: SoftTone.pink,
                       title: context.l10n.settingsTaps,
@@ -492,6 +499,17 @@ class PrivacyScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
               children: [
                 _PrivacyPromise(partner: name),
+                _SettingsGroup(
+                  children: [
+                    _SettingsRow(
+                      icon: AppIcons.notifications,
+                      tone: SoftTone.violet,
+                      title: context.l10n.previewTitle,
+                      trailing: const _Chevron(),
+                      onTap: () => context.push('/notification-preview'),
+                    ),
+                  ],
+                ),
                 const _SettingsGroup(children: [UsageMetricsSetting()]),
                 _SettingsTitle(context.l10n.privacyOnPhone),
                 _SettingsGroup(

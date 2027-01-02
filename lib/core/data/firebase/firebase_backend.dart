@@ -23,6 +23,7 @@ import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/services/device_timezone.dart';
 import 'package:closer_app/core/services/emoji_support.dart';
 import 'package:closer_app/core/services/event_alarms.dart';
+import 'package:closer_app/core/services/notification_preview.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -505,6 +506,17 @@ class FirebaseBackend implements CloserBackend {
 
   @override
   Future<void> updateNotificationPrefs(NotificationPrefs prefs) => _updateMe({'notificationPrefs': prefs.toJson()});
+
+  @override
+  Future<void> updateNotificationPreview(NotificationPreview preview) async {
+    if (useFirebaseEmulator) return; // The local emulator has no FCM delivery.
+    if (currentUid == null) throw const CloserException('Please sign in first.');
+    // Getting a token never opens the notification permission prompt.
+    // ignore: deprecated_member_use
+    final token = await FirebaseMessaging.instance.getToken();
+    if (token == null) throw StateError('Notification token unavailable');
+    await _registerToken(token, preview: preview);
+  }
 
   Future<void> _updateMe(Map<String, Object?> data) => _db.doc('users/$_uid').set(data, SetOptions(merge: true));
 
@@ -2788,18 +2800,34 @@ class FirebaseBackend implements CloserBackend {
     );
   }
 
-  Future<void> _registerToken(String token) async {
+  Future<void> _registerToken(String token, {NotificationPreview? preview}) async {
     if (currentUid == null) return;
     _fcmToken = token;
+    final prefs = await SharedPreferences.getInstance();
     // Also refreshes the zone (travel, daylight-saving rule changes).
-    await _call('registerFcmToken', {
+    final result = await _call('registerFcmToken', {
       'token': token,
       'timezone': await deviceTimezone(),
       // The server swaps these in its notifications to this phone.
       'missingEmoji': ?EmojiSupport.missing,
       // And writes them in the app's language.
       'language': backgroundL10n(await SharedPreferences.getInstance()).localeName,
+      if (preview != null || prefs.containsKey(NotificationPreviews.key))
+        'notificationPreview': (preview ?? NotificationPreviews.read(prefs)).name,
     });
+    if (preview != null && result['notificationPreview'] != preview.name) {
+      throw StateError('The backend did not confirm the notification preview policy');
+    }
+    if (preview == null &&
+        result['notificationPreview'] is String &&
+        result['notificationPreview'] != 'full' &&
+        !prefs.containsKey(NotificationPreviews.key)) {
+      await NotificationPreviews.save(
+        prefs,
+        NotificationPreview.parse(result['notificationPreview']),
+        backgroundL10n(prefs),
+      );
+    }
   }
 
   // --------------------------------------------------------------- helpers

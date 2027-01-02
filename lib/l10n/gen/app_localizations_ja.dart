@@ -7181,4 +7181,38 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get metricsSaveFailed => '設定を保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get previewTitle => '通知のプレビュー';
+
+  @override
+  String get previewHint =>
+      'この端末のロック中・解除中の両方に適用されます。プライベートモードでは写真とチャットバブルを非表示にします。Androidがさらに制限する場合もあります。ウィジェットとアラーム画面は別設定です。';
+
+  @override
+  String get previewFull => 'すべて表示';
+
+  @override
+  String get previewFullHint => '送信者、本文、写真を表示します。';
+
+  @override
+  String get previewName => '名前のみ';
+
+  @override
+  String get previewNameHint => '名前と共通メッセージを表示します。送信者が不明な場合はDuosyと表示します。';
+
+  @override
+  String get previewGeneric => '共通メッセージ';
+
+  @override
+  String get previewGenericHint => '名前、個人的な本文、写真を隠し、Duosyと共通メッセージのみ表示します。';
+
+  @override
+  String get previewSaving => '保存中…';
+
+  @override
+  String get previewSaveFailed => '保存できませんでした。インターネットに接続して再試行してください。';
+
+  @override
+  String get ntPrivatePreview => 'Duosyを開いて通知を確認してください。';
 }

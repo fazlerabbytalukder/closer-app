@@ -7255,4 +7255,41 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get metricsSaveFailed => 'บันทึกตัวเลือกไม่ได้ โปรดลองอีกครั้ง';
+
+  @override
+  String get previewTitle => 'ตัวอย่างการแจ้งเตือน';
+
+  @override
+  String get previewHint =>
+      'สำหรับโทรศัพท์นี้ ทั้งขณะล็อกและปลดล็อก โหมดส่วนตัวซ่อนรูปและหัวแชท Android อาจซ่อนเพิ่มเติม วิดเจ็ตและหน้าจอนาฬิกาปลุกแยกต่างหาก';
+
+  @override
+  String get previewFull => 'เนื้อหาทั้งหมด';
+
+  @override
+  String get previewFullHint => 'แสดงผู้ส่ง ข้อความ และรูปภาพ';
+
+  @override
+  String get previewName => 'เฉพาะชื่อ';
+
+  @override
+  String get previewNameHint =>
+      'แสดงชื่อพร้อมข้อความทั่วไป หากไม่ทราบผู้ส่งจะแสดง Duosy';
+
+  @override
+  String get previewGeneric => 'ข้อความทั่วไป';
+
+  @override
+  String get previewGenericHint =>
+      'แสดง Duosy และข้อความทั่วไป โดยไม่มีชื่อ ข้อความส่วนตัว หรือรูปภาพ';
+
+  @override
+  String get previewSaving => 'กำลังบันทึก…';
+
+  @override
+  String get previewSaveFailed =>
+      'บันทึกไม่ได้ โปรดเชื่อมต่ออินเทอร์เน็ตแล้วลองอีกครั้ง';
+
+  @override
+  String get ntPrivatePreview => 'เปิด Duosy เพื่อดูการแจ้งเตือน';
 }

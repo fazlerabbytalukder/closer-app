@@ -7278,4 +7278,41 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get metricsSaveFailed => 'Không lưu được lựa chọn. Vui lòng thử lại.';
+
+  @override
+  String get previewTitle => 'Xem trước thông báo';
+
+  @override
+  String get previewHint =>
+      'Cho điện thoại này, cả khi khóa và mở khóa. Chế độ riêng tư ẩn ảnh và bong bóng chat. Android có thể ẩn thêm. Tiện ích và màn hình báo thức là riêng biệt.';
+
+  @override
+  String get previewFull => 'Toàn bộ nội dung';
+
+  @override
+  String get previewFullHint => 'Hiện người gửi, nội dung tin nhắn và ảnh.';
+
+  @override
+  String get previewName => 'Chỉ tên';
+
+  @override
+  String get previewNameHint =>
+      'Hiện tên cùng thông báo chung. Nếu không rõ người gửi, hiện Duosy.';
+
+  @override
+  String get previewGeneric => 'Thông báo chung';
+
+  @override
+  String get previewGenericHint =>
+      'Hiện Duosy và thông báo chung, không có tên, nội dung riêng tư hay ảnh.';
+
+  @override
+  String get previewSaving => 'Đang lưu…';
+
+  @override
+  String get previewSaveFailed =>
+      'Không thể lưu. Hãy kết nối Internet rồi thử lại.';
+
+  @override
+  String get ntPrivatePreview => 'Mở Duosy để xem thông báo.';
 }

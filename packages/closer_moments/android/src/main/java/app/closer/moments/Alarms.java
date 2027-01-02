@@ -201,7 +201,7 @@ final class Alarms {
         List<AlarmStore.Alarm> ringing = new AlarmStore(context).ringing(now);
         if (ringing.isEmpty()) return;
         AlarmStore.Alarm a = ringing.get(0);
-        String detail = a.text("detail");
+        String detail = NotificationPrivacy.hidden(context) ? NotificationPrivacy.body(context) : a.text("detail");
         Notification.Builder b = builder(context, screen ? CHANNEL_SCREEN : CHANNEL, a)
                 .setContentText(detail.replace("\n", " · "))
                 .setStyle(new Notification.BigTextStyle().bigText(detail))
@@ -240,7 +240,7 @@ final class Alarms {
         }
         AlarmStore.Alarm a = putOff.get(0);
         nm.notify(LATER_ID, builder(context, CHANNEL_LATER, a)
-                .setContentText(Words.of("Rings again at %s", AlarmRules.clockFrom(
+                .setContentText(NotificationPrivacy.hidden(context) ? NotificationPrivacy.body(context) : Words.of("Rings again at %s", AlarmRules.clockFrom(
                         System.currentTimeMillis(), a.at(), DateFormat.is24HourFormat(context))))
                 .setContentIntent(openApp(context))
                 .setOnlyAlertOnce(true)
@@ -257,8 +257,8 @@ final class Alarms {
         }
         return b.setSmallIcon(Moments.icon(context))
                 .setColor(0xFF6A3DF0)
-                .setContentTitle("⏰ " + a.text("title"))
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setContentTitle(NotificationPrivacy.hidden(context) ? "Duosy" : "⏰ " + a.text("title"))
+                .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(
                         null, Words.of("Turn off"), action(context, MomentReceiver.ALARM_STOP, a, 0)).build());

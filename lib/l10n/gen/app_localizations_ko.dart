@@ -7188,4 +7188,38 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get metricsSaveFailed => '선택을 저장할 수 없어요. 다시 시도하세요.';
+
+  @override
+  String get previewTitle => '알림 미리보기';
+
+  @override
+  String get previewHint =>
+      '이 휴대폰의 잠금 및 잠금 해제 상태에 모두 적용돼요. 비공개 모드에서는 사진과 채팅 헤드를 숨겨요. Android가 더 많이 숨길 수도 있어요. 위젯과 알람 화면은 별도예요.';
+
+  @override
+  String get previewFull => '전체 내용';
+
+  @override
+  String get previewFullHint => '보낸 사람, 메시지 내용, 사진을 표시해요.';
+
+  @override
+  String get previewName => '이름만';
+
+  @override
+  String get previewNameHint => '이름과 일반 안내를 표시해요. 보낸 사람을 알 수 없으면 Duosy로 표시해요.';
+
+  @override
+  String get previewGeneric => '일반 안내';
+
+  @override
+  String get previewGenericHint => '이름, 개인 내용, 사진 없이 Duosy와 일반 안내만 표시해요.';
+
+  @override
+  String get previewSaving => '저장 중…';
+
+  @override
+  String get previewSaveFailed => '저장할 수 없어요. 인터넷 연결 후 다시 시도하세요.';
+
+  @override
+  String get ntPrivatePreview => 'Duosy를 열어 알림을 확인하세요.';
 }

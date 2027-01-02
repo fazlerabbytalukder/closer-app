@@ -12,6 +12,7 @@ import 'package:closer_app/core/data/question_order.dart';
 import 'package:closer_app/core/models/models.dart';
 import 'package:closer_app/core/models/streak_rules.dart';
 import 'package:closer_app/core/services/note_renderer.dart';
+import 'package:closer_app/core/services/notification_preview.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:path_provider/path_provider.dart';
@@ -294,6 +295,9 @@ class LocalBackend implements CloserBackend {
     userDoc(_me)!['notificationPrefs'] = prefs.toJson();
     _commit();
   }
+
+  @override
+  Future<void> updateNotificationPreview(NotificationPreview preview) async {}
 
   // ------------------------------------------------------------- pairing
   static const _codeChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -661,7 +665,10 @@ class LocalBackend implements CloserBackend {
 
   @override
   Future<Item?> firstItem(String pairId) async {
-    final items = _sub('items', pairId).entries.map((e) => Item.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)));
+    final items = _sub(
+      'items',
+      pairId,
+    ).entries.map((e) => Item.fromJson(e.key, Map<String, dynamic>.from(e.value as Map)));
     return items.isEmpty ? null : items.reduce((a, b) => a.createdAt.isBefore(b.createdAt) ? a : b);
   }
 

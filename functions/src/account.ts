@@ -8,6 +8,7 @@ import type {Readable} from "node:stream";
 import {onCall} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {onDocumentWritten} from "firebase-functions/v2/firestore";
+import {previewMode} from "./notificationPreview";
 import {getAuth} from "firebase-admin/auth";
 import {DocumentData, Query, QueryDocumentSnapshot} from "firebase-admin/firestore";
 import {
@@ -39,20 +40,31 @@ const MAX_TOKENS = 10;
 const EXPORT_TTL_MS = 7 * 86_400_000;
 
 /** Adds (or with `remove: true` removes) a device token for the caller. */
-export const registerFcmToken = onCall<{token?: string; remove?: boolean; timezone?: string; missingEmoji?: string; language?: string}>(
+export const registerFcmToken = onCall<{token?: string; remove?: boolean; timezone?: string; missingEmoji?: string; language?: string; notificationPreview?: string}>(
   CALLABLE_OPTS,
   async (req) => {
     const uid = requireAuth(req);
     const token = str(req.data?.token, 4096);
     if (!token) throw userError("invalid-argument", "bad-token", "Missing token.");
+    const requested = req.data?.notificationPreview;
+    if (requested !== undefined && !["full", "name", "generic"].includes(requested)) {
+      throw userError("invalid-argument", "bad-notification-preview", "Unknown notification preview mode.");
+    }
     const ref = db.doc(`devices/${uid}`);
-    await db.runTransaction(async (tx) => {
+    const appliedPreview = await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       const current: string[] = (snap.get("tokens") as string[] | undefined) ?? [];
       let tokens = current.filter((t) => t !== token);
       if (!req.data?.remove) tokens = [...tokens, token].slice(-MAX_TOKENS);
+      const previous = snap.get("notificationPreviews");
+      const known = Array.isArray(previous) ? previous : [];
+      const notificationPreviews = tokens.map((t) => ({
+        token: t,
+        mode: t === token && requested !== undefined ? requested : previewMode(known.find((p) => p?.token === t)?.mode),
+      }));
       tx.set(ref, {
         tokens,
+        notificationPreviews,
         updatedAt: FieldValue.serverTimestamp(),
         // The emoji this phone draws as a box: notifications to it swap them.
         ...(!req.data?.remove && typeof req.data?.missingEmoji === "string" ?
@@ -63,19 +75,27 @@ export const registerFcmToken = onCall<{token?: string; remove?: boolean; timezo
           {language: cleanLanguage(req.data.language)} :
           {}),
       }, {merge: true});
+      return notificationPreviews.find((p) => p.token === token)?.mode;
     });
     // Remove the token from any other account that used this device before.
     if (!req.data?.remove) {
       const others = await db.collection("devices").where("tokens", "array-contains", token).get();
       await Promise.all(
-        others.docs.filter((d) => d.id !== uid).map((d) => d.ref.update({tokens: FieldValue.arrayRemove(token)})),
+        others.docs.filter((d) => d.id !== uid).map((d) => db.runTransaction(async (tx) => {
+          const latest = await tx.get(d.ref);
+          const previews = latest.get("notificationPreviews");
+          tx.update(d.ref, {
+            tokens: FieldValue.arrayRemove(token),
+            notificationPreviews: Array.isArray(previews) ? previews.filter((p) => p?.token !== token) : [],
+          });
+        })),
       );
     }
     const tz = req.data?.timezone;
     if (typeof tz === "string" && tz && safeTz(tz) === tz) {
       await db.doc(`users/${uid}`).set({timezone: tz}, {merge: true});
     }
-    return {ok: true};
+    return {ok: true, ...(appliedPreview ? {notificationPreview: appliedPreview} : {})};
   },
 );
 

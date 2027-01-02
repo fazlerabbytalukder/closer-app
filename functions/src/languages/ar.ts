@@ -5,6 +5,7 @@ export const AR: Language = {
   // 2027, not ٢٠٢٧: read everywhere Arabic is.
   locale: "ar-u-nu-latn",
   rows: [
+    ["Open Duosy to see your notification.", "افتح Duosy لرؤية إشعارك."],
     ["{name} deleted their account. Your memories are kept for 7 days: export them from Duosy.",
       "حذف {name} الحساب. تبقى ذكرياتكما 7 أيام: صدّرها من Duosy."],
     ["{name} disconnected. Your memories are kept for 7 days: export them, or pair again with each other to keep everything.",

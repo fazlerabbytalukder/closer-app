@@ -4,6 +4,7 @@ import type {Language} from "../language";
 export const TR: Language = {
   locale: "tr",
   rows: [
+    ["Open Duosy to see your notification.", "Bildirimini görmek için Duosy’yi aç."],
     ["{name} deleted their account. Your memories are kept for 7 days: export them from Duosy.",
       "{name} hesabını sildi. Anılarınız 7 gün saklanır: Duosy’den dışa aktar."],
     ["{name} disconnected. Your memories are kept for 7 days: export them, or pair again with each other to keep everything.",

@@ -5,6 +5,7 @@
 import {initializeApp, getApps} from "firebase-admin/app";
 import {cleanMissing, drawable} from "./emoji";
 import {cleanLanguage, inLanguage} from "./language";
+import {notificationGroups, previewMode, PreviewMode, withNotificationPreview} from "./notificationPreview";
 import {getFirestore, FieldValue, Timestamp, DocumentReference, DocumentData} from "firebase-admin/firestore";
 import {getStorage} from "firebase-admin/storage";
 import {getMessaging, MulticastMessage} from "firebase-admin/messaging";
@@ -353,13 +354,16 @@ export async function getTokens(uid: string): Promise<string[]> {
 }
 
 /** A user's push tokens, the newer emoji their phone can't draw, and the app's language there. */
-export async function getDevice(uid: string): Promise<{tokens: string[]; missingEmoji: string; language: string}> {
+export async function getDevice(uid: string): Promise<{tokens: string[]; missingEmoji: string; language: string; previews: Record<string, PreviewMode>}> {
   const snap = await db.doc(`devices/${uid}`).get();
   const tokens = snap.get("tokens");
   return {
     tokens: Array.isArray(tokens) ? tokens.filter((t): t is string => typeof t === "string") : [],
     missingEmoji: cleanMissing(snap.get("missingEmoji")),
     language: cleanLanguage(snap.get("language")),
+    previews: Object.fromEntries((Array.isArray(snap.get("notificationPreviews")) ? snap.get("notificationPreviews") : [])
+      .filter((p: {token?: unknown}) => typeof p?.token === "string")
+      .map((p: {token: string; mode?: unknown}) => [p.token, previewMode(p.mode)])),
   };
 }
 
@@ -404,23 +408,29 @@ export async function sendMulticast(
   english: Omit<MulticastMessage, "tokens">,
   opts: {ownWords?: boolean} = {},
 ): Promise<void> {
-  const {tokens, missingEmoji, language} = await getDevice(uid);
+  const {tokens, missingEmoji, language, previews} = await getDevice(uid);
   const message = translated(english, language, opts.ownWords);
   if (tokens.length === 0) return;
   try {
-    const res = await getMessaging().sendEachForMulticast({...forPhone(message, missingEmoji), tokens});
     const dead: string[] = [];
-    res.responses.forEach((r, i) => {
-      const code = r.error?.code;
-      if (
-        code === "messaging/registration-token-not-registered" ||
-        code === "messaging/invalid-registration-token"
-      ) {
-        dead.push(tokens[i]);
-      } else if (r.error) {
-        logger.warn("FCM send failed", {uid, code, msg: r.error.message});
+    await Promise.all(notificationGroups(tokens, previews).map(async ({mode, tokens: group}) => {
+      try {
+        const res = await getMessaging().sendEachForMulticast({...forPhone(withNotificationPreview(message, mode, language), missingEmoji), tokens: group});
+        res.responses.forEach((r, i) => {
+          const code = r.error?.code;
+          if (
+            code === "messaging/registration-token-not-registered" ||
+            code === "messaging/invalid-registration-token"
+          ) {
+            dead.push(group[i]);
+          } else if (r.error) {
+            logger.warn("FCM send failed", {uid, code, msg: r.error.message});
+          }
+        });
+      } catch (e) {
+        logger.error("FCM preview group failed", {uid, mode, errorType: e instanceof Error ? e.name : "unknown"});
       }
-    });
+    }));
     if (dead.length > 0) {
       await db.doc(`devices/${uid}`).set({tokens: FieldValue.arrayRemove(...dead)}, {merge: true});
     }

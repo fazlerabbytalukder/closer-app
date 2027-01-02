@@ -1749,5 +1749,16 @@
   "diagPendingCount": "{pending} in attesa · {failed} non riusciti",
   "metricsTitle": "Utilizzo e prestazioni",
   "metricsBody": "Misurazione Firebase facoltativa di abbinamento, widget e velocità. Usa un ID dell’istanza dell’app, mai messaggi, foto, nome o codice d’invito. Disattivata per impostazione iniziale; modificabile in ogni momento.",
-  "metricsSaveFailed": "Impossibile salvare la scelta. Riprova."
+  "metricsSaveFailed": "Impossibile salvare la scelta. Riprova.",
+  "previewTitle": "Anteprima notifiche",
+  "previewHint": "Su questo telefono, bloccato o sbloccato. Le modalità private nascondono foto e bolle chat. Android può nascondere altro. Widget e schermate della sveglia sono separati.",
+  "previewFull": "Contenuto completo",
+  "previewFullHint": "Mostra mittente, testo e foto.",
+  "previewName": "Solo il nome",
+  "previewNameHint": "Mostra il nome con un messaggio generico. Se il mittente è sconosciuto, mostra Duosy.",
+  "previewGeneric": "Messaggio generico",
+  "previewGenericHint": "Mostra Duosy e un messaggio generico, senza nome, testo privato o foto.",
+  "previewSaving": "Salvataggio…",
+  "previewSaveFailed": "Impossibile salvare. Connettiti a Internet e riprova.",
+  "ntPrivatePreview": "Apri Duosy per vedere la notifica."
 }

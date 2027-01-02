@@ -143,6 +143,11 @@ One person taps **Invite your person** and sends the 6-character code (or link).
 
 Pairing two real phones needs the Firebase backend. In demo mode the partner is simulated.
 
+## Notification previews
+
+Notification preview privacy is described in [notification-previews.md](docs/notification-previews.md),
+including the required server-before-app release order.
+
 ## Monetization (switched off)
 
 Subscriptions, the paywall, free-tier limits and ads are **off** for now: everything is free and unlimited. The code is still there. To turn it back on, set:

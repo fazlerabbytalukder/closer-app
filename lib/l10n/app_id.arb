@@ -1749,5 +1749,16 @@
   "diagPendingCount": "{pending} menunggu · {failed} gagal",
   "metricsTitle": "Penggunaan & performa",
   "metricsBody": "Pengukuran Firebase opsional untuk pemasangan pasangan, widget, dan kecepatan. Menggunakan ID instans aplikasi, bukan pesan, foto, nama, atau kode undanganmu. Nonaktif secara bawaan; ubah kapan saja.",
-  "metricsSaveFailed": "Pilihanmu tidak dapat disimpan. Coba lagi."
+  "metricsSaveFailed": "Pilihanmu tidak dapat disimpan. Coba lagi.",
+  "previewTitle": "Pratinjau notifikasi",
+  "previewHint": "Untuk ponsel ini, saat terkunci maupun terbuka. Mode privat menyembunyikan foto dan gelembung chat. Android dapat menyembunyikan lebih banyak. Widget dan layar alarm terpisah.",
+  "previewFull": "Konten lengkap",
+  "previewFullHint": "Tampilkan pengirim, teks pesan, dan foto.",
+  "previewName": "Nama saja",
+  "previewNameHint": "Tampilkan nama dengan pesan umum. Jika pengirim tidak diketahui, tampilkan Duosy.",
+  "previewGeneric": "Pesan umum",
+  "previewGenericHint": "Tampilkan Duosy dan pesan umum, tanpa nama, teks pribadi, atau foto.",
+  "previewSaving": "Menyimpan…",
+  "previewSaveFailed": "Tidak dapat menyimpan. Hubungkan ke internet dan coba lagi.",
+  "ntPrivatePreview": "Buka Duosy untuk melihat notifikasimu."
 }
